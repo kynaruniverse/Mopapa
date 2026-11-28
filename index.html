@@ -185,6 +185,102 @@
       <p id="storage-protection-status" class="storage-protection-status" role="status" aria-live="polite">Checking browser storage protection…</p>
       <button type="button" id="storage-protection-request" class="memory-button" hidden>Request storage protection</button>
     </section>
+    <section id="conversation-archive" class="conversation-archive" aria-labelledby="archive-heading">
+      <h2 id="archive-heading">Conversation archive</h2>
+
+      <p class="archive-description">
+        Keep complete conversations and their original messages on this device.
+        This archive is separate from Keep and Ask. It does not automatically
+        extract memories.
+      </p>
+
+      <p id="archive-status" class="archive-status" role="status" aria-live="polite">
+        Checking conversation archive…
+      </p>
+
+      <div id="archive-upgrade" hidden>
+        <p>
+          Enabling the archive requires a protected upgrade of the existing
+          saved data. Mopapa will preserve a recovery copy before changing it.
+        </p>
+        <button type="button" id="archive-enable" class="memory-button primary">
+          Enable conversation archive
+        </button>
+      </div>
+
+      <div id="archive-ready" hidden>
+        <form id="archive-new-conversation" class="archive-form">
+          <label for="archive-new-title">New conversation name</label>
+          <input
+            id="archive-new-title"
+            type="text"
+            maxlength="200"
+            placeholder="For example, Work plans"
+          >
+          <button type="submit" id="archive-new-submit" class="memory-button primary">
+            Create conversation
+          </button>
+        </form>
+
+        <h3 class="archive-subheading">Conversations</h3>
+        <ul id="archive-list" class="archive-list"></ul>
+
+        <section id="archive-detail" class="archive-detail" hidden aria-labelledby="archive-detail-title">
+          <h3 id="archive-detail-title"></h3>
+
+          <h4>Participants</h4>
+          <ul id="archive-participants" class="archive-participants"></ul>
+
+          <form id="archive-participant-form" class="archive-form">
+            <label for="archive-participant-name">Participant name</label>
+            <input
+              id="archive-participant-name"
+              type="text"
+              maxlength="200"
+              required
+              placeholder="Name"
+            >
+
+            <label for="archive-participant-kind">Participant type</label>
+            <select id="archive-participant-kind">
+              <option value="user">User</option>
+              <option value="assistant">Assistant</option>
+              <option value="third_party">Third party</option>
+            </select>
+
+            <button type="submit" id="archive-participant-submit" class="memory-button">
+              Add participant
+            </button>
+          </form>
+
+          <h4>Messages</h4>
+          <ol id="archive-messages" class="archive-messages"></ol>
+
+          <form id="archive-message-form" class="archive-form">
+            <label for="archive-author">Message author</label>
+            <select id="archive-author">
+              <option value="unknown">Unknown author</option>
+              <option value="system">System</option>
+            </select>
+
+            <label for="archive-message-time">Original message time (optional)</label>
+            <input id="archive-message-time" type="datetime-local">
+
+            <label for="archive-message-text">Message text</label>
+            <textarea
+              id="archive-message-text"
+              rows="6"
+              required
+              placeholder="Enter the original message text"
+            ></textarea>
+
+            <button type="submit" id="archive-message-submit" class="memory-button primary">
+              Save message
+            </button>
+          </form>
+        </section>
+      </div>
+    </section>    
   </section>
 
   <section id="screen-room" hidden>
@@ -245,6 +341,7 @@
 <script src="js/ui/keepsakes.js"></script>
 <script src="js/ui/tag-explorer.js"></script>
 <script src="js/ui/ask-learning.js"></script>
+<script src="js/ui/archive.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

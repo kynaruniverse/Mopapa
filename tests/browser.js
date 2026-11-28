@@ -442,6 +442,128 @@ async function run() {
     );
   });
 
+  await check('conversation archive remains opt-in and supports exact-text conversations', async function (page) {
+    var enable = page.locator('#archive-enable');
+
+    assert.strictEqual(await enable.isVisible(), true);
+    assert.strictEqual(
+      await page.locator('#archive-ready').isVisible(),
+      false
+    );
+
+    await enable.click();
+
+    await page.waitForFunction(function () {
+      var element = document.getElementById('archive-ready');
+      return element && !element.hidden;
+    });
+
+    await page.locator('#archive-new-title').fill('Archive browser test');
+    await page.locator('#archive-new-submit').click();
+
+    assert.strictEqual(
+      await page.locator('#archive-detail').isVisible(),
+      true
+    );
+
+    await page.locator('#archive-participant-name').fill('Alex');
+    await page.locator('#archive-participant-kind').selectOption('third_party');
+    await page.locator('#archive-participant-submit').click();
+
+    var participantId = await page.evaluate(function () {
+      var data = JSON.parse(localStorage.getItem('mopapa.v1'));
+      return data.conversations[0].participants[0].id;
+    });
+
+    assert.ok(participantId);
+
+    await page.locator('#archive-author').selectOption(
+      'participant:' + participantId
+    );
+
+    var exactText = '  Original message text\nwith a second line  ';
+
+    await page.locator('#archive-message-text').fill(exactText);
+    await page.locator('#archive-message-submit').click();
+
+    var saved = await savedData(page);
+
+    assert.strictEqual(saved.schemaVersion, 3);
+    assert.strictEqual(saved.conversations.length, 1);
+    assert.strictEqual(saved.conversations[0].participants.length, 1);
+    assert.strictEqual(saved.messages.length, 1);
+    assert.strictEqual(saved.messages[0].text, exactText);
+    assert.strictEqual(
+      saved.messages[0].author.participantId,
+      participantId
+    );
+    assert.strictEqual(saved.messages[0].timestamp, null);
+    assert.strictEqual(saved.messages[0].timestampStatus, 'unknown');
+
+    assert.strictEqual(saved.memories.length, 0);
+    assert.strictEqual(saved.memorySources.length, 0);
+    assert.strictEqual(saved.memoryRelations.length, 0);
+  });
+
+  await check('conversation archive migration preserves existing schema-v2 data until explicitly enabled', async function (page) {
+    var original = {
+      schemaVersion: 2,
+      entries: [{
+        id: 'archive-migration-memory',
+        text: 'This existing memory must remain unchanged',
+        room: 'notes',
+        created: '2026-11-20T12:00:00.000Z'
+      }],
+      learned: {},
+      customRooms: [],
+      ask: {
+        aliases: [],
+        boosts: {},
+        unanswered: []
+      },
+      conversations: [],
+      messages: [],
+      memories: [],
+      memorySources: [],
+      memoryRelations: []
+    };
+
+    await page.evaluate(function (data) {
+      localStorage.setItem('mopapa.v1', JSON.stringify(data));
+    }, original);
+
+    await page.reload({ waitUntil: 'load' });
+
+    assert.strictEqual(
+      await page.locator('#archive-enable').isVisible(),
+      true
+    );
+
+    var before = await savedData(page);
+
+    assert.strictEqual(before.schemaVersion, 2);
+    assert.strictEqual(before.entries[0].text, original.entries[0].text);
+
+    await page.locator('#archive-enable').click();
+
+    await page.waitForFunction(function () {
+      var data = JSON.parse(localStorage.getItem('mopapa.v1'));
+      return data && data.schemaVersion === 3;
+    });
+
+    var after = await savedData(page);
+
+    assert.strictEqual(after.schemaVersion, 3);
+    assert.strictEqual(after.entries.length, 1);
+    assert.strictEqual(after.entries[0].text, original.entries[0].text);
+    assert.strictEqual(after.conversations.length, 0);
+    assert.strictEqual(after.messages.length, 0);
+
+    assert.strictEqual(after.memories.length, 0);
+    assert.strictEqual(after.memorySources.length, 0);
+    assert.strictEqual(after.memoryRelations.length, 0);
+  });
+  
   await check('failed recovery preservation locks writes and permits exact original download', async function (page) {
     var originalRaw = JSON.stringify({
       schemaVersion: 2,

@@ -11162,6 +11162,221 @@ test('archive creation saves a conversation and message and preserves exact text
   );
 });
 
+test('archive conversation update saves participants without changing message records', function () {
+  const w = boot({});
+  w.Mopapa.store.load();
+
+  assert.strictEqual(
+    w.Mopapa.store.migrateSchemaV3().ok,
+    true
+  );
+
+  const conversation = {
+    id: 'con_update_test',
+    title: 'Participant update test',
+    origin: {
+      type: 'mopapa_native',
+      sourceId: null,
+      label: 'Created in Mopapa'
+    },
+    status: 'active',
+    participants: [],
+    createdAt: null,
+    updatedAt: null,
+    receivedAt: '2026-11-28T12:00:00.000Z',
+    governance: {}
+  };
+
+  assert.strictEqual(
+    w.Mopapa.store.createConversation(conversation).ok,
+    true
+  );
+
+  const updated = JSON.parse(JSON.stringify(conversation));
+
+  updated.participants.push({
+    id: 'par_update_test',
+    sourceParticipantId: null,
+    kind: 'third_party',
+    displayName: 'Alex',
+    identityStatus: 'unresolved',
+    identityKey: null,
+    identityHistory: []
+  });
+
+  const result = w.Mopapa.store.updateConversation(updated);
+
+  assert.strictEqual(result.ok, true);
+  assert.strictEqual(result.id, conversation.id);
+
+  assert.strictEqual(
+    w.Mopapa.store.data().conversations[0].participants.length,
+    1
+  );
+
+  assert.strictEqual(
+    w.Mopapa.store.data().conversations[0].participants[0].displayName,
+    'Alex'
+  );
+
+  assert.strictEqual(
+    w.Mopapa.store.data().messages.length,
+    0
+  );
+
+  const reloaded = boot({
+    'mopapa.v1': w.localStorage.getItem('mopapa.v1')
+  });
+
+  reloaded.Mopapa.store.load();
+
+  assert.strictEqual(
+    reloaded.Mopapa.store.data().conversations[0].participants[0].id,
+    'par_update_test'
+  );
+});
+
+test('archive conversation update rejects invalid participants without changing saved data', function () {
+  const w = boot({});
+  w.Mopapa.store.load();
+
+  assert.strictEqual(
+    w.Mopapa.store.migrateSchemaV3().ok,
+    true
+  );
+
+  const conversation = {
+    id: 'con_invalid_update_test',
+    title: 'Invalid update test',
+    origin: {
+      type: 'mopapa_native',
+      sourceId: null,
+      label: 'Created in Mopapa'
+    },
+    status: 'active',
+    participants: [],
+    createdAt: null,
+    updatedAt: null,
+    receivedAt: '2026-11-28T12:00:00.000Z',
+    governance: {}
+  };
+
+  assert.strictEqual(
+    w.Mopapa.store.createConversation(conversation).ok,
+    true
+  );
+
+  const before = w.localStorage.getItem('mopapa.v1');
+  const invalid = JSON.parse(JSON.stringify(conversation));
+
+  invalid.participants = [
+    {
+      id: 'duplicate_participant',
+      sourceParticipantId: null,
+      kind: 'user',
+      displayName: 'One',
+      identityStatus: 'unresolved',
+      identityKey: null,
+      identityHistory: []
+    },
+    {
+      id: 'duplicate_participant',
+      sourceParticipantId: null,
+      kind: 'assistant',
+      displayName: 'Two',
+      identityStatus: 'unresolved',
+      identityKey: null,
+      identityHistory: []
+    }
+  ];
+
+  const result = w.Mopapa.store.updateConversation(invalid);
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(result.reason, 'validation');
+
+  assert.strictEqual(
+    w.localStorage.getItem('mopapa.v1'),
+    before
+  );
+
+  assert.strictEqual(
+    w.Mopapa.store.data().conversations[0].participants.length,
+    0
+  );
+});
+
+test('failed archive conversation update restores the previous record and permits retry', function () {
+  const w = boot({});
+  w.Mopapa.store.load();
+
+  assert.strictEqual(
+    w.Mopapa.store.migrateSchemaV3().ok,
+    true
+  );
+
+  const conversation = {
+    id: 'con_failed_update_test',
+    title: 'Original title',
+    origin: {
+      type: 'mopapa_native',
+      sourceId: null,
+      label: 'Created in Mopapa'
+    },
+    status: 'active',
+    participants: [],
+    createdAt: null,
+    updatedAt: null,
+    receivedAt: '2026-11-28T12:00:00.000Z',
+    governance: {}
+  };
+
+  assert.strictEqual(
+    w.Mopapa.store.createConversation(conversation).ok,
+    true
+  );
+
+  const before = w.localStorage.getItem('mopapa.v1');
+  const updated = JSON.parse(JSON.stringify(conversation));
+
+  updated.title = 'Changed title';
+
+  const originalSetItem = w.localStorage.setItem;
+  let failOnce = true;
+
+  w.localStorage.setItem = function (key, value) {
+    if (failOnce) {
+      failOnce = false;
+      throw new Error('simulated one-time write failure');
+    }
+
+    return originalSetItem.call(this, key, value);
+  };
+
+  const failed = w.Mopapa.store.updateConversation(updated);
+
+  assert.strictEqual(failed.ok, false);
+
+  assert.strictEqual(
+    w.localStorage.getItem('mopapa.v1'),
+    before
+  );
+
+  assert.strictEqual(
+    w.Mopapa.store.data().conversations[0].title,
+    'Original title'
+  );
+
+  const retried = w.Mopapa.store.updateConversation(updated);
+
+  assert.strictEqual(retried.ok, true);
+
+  assert.strictEqual(
+    w.Mopapa.store.data().conversations[0].title,
+    'Changed title'
+  );
+});
+
 test('failed archive creation restores in-memory and persisted data and permits retry with the same ID', function () {
   const w = boot({});
   w.Mopapa.store.load();

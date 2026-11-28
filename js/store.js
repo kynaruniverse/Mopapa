@@ -2807,12 +2807,124 @@ function migrate() {
   function addMessage(record) {
     return archiveWrite('messages', record);
   }
+
+  function updateConversation(record) {
+    var recordCopy;
+    var candidate;
+    var previousData;
+    var reason;
+    var recoveryBlocked;
+    var recoveryCopySaved;
+    var index = -1;
+
+    saveError = null;
+
+    if (
+      !record ||
+      typeof record !== 'object' ||
+      Array.isArray(record) ||
+      typeof record.id !== 'string' ||
+      !record.id.trim()
+    ) {
+      return {
+        ok: false,
+        reason: 'invalid-record'
+      };
+    }
+
+    if (
+      data.schemaVersion !== 3 ||
+      migrationPending ||
+      migrationBlocked
+    ) {
+      return {
+        ok: false,
+        reason: 'schema'
+      };
+    }
+
+    if (
+      !record.origin ||
+      (
+        record.origin.type !== 'mopapa_native' &&
+        record.origin.type !== 'user_supplied'
+      )
+    ) {
+      return {
+        ok: false,
+        reason: 'unsupported-origin'
+      };
+    }
+
+    for (var i = 0; i < data.conversations.length; i++) {
+      if (data.conversations[i].id === record.id) {
+        index = i;
+        break;
+      }
+    }
+
+    if (index === -1) {
+      return {
+        ok: false,
+        reason: 'not-found'
+      };
+    }
+
+    try {
+      recordCopy = JSON.parse(JSON.stringify(record));
+      candidate = JSON.parse(JSON.stringify(data));
+      candidate.conversations[index] = recordCopy;
+    } catch (e) {
+      return {
+        ok: false,
+        reason: 'invalid-record'
+      };
+    }
+
+    if (!validSchemaV3Envelope(candidate)) {
+      return {
+        ok: false,
+        reason: 'validation'
+      };
+    }
+
+    previousData = data;
+    data = candidate;
+
+    if (!save()) {
+      reason = saveError || 'storage';
+      recoveryBlocked = !!data.recoveryBlocked;
+      recoveryCopySaved = data.recoveryCopySaved;
+
+      data = previousData;
+
+      if (recoveryBlocked) {
+        data.recoveryBlocked = true;
+      }
+
+      if (recoveryCopySaved !== undefined) {
+        data.recoveryCopySaved = recoveryCopySaved;
+      }
+
+      return {
+        ok: false,
+        reason: reason,
+        id: recordCopy.id
+      };
+    }
+
+    return {
+      ok: true,
+      id: recordCopy.id
+    };
+  }
   
   return {
     data: function () { return data; },
     load: load,
     createConversation: createConversation,
     addMessage: addMessage,
+    updateConversation: updateConversation,
     migrate: migrate,
     schemaV3MigrationPreflight: schemaV3MigrationPreflight,
     migrateSchemaV3: migrateSchemaV3,

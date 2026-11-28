@@ -106,6 +106,7 @@
   M.resurfaceUI.init();
   M.customRoomsUI.init();
   M.askLearningUI.init();
+  M.archiveUI.init();
 
   if (M.store.data().storageUnavailable) {
     M.dialog.notice(
