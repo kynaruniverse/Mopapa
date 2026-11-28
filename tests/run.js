@@ -9129,14 +9129,14 @@ test('loading unversioned data upgrades it to schema version 2', function () {
 
   w.Mopapa.store.load();
 
-  assert.strictEqual(w.Mopapa.store.data().schemaVersion, 2);
+  assert.strictEqual(w.Mopapa.store.data().schemaVersion, 3);
   assert.strictEqual(w.Mopapa.store.data().entries.length, 1);
 
   assert.strictEqual(w.Mopapa.store.save(), true);
 
   const saved = JSON.parse(w.localStorage.getItem('mopapa.v1'));
 
-  assert.strictEqual(saved.schemaVersion, 2);
+  assert.strictEqual(saved.schemaVersion, 3);
   assert.strictEqual(saved.entries[0].id, 'legacy');
 });
 
@@ -9385,7 +9385,7 @@ test('valid backup restore can replace corrupt saved data', function () {
   const saved = JSON.parse(w.localStorage.getItem('mopapa.v1'));
 
   assert.strictEqual(saved.entries[0].id, 'restored');
-  assert.strictEqual(saved.schemaVersion, 2);
+  assert.strictEqual(saved.schemaVersion, 3);
 });
 
 test('loading rejects a non-numeric schema version', function () {
@@ -10842,7 +10842,7 @@ test('restore rejects a future schema version without replacing current data', f
   assert.strictEqual(w.localStorage.getItem('mopapa.v1'), before);
 });
 
-test('restore upgrades a valid unversioned backup to schema version 2', function () {
+test('restore upgrades a valid unversioned backup to schema version 3', function () {
   const w = boot(stored([
     { id: 'old', text: 'Old entry', room: 'notes' }
   ]));
@@ -10879,7 +10879,7 @@ test('restore upgrades a valid unversioned backup to schema version 2', function
 
   const saved = JSON.parse(w.localStorage.getItem('mopapa.v1'));
 
-  assert.strictEqual(saved.schemaVersion, 2);
+  assert.strictEqual(saved.schemaVersion, 3);
 });
 
 test('schema version 2 requires all five empty memory collections', function () {
