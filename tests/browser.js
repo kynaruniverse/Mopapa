@@ -2210,6 +2210,226 @@ async function run() {
     );
   });
 
+  await check('schema v3 archive restore preserves exact conversations and messages', async function (page) {
+    var archive = {
+      schemaVersion: 3,
+      entries: [],
+      learned: {},
+      customRooms: [],
+      ask: {
+        aliases: [],
+        boosts: {},
+        unanswered: []
+      },
+      conversations: [
+        {
+          id: 'con_restore_test',
+          title: 'Restored conversation',
+          origin: {
+            type: 'user_supplied',
+            sourceId: null,
+            label: 'Pasted conversation'
+          },
+          status: 'active',
+          participants: [
+            {
+              id: 'par_restore_user',
+              sourceParticipantId: null,
+              kind: 'user',
+              displayName: 'User',
+              identityStatus: 'unresolved',
+              identityKey: null,
+              identityHistory: []
+            },
+            {
+              id: 'par_restore_friend',
+              sourceParticipantId: null,
+              kind: 'third_party',
+              displayName: 'Friend',
+              identityStatus: 'unresolved',
+              identityKey: null,
+              identityHistory: []
+            }
+          ],
+          createdAt: null,
+          updatedAt: null,
+          receivedAt: '2026-11-28T12:00:00.000Z',
+          governance: {}
+        }
+      ],
+      messages: [
+        {
+          id: 'msg_restore_test',
+          conversationId: 'con_restore_test',
+          sequence: 0,
+          role: null,
+          author: {
+            kind: 'participant',
+            participantId: 'par_restore_user',
+            attribution: 'user'
+          },
+          text: '  Exact text\n\n',
+          originalTimestamp: null,
+          timestamp: null,
+          timestampPrecision: 'unknown',
+          sourceTimezone: null,
+          timestampStatus: 'unknown',
+          receivedAt: '2026-11-28T12:00:00.000Z',
+          origin: {
+            type: 'user_supplied',
+            sourceConversationId: null,
+            sourceMessageId: null
+          },
+          quotedSpeakers: [
+            {
+              id: 'quote_restore_test',
+              participantId: 'par_restore_friend',
+              speakerLabel: 'friend',
+              attribution: 'third_party',
+              textStart: 2,
+              textEnd: 7,
+              status: 'resolved',
+              quotationType: 'direct_quote',
+              parentQuoteId: null
+            }
+          ],
+          governance: {}
+        }
+      ],
+      memories: [],
+      memorySources: [],
+      memoryRelations: []
+    };
+
+    var result = await page.evaluate(function (payload) {
+      return new Promise(function (resolve) {
+        var file = new File(
+          [JSON.stringify(payload)],
+          'archive-backup.json',
+          { type: 'application/json' }
+        );
+
+        window.Mopapa.store.importJSON(file, function (ok) {
+          resolve({
+            ok: ok,
+            data: JSON.parse(
+              localStorage.getItem('mopapa.v1') || '{}'
+            )
+          });
+        });
+      });
+    }, archive);
+
+    assert.strictEqual(result.ok, true);
+    assert.strictEqual(result.data.schemaVersion, 3);
+    assert.deepStrictEqual(
+      result.data.conversations,
+      archive.conversations
+    );
+    assert.deepStrictEqual(
+      result.data.messages,
+      archive.messages
+    );
+    assert.deepStrictEqual(result.data.memories, []);
+    assert.deepStrictEqual(result.data.memorySources, []);
+    assert.deepStrictEqual(result.data.memoryRelations, []);
+    assert.strictEqual(
+      result.data.messages[0].text,
+      '  Exact text\n\n'
+    );
+  });
+
+  await check('invalid schema v3 archive is rejected without replacing current data', async function (page) {
+    await saveText(page, 'Existing data must survive invalid archive');
+
+    var before = await page.evaluate(function () {
+      return localStorage.getItem('mopapa.v1');
+    });
+
+    var invalidArchive = {
+      schemaVersion: 3,
+      entries: [],
+      learned: {},
+      customRooms: [],
+      ask: {
+        aliases: [],
+        boosts: {},
+        unanswered: []
+      },
+      conversations: [
+        {
+          id: 'con_invalid_test',
+          title: null,
+          origin: {
+            type: 'mopapa_native',
+            sourceId: null,
+            label: null
+          },
+          status: 'active',
+          participants: [],
+          createdAt: null,
+          updatedAt: null,
+          receivedAt: '2026-11-28T12:00:00.000Z',
+          governance: {}
+        }
+      ],
+      messages: [
+        {
+          id: 'msg_invalid_test',
+          conversationId: 'conversation_does_not_exist',
+          sequence: 0,
+          role: null,
+          author: {
+            kind: 'unknown',
+            participantId: null,
+            attribution: 'unknown'
+          },
+          text: 'This message has an invalid conversation reference',
+          originalTimestamp: null,
+          timestamp: null,
+          timestampPrecision: 'unknown',
+          sourceTimezone: null,
+          timestampStatus: 'unknown',
+          receivedAt: '2026-11-28T12:00:00.000Z',
+          origin: {
+            type: 'mopapa_native',
+            sourceConversationId: null,
+            sourceMessageId: null
+          },
+          quotedSpeakers: [],
+          governance: {}
+        }
+      ],
+      memories: [],
+      memorySources: [],
+      memoryRelations: []
+    };
+
+    var result = await page.evaluate(function (payload) {
+      return new Promise(function (resolve) {
+        var file = new File(
+          [JSON.stringify(payload)],
+          'invalid-archive.json',
+          { type: 'application/json' }
+        );
+
+        window.Mopapa.store.importJSON(file, function (ok) {
+          resolve({
+            ok: ok,
+            raw: localStorage.getItem('mopapa.v1')
+          });
+        });
+      });
+    }, invalidArchive);
+
+    assert.strictEqual(result.ok, false);
+    assert.strictEqual(
+      result.raw,
+      before,
+      'Rejected archive must not replace or alter the existing dataset'
+    );
+  });
+
   await check('downloaded recovery copy can restore the complete previous state', async function (page) {
     var original = {
       schemaVersion: 2,
