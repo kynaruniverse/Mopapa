@@ -2652,9 +2652,125 @@ function migrate() {
     }
   }
 
+  function archiveWrite(collectionName, record) {
+    var recordCopy;
+    var candidate;
+    var previousData;
+    var reason;
+
+    saveError = null;
+
+    if (
+      collectionName !== 'conversations' &&
+      collectionName !== 'messages'
+    ) {
+      return {
+        ok: false,
+        reason: 'unsupported-collection'
+      };
+    }
+
+    if (
+      !record ||
+      typeof record !== 'object' ||
+      Array.isArray(record)
+    ) {
+      return {
+        ok: false,
+        reason: 'invalid-record'
+      };
+    }
+
+    if (
+      data.schemaVersion !== 3 ||
+      migrationPending ||
+      migrationBlocked
+    ) {
+      return {
+        ok: false,
+        reason: 'schema'
+      };
+    }
+
+    if (
+      !record.origin ||
+      (
+        record.origin.type !== 'mopapa_native' &&
+        record.origin.type !== 'user_supplied'
+      )
+    ) {
+      return {
+        ok: false,
+        reason: 'unsupported-origin'
+      };
+    }
+
+    if (
+      collectionName === 'messages' &&
+      (
+        typeof record.text !== 'string' ||
+        record.text.trim().length === 0
+      )
+    ) {
+      return {
+        ok: false,
+        reason: 'empty-message'
+      };
+    }
+
+    try {
+      recordCopy = JSON.parse(JSON.stringify(record));
+
+      candidate = JSON.parse(JSON.stringify(data));
+
+      candidate[collectionName].push(recordCopy);
+    } catch (e) {
+      return {
+        ok: false,
+        reason: 'invalid-record'
+      };
+    }
+
+    if (!validSchemaV3Envelope(candidate)) {
+      return {
+        ok: false,
+        reason: 'validation'
+      };
+    }
+
+    previousData = data;
+    data = candidate;
+
+    if (!save()) {
+      reason = saveError || 'storage';
+      data = previousData;
+
+      return {
+        ok: false,
+        reason: reason,
+        id: recordCopy.id || null
+      };
+    }
+
+    return {
+      ok: true,
+      id: recordCopy.id
+    };
+  }
+
+  function createConversation(record) {
+    return archiveWrite('conversations', record);
+  }
+
+  function addMessage(record) {
+    return archiveWrite('messages', record);
+  }
+  
   return {
     data: function () { return data; },
     load: load,
+    createConversation: createConversation,
+    addMessage: addMessage,
     migrate: migrate,
     schemaV3MigrationPreflight: schemaV3MigrationPreflight,
     migrateSchemaV3: migrateSchemaV3,

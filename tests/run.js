@@ -11062,6 +11062,275 @@ test('schema version 3 rejects an archive message with a missing conversation wi
   );
 });
 
+test('archive creation saves a conversation and message and preserves exact text after reload', function () {
+  const w = boot({});
+  w.Mopapa.store.load();
+
+  const conversation = {
+    id: 'con_transaction_test',
+    title: 'Transaction test',
+    origin: {
+      type: 'mopapa_native',
+      sourceId: null,
+      label: 'Created in Mopapa'
+    },
+    status: 'active',
+    participants: [],
+    createdAt: null,
+    updatedAt: null,
+    receivedAt: '2026-11-28T12:00:00.000Z',
+    governance: {}
+  };
+
+  const originalText = '  Exact message\nwith a second line  ';
+
+  const message = {
+    id: 'msg_transaction_test',
+    conversationId: 'con_transaction_test',
+    sequence: 0,
+    role: null,
+    author: {
+      kind: 'unknown',
+      participantId: null,
+      attribution: 'unknown'
+    },
+    text: originalText,
+    originalTimestamp: null,
+    timestamp: null,
+    timestampPrecision: 'unknown',
+    sourceTimezone: null,
+    timestampStatus: 'unknown',
+    receivedAt: '2026-11-28T12:00:00.000Z',
+    origin: {
+      type: 'mopapa_native',
+      sourceConversationId: null,
+      sourceMessageId: null
+    },
+    quotedSpeakers: [],
+    governance: {}
+  };
+
+  const conversationResult =
+    w.Mopapa.store.createConversation(conversation);
+
+  assert.strictEqual(conversationResult.ok, true);
+  assert.strictEqual(
+    conversationResult.id,
+    conversation.id
+  );
+
+  const messageResult =
+    w.Mopapa.store.addMessage(message);
+
+  assert.strictEqual(messageResult.ok, true);
+  assert.strictEqual(messageResult.id, message.id);
+
+  assert.strictEqual(
+    w.Mopapa.store.data().conversations.length,
+    1
+  );
+
+  assert.strictEqual(
+    w.Mopapa.store.data().messages.length,
+    1
+  );
+
+  assert.strictEqual(
+    w.Mopapa.store.data().messages[0].text,
+    originalText
+  );
+
+  const reloaded = boot({
+    'mopapa.v1': w.localStorage.getItem('mopapa.v1')
+  });
+
+  reloaded.Mopapa.store.load();
+
+  assert.strictEqual(
+    reloaded.Mopapa.store.data().conversations.length,
+    1
+  );
+
+  assert.strictEqual(
+    reloaded.Mopapa.store.data().messages.length,
+    1
+  );
+
+  assert.strictEqual(
+    reloaded.Mopapa.store.data().messages[0].text,
+    originalText
+  );
+});
+
+test('failed archive creation restores in-memory and persisted data and permits retry with the same ID', function () {
+  const w = boot({});
+  w.Mopapa.store.load();
+
+  const beforeData = JSON.stringify(w.Mopapa.store.data());
+  const beforeRaw = w.localStorage.getItem('mopapa.v1');
+
+  const conversation = {
+    id: 'con_retry_test',
+    title: 'Retry test',
+    origin: {
+      type: 'mopapa_native',
+      sourceId: null,
+      label: 'Created in Mopapa'
+    },
+    status: 'active',
+    participants: [],
+    createdAt: null,
+    updatedAt: null,
+    receivedAt: '2026-11-28T12:00:00.000Z',
+    governance: {}
+  };
+
+  w.localStorage.failWrites = true;
+
+  const failed = w.Mopapa.store.createConversation(conversation);
+
+  assert.strictEqual(failed.ok, false);
+  assert.strictEqual(failed.id, conversation.id);
+
+  assert.strictEqual(
+    JSON.stringify(w.Mopapa.store.data()),
+    beforeData
+  );
+
+  assert.strictEqual(
+    w.localStorage.getItem('mopapa.v1'),
+    beforeRaw
+  );
+
+  w.localStorage.failWrites = false;
+
+  const retried =
+    w.Mopapa.store.createConversation(conversation);
+
+  assert.strictEqual(retried.ok, true);
+  assert.strictEqual(retried.id, conversation.id);
+
+  assert.strictEqual(
+    w.Mopapa.store.data().conversations.length,
+    1
+  );
+
+  assert.strictEqual(
+    w.Mopapa.store.data().conversations[0].id,
+    conversation.id
+  );
+});
+
+test('archive creation rejects duplicate IDs and messages without an existing conversation', function () {
+  const w = boot({});
+  w.Mopapa.store.load();
+
+  const conversation = {
+    id: 'con_duplicate_test',
+    title: 'Duplicate test',
+    origin: {
+      type: 'mopapa_native',
+      sourceId: null,
+      label: 'Created in Mopapa'
+    },
+    status: 'active',
+    participants: [],
+    createdAt: null,
+    updatedAt: null,
+    receivedAt: '2026-11-28T12:00:00.000Z',
+    governance: {}
+  };
+
+  assert.strictEqual(
+    w.Mopapa.store.createConversation(conversation).ok,
+    true
+  );
+
+  const before = JSON.stringify(w.Mopapa.store.data());
+
+  assert.strictEqual(
+    w.Mopapa.store.createConversation(conversation).ok,
+    false
+  );
+
+  const orphan = {
+    id: 'msg_orphan_transaction',
+    conversationId: 'con_not_present',
+    sequence: 0,
+    role: null,
+    author: {
+      kind: 'unknown',
+      participantId: null,
+      attribution: 'unknown'
+    },
+    text: 'This message has no conversation',
+    originalTimestamp: null,
+    timestamp: null,
+    timestampPrecision: 'unknown',
+    sourceTimezone: null,
+    timestampStatus: 'unknown',
+    receivedAt: '2026-11-28T12:00:00.000Z',
+    origin: {
+      type: 'mopapa_native',
+      sourceConversationId: null,
+      sourceMessageId: null
+    },
+    quotedSpeakers: [],
+    governance: {}
+  };
+
+  assert.strictEqual(
+    w.Mopapa.store.addMessage(orphan).ok,
+    false
+  );
+
+  assert.strictEqual(
+    JSON.stringify(w.Mopapa.store.data()),
+    before
+  );
+});
+
+test('archive creation rejects whitespace-only message text without changing saved data', function () {
+  const w = boot({});
+  w.Mopapa.store.load();
+
+  const before = JSON.stringify(w.Mopapa.store.data());
+
+  const result = w.Mopapa.store.addMessage({
+    id: 'msg_empty_transaction',
+    conversationId: 'con_any',
+    sequence: 0,
+    role: null,
+    author: {
+      kind: 'unknown',
+      participantId: null,
+      attribution: 'unknown'
+    },
+    text: '   \n  ',
+    originalTimestamp: null,
+    timestamp: null,
+    timestampPrecision: 'unknown',
+    sourceTimezone: null,
+    timestampStatus: 'unknown',
+    receivedAt: '2026-11-28T12:00:00.000Z',
+    origin: {
+      type: 'mopapa_native',
+      sourceConversationId: null,
+      sourceMessageId: null
+    },
+    quotedSpeakers: [],
+    governance: {}
+  });
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(result.reason, 'empty-message');
+
+  assert.strictEqual(
+    JSON.stringify(w.Mopapa.store.data()),
+    before
+  );
+});
+
 test('schema version 2 requires all five empty memory collections', function () {
   const valid = {
     schemaVersion: 2,
