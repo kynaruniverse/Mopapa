@@ -2092,9 +2092,11 @@ function migrate() {
       } else {
         localStorage.setItem(KEY, currentRaw);
       }
+    } catch (e) {}
 
+    try {
       restored = localStorage.getItem(KEY) === currentRaw;
-    } catch (e) {
+    } catch (readError) {
       restored = false;
     }
 
