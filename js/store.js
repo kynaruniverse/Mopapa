@@ -2083,6 +2083,7 @@ function migrate() {
     return true;
   }
   
+
   function restoreFailedWrite(currentRaw) {
     var restored = false;
 
@@ -2101,6 +2102,12 @@ function migrate() {
     }
 
     if (!restored) {
+      if (currentRaw !== null) {
+        data.recoveryCopySaved = preserveRecoveryCopy(currentRaw);
+      } else {
+        data.recoveryCopySaved = false;
+      }
+
       data.recoveryBlocked = true;
       saveError = 'recovery';
       return false;
@@ -2108,6 +2115,7 @@ function migrate() {
 
     return true;
   }
+
 
   function save() {
     var currentRaw;

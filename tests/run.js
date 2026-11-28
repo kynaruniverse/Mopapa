@@ -11478,11 +11478,32 @@ test('archive creation refuses to overwrite newer data from another tab', functi
   );
 });
 
+
 test('archive creation enters recovery protection when persisted rollback also fails', function () {
-  const w = boot({});
+  const original = {
+    schemaVersion: 3,
+    entries: [],
+    learned: {},
+    customRooms: [],
+    ask: {
+      aliases: [],
+      boosts: {},
+      unanswered: []
+    },
+    conversations: [],
+    messages: [],
+    memories: [],
+    memorySources: [],
+    memoryRelations: []
+  };
+
+  const beforeRaw = JSON.stringify(original);
+  const w = boot({
+    'mopapa.v1': beforeRaw
+  });
+
   w.Mopapa.store.load();
 
-  const beforeRaw = w.localStorage.getItem('mopapa.v1');
   const originalSetItem = w.localStorage.setItem;
   let primaryWrites = 0;
 
@@ -11532,6 +11553,11 @@ test('archive creation enters recovery protection when persisted rollback also f
     true
   );
 
+  assert.strictEqual(
+    w.Mopapa.store.data().recoveryCopySaved,
+    true
+  );
+
   assert.notStrictEqual(
     w.localStorage.getItem('mopapa.v1'),
     beforeRaw
@@ -11558,6 +11584,7 @@ test('archive creation enters recovery protection when persisted rollback also f
     beforeRaw
   );
 });
+
 
 test('schema version 2 requires all five empty memory collections', function () {
   const valid = {
