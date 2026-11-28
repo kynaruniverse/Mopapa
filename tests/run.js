@@ -11331,6 +11331,234 @@ test('archive creation rejects whitespace-only message text without changing sav
   );
 });
 
+test('failed message persistence restores the archive and permits retry with the same ID', function () {
+  const w = boot({});
+  w.Mopapa.store.load();
+
+  const conversation = {
+    id: 'con_message_retry',
+    title: 'Message retry',
+    origin: {
+      type: 'mopapa_native',
+      sourceId: null,
+      label: 'Created in Mopapa'
+    },
+    status: 'active',
+    participants: [],
+    createdAt: null,
+    updatedAt: null,
+    receivedAt: '2026-11-28T12:00:00.000Z',
+    governance: {}
+  };
+
+  assert.strictEqual(
+    w.Mopapa.store.createConversation(conversation).ok,
+    true
+  );
+
+  const beforeData = JSON.stringify(w.Mopapa.store.data());
+  const beforeRaw = w.localStorage.getItem('mopapa.v1');
+
+  const originalSetItem = w.localStorage.setItem;
+  let failPrimaryWrite = true;
+
+  w.localStorage.setItem = function (key, value) {
+    if (key === 'mopapa.v1' && failPrimaryWrite) {
+      failPrimaryWrite = false;
+      throw new Error('simulated primary write failure');
+    }
+
+    return originalSetItem.call(this, key, value);
+  };
+
+  const message = {
+    id: 'msg_message_retry',
+    conversationId: conversation.id,
+    sequence: 0,
+    role: null,
+    author: {
+      kind: 'unknown',
+      participantId: null,
+      attribution: 'unknown'
+    },
+    text: 'Preserve this exact message\nincluding its second line',
+    originalTimestamp: null,
+    timestamp: null,
+    timestampPrecision: 'unknown',
+    sourceTimezone: null,
+    timestampStatus: 'unknown',
+    receivedAt: '2026-11-28T12:00:00.000Z',
+    origin: {
+      type: 'mopapa_native',
+      sourceConversationId: null,
+      sourceMessageId: null
+    },
+    quotedSpeakers: [],
+    governance: {}
+  };
+
+  const failed = w.Mopapa.store.addMessage(message);
+
+  assert.strictEqual(failed.ok, false);
+  assert.strictEqual(failed.id, message.id);
+  assert.strictEqual(failed.reason, 'storage');
+
+  assert.strictEqual(
+    JSON.stringify(w.Mopapa.store.data()),
+    beforeData
+  );
+
+  assert.strictEqual(
+    w.localStorage.getItem('mopapa.v1'),
+    beforeRaw
+  );
+
+  const retried = w.Mopapa.store.addMessage(message);
+
+  assert.strictEqual(retried.ok, true);
+  assert.strictEqual(retried.id, message.id);
+
+  assert.strictEqual(
+    w.Mopapa.store.data().messages.length,
+    1
+  );
+
+  assert.strictEqual(
+    w.Mopapa.store.data().messages[0].text,
+    message.text
+  );
+});
+
+test('archive creation refuses to overwrite newer data from another tab', function () {
+  const w = boot({});
+  w.Mopapa.store.load();
+
+  const beforeData = JSON.stringify(w.Mopapa.store.data());
+
+  const externalData = JSON.parse(
+    w.localStorage.getItem('mopapa.v1')
+  );
+
+  const externalRaw = JSON.stringify(externalData, null, 2);
+
+  w.localStorage.setItem('mopapa.v1', externalRaw);
+
+  const result = w.Mopapa.store.createConversation({
+    id: 'con_conflict_test',
+    title: 'Conflict test',
+    origin: {
+      type: 'mopapa_native',
+      sourceId: null,
+      label: 'Created in Mopapa'
+    },
+    status: 'active',
+    participants: [],
+    createdAt: null,
+    updatedAt: null,
+    receivedAt: '2026-11-28T12:00:00.000Z',
+    governance: {}
+  });
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(result.reason, 'conflict');
+
+  assert.strictEqual(
+    JSON.stringify(w.Mopapa.store.data()),
+    beforeData
+  );
+
+  assert.strictEqual(
+    w.localStorage.getItem('mopapa.v1'),
+    externalRaw
+  );
+
+  assert.strictEqual(
+    w.Mopapa.store.data().conversations.length,
+    0
+  );
+});
+
+test('archive creation enters recovery protection when persisted rollback also fails', function () {
+  const w = boot({});
+  w.Mopapa.store.load();
+
+  const beforeRaw = w.localStorage.getItem('mopapa.v1');
+  const originalSetItem = w.localStorage.setItem;
+  let primaryWrites = 0;
+
+  w.localStorage.setItem = function (key, value) {
+    if (key === 'mopapa.v1') {
+      primaryWrites++;
+
+      if (primaryWrites === 1) {
+        originalSetItem.call(this, key, value);
+        throw new Error('simulated failure after primary write');
+      }
+
+      if (primaryWrites === 2) {
+        throw new Error('simulated rollback failure');
+      }
+    }
+
+    return originalSetItem.call(this, key, value);
+  };
+
+  const result = w.Mopapa.store.createConversation({
+    id: 'con_rollback_failure',
+    title: 'Rollback failure',
+    origin: {
+      type: 'mopapa_native',
+      sourceId: null,
+      label: 'Created in Mopapa'
+    },
+    status: 'active',
+    participants: [],
+    createdAt: null,
+    updatedAt: null,
+    receivedAt: '2026-11-28T12:00:00.000Z',
+    governance: {}
+  });
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(result.reason, 'recovery');
+
+  assert.strictEqual(
+    w.Mopapa.store.data().conversations.length,
+    0
+  );
+
+  assert.strictEqual(
+    w.Mopapa.store.data().recoveryBlocked,
+    true
+  );
+
+  assert.notStrictEqual(
+    w.localStorage.getItem('mopapa.v1'),
+    beforeRaw
+  );
+
+  assert.strictEqual(
+    w.Mopapa.store.save(),
+    false
+  );
+
+  assert.strictEqual(
+    w.Mopapa.store.saveError(),
+    'recovery'
+  );
+
+  const recoveryKeys = Object.keys(w.localStorage._).filter(function (key) {
+    return key.indexOf('mopapa.v1.recovery.') === 0;
+  });
+
+  assert.ok(recoveryKeys.length > 0);
+
+  assert.strictEqual(
+    w.localStorage.getItem(recoveryKeys[0]),
+    beforeRaw
+  );
+});
+
 test('schema version 2 requires all five empty memory collections', function () {
   const valid = {
     schemaVersion: 2,

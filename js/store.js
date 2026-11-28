@@ -2083,11 +2083,37 @@ function migrate() {
     return true;
   }
   
+  function restoreFailedWrite(currentRaw) {
+    var restored = false;
+
+    try {
+      if (currentRaw === null) {
+        localStorage.removeItem(KEY);
+      } else {
+        localStorage.setItem(KEY, currentRaw);
+      }
+
+      restored = localStorage.getItem(KEY) === currentRaw;
+    } catch (e) {
+      restored = false;
+    }
+
+    if (!restored) {
+      data.recoveryBlocked = true;
+      saveError = 'recovery';
+      return false;
+    }
+
+    return true;
+  }
+
   function save() {
     var currentRaw;
     var nextRaw;
+    var failureReason;
 
     saveError = null;
+
     if (migrationPending && !migrate()) {
       return false;
     }
@@ -2134,13 +2160,9 @@ function migrate() {
       localStorage.setItem(KEY, nextRaw);
 
       if (localStorage.getItem(KEY) !== nextRaw) {
-        try {
-          if (currentRaw === null) {
-            localStorage.removeItem(KEY);
-          } else {
-            localStorage.setItem(KEY, currentRaw);
-          }
-        } catch (restoreError) {}
+        if (!restoreFailedWrite(currentRaw)) {
+          return false;
+        }
 
         saveError = 'storage';
         return false;
@@ -2149,20 +2171,17 @@ function migrate() {
       lastKnownRaw = nextRaw;
       return true;
     } catch (e) {
-      try {
-        if (currentRaw === null) {
-          localStorage.removeItem(KEY);
-        } else {
-          localStorage.setItem(KEY, currentRaw);
-        }
-      } catch (restoreError) {}
-
-      saveError = e && (
+      failureReason = e && (
         e.name === 'QuotaExceededError' ||
         e.code === 22 ||
         e.code === 1014
       ) ? 'quota' : 'storage';
 
+      if (!restoreFailedWrite(currentRaw)) {
+        return false;
+      }
+
+      saveError = failureReason;
       return false;
     }
   }
@@ -2657,6 +2676,7 @@ function migrate() {
     var candidate;
     var previousData;
     var reason;
+    var recoveryBlocked;
 
     saveError = null;
 
@@ -2743,7 +2763,13 @@ function migrate() {
 
     if (!save()) {
       reason = saveError || 'storage';
+      recoveryBlocked = !!data.recoveryBlocked;
+
       data = previousData;
+
+      if (recoveryBlocked) {
+        data.recoveryBlocked = true;
+      }
 
       return {
         ok: false,
