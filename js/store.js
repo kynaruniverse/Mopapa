@@ -2687,6 +2687,7 @@ function migrate() {
     var previousData;
     var reason;
     var recoveryBlocked;
+    var recoveryCopySaved;
 
     saveError = null;
 
@@ -2774,11 +2775,16 @@ function migrate() {
     if (!save()) {
       reason = saveError || 'storage';
       recoveryBlocked = !!data.recoveryBlocked;
+      recoveryCopySaved = data.recoveryCopySaved;
 
       data = previousData;
 
       if (recoveryBlocked) {
         data.recoveryBlocked = true;
+      }
+
+      if (recoveryCopySaved !== undefined) {
+        data.recoveryCopySaved = recoveryCopySaved;
       }
 
       return {
