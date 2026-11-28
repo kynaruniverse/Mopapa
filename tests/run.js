@@ -915,7 +915,7 @@ test('schema-v3 migration preflight accepts a fresh empty installation without w
 
   assert.strictEqual(
     w.Mopapa.store.data().schemaVersion,
-    2
+    3
   );
 });
 
@@ -9129,14 +9129,14 @@ test('loading unversioned data upgrades it to schema version 2', function () {
 
   w.Mopapa.store.load();
 
-  assert.strictEqual(w.Mopapa.store.data().schemaVersion, 3);
+  assert.strictEqual(w.Mopapa.store.data().schemaVersion, 2);
   assert.strictEqual(w.Mopapa.store.data().entries.length, 1);
 
   assert.strictEqual(w.Mopapa.store.save(), true);
 
   const saved = JSON.parse(w.localStorage.getItem('mopapa.v1'));
 
-  assert.strictEqual(saved.schemaVersion, 3);
+  assert.strictEqual(saved.schemaVersion, 2);
   assert.strictEqual(saved.entries[0].id, 'legacy');
 });
 
@@ -10874,7 +10874,7 @@ test('restore upgrades a valid unversioned backup to schema version 3', function
 
   assert.strictEqual(result, true);
   assert.strictEqual(w.Mopapa.store.data().schemaVersion,
-  2);
+  3);
   assert.strictEqual(w.Mopapa.store.data().entries[0].id, 'imported');
 
   const saved = JSON.parse(w.localStorage.getItem('mopapa.v1'));
