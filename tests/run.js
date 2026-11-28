@@ -10882,6 +10882,186 @@ test('restore upgrades a valid unversioned backup to schema version 3', function
   assert.strictEqual(saved.schemaVersion, 3);
 });
 
+test('schema version 3 reload preserves populated conversations and exact message text', function () {
+  const originalText = '  First line\nSecond line  ';
+
+  const conversation = {
+    id: 'con_reload_test',
+    title: 'Reload test',
+    origin: {
+      type: 'mopapa_native',
+      sourceId: null,
+      label: 'Created in Mopapa'
+    },
+    status: 'active',
+    participants: [],
+    createdAt: null,
+    updatedAt: null,
+    receivedAt: '2026-11-28T12:00:00.000Z',
+    governance: {}
+  };
+
+  const message = {
+    id: 'msg_reload_test',
+    conversationId: 'con_reload_test',
+    sequence: 0,
+    role: null,
+    author: {
+      kind: 'unknown',
+      participantId: null,
+      attribution: 'unknown'
+    },
+    text: originalText,
+    originalTimestamp: null,
+    timestamp: null,
+    timestampPrecision: 'unknown',
+    sourceTimezone: null,
+    timestampStatus: 'unknown',
+    receivedAt: '2026-11-28T12:00:00.000Z',
+    origin: {
+      type: 'mopapa_native',
+      sourceConversationId: null,
+      sourceMessageId: null
+    },
+    quotedSpeakers: [],
+    governance: {}
+  };
+
+  const saved = {
+    schemaVersion: 3,
+    entries: [],
+    learned: {},
+    customRooms: [],
+    ask: {
+      aliases: [],
+      boosts: {},
+      unanswered: []
+    },
+    conversations: [conversation],
+    messages: [message],
+    memories: [],
+    memorySources: [],
+    memoryRelations: []
+  };
+
+  const w = boot({
+    'mopapa.v1': JSON.stringify(saved)
+  });
+
+  w.Mopapa.store.load();
+
+  assert.strictEqual(
+    w.Mopapa.store.data().corrupt,
+    undefined
+  );
+
+  assert.strictEqual(
+    w.Mopapa.store.data().conversations.length,
+    1
+  );
+
+  assert.strictEqual(
+    w.Mopapa.store.data().messages.length,
+    1
+  );
+
+  assert.strictEqual(
+    w.Mopapa.store.data().messages[0].text,
+    originalText
+  );
+
+  assert.strictEqual(
+    JSON.stringify(w.Mopapa.store.data().conversations[0]),
+    JSON.stringify(conversation)
+  );
+
+  assert.strictEqual(
+    JSON.stringify(w.Mopapa.store.data().messages[0]),
+    JSON.stringify(message)
+  );
+
+  assert.strictEqual(
+    w.Mopapa.store.data().memories.length,
+    0
+  );
+
+  assert.strictEqual(
+    w.Mopapa.store.data().memorySources.length,
+    0
+  );
+
+  assert.strictEqual(
+    w.Mopapa.store.data().memoryRelations.length,
+    0
+  );
+});
+
+test('schema version 3 rejects an archive message with a missing conversation without replacing saved data', function () {
+  const saved = {
+    schemaVersion: 3,
+    entries: [],
+    learned: {},
+    customRooms: [],
+    ask: {
+      aliases: [],
+      boosts: {},
+      unanswered: []
+    },
+    conversations: [],
+    messages: [{
+      id: 'msg_orphan_test',
+      conversationId: 'con_missing',
+      sequence: 0,
+      role: null,
+      author: {
+        kind: 'unknown',
+        participantId: null,
+        attribution: 'unknown'
+      },
+      text: 'Orphan message',
+      originalTimestamp: null,
+      timestamp: null,
+      timestampPrecision: 'unknown',
+      sourceTimezone: null,
+      timestampStatus: 'unknown',
+      receivedAt: '2026-11-28T12:00:00.000Z',
+      origin: {
+        type: 'mopapa_native',
+        sourceConversationId: null,
+        sourceMessageId: null
+      },
+      quotedSpeakers: [],
+      governance: {}
+    }],
+    memories: [],
+    memorySources: [],
+    memoryRelations: []
+  };
+
+  const originalRaw = JSON.stringify(saved);
+
+  const w = boot({
+    'mopapa.v1': originalRaw
+  });
+
+  w.Mopapa.store.load();
+
+  assert.strictEqual(
+    w.Mopapa.store.data().corrupt,
+    true
+  );
+
+  assert.strictEqual(
+    w.Mopapa.store.data().corruptCopySaved,
+    true
+  );
+
+  assert.strictEqual(
+    w.localStorage.getItem('mopapa.v1'),
+    originalRaw
+  );
+});
+
 test('schema version 2 requires all five empty memory collections', function () {
   const valid = {
     schemaVersion: 2,

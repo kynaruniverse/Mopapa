@@ -1146,7 +1146,8 @@ function validSchemaV3ArchiveCollections(value) {
           participant.identityStatus !== 'unknown'
         ) ||
         participant.identityKey !== null ||
-        !Array.isArray(participant.identityHistory)
+        !Array.isArray(participant.identityHistory) ||
+        participant.identityHistory.length !== 0
       ) {
         return false;
       }
@@ -1402,14 +1403,10 @@ function validSchemaV3ArchiveCollections(value) {
       }
     }
   }
-
-  for (var c = 0; c < value.conversations.length; c++) {
-  }
-
   return true;
 }
 
-function validSchemaV3EmptyArchiveEnvelope(value) {
+function validSchemaV3Envelope(value) {
   if (
     !value ||
     typeof value !== 'object' ||
@@ -1440,24 +1437,21 @@ function validSchemaV3EmptyArchiveEnvelope(value) {
     return false;
   }
 
-  var names = [
-    'conversations',
-    'messages',
-    'memories',
-    'memorySources',
-    'memoryRelations'
-  ];
+  return validSchemaV3ArchiveCollections(value);
+}
 
-  for (var i = 0; i < names.length; i++) {
-    if (
-      !Array.isArray(value[names[i]]) ||
-      value[names[i]].length !== 0
-    ) {
-      return false;
-    }
+function validSchemaV3EmptyArchiveEnvelope(value) {
+  if (!validSchemaV3Envelope(value)) {
+    return false;
   }
 
-  return true;
+  return (
+    value.conversations.length === 0 &&
+    value.messages.length === 0 &&
+    value.memories.length === 0 &&
+    value.memorySources.length === 0 &&
+    value.memoryRelations.length === 0
+  );
 }
 
 function schemaV3MigrationCandidate(currentRaw) {
@@ -1828,9 +1822,13 @@ function load() {
         Math.floor(storedVersion) !== storedVersion ||
         storedVersion < 0 ||
         storedVersion > SCHEMA_VERSION ||
-        !validMemoryCollections(
-          p,
-          storedVersion >= 2
+        !(
+          storedVersion >= 3
+            ? validSchemaV3Envelope(p)
+            : validMemoryCollections(
+                p,
+                storedVersion >= 2
+              )
         )
       ) {
         throw new Error('unsupported schema or memory collections');
@@ -1913,6 +1911,16 @@ function load() {
         }
 
         data.ask = cleanedAsk;
+
+        if (storedVersion >= 3) {
+          data.conversations = JSON.parse(
+            JSON.stringify(p.conversations)
+          );
+
+          data.messages = JSON.parse(
+            JSON.stringify(p.messages)
+          );
+        }
 
         data.schemaVersion = storedVersion >= 2
           ? storedVersion
@@ -2547,7 +2555,7 @@ function migrate() {
                 ) ||
             !(
               importedVersion >= 3
-                ? validSchemaV3ArchiveCollections(p)
+                ? validSchemaV3Envelope(p)
                 : validMemoryCollections(p, importedVersion >= 2)
             ) ||
           !validImportedEntries(p.entries) ||
