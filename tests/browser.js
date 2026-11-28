@@ -2020,7 +2020,7 @@ async function run() {
 
     var data = await savedData(page);
 
-    assert.strictEqual(data.schemaVersion, 2);
+    assert.strictEqual(data.schemaVersion, 3);
     assert.deepStrictEqual(data.conversations, []);
     assert.deepStrictEqual(data.messages, []);
     assert.deepStrictEqual(data.memories, []);
