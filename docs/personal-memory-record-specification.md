@@ -133,15 +133,15 @@ The proposed logical dataset is:
   "memoryRelations": []
 }
 
-This structure represents the current Stage 1 live schema foundation. Schema version 2 is active, but all five additional collections must remain empty until their respective record-validation and functionality stages have been approved and implemented.
+This example represents the historical Stage 1 schema-v2 structure. It is retained to document the migration baseline and must not be treated as the current live schema. The current application uses schema version 3. During Stage 2, only conversations and messages may contain records; memories, memorySources and memoryRelations remain empty.
 
-### Stage 1 empty-collection restriction
+### Historical Stage 1 empty-collection restriction
 
-The Stage 1 schema-v2 migration introduces the five collections as empty arrays only.
+The Stage 1 schema-v2 migration introduced the five collections as empty arrays only.
 
-Stage 1 does not accept or create conversation, message, memory, source or relation records. A schema-v2 dataset with a missing collection, a non-array collection or any non-empty proposed collection is invalid and must be preserved as recovery data rather than partially accepted.
+At that historical stage, schema-v2 datasets with missing, malformed or non-empty proposed collections were rejected rather than partially accepted.
 
-Record-level validation and non-empty collection support are introduced only through their separately approved later stages.
+Stage 2 subsequently introduced schema-v3 record validation and support for non-empty conversations and messages. The other three collections remain empty.
 
 3.3 No additional collection is approved
 
@@ -1855,15 +1855,15 @@ The confirmation, retention and audit behaviour for explicit reintroduction rema
 
 18.1 Version boundaries
 
-The live application uses schema version 2 and the existing "mopapa.v1" storage key.
+The live application uses schema version 3 under the existing `mopapa.v1` storage key.
 
-Stage 1 introduced the five personal-memory collections as empty arrays. Non-empty records remain unsupported until their relevant implementation stages are separately approved and completed.
+Supported unversioned legacy data and schema version 1 migrate through the existing schema-v2 migration path before migrating to schema version 3. Schema version 2 is also supported as a migration input.
 
-Stage 2 introduces schema version 3. Only "conversations" and "messages" may contain records in that version. "memories", "memorySources" and "memoryRelations" must remain empty arrays.
+Schema version 3 supports native conversations and messages. Only the `conversations` and `messages` collections may contain records during Stage 2. The `memories`, `memorySources` and `memoryRelations` collections must remain empty.
 
-Stage 2 retains the existing plain JSON backup representation. The top-level "schemaVersion" identifies the application data schema.
+The Stage 2 schema-v2-to-v3 migration is implemented and verified. It preserves the existing application data and storage key, and rejects invalid or partially recovered migration inputs.
 
-Stage 2 retains the existing plain JSON application backup. Its top-level `schemaVersion` identifies the application data schema. Stage 2 does not add a backup envelope, independent backup-format version, checksum manifest or signature wrapper.
+Stage 2 retains the existing plain JSON application backup. Its top-level `schemaVersion` identifies the application data schema. No separate backup-format version, envelope, checksum manifest or signature wrapper has been introduced.
 
 A separately designed portable memory archive is considered in Section 22. It must not silently replace, rename or alter the existing application backup. Any future implementation must define how the two formats coexist and how their compatibility and restore responsibilities differ.
 

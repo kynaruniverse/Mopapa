@@ -1,7 +1,11 @@
 
 # Mopapa Storage Architecture Decision
 
-However, IndexedDB should now be treated as a serious candidate for the eventual archive storage layer.
+**Status:** Current decision: retain browser `localStorage` as Mopapa's primary persistence mechanism. Stage 2 schema-v3 conversation and message archive is implemented. IndexedDB remains a candidate for a separate evidence-based storage review, not an approved migration.
+
+**Current schema:** Version 3 under the existing `mopapa.v1` storage key. Only `conversations` and `messages` may contain records during Stage 2. The other three personal-memory collections remain empty.
+
+**Historical note:** This document retains earlier schema-v2 implementation evidence for audit purposes. Historical descriptions of schema version 2 and the pre-Stage-2 implementation must not be treated as current application behaviour. The archive benchmark and current storage decision are recorded in the final section of this document.
 
 **Decision date:** 5 November 2026  
 **Scope:** Existing localStorage implementation and its measured behaviour  
@@ -48,9 +52,9 @@ The current implementation:
 The persistence request is best-effort. Browser storage protection is not a guarantee against manual clearing, browser failure, device loss or other data-loss events.
 
 
-## Current saved-record schema and field semantics
+## Historical schema-v2 baseline and field semantics
 
-The primary record is stored as JSON under `mopapa.v1`. Its current schema version is `2`.
+The following schema description records the earlier schema-v2 implementation baseline. It is retained as historical engineering evidence and does not describe the current application. The live application now uses schema version 3 under the same `mopapa.v1` storage key. Current Stage 2 archive behaviour and benchmark results are recorded in the final section of this document.
 
 The canonical application data contains these top-level fields:
 

@@ -387,7 +387,7 @@ Exit: Verified  implementation, passing automated tests, successful deployment a
 
 Stage 1 permits only empty arrays in all five new collections. Schema-v2 backups with missing, malformed or non-empty proposed collections must be rejected without replacing current data.
 
-Stage 1 is complete and verified. Stage 2 is expected to introduce schema version 3 through an explicit migration from version 2. Non-empty conversation and message records remain unsupported until Stage 2 has been separately approved, implemented and verified.
+Historical Stage 1 outcome: Stage 1 is complete and verified. Stage 2 subsequently introduced schema version 3 through an explicit migration from version 2. Native conversation and message records are now implemented and verified, as documented in the Stage 2 implementation and verification record below.
 
 Stage 2: Native conversation and message preservation
 
