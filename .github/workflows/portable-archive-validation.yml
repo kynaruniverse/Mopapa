@@ -348,6 +348,7 @@ jobs:
 
           const ajv = new Ajv2020({
             strict: true,
+            allowUnionTypes: true,
             allErrors: true
           });
 
