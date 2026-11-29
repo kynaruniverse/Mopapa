@@ -45,8 +45,7 @@ jobs:
               raise SystemExit("Specification ZIP is missing")
 
           expected = (
-              "329459d9e4b9343f80d1f1b78d0dd727"
-              "4af65ee9f373d086274e2aa9b072c751"
+              "befc8d39036d440fd203ae140f4452e9cc4332800f23608c5f820274f0ce292a"
           )
 
           actual = hashlib.sha256(archive.read_bytes()).hexdigest()
