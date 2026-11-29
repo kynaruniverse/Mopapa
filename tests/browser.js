@@ -423,6 +423,374 @@ async function runStorageBenchmark() {
   }
 }
 
+async function runArchiveBenchmark() {
+  var sizes = [
+    { conversations: 10, messages: 100 },
+    { conversations: 100, messages: 2000 },
+    { conversations: 500, messages: 10000 }
+  ];
+
+  var rows = [];
+
+  for (var sizeIndex = 0; sizeIndex < sizes.length; sizeIndex++) {
+    var size = sizes[sizeIndex];
+    var opened = await openPage();
+
+    try {
+      var result = await opened.page.evaluate(function (target) {
+        var store = window.Mopapa.store;
+        var data = store.data();
+        var conversations = [];
+        var messages = [];
+        var receivedAt = '2026-11-29T12:00:00.000Z';
+
+        function pad(value, width) {
+          var result = String(value);
+
+          while (result.length < width) {
+            result = '0' + result;
+          }
+
+          return result;
+        }
+
+        function medianTime(fn) {
+          var times = [];
+
+          for (var i = 0; i < 3; i++) {
+            var start = performance.now();
+            fn();
+            times.push(performance.now() - start);
+          }
+
+          times.sort(function (a, b) {
+            return a - b;
+          });
+
+          return Number(times[1].toFixed(2));
+        }
+
+        data.schemaVersion = 3;
+        data.entries = [];
+        data.learned = {};
+        data.customRooms = [];
+        data.ask = {
+          aliases: [],
+          boosts: {},
+          unanswered: []
+        };
+        data.conversations = [];
+        data.messages = [];
+        data.memories = [];
+        data.memorySources = [];
+        data.memoryRelations = [];
+
+        var messagesPerConversation =
+          target.messages / target.conversations;
+
+        for (var c = 0; c < target.conversations; c++) {
+          var conversationId = 'con_benchmark_' + pad(c, 4);
+          var userId = 'par_benchmark_' + pad(c, 4) + '_user';
+          var assistantId =
+            'par_benchmark_' + pad(c, 4) + '_assistant';
+
+          conversations.push({
+            id: conversationId,
+            title: 'Benchmark conversation ' + pad(c, 4),
+            origin: {
+              type: 'mopapa_native',
+              sourceId: null,
+              label: 'Created in Mopapa'
+            },
+            status: 'active',
+            participants: [
+              {
+                id: userId,
+                sourceParticipantId: null,
+                kind: 'user',
+                displayName: 'User',
+                identityStatus: 'unresolved',
+                identityKey: null,
+                identityHistory: []
+              },
+              {
+                id: assistantId,
+                sourceParticipantId: null,
+                kind: 'assistant',
+                displayName: 'Assistant',
+                identityStatus: 'unresolved',
+                identityKey: null,
+                identityHistory: []
+              }
+            ],
+            createdAt: null,
+            updatedAt: null,
+            receivedAt: receivedAt,
+            governance: {}
+          });
+        }
+
+        for (var m = 0; m < target.messages; m++) {
+          var conversationIndex = Math.floor(
+            m / messagesPerConversation
+          );
+
+          var conversationKey =
+            'con_benchmark_' + pad(conversationIndex, 4);
+
+          var isUser = m % 2 === 0;
+          var attribution = isUser ? 'user' : 'assistant';
+
+          messages.push({
+            id: 'msg_benchmark_' + pad(m, 6),
+            conversationId: conversationKey,
+            sequence: m % messagesPerConversation,
+            role: null,
+            author: {
+              kind: 'participant',
+              participantId:
+                'par_benchmark_' +
+                pad(conversationIndex, 4) +
+                (isUser ? '_user' : '_assistant'),
+              attribution: attribution
+            },
+            text:
+              'Message ' + pad(m, 6) +
+              ': We discussed the appointment, next steps, ' +
+              'and the date to review the result.',
+            originalTimestamp: null,
+            timestamp: null,
+            timestampPrecision: 'unknown',
+            sourceTimezone: null,
+            timestampStatus: 'unknown',
+            receivedAt: receivedAt,
+            origin: {
+              type: 'mopapa_native',
+              sourceConversationId: null,
+              sourceMessageId: null
+            },
+            quotedSpeakers: [],
+            governance: {}
+          });
+        }
+
+        data.conversations = conversations;
+        data.messages = messages;
+
+        var saveStart = performance.now();
+        var saved = store.save();
+        var saveMs = Number(
+          (performance.now() - saveStart).toFixed(2)
+        );
+        var saveError = saved ? null : store.saveError();
+
+        var loadMedianMs = null;
+        var loadedConversations = null;
+        var loadedMessages = null;
+        var loadPreservedExactText = false;
+
+        if (saved) {
+          loadMedianMs = medianTime(function () {
+            store.load();
+          });
+
+          loadedConversations =
+            store.data().conversations.length;
+
+          loadedMessages =
+            store.data().messages.length;
+
+          loadPreservedExactText = (
+            loadedMessages === target.messages &&
+            store.data().messages[0].text ===
+              'Message 000000: We discussed the appointment, next steps, and the date to review the result.' &&
+            store.data().messages[loadedMessages - 1].text ===
+              'Message ' +
+              pad(target.messages - 1, 6) +
+              ': We discussed the appointment, next steps, and the date to review the result.'
+          );
+        }
+
+        var backupJson = '';
+        var exportMedianMs = null;
+        var backupBytes = 0;
+
+        exportMedianMs = medianTime(function () {
+          backupJson = JSON.stringify(store.data(), null, 2);
+        });
+
+        backupBytes = new Blob([backupJson]).size;
+
+        return {
+          conversations: target.conversations,
+          messages: target.messages,
+          saved: saved,
+          saveError: saveError,
+          saveMs: saveMs,
+          loadAndValidationMedianMs: loadMedianMs,
+          loadedConversations: loadedConversations,
+          loadedMessages: loadedMessages,
+          loadPreservedExactText: loadPreservedExactText,          exportSerializationMedianMs: exportMedianMs,
+          backupBytes: backupBytes,
+          backupMiB: Number(
+            (backupBytes / (1024 * 1024)).toFixed(2)
+          ),
+          approximateStoredUtf16Bytes: saved
+            ? localStorage.getItem('mopapa.v1').length * 2
+            : null,
+          backupJson: backupJson,
+          expectedFirstText: messages[0].text,
+          expectedLastText: messages[messages.length - 1].text
+        };
+      }, size);
+
+      var restore = await opened.page.evaluate(async function (payload) {
+        var store = window.Mopapa.store;
+        var result = {
+          attempted: false,
+          restored: false,
+          restoreMs: null,
+          reason: null,
+          conversations: 0,
+          messages: 0,
+          exactTextPreserved: false
+        };
+
+        if (payload.backupBytes > 5 * 1024 * 1024) {
+          result.reason = 'backup-exceeds-existing-5-MiB-import-limit';
+          return result;
+        }
+
+        localStorage.removeItem('mopapa.v1');
+        store.load();
+
+        var file = new Blob(
+          [payload.backupJson],
+          { type: 'application/json' }
+        );
+
+        result.attempted = true;
+
+        var start = performance.now();
+
+        var imported = await new Promise(function (resolve) {
+          store.importJSON(file, function (ok) {
+            resolve(ok);
+          });
+        });
+
+        result.restoreMs = Number(
+          (performance.now() - start).toFixed(2)
+        );
+
+        result.restored = imported;
+        result.reason = imported ? null : store.saveError();
+
+        if (imported) {
+          var restoredData = store.data();
+
+          result.conversations =
+            restoredData.conversations.length;
+
+          result.messages =
+            restoredData.messages.length;
+
+          result.exactTextPreserved = (
+            restoredData.messages.length === payload.messages &&
+            restoredData.messages[0].text ===
+              payload.expectedFirstText &&
+            restoredData.messages[
+              restoredData.messages.length - 1
+            ].text === payload.expectedLastText
+          );
+        }
+
+        return result;
+      }, result);
+
+      var row = {
+        conversations: result.conversations,
+        messages: result.messages,
+        saved: result.saved,
+        saveError: result.saveError,
+        saveMs: result.saveMs,
+        loadAndValidationMedianMs:
+          result.loadAndValidationMedianMs,
+        loadedConversations: result.loadedConversations,
+        loadedMessages: result.loadedMessages,
+        loadPreservedExactText: result.loadPreservedExactText,          
+        exportSerializationMedianMs:
+          result.exportSerializationMedianMs,
+        backupMiB: result.backupMiB,
+        approximateStoredUtf16Bytes:
+          result.approximateStoredUtf16Bytes,
+        restoreAttempted: restore.attempted,
+        restored: restore.restored,
+        restoreMs: restore.restoreMs,
+        restoreReason: restore.reason,
+        restoredConversations: restore.conversations,
+        restoredMessages: restore.messages,
+        exactTextPreserved: restore.exactTextPreserved
+      };
+
+      rows.push(row);
+
+      console.log(
+        'ARCHIVE BENCHMARK: ' +
+        size.conversations + ' conversations / ' +
+        size.messages + ' messages'
+      );
+
+      console.table([row]);
+
+      if (row.saved) {
+        assert.strictEqual(
+          row.loadAndValidationMedianMs !== null,
+          true
+        );
+        assert.strictEqual(
+          row.loadedConversations,
+          row.conversations
+        );
+
+        assert.strictEqual(
+          row.loadedMessages,
+          row.messages
+        );
+
+        assert.strictEqual(
+          row.loadPreservedExactText,
+          true
+        );        
+      }
+
+      if (row.restored) {
+        assert.strictEqual(
+          row.restoredConversations,
+          row.conversations
+        );
+
+        assert.strictEqual(
+          row.restoredMessages,
+          row.messages
+        );
+
+        assert.strictEqual(
+          row.exactTextPreserved,
+          true
+        );
+      }
+    } finally {
+      await opened.context.close();
+    }
+  }
+
+  console.log('ARCHIVE BENCHMARK SUMMARY');
+  console.table(rows);
+
+  assert.strictEqual(rows.length, 3);
+}
+
 async function run() {
   await startServer();
 
@@ -4889,6 +5257,7 @@ await check('populated conversation archive survives a real backup download and 
 
   try {
     await runStorageBenchmark();
+    await runArchiveBenchmark();
   } catch (error) {
     failures++;
     console.error('FAIL storage benchmark diagnostic');
