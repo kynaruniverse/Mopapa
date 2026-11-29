@@ -1,0 +1,437 @@
+
+name: Portable archive independent validation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-portable-archive:
+    name: Independent format validation
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Verify and safely extract specification package
+        shell: bash
+        run: |
+          python - <<'PY'
+          import hashlib
+          import os
+          import stat
+          import zipfile
+          from pathlib import Path, PurePosixPath
+
+          archive = Path(
+              "docs/portable-archive-validation/"
+              "mopapa-portable-archive-spec-0.2.zip"
+          )
+
+          if not archive.is_file():
+              raise SystemExit("Specification ZIP is missing")
+
+          expected = (
+              "329459d9e4b9343f80d1f1b78d0dd727"
+              "4af65ee9f373d086274e2aa9b072c751"
+          )
+
+          actual = hashlib.sha256(archive.read_bytes()).hexdigest()
+          if actual != expected:
+              raise SystemExit(
+                  "Specification ZIP checksum mismatch: " + actual
+              )
+
+          destination = Path(os.environ["RUNNER_TEMP"]) / "portable-archive"
+
+          with zipfile.ZipFile(archive) as package:
+              bad_member = package.testzip()
+              if bad_member:
+                  raise SystemExit("ZIP CRC failure: " + bad_member)
+
+              for item in package.infolist():
+                  name = PurePosixPath(item.filename)
+
+                  if name.is_absolute() or ".." in name.parts:
+                      raise SystemExit(
+                          "Unsafe ZIP path: " + item.filename
+                      )
+
+                  mode = item.external_attr >> 16
+                  if stat.S_ISLNK(mode):
+                      raise SystemExit(
+                          "Symbolic link not permitted: " + item.filename
+                      )
+
+              package.extractall(destination)
+
+          root = destination / "mopapa-portable-archive-spec-0.2"
+
+          required = [
+              "README.md",
+              "CONFORMANCE.md",
+              "PHASE-1-VALIDATION.md",
+              "STORAGE-COMPATIBILITY-REVIEW.md",
+              "schemas/archive-descriptor.schema.json",
+              "schemas/record-envelope.schema.json",
+              "schemas/integrity-index.schema.json",
+              "schemas/verification-report.schema.json",
+              "fixtures/minimal-bag/mopapa-archive.json",
+          ]
+
+          for relative in required:
+              if not (root / relative).is_file():
+                  raise SystemExit("Missing package file: " + relative)
+
+          with open(os.environ["GITHUB_ENV"], "a") as env:
+              env.write("ARCHIVE_ROOT=" + str(root) + "\n")
+
+          print("Package checksum and safe extraction passed.")
+          PY
+
+      - name: Install pinned independent validators
+        run: |
+          python -m pip install --disable-pip-version-check \
+            rfc8785==0.1.4 \
+            jsonschema==4.26.0 \
+            jsonschema-rs==0.63.2 \
+            bagit==1.9.0
+
+      - name: Validate RFC 8785 vectors independently
+        shell: bash
+        run: |
+          python - <<'PY'
+          import hashlib
+          import json
+          import os
+          import re
+          from pathlib import Path
+          import rfc8785
+
+          root = Path(os.environ["ARCHIVE_ROOT"])
+          vectors = root / "vectors"
+
+          def strict_load(path):
+              def pairs(items):
+                  result = {}
+                  for key, value in items:
+                      if key in result:
+                          raise ValueError("Duplicate JSON property: " + key)
+                      result[key] = value
+                  return result
+
+              def reject_constant(value):
+                  raise ValueError("Invalid JSON constant: " + value)
+
+              return json.loads(
+                  path.read_text(encoding="utf-8"),
+                  object_pairs_hook=pairs,
+                  parse_constant=reject_constant
+              )
+
+          def expected_canonical(path, heading):
+              content = path.read_text(encoding="utf-8")
+              match = re.search(
+                  heading + r"\n(.*?)\n\n",
+                  content,
+                  re.DOTALL
+              )
+              if not match:
+                  raise AssertionError("Expected canonical output missing")
+              return match.group(1)
+
+          def expected_digest(path):
+              content = path.read_text(encoding="utf-8")
+              match = re.search(
+                  r"Digest \(lowercase hexadecimal\):\n([0-9a-f]{128})",
+                  content
+              )
+              if not match:
+                  raise AssertionError("Expected SHA-512 digest missing")
+              return match.group(1)
+
+          cases = [
+              (
+                  "vector-001.input.json",
+                  "vector-001.expected.txt",
+                  r"Canonical UTF-8 JSON \(no BOM\):"
+              ),
+              (
+                  "vector-002-rfc8785-input.json",
+                  "vector-002-rfc8785-expected.txt",
+                  r"Canonical UTF-8 JSON \(no BOM\):"
+              ),
+          ]
+
+          for input_name, expected_name, heading in cases:
+              value = strict_load(vectors / input_name)
+              canonical = rfc8785.dumps(value)
+              expected = expected_canonical(
+                  vectors / expected_name,
+                  heading
+              ).encode("utf-8")
+
+              if canonical != expected:
+                  raise AssertionError(
+                      input_name + ": canonical bytes differ"
+                  )
+
+              digest = hashlib.sha512(canonical).hexdigest()
+              if digest != expected_digest(vectors / expected_name):
+                  raise AssertionError(
+                      input_name + ": SHA-512 digest differs"
+                  )
+
+              print(input_name + ": canonical bytes and SHA-512 passed")
+
+          unicode_value = strict_load(
+              vectors / "vector-003-unicode-sort-input.json"
+          )
+          unicode_expected = expected_canonical(
+              vectors / "vector-003-unicode-sort-expected.txt",
+              r"Canonical JSON:"
+          ).encode("utf-8")
+
+          if rfc8785.dumps(unicode_value) != unicode_expected:
+              raise AssertionError("Unicode property ordering differs")
+
+          print("Unicode UTF-16 property ordering passed")
+
+          for invalid in (
+              {"value": float("nan")},
+              {"value": float("inf")},
+              {"value": "\ud800"},
+          ):
+              try:
+                  rfc8785.dumps(invalid)
+              except Exception:
+                  continue
+              raise AssertionError(
+                  "JCS accepted an invalid value: " + repr(invalid)
+              )
+
+          try:
+              strict_load_from_text = json.loads(
+                  '{"duplicate":1,"duplicate":2}',
+                  object_pairs_hook=lambda pairs: (
+                      (_ for _ in ()).throw(ValueError("duplicate"))
+                      if len(dict(pairs)) != len(pairs)
+                      else dict(pairs)
+                  )
+              )
+          except ValueError:
+              pass
+          else:
+              raise AssertionError("Duplicate JSON properties were accepted")
+
+          print("Invalid numeric, Unicode and duplicate-key cases rejected")
+          PY
+
+      - name: Validate schemas with two independent Python engines
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          from jsonschema import Draft202012Validator, FormatChecker
+          import jsonschema_rs
+
+          root = Path(os.environ["ARCHIVE_ROOT"])
+          schemas_dir = root / "schemas"
+          fixture = root / "fixtures/minimal-bag"
+
+          schemas = {}
+          for path in schemas_dir.glob("*.schema.json"):
+              schema = json.loads(path.read_text(encoding="utf-8"))
+
+              Draft202012Validator.check_schema(schema)
+              jsonschema_rs.Draft202012Validator(schema)
+
+              schemas[path.name] = schema
+              print(path.name + ": both engines compiled schema")
+
+          descriptor = json.loads(
+              (fixture / "mopapa-archive.json").read_text()
+          )
+          integrity = json.loads(
+              (fixture / "data/integrity/records.json").read_text()
+          )
+
+          envelope = {
+              "identity": {
+                  "datasetId": "validation-dataset",
+                  "recordId": "validation-message"
+              },
+              "recordType": "message",
+              "record": {
+                  "id": "validation-message",
+                  "text": "Original source text"
+              },
+              "references": []
+          }
+
+          examples = [
+              ("archive-descriptor.schema.json", descriptor),
+              ("integrity-index.schema.json", integrity),
+              ("record-envelope.schema.json", envelope),
+          ]
+
+          for schema_name, instance in examples:
+              schema = schemas[schema_name]
+
+              python_validator = Draft202012Validator(
+                  schema,
+                  format_checker=FormatChecker()
+              )
+              rust_validator = jsonschema_rs.Draft202012Validator(schema)
+
+              if not python_validator.is_valid(instance):
+                  raise AssertionError(
+                      schema_name + ": Python validator rejected fixture"
+                  )
+
+              if not rust_validator.is_valid(instance):
+                  raise AssertionError(
+                      schema_name + ": Rust-backed validator rejected fixture"
+                  )
+
+              print(schema_name + ": both engines accepted fixture")
+
+          invalid_envelope = {
+              "recordType": "message",
+              "record": {},
+              "references": []
+          }
+
+          schema = schemas["record-envelope.schema.json"]
+
+          if Draft202012Validator(schema).is_valid(invalid_envelope):
+              raise AssertionError("Python validator accepted invalid envelope")
+
+          if jsonschema_rs.Draft202012Validator(schema).is_valid(
+              invalid_envelope
+          ):
+              raise AssertionError("Rust validator accepted invalid envelope")
+
+          print("Both engines rejected invalid envelope")
+          PY
+
+      - name: Validate schemas with Ajv
+        run: |
+          npm install --no-save --no-package-lock \
+            ajv@8.20.0 ajv-formats@3.0.1
+
+          node <<'NODE'
+          const fs = require('fs');
+          const path = require('path');
+          const assert = require('assert');
+          const Ajv2020 = require('ajv/dist/2020').default;
+          const addFormats = require('ajv-formats');
+
+          const root = process.env.ARCHIVE_ROOT;
+          const schemaDir = path.join(root, 'schemas');
+          const fixture = path.join(root, 'fixtures/minimal-bag');
+
+          const ajv = new Ajv2020({
+            strict: true,
+            allErrors: true
+          });
+
+          addFormats(ajv);
+
+          const schemas = {};
+
+          for (const file of fs.readdirSync(schemaDir)) {
+            if (!file.endsWith('.schema.json')) continue;
+
+            const schema = JSON.parse(
+              fs.readFileSync(path.join(schemaDir, file), 'utf8')
+            );
+
+            ajv.compile(schema);
+            schemas[file] = schema;
+            console.log(file + ': Ajv compiled schema');
+          }
+
+          const descriptor = JSON.parse(
+            fs.readFileSync(
+              path.join(fixture, 'mopapa-archive.json'),
+              'utf8'
+            )
+          );
+
+          const integrity = JSON.parse(
+            fs.readFileSync(
+              path.join(fixture, 'data/integrity/records.json'),
+              'utf8'
+            )
+          );
+
+          const envelope = {
+            identity: {
+              datasetId: 'validation-dataset',
+              recordId: 'validation-message'
+            },
+            recordType: 'message',
+            record: {
+              id: 'validation-message',
+              text: 'Original source text'
+            },
+            references: []
+          };
+
+          for (const [name, value] of [
+            ['archive-descriptor.schema.json', descriptor],
+            ['integrity-index.schema.json', integrity],
+            ['record-envelope.schema.json', envelope]
+          ]) {
+            const validate = ajv.compile(schemas[name]);
+            assert.strictEqual(validate(value), true, name);
+            console.log(name + ': Ajv accepted fixture');
+          }
+
+          const invalid = {
+            recordType: 'message',
+            record: {},
+            references: []
+          };
+
+          const validateEnvelope = ajv.compile(
+            schemas['record-envelope.schema.json']
+          );
+
+          assert.strictEqual(validateEnvelope(invalid), false);
+          console.log('Ajv rejected invalid envelope');
+          NODE
+
+      - name: Validate BagIt package independently
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          import bagit
+
+          bag_path = (
+              Path(os.environ["ARCHIVE_ROOT"])
+              / "fixtures/minimal-bag"
+          )
+
+          bag = bagit.Bag(str(bag_path))
+          bag.validate()
+
+          print("Independent BagIt validation passed.")
+          PY
