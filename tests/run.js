@@ -11518,27 +11518,31 @@ test('archive messages enforce per-conversation sequence uniqueness and read-onl
 
   assert.strictEqual(savedMessages.length, 3);
 
-  assert.deepStrictEqual(
-    savedMessages
-      .filter(function (message) {
-        return message.conversationId === first.id;
-      })
-      .map(function (message) {
-        return message.sequence;
-      })
-      .sort(),
-    [0, 1]
+  assert.strictEqual(
+    JSON.stringify(
+      savedMessages
+        .filter(function (message) {
+          return message.conversationId === first.id;
+        })
+        .map(function (message) {
+          return message.sequence;
+        })
+        .sort()
+    ),
+    JSON.stringify([0, 1])
   );
 
-  assert.deepStrictEqual(
-    savedMessages
-      .filter(function (message) {
-        return message.conversationId === second.id;
-      })
-      .map(function (message) {
-        return message.sequence;
-      }),
-    [0]
+  assert.strictEqual(
+    JSON.stringify(
+      savedMessages
+        .filter(function (message) {
+          return message.conversationId === second.id;
+        })
+        .map(function (message) {
+          return message.sequence;
+        })
+    ),
+    JSON.stringify([0])
   );
 
   reloaded.Mopapa.store.setWriteMode('readonly');
@@ -11571,7 +11575,6 @@ test('archive messages enforce per-conversation sequence uniqueness and read-onl
     3
   );
 });
-
 
 test('failed archive creation restores in-memory and persisted data and permits retry with the same ID', function () {
   const w = boot({});
