@@ -185,6 +185,54 @@ Release-blocking failures include altered original text, invented authorship, fa
 
 Stage 2 results must report each category separately. A single aggregate score must not conceal a critical attribution, evidence-integrity or data-loss failure.
 
+### Stage 2 completion evidence
+
+**Verified commit:** `8abf8389b36edd6bde89a6710f3943d87e19f5b3`
+
+**GitHub Actions run:** `46249882269`
+
+**GitHub Actions job:** `141305477448`
+
+| Verification | Result |
+|---|---:|
+| JavaScript syntax check | Passed |
+| Unit tests | 615/615 passed |
+| Browser tests | 109/109 passed |
+| GitHub Actions | Successful |
+| Vercel deployment | Successful |
+| Android archive functional check | Passed |
+
+The Android functional check used Chrome Incognito and a newly created conversation. It verified:
+
+- Creation of a conversation.
+- Entry of three messages.
+- Preservation of original message order.
+- Preservation of leading and trailing whitespace.
+- Preservation of blank lines and line breaks.
+- Persistence after page reload.
+- Reopening and inspection of the saved conversation.
+- Successful backup download.
+
+The Android check was a functional test, not a performance benchmark. It does not establish a maximum supported archive size or prove performance for large datasets.
+
+### Stage 2 archive benchmark results
+
+The archive benchmark ran in isolated CI Chromium browser contexts.
+
+| Conversations | Messages | Save | Load and validation | Backup size | Restore |
+|---:|---:|---:|---:|---:|---|
+| 10 | 100 | 1.1 ms | 0.7 ms | 0.08 MiB | Passed, 1.6 ms |
+| 100 | 2,000 | 7.8 ms | 6.8 ms | 1.58 MiB | Passed, 21.4 ms |
+| 500 | 10,000 | Failed: storage quota | Not available | 7.92 MiB estimated | Not attempted |
+
+The 10,000-message workload exceeded the browser storage quota during save. Its estimated pretty-printed JSON backup was larger than the existing 5 MiB import limit, so restore was not attempted. JSON export serialization for this workload was measured separately at 16.4 ms.
+
+The 2,000-message workload passed save, reload, exact-text checks and restore. The 10,000-message failure is a real observed scalability boundary in this test configuration, not a declared archive limit.
+
+These results are desktop CI Chromium measurements. They must not be presented as Android performance measurements. The Android test established functional preservation only.
+
+No numerical maximum archive size or Android performance threshold is established by these results. The storage decision remains subject to the evidence and approval requirements in `storage-architecture.md`.
+
 ## 2. Existing deterministic Ask regression suite
 
 ### 2.1 Purpose and principles
@@ -976,8 +1024,8 @@ Required compatibility fixtures:
 
 - Supported unversioned legacy data.
 - Valid schema version 1.
-- Current schema version 2 with all five additional collections empty.
-- Proposed schema version 3 with valid native conversations and messages.
+- Supported schema version 2 with all five additional collections empty, restored through the implemented migration path.
+- Current schema version 3 with valid native conversations and messages.
 - Unsupported future schema version 4 or later.
 - Invalid schema version.
 - Missing required collections.
@@ -1308,7 +1356,7 @@ The technical specification defines what must be correct. This evaluation docume
 
 Do not duplicate the canonical data model or create a second implementation roadmap here.
 
-Current position: Existing deterministic Ask regression coverage and its 50-question diagnostic corpus remain separate evaluation assets. Stage 1 schema version 2 is implemented and verified. Stage 2 native, source-independent conversation and message preservation has been specified and explicitly approved for implementation on 27 November 2026. Schema version 3 is not yet implemented. Its specified evaluation fixtures, migration requirements and end-to-end acceptance criteria remain mandatory implementation acceptance requirements. Unit and browser tests must be extended alongside the corresponding production changes. Approval does not establish that any Stage 2 production behaviour has already been implemented or verified.
+Current position: Stage 1 schema version 2 and Stage 2 schema version 3 are implemented and verified. The live application uses schema version 3. Native conversation and message preservation has passed 615/615 unit tests, 109/109 browser tests, successful GitHub Actions and Vercel status, representative CI Chromium archive benchmarks, and the documented Android functional check. The Stage 2 results are recorded in this document and the build plan. Existing deterministic Ask regression coverage and the separate 50-question diagnostic corpus remain independent evaluation assets. The next activity is design-only work on a portable memory archive format. No portable-format implementation, automatic extraction, external platform import, deletion-aware archive operation, IndexedDB migration or external AI processing is authorised by this status.
 
 ---
 

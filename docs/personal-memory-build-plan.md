@@ -5,7 +5,7 @@ Build Roadmap and Verification Log
 Repository: https://github.com/kynaruniverse/Mopapa
 Branch: "main"
 Document date: 23 November 2026
-Status: Consolidated roadmap. Stage 1 storage and schema foundation implemented and verified on 26 November 2026. Stage 2 architecture, technical specification, evaluation requirements and code-alignment review completed. Stage 2 implementation explicitly approved on 27 November 2026. Phase 1 baseline verified against commit 94d704d54d108e1da72d9ad1fe00de8f96d0a8a1. Baseline evidence reconciliation is in progress. No Stage 2 production code has been changed.
+Status: Stage 1 storage and schema foundation implemented and verified. Stage 2 native conversation and message archive implemented and verified. The Stage 2 implementation is recorded at commit `8abf8389b36edd6bde89a6710f3943d87e19f5b3`, with 615/615 unit tests and 109/109 browser tests passing, successful GitHub Actions and Vercel status, representative CI Chromium archive benchmarks, and successful Android functional verification. The next work is a design-only portable memory archive specification. No portable-format production implementation is authorised.
 
 1. Purpose and authority
 
@@ -470,41 +470,87 @@ Acceptance:
 - No automatic memory extraction or accepted-memory creation is introduced in Stage 2.
 - No external platform import adapter is introduced in Stage 2.
 
-### Stage 2 code-alignment review
+### Stage 2 implementation and verification record
 
-Repository review completed against commit `3a2dcd3ea43e8ef335c301e4601c5df08dd4712a` on 27 November 2026.
+Stage 2 implementation is complete and verified.
 
-The following findings describe the existing implementation. They are constraints for the future Stage 2 implementation, not approval to begin it.
+The implementation follows the approved sequence:
 
-| Area | Verified current behaviour | Required Stage 2 alignment |
-|---|---|---|
-| Store schema | `js/store.js` currently uses schema version 2 and the existing `mopapa.v1` key. | Preserve the key and introduce schema version 3 only through the separately approved migration. |
-| Collection validation | `validMemoryCollections()` accepts only empty arrays for all five proposed collections. | Introduce schema-v3 validation that permits records only in `conversations` and `messages`. The other three collections must remain empty. |
-| Startup validation | `load()` cleans legacy entries, learning, custom rooms and Ask data. It records rejection indicators when data is removed or normalised. | Preserve the distinction between a valid dataset and a partially recovered dataset. |
-| Migration gate | `migrate()` currently checks storage availability, corruption and `recoveryBlocked`, but does not independently reject every `rejectedEntries`, `rejectedLearned`, `rejectedCustomRooms` or `rejectedAsk` indicator. | The schema-v2-to-v3 preflight must reject every specified indicator, even when a recovery copy exists. It must also inspect persisted indicators in the original parsed schema-v2 object. |
-| Migration candidate | The current migration serialises the active `data` object after legacy cleaning. | Construct and validate a separate candidate from the exact validated source. Do not migrate a reduced or partially recovered dataset. |
-| Save behaviour | `save()` verifies the primary write and attempts best-effort restoration, but does not automatically restore every in-memory mutation. | Every new archive operation must snapshot its previous in-memory state and restore it when persistence fails. It must not overwrite newer data after a conflict. |
-| Backup import | `importJSON()` currently supports the existing schema versions and reconstructs all five additional collections as empty arrays. | Implement complete schema-v3 validation and preserve populated conversations and messages. Reject the entire restore if any connected record or reference is invalid. |
-| Backup export | `exportJSON()` exports the current application data as plain JSON. | Preserve the existing format and include all supported schema-v3 collections and records without introducing a separate envelope. |
-| Keep and Ask composer | `js/ui/talk.js` trims submitted text. `index.html` limits `#talk-input` to 1,000 characters. Keep submission also uses the existing entry parsing and classification pipeline. | Build a separate archive input and message workflow. Preserve valid message text exactly and do not inherit the Keep limit or processing pipeline. |
-| Startup and script order | `js/main.js` loads the store and runs migration before initialising the interface. `index.html` loads the store before domain and UI modules, with `main.js` last. | Complete migration safety before enabling archive functionality. Load new domain and UI modules in explicit dependency order, retaining startup as the final entry point. |
-| Existing tests | `tests/run.js` already contains substantial storage, migration, write-failure, recovery and restore coverage. `tests/browser.js` covers real browser storage, restore and recovery behaviour. | Extend existing tests for genuinely missing Stage 2 behaviour. Do not create duplicate tests or weaken existing recovery coverage. |
+1. Schema-v3 validation and migration preflight.
+2. Safe migration candidate construction, recovery and verified commit.
+3. Backup export, import and restore compatibility.
+4. Archive operations with complete in-memory rollback on failed writes.
+5. Separate conversation archive interface and exact-text message input.
+6. Unit and browser tests for the complete archive lifecycle.
+7. Representative archive benchmarks and real Android functional verification.
 
-#### Required implementation order after Stage 2 approval
+The implementation preserves the existing `mopapa.v1` storage key and localStorage architecture. Schema version 3 permits records in `conversations` and `messages` only. The `memories`, `memorySources` and `memoryRelations` collections remain empty.
 
-1. Complete schema-v3 validation and migration preflight.
-2. Implement safe migration candidate construction, recovery and verified commit.
-3. Extend backup export, import and restore for populated conversations and messages.
-4. Implement archive record operations with complete in-memory rollback on failed writes.
-5. Introduce the separate conversation archive interface and exact-text message input.
-6. Extend unit and browser tests for the complete archive lifecycle.
-7. Measure representative archive workloads and verify behaviour on the target Android browser.
+The archive uses a separate interface from Keep and Ask. It supports native conversation creation, conversation-local participants, message authorship attribution, original message text, original timestamp metadata and backup/restore of populated conversations and messages.
 
-The current implementation is not yet aligned with all Stage 2 requirements. These findings must be resolved and verified before Stage 2 can be considered complete.
+No external platform import, automatic memory extraction, accepted-memory creation, conversation deletion or message deletion was introduced.
 
-No Stage 2 production implementation is authorised by this review.
+### Stage 2 verified implementation evidence
 
-No automatic memory extraction is introduced until evidence preservation is reliable.
+**Verified commit:** `8abf8389b36edd6bde89a6710f3943d87e19f5b3`
+
+**GitHub Actions run:** `46249882269`
+
+**GitHub Actions job:** `141305477448`
+
+**Verification outcome:**
+
+| Check | Result |
+|---|---:|
+| JavaScript syntax check | Passed |
+| Unit tests | 615/615 passed |
+| Browser tests | 109/109 passed |
+| GitHub Actions | Successful |
+| Vercel deployment | Successful |
+| Android archive functional check | Passed |
+
+The Android check was performed in Chrome Incognito using a new test conversation. It covered conversation creation, three messages, exact preservation of leading and trailing spaces and line breaks, reload, reopening and backup download. No normal Mopapa data was used for this test.
+
+The Android check establishes functional behaviour on the tested device and browser. It does not establish archive-scale performance or a supported maximum archive size.
+
+The benchmark measurements and their limitations are recorded in `storage-architecture.md` and `personal-memory-evaluation.md`.
+
+Stage 2 is complete. Its production implementation must not be repeated or reopened without a specific defect, regression or separately approved change.
+
+No automatic memory extraction is introduced until evidence preservation is reliable and the relevant later-stage requirements have been approved.
+
+Portable memory archive format: design phase
+
+Purpose: Define a user-owned, independently verifiable archive format for interoperability with other compatible applications and tools.
+
+This is a design-only activity following the completed Stage 2 archive implementation.
+
+Work:
+
+- Distinguish the existing Mopapa application backup from the proposed portable memory archive.
+- Define portable package requirements and format-versioning rules.
+- Evaluate BagIt RFC 8493 as a package-structure candidate.
+- Evaluate JSON Canonicalization Scheme RFC 8785 for deterministic integrity representations.
+- Evaluate ITU-T X.590 and other established signature approaches.
+- Compare per-record hashes, manifests, hash chains and Merkle trees.
+- Define stable record identity and import-conflict requirements.
+- Define signature trust, key lifecycle and verification limitations.
+- Define deletion, revocation and external-copy limitations.
+- Define the boundary between portable archives and future MCP access.
+- Specify independent verification and compatibility test vectors.
+- Record unresolved decisions in the canonical record specification.
+
+Acceptance:
+
+- The portable format is specified without changing the existing Mopapa application backup.
+- Original evidence remains unchanged and distinguishable from derived information.
+- Package layout, canonicalisation, integrity, signatures, stable identity, import and versioning are addressed.
+- Security and trust claims are limited to what the proposed mechanisms actually establish.
+- Deletion and revocation claims are limited to data under the application's control.
+- The specification includes a threat analysis, limitations and test requirements.
+- No production code, new persistent collection, external processing, MCP access or storage migration is introduced.
+
+Exit: A complete design proposal is reviewed and explicitly approved before any portable-format implementation begins.
 
 Stage 3: Deterministic candidate extraction
 
@@ -834,22 +880,10 @@ The automated suites include coverage for existing Keep and Ask behaviour, migra
 
 The latest CI benchmark output does not support the older documentation claim that 3,000 entries containing 1,000 characters each were successfully saved in the latest run. The current run successfully saved the 1,000-entry long-text workload, but the 1,500-entry and larger workloads returned a `recovery` error. The benchmark uses one browser storage context and accumulates protected recovery copies between workloads. The result is consistent with the 10 MiB protected recovery-copy ceiling being reached, rather than establishing a direct LocalStorage capacity limit. The detailed measurements and interpretation are recorded in `storage-architecture.md`.
 
-This is a CI Chromium baseline, not a real Android performance result. The archive benchmark remains future Stage 2 work.
+This was the pre-Stage-2 CI Chromium baseline. It is retained as historical evidence and must not be confused with the completed Stage 2 implementation results.
 
-No production files were changed during this baseline inspection.
+The later Stage 2 implementation and verification are recorded in the Stage 2 implementation and verification record above. The archive benchmark results and Android functional check are recorded separately.
 
-The Stage 2 implementation sequence remains:
+The baseline inspection made no production changes. Stage 2 was subsequently implemented and verified against commit `8abf8389b36edd6bde89a6710f3943d87e19f5b3`.
 
-1. Schema-v3 validation and migration preflight.
-2. Safe migration candidate construction, recovery and verified commit.
-3. Backup export, import and restore compatibility.
-4. Archive operations with complete in-memory rollback on failed writes.
-5. Separate conversation archive interface and exact-text message input.
-6. Unit and browser tests for the complete archive lifecycle.
-7. Representative archive benchmarks and real Android verification.
-
-The user explicitly approved the Stage 2 implementation proposal on 27 November 2026. Phase 1 begins with the verified baseline above and the recording of its evidence. Production changes must follow the approved implementation sequence and pass their corresponding verification gates.
-
-The first production milestone remains the smallest independently testable storage foundation that can support the intended conversation and memory system without compromising existing user data.
-
-No Stage 2 production implementation, IndexedDB migration, external AI, paid services or cloud synchronisation is authorised until the relevant phase has been explicitly approved.
+The current next activity is a design-only portable memory archive specification. Production implementation remains prohibited until that design has been completed and explicitly approved.

@@ -709,7 +709,9 @@ Do not begin a migration immediately.
 
 The existing application has working persistence, validation, recovery and backup behaviour. These should not be discarded.
 
-However, IndexedDB should now be treated as a serious candidate for the eventual archive storage layer.
+IndexedDB remains a candidate for a future storage review. The completed Stage 2 archive benchmark provides new evidence: 2,000 messages passed in CI Chromium, while the 10,000-message workload exceeded the browser storage quota. This establishes a scalability boundary in the tested configuration, but it does not by itself establish that IndexedDB is the correct replacement.
+
+The existing storage implementation, recovery behaviour and backup compatibility must be considered alongside any alternative. A migration proposal requires a separate evidence-based review and explicit approval.
 
 Before deciding, measure:
 
@@ -1149,6 +1151,40 @@ Source:
 Research interpretation:
 
 These findings reinforce the existing approved architecture direction. They do not independently authorise new production capabilities, a local model, a storage migration or a change to deterministic Ask.
+
+15.1 Portable archive and independent verification standards
+
+The following standards are candidates for the design-only portable memory archive investigation. Their inclusion does not constitute an implementation decision.
+
+BagIt, RFC 8493:
+
+https://www.rfc-editor.org/rfc/rfc8493
+
+BagIt defines a hierarchical package convention containing payload files, metadata and checksum manifests. It is published as an informational RFC, not an Internet Standards Track specification. Its package model is a candidate for portable archive distribution and independent payload verification.
+
+JSON Canonicalization Scheme, RFC 8785:
+
+https://www.rfc-editor.org/rfc/rfc8785
+
+JCS defines deterministic JSON serialization for cryptographic operations. It uses the I-JSON subset, deterministic property ordering and UTF-8 output. It is an informational RFC rather than an Internet Standards Track specification.
+
+JCS can support repeatable hashing or signing while leaving the original JSON representation available separately. Its constraints, including number representation and preservation of Unicode strings without normalisation, must be assessed against Mopapa's records.
+
+ITU-T X.590, JSON Signature Scheme:
+
+https://www.itu.int/rec/T-REC-X.590-202310-I/en
+
+ITU-T X.590 defines a method for signing and countersigning JSON objects while retaining JSON as the data representation. It is an in-force ITU-T Recommendation. Its supported signature algorithms and key-management requirements must be evaluated before selection.
+
+Integrity model research:
+
+The portable-format design must compare per-record hashes, package manifests, hash chains and Merkle trees. No one model is selected in advance. The comparison must be based on the required verification properties, package update behaviour, partial verification, ordering, deletion, implementation complexity and interoperability.
+
+Security interpretation:
+
+A hash can establish correspondence with a previously established digest. A digital signature can establish that a particular private key signed covered data. Neither proves that a source statement is true or that the person named in a message actually authored it. Key ownership and trust must be treated as separate questions.
+
+These standards are design inputs only. They do not authorise production code, a new backup format, signature-key generation, MCP access or external processing.
 
 16. Primary research and technical source index
 

@@ -4,7 +4,7 @@ Status: Consolidated canonical technical specification
 Date: 23 November 2026
 Repository: https://github.com/kynaruniverse/Mopapa
 Authority: This document is the technical authority for the proposed personal-memory record model.
-Implementation status: The Stage 1 schema-version-2 storage foundation is implemented and verified. Stage 2 native conversation and message archive implementation was explicitly approved on 27 November 2026 but has not yet been implemented. The live application remains on schema version 2, with all five proposed collections empty. Stage 2 may populate only conversations and messages after its schema-version-3 migration and archive implementation have been verified. The other three collections and all subsequent functionality remain subject to their respective implementation stages and approval gates.
+Implementation status: The Stage 1 schema-version-2 storage foundation and Stage 2 schema-version-3 native conversation and message archive are implemented and verified. The live application uses schema version 3 under the existing `mopapa.v1` storage key. Only `conversations` and `messages` may contain records during Stage 2. The `memories`, `memorySources` and `memoryRelations` collections remain empty. Stage 2 backup, restore, migration, archive operations and evaluation requirements have been implemented and verified. The portable memory archive described in Section 22 is a design-only proposal and is not an implemented backup or export format. All later production capabilities remain subject to their respective implementation stages and approval gates.
 
 ---
 
@@ -1863,7 +1863,9 @@ Stage 2 introduces schema version 3. Only "conversations" and "messages" may con
 
 Stage 2 retains the existing plain JSON backup representation. The top-level "schemaVersion" identifies the application data schema.
 
-A new backup envelope, independent backup-format version, checksum or integrity wrapper is not part of Stage 2. These may be reconsidered through a separate design if a demonstrated compatibility requirement justifies them.
+Stage 2 retains the existing plain JSON application backup. Its top-level `schemaVersion` identifies the application data schema. Stage 2 does not add a backup envelope, independent backup-format version, checksum manifest or signature wrapper.
+
+A separately designed portable memory archive is considered in Section 22. It must not silently replace, rename or alter the existing application backup. Any future implementation must define how the two formats coexist and how their compatibility and restore responsibilities differ.
 
 18.2 Stage 2 backup requirements
 
@@ -2030,10 +2032,10 @@ The schema version does not establish that the dataset is valid. Every supported
 The current and proposed schema generations are:
 
 Schema version| Meaning| Current production support
-Unversioned / version 0| Supported legacy form of the existing application data| Accepted through the implemented migration to version 2
-Version 1| Previous four-domain application schema| Accepted through the implemented migration to version 2
-Version 2| Current production schema containing the five additional personal-memory collections as empty arrays| Supported, subject to the implemented empty-collection validation
-Version 3| Proposed Stage 2 schema supporting non-empty conversations and messages| Not yet implemented or supported
+Unversioned / version 0| Supported legacy form of the existing application data| Accepted through the implemented migration path
+Version 1| Previous application schema| Accepted through the implemented migration path
+Version 2| Previous schema containing the five personal-memory collections as empty arrays| Accepted through the implemented migration to version 3
+Version 3| Current schema supporting native conversations and messages| Supported, subject to complete schema-v3 validation
 Version 4 or later| Future schema not yet defined| Unsupported until separately designed and implemented
 
 The intended application-to-backup schema compatibility is:
@@ -2044,9 +2046,7 @@ Version 3| Accept only through explicitly implemented and tested migrations| Acc
 
 Migrations from schema versions 0 and 1 to version 2 are implemented and supported.
 
-The schema-v2-to-v3 migration is a Stage 2 requirement and must be implemented and tested before non-empty conversation or message records can be accepted.
-
-Version 3 compatibility with older backups is a requirement for the future implementation, not a claim about current production capability.
+The schema-v2-to-v3 migration is implemented and verified. Schema-v3 backups preserve populated conversations and messages and are accepted only after complete structural, record and reference validation. Supported older backups must follow their explicitly implemented migration path.
 
 No application may accept a backup merely because its schema version is numerically older or equal. It must validate the complete backup and establish that the required migration path is explicitly supported.
 
@@ -2188,17 +2188,15 @@ Error messages must not expose unnecessary personal message content.
 
 20.1 Current storage boundary
 
-The live application currently uses localStorage and schema version 2.
+The live application uses localStorage and schema version 3.
 
 The current storage key is "mopapa.v1".
 
-The five additional collections exist as empty arrays only. Stage 1 introduced these collections without enabling non-empty records.
+The conversations and messages collections may contain native archive records. The memories, memorySources and memoryRelations collections remain empty throughout Stage 2.
 
-Stage 2 is expected to introduce schema version 3, supporting non-empty conversations and messages. The memories, memorySources and memoryRelations collections must remain empty throughout Stage 2.
+The schema-v2-to-v3 migration is implemented and verified. It preserves the existing application data and storage key. No second authoritative store has been introduced.
 
-The Stage 2 migration must preserve all existing application data and the five collection boundaries. It must not introduce a second authoritative store or change the storage key.
-
-IndexedDB remains a candidate, not an approved migration.
+IndexedDB remains a candidate for a future storage review, not an approved migration. The 10,000-message CI quota failure is evidence of a current scalability boundary. It does not independently establish that an IndexedDB migration is the correct solution.
 
 20.2 Measured performance
 
@@ -2399,3 +2397,169 @@ Do not recreate supporting specifications that repeat these definitions.
 Research rationale belongs in "personal-memory-research-review.md". Product direction belongs in "personal-memory-architecture.md". Implementation sequencing and verified progress belong in "personal-memory-build-plan.md". Evaluation fixtures and results belong in "personal-memory-evaluation.md".
 
 Current position: The live application uses schema version 2 and localStorage under the existing "mopapa.v1" key. The five additional collections currently exist as empty arrays only. Stage 2 native, source-independent conversation and message preservation has been specified and explicitly approved for implementation on 27 November 2026. Schema version 3 is not yet implemented. Only conversations and messages may contain records after the approved migration and archive implementation. The other three collections must remain empty throughout Stage 2. The fresh pre-implementation baseline is recorded in the build plan. Production changes must follow its verified implementation sequence and acceptance requirements.
+
+---
+
+22. Portable memory archive format: design requirements
+
+22.1 Status and authority
+
+This section defines a design-only investigation into a portable memory archive format.
+
+It does not authorise production implementation, a change to the current application backup, a new persistent collection, a storage migration, external processing or MCP access.
+
+The purpose is to define a user-owned archive that can be exported from Mopapa, inspected and verified independently, and later imported by compatible software without losing original evidence or provenance.
+
+The existing Mopapa application backup remains a separate format. It represents the complete supported application dataset for restoring Mopapa. The portable memory archive is intended for interoperability and must not be treated as a replacement for that backup.
+
+22.2 Core requirements
+
+A future portable memory archive must:
+
+- Preserve original message text exactly, including whitespace, line breaks and punctuation.
+- Preserve original supplied timestamps separately from any normalised interpretation.
+- Preserve conversation boundaries, message sequence and conversation-local participant references.
+- Preserve stable record identifiers across export and import.
+- Preserve source attribution, provenance and explicit quotation relationships.
+- Distinguish original source evidence from extracted memories, inferred information, annotations and later interpretations.
+- Identify the format version independently of the Mopapa application schema version.
+- Describe the archive's contents and the rules required to validate them.
+- Support independent integrity verification without requiring Mopapa.
+- Be usable without a Mopapa account, cloud service or external AI service.
+- Make unsupported fields, versions and record types explicit rather than silently discarding them.
+- Define deterministic import behaviour for duplicate IDs, conflicting records, unsupported versions and incomplete packages.
+- Avoid silently merging records or rewriting original evidence during import.
+- Explain which claims are verified by integrity checks and which are not.
+
+22.3 Separate source representation from integrity representation
+
+Original source records must remain the authoritative evidence representation.
+
+Any canonical representation used for hashing or signing must be a separate deterministic representation. It must not rewrite, trim, normalise or otherwise alter original source text.
+
+The design must define exactly which fields are covered by each integrity check, how arrays and record ordering are handled, how absent and null values are distinguished, and how format-version changes affect verification.
+
+JSON Canonicalization Scheme (JCS), RFC 8785, is a candidate for canonicalising JSON before cryptographic operations. It is not yet selected. Its I-JSON constraints, number representation rules, string preservation requirements and deterministic property ordering must be assessed against the Mopapa data model.
+
+A canonicalisation failure must be explicit. An implementation must not silently change a value to make it canonicalisable.
+
+22.4 Package structure
+
+BagIt, RFC 8493, is a candidate package structure for the portable archive.
+
+The investigation must determine whether BagIt's payload and manifest model is suitable for Mopapa's record relationships, metadata, verification and transfer requirements.
+
+The design must also decide how a BagIt-style directory package would be distributed as a single downloadable file where that is useful. A ZIP container, if considered, must not be confused with the logical package specification.
+
+BagIt is published as an informational RFC, not an Internet Standards Track specification. Its suitability must be judged by interoperability, implementation quality and the requirements of this format, not by the RFC number alone.
+
+22.5 Integrity model
+
+The design must compare:
+
+- Per-file checksums.
+- Per-record hashes.
+- A hash chain over an explicitly ordered record sequence.
+- A Merkle tree over a defined set of records or package components.
+- A layered approach combining package manifests and record-level integrity.
+
+The comparison must cover independent verification, partial verification, update behaviour, deletion behaviour, ordering, implementation complexity, package size and compatibility.
+
+The design must not assume that a Merkle tree is inherently preferable to a simpler hash chain or manifest. The chosen model must solve a defined problem.
+
+The integrity specification must define the hash algorithm, exact input bytes, canonicalisation procedure, domain separation, record ordering, manifest coverage and versioning rules.
+
+A checksum or hash can demonstrate that data matches a previously established digest. It does not prove that the source statement was true, that the stated person authored it, or that the original source was trustworthy.
+
+22.6 Digital signatures and key management
+
+ITU-T X.590, JSON Signature Scheme (JSS), is a candidate for signing or countersigning JSON objects.
+
+The design must compare X.590 with other established signature approaches before selecting one. Ed25519 is a candidate algorithm, not an automatic implementation decision.
+
+The signature design must define:
+
+- Which exact manifest or canonical representation is signed.
+- Which algorithms and parameters are supported.
+- How public keys are represented and distributed.
+- How a verifier establishes whether a public key is trusted.
+- How private keys are generated, stored, backed up and recovered.
+- What happens when a key is lost, rotated, compromised or revoked.
+- How signatures from different archive versions are verified.
+- Whether unsigned archives remain valid and readable.
+
+A valid signature establishes that the corresponding private key signed the covered data. It does not prove that the original speaker authored the message or that the message is factually true.
+
+The design must not claim that a signature proves a person's real-world identity unless a separate, justified identity-binding mechanism exists.
+
+22.7 Stable identity and import behaviour
+
+The portable format must preserve stable record identifiers.
+
+It must distinguish identity from content equality. Two records containing identical text are not necessarily the same record. Two records with different text are not necessarily unrelated versions of the same record.
+
+The design must define:
+
+- Duplicate identifier handling.
+- Conflicting records with the same identifier.
+- Repeated import of the same archive.
+- Import of a record already present in another archive.
+- Version upgrades and unsupported fields.
+- Partial package corruption.
+- Records whose referenced parent, participant or source is missing.
+- Whether an archive can be inspected without importing it.
+- How a user can understand the effect of an import before committing it.
+
+No import may silently merge, overwrite or discard source evidence.
+
+22.8 Deletion, revocation and external copies
+
+The archive design must distinguish records controlled by Mopapa from copies outside Mopapa's control.
+
+Mopapa cannot remotely erase a portable archive that a user has exported, copied or shared elsewhere.
+
+Any future deletion receipt or revocation mechanism must state its exact scope. It may describe deletion from a particular Mopapa-controlled dataset or recovery-copy set only where that action has actually been verified.
+
+A receipt must not imply that every external copy has been erased.
+
+The design must consider how an archive created before a deletion or revocation is identified and how an import process avoids silently reintroducing information that the user has since removed.
+
+22.9 Future tool access and MCP boundary
+
+Portable archive design must remain separate from any future MCP implementation.
+
+The future permission model should distinguish at least:
+
+- Access to explicitly approved memories.
+- Access to original conversation and message evidence.
+- Access to derived or inferred information.
+- Permission to write, modify or delete records.
+
+The initial future MCP proposal should be read-only access to explicitly approved memories, with narrow scopes, clear user authorisation, revocation and an auditable record of access.
+
+Access to original conversations, write operations and deletion operations must require separate design and approval. Possession of a portable archive must not automatically grant an external tool permission to access a user's live Mopapa data.
+
+22.10 Design decisions still open
+
+The following decisions remain unresolved and must be settled before implementation:
+
+1. Whether BagIt is the appropriate logical package structure.
+2. Whether a single-file container is required and, if so, which container.
+3. Whether JCS is the canonical JSON representation and how its constraints apply to every record type.
+4. Whether integrity is based on per-record hashes, a manifest, a chain, a Merkle tree or a layered design.
+5. Which hash algorithm and exact byte-level input rules are required.
+6. Whether X.590 is the preferred signature format or whether another established approach is more suitable.
+7. Which signature algorithms are supported and how key trust and lifecycle are managed.
+8. How stable IDs and conflicting records are handled during import.
+9. How deletion and revocation affect previously exported archives.
+10. How format evolution and backward compatibility are maintained.
+11. Which verification operations must be possible without Mopapa.
+12. How future MCP permissions remain separate from possession of an archive.
+
+22.11 Approval gate
+
+The design phase must produce one internally consistent portable-format proposal covering package layout, record representation, canonicalisation, integrity, signatures, identity, import, deletion boundaries and versioning.
+
+The proposal must include threat analysis, explicit limitations, test vectors and a compatibility strategy.
+
+No production code may be written until the proposal has been reviewed, its unresolved decisions have been closed or explicitly deferred, its evaluation requirements have been specified, and the user has explicitly approved the implementation stage.

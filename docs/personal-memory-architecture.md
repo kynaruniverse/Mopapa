@@ -86,35 +86,13 @@ Its established characteristics include:
 - Backup, restore and recovery functionality.
 - Automated unit and browser tests.
 
-The current live schema version is 2. The five additional personal-memory collections exist as empty arrays only; conversation and memory record functionality has not yet been implemented.
+The current live schema version is 3. The native conversation and message archive is implemented. The `conversations` and `messages` collections support source-independent preservation of original message evidence. The `memories`, `memorySources` and `memoryRelations` collections remain empty.
 
-The current application is not yet the complete personal memory system described in this architecture.
+The application now provides a separate conversation archive interface. Users can create conversations and add messages while preserving their original text, including whitespace and line breaks. Conversation-local participants and message attribution are represented separately from quoted speakers.
 
-In particular, it does not yet provide a complete automatic memory lifecycle or a general-purpose persistent archive of conversations and messages.
+The current application is not yet the complete personal memory system described in this architecture. It does not yet provide automatic memory extraction, a complete accepted-memory lifecycle, deletion-aware governance or general-purpose retrieval over accumulated conversation evidence.
 
-The existing implementation must be treated as the starting point, not confused with the future target.
-
-4. Target information model
-
-The proposed target model introduces five additional personal-memory collections alongside the existing application data domains:
-
-1. "conversations"
-2. "messages"
-3. "memories"
-4. "memorySources"
-5. "memoryRelations"
-
-These five collections are additional to the existing "entries", "learned", "customRooms" and "ask" domains. Existing manually saved entries remain separate from extracted memories.
-
-Their intended responsibilities are:
-
-- Conversations: represent source conversations and their context.
-- Messages: preserve individual source statements and their original context.
-- Memories: represent useful information extracted or established from source material.
-- Memory sources: connect memories to the evidence supporting them.
-- Memory relations: represent meaningful relationships between memories.
-
-This is the target logical model. Stage 1 has introduced all five collections into the live schema as empty arrays. Their intended record structures and functionality remain subject to the later implementation stages.
+The existing implementation is the foundation for those later capabilities. The target architecture must not be confused with functionality that has not yet been implemented.
 
 The canonical technical specification defines the detailed fields, validation rules, identity handling, temporal behaviour, governance and lifecycle requirements.
 
@@ -263,6 +241,16 @@ Any future migration must include:
 There must not be two competing authoritative stores.
 
 Storage decisions must be based on measured requirements rather than assumptions about future scale.
+
+### Portable memory and interoperability
+
+Mopapa's application backup and its future portable memory archive are separate concepts.
+
+The application backup remains the complete restore representation for Mopapa's own supported dataset. A portable memory archive is a separately designed interoperability format intended to allow a user to transfer and independently verify supported records using other compatible tools.
+
+The portable format must preserve original evidence, stable record identity, provenance and the distinction between original statements and derived information. It must not require a Mopapa account, hosted service or external AI system to inspect or verify its integrity.
+
+The format, package structure, integrity model, signature model and import-conflict policy remain design work. No portable archive implementation is currently authorised.
 
 11. Privacy, control and deletion
 

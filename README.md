@@ -1,13 +1,15 @@
 
 # Mopapa
 
-Mopapa is a local-first web app prototype for saving entries in rooms, asking questions about saved memories, keeping pinned keepsakes, tagging memories, tracking dated tasks and appointments, and resurfacing older entries.
+Mopapa is a local-first Personal Memory Companion. It combines the existing Keep and deterministic Ask experience with a native conversation archive that preserves original messages, authorship information and timestamps.
+
+The conversation archive is separate from Keep. Messages are stored as original evidence and are not automatically converted into personal memories. External platform imports, automatic memory extraction and cloud synchronisation are not currently available.
 
 ## Run
 
-Open `index.html` in a modern browser or use SPCK's preview. Data is stored in that browser's local storage.
+Open `index.html` in a modern browser or use SPCK's preview. Mopapa stores its application data locally in that browser.
 
-Use **Back up data** regularly and before changing devices or making major edits. Use **Restore backup** to load a previously exported JSON backup. Restoring replaces the data currently saved in that browser and requires confirmation. Backup files larger than 5 MB, malformed backups, entries with missing or invalid fields, IDs with surrounding whitespace, and duplicate entry IDs are rejected without replacing the existing saved data. Invalid custom-room records are ignored when the room list is reloaded. A valid backup with zero entries is allowed. Keep exported files somewhere safe because backups may contain personal information.
+Use **Back up data** regularly and before changing devices or making major edits. The existing JSON backup contains the complete supported Mopapa dataset, including conversations and messages. Use **Restore backup** to replace the data currently saved in that browser. Restoring requires confirmation. Keep exported files somewhere safe because they may contain personal information.
 
 ## Asking questions
 
@@ -15,17 +17,19 @@ Ask questions in ordinary language about entries saved in Mopapa. Answers are ba
 
 When several saved entries could match a question, select the entry you meant if Mopapa offers that choice. Mopapa can learn supported aliases and confirmed source choices on the device. You can review and clear the available Ask learning data in the learning interface.
 
-Mopapa is a prototype. Its interpretation of dates, questions and saved text can be imperfect. Check the displayed source entries rather than treating an answer as guaranteed.
+The conversation archive preserves original messages. It does not currently make those messages available to the existing deterministic Ask system as extracted personal memories.
 
 ## Privacy and data
 
-The current prototype stores data in the browser's local storage. Data is not synchronised between devices by this storage mechanism. Anyone with access to the same browser profile may be able to access the stored data.
+Mopapa uses browser-local storage. Data is not synchronised between devices by this storage mechanism. Anyone with access to the same browser profile may be able to access the stored data.
 
-Export backups are files you control. Store them securely because they may contain personal information.
+Exported backups are files you control. Store them securely because they may contain personal information. Mopapa cannot remotely erase files you have exported or copied elsewhere.
 
 ## Status and limitations
 
-Mopapa is a prototype. Browser storage is local and is not a substitute for a secure, synchronised account system. Do not assume that reminders or notifications will be delivered. Keep regular backups.
+Mopapa is a prototype. The native conversation archive is implemented, but automatic memory extraction, external platform imports, deletion-aware archive management, cross-device synchronisation and external AI integrations are not available.
+
+Browser storage is local and is not a substitute for a secure, synchronised account system. Do not assume that reminders or notifications will be delivered. Keep regular backups.
 
 ## Storage architecture
 

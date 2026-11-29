@@ -1,7 +1,8 @@
 
 # Mopapa Storage Architecture Decision
 
-**Status:** Supporting storage decision for the existing production schema version 2, with all five personal-memory collections restricted to empty arrays.  
+However, IndexedDB should now be treated as a serious candidate for the eventual archive storage layer.
+
 **Decision date:** 5 November 2026  
 **Scope:** Existing localStorage implementation and its measured behaviour  
 **Current authority:** `docs/personal-memory-architecture.md`, `docs/personal-memory-record-specification.md` and `docs/personal-memory-build-plan.md`
@@ -775,68 +776,99 @@ Until the decision changes:
 
 ---
 
-## Personal-memory archive follow-up
+## Personal-memory archive benchmark and storage review
 
-**Review date:** 23 November 2026
+**Review date:** 29 November 2026
 
-The Stage 1 implementation has introduced conversation, message, memory, memory-source and memory-relationship collections as empty arrays in the live schema. Their non-empty archive workloads have not yet been implemented or benchmarked.
+Stage 2 native conversation and message preservation is implemented and verified. The live application uses schema version 3 under the existing `mopapa.v1` localStorage key.
 
-These proposed collections increase the importance of measuring realistic archive workloads before making a storage decision.
+Only `conversations` and `messages` may contain records during Stage 2. The `memories`, `memorySources` and `memoryRelations` collections remain empty.
 
-The existing benchmarks cover manual-entry datasets. They do not establish the performance or reliability of a large conversation archive with message provenance, relationships, governance metadata and recovery requirements.
+The completed archive benchmark provides the first measured evidence from representative synthetic conversation workloads.
 
-The following measurements remain outstanding:
+### Verified archive benchmark
 
-- Representative conversation and message counts.
-- Typical and upper-bound message sizes.
-- Provenance and relationship growth.
-- Serialisation and complete save time.
+**Commit:** `8abf8389b36edd6bde89a6710f3943d87e19f5b3`
+
+**GitHub Actions run:** `46249882269`
+
+**GitHub Actions job:** `141305477448`
+
+**Environment:** CI headless Chromium. Workloads ran in isolated browser contexts.
+
+| Conversations | Messages | Save | Load and validation | Backup size | Restore |
+|---:|---:|---:|---:|---:|---|
+| 10 | 100 | 1.1 ms | 0.7 ms | 0.08 MiB | Passed, 1.6 ms |
+| 100 | 2,000 | 7.8 ms | 6.8 ms | 1.58 MiB | Passed, 21.4 ms |
+| 500 | 10,000 | Failed: storage quota | Not available | 7.92 MiB estimated | Not attempted |
+
+The 2,000-message workload successfully saved, reloaded, preserved the tested exact message text and restored from backup.
+
+The 10,000-message workload failed during storage save because the browser storage quota was exceeded. Its estimated pretty-printed JSON backup was approximately 7.92 MiB, exceeding the existing 5 MiB import limit. Restore was therefore not attempted.
+
+The 10,000-message workload's JSON serialization time was measured separately at 16.4 ms. This is not an end-to-end successful export and must not be presented as one.
+
+The benchmark is diagnostic. It does not establish a universal archive limit, a guaranteed maximum number of messages or a supported 10,000-message archive size.
+
+### Android functional verification
+
+The user completed the Android archive check in Chrome Incognito using a newly created conversation.
+
+The check passed:
+
+- Conversation creation.
+- Entry of three messages.
+- Exact preservation of leading and trailing whitespace.
+- Exact preservation of blank lines and line breaks.
+- Persistence after reload.
+- Reopening and inspecting the conversation.
+- Backup download.
+
+This establishes functional behaviour on the tested Android device and browser. It does not establish Android archive-scale performance, storage capacity or a supported archive limit.
+
+### Interpretation
+
+The completed measurements establish that:
+
+- A 100-message archive passed save, load and restore in CI Chromium.
+- A 2,000-message archive passed save, load and restore in CI Chromium.
+- A 10,000-message archive exceeded the browser storage quota in the tested configuration.
+- The existing 5 MiB import limit prevented a restore attempt for the estimated 7.92 MiB backup.
+- Android functional behaviour passed, but Android performance remains unmeasured.
+
+The 10,000-message failure is a genuine reason to investigate the storage boundary. It is not sufficient evidence to conclude that IndexedDB is necessarily the correct replacement.
+
+### Current storage decision
+
+Retain localStorage as the current primary persistence mechanism.
+
+Do not begin an IndexedDB migration as part of the portable archive design phase.
+
+A separate storage review should compare the current implementation with IndexedDB using representative workloads and actual Android measurements. It must consider:
+
+- Save and read performance.
 - Initial load and validation time.
-- Search and retrieval latency.
-- Backup export and restore time.
-- Recovery-copy growth.
-- Quota and interrupted-write behaviour.
-- Real-device measurements on supported Android browsers.
+- Storage quota and recovery-copy overhead.
+- Backup export and restore.
+- Interrupted writes and recovery.
+- Transaction and consistency requirements.
+- Browser compatibility and private-browsing behaviour.
+- Migration from the existing `mopapa.v1` dataset.
+- A single authoritative source of truth.
+- Rollback and recovery if migration is interrupted or fails.
 
-The current localStorage decision remains unchanged.
+The existing 5 MiB import limit must not be increased without a separate measured review and explicit approval.
 
-IndexedDB remains a candidate for investigation, not an approved migration.
+No maximum archive size is declared by the current benchmark. No IndexedDB migration, storage-key change or second authoritative store is approved.
 
-### Stage 2 archive benchmark plan
+### Portable memory archive distinction
 
-The existing manual-entry benchmarks are not a proxy for conversation-archive performance.
+The future portable memory archive is separate from the existing Mopapa application backup.
 
-Once Stage 2 has a working archive implementation, benchmark three message-count workloads:
+The application backup remains the complete restore representation for Mopapa. The portable memory archive is a proposed interoperability package intended for independent inspection and verification.
 
-- 1,000 messages.
-- 10,000 messages.
-- 50,000 messages.
+BagIt RFC 8493, JCS RFC 8785 and ITU-T X.590 are candidates for the portable-format design. They do not change the current storage decision or authorise a new export implementation.
 
-These are diagnostic workload sizes, not supported archive limits or guarantees.
+The canonical technical requirements and unresolved design decisions are recorded in Section 22 of `personal-memory-record-specification.md`.
 
-Message text sizes and metadata distribution should be based on reproducible synthetic native-conversation fixtures. No personal export or third-party platform data is required. Record the message-size distribution, conversation count, participant count and metadata size used by each fixture. Include a separate stress fixture containing unusually long messages.
-
-Measure:
-
-- Initial load and parsing.
-- Full-dataset validation.
-- Complete serialisation.
-- Save and verified read-back.
-- Backup export.
-- Backup restore.
-- Recovery-copy creation and storage growth.
-- Native conversation and message creation duration.
-- Save and retry duration.
-- Quota and interrupted-write behaviour.
-
-For each workload, record dataset size, browser, device, repetitions, median and p95 where the sample size permits.
-
-Use at least 30 measured repetitions for stable timing comparisons after warm-up. Keep CI Chromium results separate from real-device results.
-
-The first Android measurements should use the actual supported mobile browser and a representative device. CI results are diagnostic evidence, not proof of Android performance.
-
-Do not introduce a hard archive-size limit, change the existing 5 MiB import limit or migrate to IndexedDB solely because a synthetic stress workload is large.
-
-The storage decision remains localStorage until representative evidence demonstrates a material reliability or usability problem. If it does, conduct a separate storage review before proposing a migration.
-
-Stage 2 native conversation and message archive implementation was explicitly approved on 27 November 2026. The live application remains on the Stage 1 schema-version-2 foundation under the existing `mopapa.v1` storage key until the approved schema-version-3 migration is implemented and verified. No production schema activation has occurred yet. Once implemented, only conversations and messages may contain records during Stage 2; memories, memorySources and memoryRelations must remain empty. No storage-key change, second authoritative store or IndexedDB migration is authorised by this approval.
+**Current outcome:** Retain localStorage. Stage 2 archive implementation and functional verification are complete. Investigate the portable format as a separate design activity. Reconsider IndexedDB only through a separate evidence-based storage review.

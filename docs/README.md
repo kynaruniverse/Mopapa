@@ -41,25 +41,17 @@ Mopapa is an existing local-first JavaScript application being developed towards
 
 The current application and the proposed target architecture must not be confused.
 
-The live application now uses schema version 2 under its existing `mopapa.v1` storage key. Stage 1 introduced exactly five additional top-level collections as empty arrays. Existing manual entries, learning data and deterministic Ask remain separate from the personal-memory model. Non-empty conversation, message, memory, source and relationship records are not yet supported.
+The live application uses schema version 3 under its existing `mopapa.v1` storage key. The schema supports the native conversation and message archive. Only `conversations` and `messages` may contain records during Stage 2. The `memories`, `memorySources` and `memoryRelations` collections remain empty.
 
-The target model contains exactly five additional collections:
+Stage 2 native, source-independent conversation and message preservation is implemented and verified. It includes schema-v2-to-v3 migration, archive operations, exact-text message preservation, backup export and restore compatibility, and unit and browser regression coverage.
 
-- `conversations`
-- `messages`
-- `memories`
-- `memorySources`
-- `memoryRelations`
+The verified implementation is recorded at commit `8abf8389b36edd6bde89a6710f3943d87e19f5b3`. GitHub Actions run `46249882269` and its job `141305477448` succeeded. The automated results were 615/615 unit tests and 109/109 browser tests. Vercel reported a successful deployment.
 
-The five collections are present in the live schema version 2 as empty arrays only. Their non-empty record functionality is not yet implemented.
+The representative archive benchmark passed the 10-conversation/100-message and 100-conversation/2,000-message workloads in CI Chromium. The 500-conversation/10,000-message workload exceeded the browser storage quota. This is a measured scalability boundary, not a supported archive limit and not, by itself, approval for an IndexedDB migration.
 
-Stage 2 is specified as native, source-independent conversation and message preservation. Users will create and preserve conversations directly within Mopapa. ChatGPT exports and other external platform imports are not prerequisites and are not part of the initial Stage 2 scope.
+The user also completed the Android Incognito archive verification: conversation creation, three-message entry, reload, reopening, exact-text preservation including whitespace and line breaks, and backup download all passed. This was a functional verification, not a real-device performance benchmark.
 
-Stage 2 introduces schema version 3, with an explicit and tested migration from schema version 2. Only conversations and messages may contain records during Stage 2. The memories, memorySources and memoryRelations collections remain empty.
-
-Stage 2 implementation was explicitly approved on 27 November 2026. Phase 1 has established a fresh baseline against commit `94d704d54d108e1da72d9ad1fe00de8f96d0a8a1`: 592/592 unit tests and 104/104 browser tests passed, GitHub Actions run #490 succeeded and Vercel reported success. Schema version 3 has not yet been implemented.
-
-No IndexedDB migration, external AI processing, paid service, cloud synchronisation, mandatory account system, external platform import or replacement of deterministic Ask is authorised by Stage 2.
+Stage 2 does not include automatic memory extraction, accepted personal-memory creation, external platform imports, conversation or message deletion, external AI processing, paid services, cloud synchronisation or replacement of deterministic Ask.
 
 ## Development rules
 
@@ -106,12 +98,12 @@ Do not recreate these retired documents or use historical next-work instructions
 
 The six-master-document structure is complete. Historical-document reconciliation is complete.
 
-Stage 1 storage and schema implementation is complete and verified. The live application uses schema version 2 and retains the existing `mopapa.v1` localStorage key.
+Stage 1 storage and schema implementation is complete and verified.
 
-Stage 2 has been specified as native, source-independent conversation and message preservation. Its technical record requirements, schema-v2-to-v3 migration, backup and recovery requirements, evaluation specification, research alignment and existing-code review have been completed.
+Stage 2 native conversation and message preservation is complete and verified. The live application uses schema version 3 under the existing `mopapa.v1` localStorage key. Only conversations and messages may contain records during Stage 2; the other three personal-memory collections remain empty.
 
-The final documentation reconciliation and explicit implementation approval remain outstanding. Stage 2 production implementation has not been authorised.
+The verified Stage 2 implementation, test results, archive benchmark and Android functional check are recorded in the build plan, evaluation specification and storage architecture reference.
 
-Executable unit and browser tests will be developed alongside the approved implementation, before the corresponding production behaviour is accepted. Representative archive benchmarks will be conducted once the archive exists, including real Android measurements.
+The next work is a design-only review of a separate portable memory archive format. This does not change the existing Mopapa backup format and does not authorise production implementation.
 
-No external platform imports, automatic memory extraction, deletion, IndexedDB migration, paid services, cloud synchronisation or replacement of deterministic Ask are authorised by Stage 2.
+Automatic memory extraction, accepted-memory creation, deletion-aware archive management, external platform imports, IndexedDB migration, paid services, external AI processing and cloud synchronisation remain subject to their own design and approval gates.
