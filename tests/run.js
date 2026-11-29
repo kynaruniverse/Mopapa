@@ -11377,6 +11377,202 @@ test('failed archive conversation update restores the previous record and permit
   );
 });
 
+
+test('archive messages enforce per-conversation sequence uniqueness and read-only protection', function () {
+  const w = boot({});
+  w.Mopapa.store.load();
+
+  function makeConversation(id, title) {
+    return {
+      id: id,
+      title: title,
+      origin: {
+        type: 'mopapa_native',
+        sourceId: null,
+        label: 'Created in Mopapa'
+      },
+      status: 'active',
+      participants: [],
+      createdAt: null,
+      updatedAt: null,
+      receivedAt: '2026-11-28T12:00:00.000Z',
+      governance: {}
+    };
+  }
+
+  function makeMessage(id, conversationId, sequence, text) {
+    return {
+      id: id,
+      conversationId: conversationId,
+      sequence: sequence,
+      role: null,
+      author: {
+        kind: 'unknown',
+        participantId: null,
+        attribution: 'unknown'
+      },
+      text: text,
+      originalTimestamp: null,
+      timestamp: null,
+      timestampPrecision: 'unknown',
+      sourceTimezone: null,
+      timestampStatus: 'unknown',
+      receivedAt: '2026-11-28T12:00:00.000Z',
+      origin: {
+        type: 'mopapa_native',
+        sourceConversationId: null,
+        sourceMessageId: null
+      },
+      quotedSpeakers: [],
+      governance: {}
+    };
+  }
+
+  const first = makeConversation(
+    'con_sequence_first',
+    'First conversation'
+  );
+
+  const second = makeConversation(
+    'con_sequence_second',
+    'Second conversation'
+  );
+
+  assert.strictEqual(
+    w.Mopapa.store.createConversation(first).ok,
+    true
+  );
+
+  assert.strictEqual(
+    w.Mopapa.store.createConversation(second).ok,
+    true
+  );
+
+  assert.strictEqual(
+    w.Mopapa.store.addMessage(
+      makeMessage(
+        'msg_sequence_first_0',
+        first.id,
+        0,
+        'First conversation, first message'
+      )
+    ).ok,
+    true
+  );
+
+  assert.strictEqual(
+    w.Mopapa.store.addMessage(
+      makeMessage(
+        'msg_sequence_second_0',
+        second.id,
+        0,
+        'Second conversation, first message'
+      )
+    ).ok,
+    true
+  );
+
+  assert.strictEqual(
+    w.Mopapa.store.addMessage(
+      makeMessage(
+        'msg_sequence_first_1',
+        first.id,
+        1,
+        'First conversation, second message'
+      )
+    ).ok,
+    true
+  );
+
+  const beforeDuplicate = w.localStorage.getItem('mopapa.v1');
+
+  const duplicate = w.Mopapa.store.addMessage(
+    makeMessage(
+      'msg_sequence_duplicate',
+      first.id,
+      1,
+      'This duplicate sequence must be rejected'
+    )
+  );
+
+  assert.strictEqual(duplicate.ok, false);
+  assert.strictEqual(duplicate.reason, 'validation');
+
+  assert.strictEqual(
+    w.localStorage.getItem('mopapa.v1'),
+    beforeDuplicate
+  );
+
+  assert.strictEqual(
+    w.Mopapa.store.data().messages.length,
+    3
+  );
+
+  const reloaded = boot({
+    'mopapa.v1': beforeDuplicate
+  });
+
+  reloaded.Mopapa.store.load();
+
+  const savedMessages = reloaded.Mopapa.store.data().messages;
+
+  assert.strictEqual(savedMessages.length, 3);
+
+  assert.deepStrictEqual(
+    savedMessages
+      .filter(function (message) {
+        return message.conversationId === first.id;
+      })
+      .map(function (message) {
+        return message.sequence;
+      })
+      .sort(),
+    [0, 1]
+  );
+
+  assert.deepStrictEqual(
+    savedMessages
+      .filter(function (message) {
+        return message.conversationId === second.id;
+      })
+      .map(function (message) {
+        return message.sequence;
+      }),
+    [0]
+  );
+
+  reloaded.Mopapa.store.setWriteMode('readonly');
+
+  const readOnlyRaw = reloaded.localStorage.getItem('mopapa.v1');
+
+  const blocked = reloaded.Mopapa.store.addMessage(
+    makeMessage(
+      'msg_sequence_readonly',
+      first.id,
+      2,
+      'This message must not be saved'
+    )
+  );
+
+  assert.strictEqual(blocked.ok, false);
+  assert.strictEqual(blocked.reason, 'readonly');
+  assert.strictEqual(
+    reloaded.Mopapa.store.saveError(),
+    'readonly'
+  );
+
+  assert.strictEqual(
+    reloaded.localStorage.getItem('mopapa.v1'),
+    readOnlyRaw
+  );
+
+  assert.strictEqual(
+    reloaded.Mopapa.store.data().messages.length,
+    3
+  );
+});
+
+
 test('failed archive creation restores in-memory and persisted data and permits retry with the same ID', function () {
   const w = boot({});
   w.Mopapa.store.load();

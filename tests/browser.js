@@ -2461,6 +2461,116 @@ async function run() {
     );
   });
 
+
+await check('populated conversation archive survives a real backup download and restore', async function (page) {
+  await page.locator('#archive-enable').click();
+
+  await page.waitForFunction(function () {
+    var element = document.getElementById('archive-ready');
+    return element && !element.hidden;
+  });
+
+  await page.locator('#archive-new-title').fill(
+    'Backup round-trip conversation'
+  );
+
+  await page.locator('#archive-new-submit').click();
+
+  var exactText = '  Original archived text\nSecond line\n\n  ';
+
+  await page.locator('#archive-message-text').fill(exactText);
+  await page.locator('#archive-message-submit').click();
+
+  var beforeExport = await savedData(page);
+
+  assert.strictEqual(beforeExport.schemaVersion, 3);
+  assert.strictEqual(beforeExport.conversations.length, 1);
+  assert.strictEqual(beforeExport.messages.length, 1);
+  assert.strictEqual(beforeExport.messages[0].text, exactText);
+
+  var downloadPromise = page.waitForEvent('download');
+
+  await page.locator('#btn-export').click();
+
+  var download = await downloadPromise;
+  var backupPath = await download.path();
+
+  assert.ok(backupPath);
+
+  var exported = JSON.parse(
+    fs.readFileSync(backupPath, 'utf8')
+  );
+
+  assert.strictEqual(exported.schemaVersion, 3);
+
+  assert.deepStrictEqual(
+    exported.conversations,
+    beforeExport.conversations
+  );
+
+  assert.deepStrictEqual(
+    exported.messages,
+    beforeExport.messages
+  );
+
+  assert.strictEqual(
+    exported.messages[0].text,
+    exactText
+  );
+
+  assert.deepStrictEqual(exported.memories, []);
+  assert.deepStrictEqual(exported.memorySources, []);
+  assert.deepStrictEqual(exported.memoryRelations, []);
+
+  await saveText(page, 'Temporary memory before archive restore');
+
+  var changed = await savedData(page);
+
+  assert.strictEqual(changed.entries.length, 1);
+
+  await page.locator('#file-import').setInputFiles(backupPath);
+
+  assert.strictEqual(
+    await page.locator('.app-dialog').isVisible(),
+    true
+  );
+
+  await page.locator('.app-dialog-ok').click();
+
+  await page.waitForFunction(function () {
+    var data = JSON.parse(
+      localStorage.getItem('mopapa.v1') || '{}'
+    );
+
+    return data.schemaVersion === 3 &&
+      data.conversations &&
+      data.conversations.length === 1 &&
+      data.messages &&
+      data.messages.length === 1 &&
+      data.messages[0].text ===
+        '  Original archived text\nSecond line\n\n  ' &&
+      data.entries &&
+      data.entries.length === 0;
+  });
+
+  var restored = await savedData(page);
+
+  assert.deepStrictEqual(
+    restored.conversations,
+    exported.conversations
+  );
+
+  assert.deepStrictEqual(
+    restored.messages,
+    exported.messages
+  );
+
+  assert.deepStrictEqual(restored.entries, []);
+  assert.deepStrictEqual(restored.memories, []);
+  assert.deepStrictEqual(restored.memorySources, []);
+  assert.deepStrictEqual(restored.memoryRelations, []);
+});
+
   await check('invalid schema v3 archive is rejected without replacing current data', async function (page) {
     await saveText(page, 'Existing data must survive invalid archive');
 
