@@ -187,17 +187,19 @@ A boost records a person's previous confirmation of which saved entry answered a
 
 ### Schema version and import normalisation
 
-The current production schema version is `2`.
+This subsection records the pre-Stage-2 schema-v2 implementation and import-normalisation rules for historical reference. It does not describe the current production schema.
 
-The live application uses the existing `mopapa.v1` storage key.
+At the reviewed historical baseline, the application used the existing `mopapa.v1` storage key and schema version 2.
 
-A record without `schemaVersion` is treated as legacy version `0`. Schema versions `0` and `1` are supported through the implemented migration to version `2`.
+A record without `schemaVersion` was treated as legacy version 0. Schema versions 0 and 1 were supported through migration to version 2.
 
-Schema version `2` requires all five additional personal-memory collections to exist as valid empty arrays. Missing, malformed or non-empty proposed collections are rejected.
+Schema version 2 required all five additional personal-memory collections to exist as valid empty arrays. Missing, malformed or non-empty proposed collections were rejected.
 
-Unsupported, negative, non-integer or non-numeric schema versions are rejected.
+Unsupported, negative, non-integer or non-numeric schema versions were rejected.
 
-Schema version `3` is proposed for Stage 2 native conversation and message records. It has not been implemented or authorised. Do not describe schema version 3 as current production behaviour.
+Stage 2 subsequently introduced schema version 3 through an implemented and verified migration. The current application permits records in conversations and messages only; memories, memorySources and memoryRelations remain empty.
+
+The current schema-v3 implementation and its verification evidence are documented in the opening status and final benchmark section of this document.
 
 On loading saved data, Mopapa cleans and normalises entries, room-learning data, custom rooms and Ask learning before using them.
 
