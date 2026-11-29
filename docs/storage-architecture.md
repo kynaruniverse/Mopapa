@@ -213,7 +213,7 @@ Reviewed against repository commit `3a2dcd3ea43e8ef335c301e4601c5df08dd4712a` on
 
 The following are verified properties and limitations of the current code:
 
-- `js/store.js` currently uses schema version 2.
+- At the reviewed pre-Stage-2 commit, `js/store.js` used schema version 2. This is historical implementation evidence, not the current application state.
 - `validMemoryCollections()` rejects non-empty records in all five proposed collections.
 - `load()` can clean legacy data and record rejection indicators.
 - The current `migrate()` gate does not independently check every rejection indicator. When a recovery copy succeeds, `recoveryBlocked` may remain false even though the in-memory dataset has been reduced.
@@ -224,7 +224,7 @@ The following are verified properties and limitations of the current code:
 - The existing Keep and Ask composer trims submitted text and has a 1,000-character input limit. It is not suitable for exact original-message preservation.
 - `js/main.js` loads and migrates storage before initialising the application interface.
 
-These findings are not evidence that schema version 3 is implemented. They identify changes required before the Stage 2 migration and archive can be safely enabled.
+These findings document the pre-Stage-2 implementation at the reviewed commit. They must not be read as describing the current application. Stage 2 schema-v3 migration and native conversation and message archive support have since been implemented and verified. The current implementation status and archive benchmark results are recorded in the opening decision and final benchmark section of this document.
 
 The canonical record specification governs the required migration, restore and validation behaviour. The build plan governs the implementation sequence and approval gate. No production change is authorised by this supporting review.
 

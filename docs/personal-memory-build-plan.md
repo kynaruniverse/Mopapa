@@ -104,11 +104,11 @@ Do not introduce a framework or undertake a wholesale rewrite without measured e
 
 Storage
 
-- The live application uses localStorage and schema version 2.
+- The live application uses localStorage and schema version 3.
 - The existing storage key remains "mopapa.v1".
-- Exactly five additional collections exist as empty arrays.
+- Only conversations and messages may contain records during Stage 2; memories, memorySources and memoryRelations remain empty.
 - IndexedDB remains a candidate, not an approved migration.
-- Non-empty personal-memory records remain unsupported.
+- Extracted memory, source and relationship records remain unsupported.
 - No second unprotected source of truth may be introduced.
 
 Evidence and reliability
