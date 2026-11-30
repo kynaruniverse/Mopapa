@@ -62,6 +62,56 @@ Requirements:
 If secure random generation is unavailable or fails, migration must not invent a weaker identifier. The original v3 data must remain recoverable and migration must remain incomplete.
 
 
+### 3.1.1 Secure identity generation failure
+
+Secure identity generation failure must fail closed. The application must never substitute a weaker identifier or silently continue as though a valid dataset identity exists.
+
+The required behaviour depends on the operation:
+
+**First-run dataset creation**
+
+- Do not create or persist a schema-v4 dataset without a valid `datasetId`.
+- Do not create a temporary or predictable identity.
+- Do not enable ordinary dataset operations against an incomplete dataset.
+- Show a blocking setup error explaining that secure identity generation failed and no dataset was created.
+- Provide an explicit retry action. Do not retry continuously or automatically in a loop.
+- A retry must perform a fresh secure-randomness check and generate a new UUIDv4.
+
+**Migration of an existing schema-v3 dataset**
+
+- Abort migration before any primary-storage write.
+- Leave the exact original schema-v3 primary value untouched.
+- Do not create a recovery copy solely because identity generation failed before a write.
+- Keep the existing schema-v3 dataset available under its existing supported behaviour.
+- Disable schema-v4-dependent operations until migration succeeds.
+- Report that migration is blocked because a secure dataset identity could not be generated.
+- Permit another attempt only after a fresh reload and validation.
+
+**Restore or import requiring a new dataset identity**
+
+- Reject the operation before replacing or modifying the active dataset.
+- Preserve the exact active primary-storage value and in-memory dataset.
+- Report that the operation could not proceed because secure identity generation failed.
+- Allow an explicit retry after a fresh validation.
+
+**Existing schema-v4 datasets**
+
+- A valid existing `datasetId` must be preserved.
+- Do not generate a replacement merely because secure randomness is temporarily unavailable.
+- Operations that do not require a new identity may continue subject to their other validation and security requirements.
+
+**User-facing recovery and safety**
+
+The error message must identify the failed operation, state whether existing data remains intact, and explain the next safe action.
+
+For first-run creation, the message must state that no dataset was created or saved and offer retry.
+
+For migration, the message must state that the existing dataset was not changed and that schema-v4 features remain unavailable until migration succeeds.
+
+The application must not tell users to clear browser storage, reinstall the application, or discard existing data as a response to this failure.
+
+A secure-randomness failure before any primary-storage write is a blocked operation, not a recovery-required storage incident. It must not activate recovery-blocked state unless a separate storage failure makes the persisted state uncertain.
+
 ### 3.2 importedRecordIdentities
 
 This is an array of portable identity ledger entries. Each entry records a source record identity imported into the current dataset.
@@ -284,15 +334,14 @@ The implementation must preserve the previous in-memory state until the persiste
 
 If persistence fails, the application must restore or retain the previous in-memory state and apply the appropriate recovery-blocked behaviour.
 
+
 ## 7. New dataset creation
 
 A newly created dataset must receive a valid dataset ID before it is treated as a complete schema-v4 dataset.
 
-The application must not create a predictable fallback identity if secure randomness is unavailable.
+The application must follow the secure identity generation failure behaviour in Section 3.1.1.
 
-If initial identity generation fails, the application must report the failure and avoid persisting a dataset that claims to satisfy schema v4 without a valid identity.
-
-The exact user-facing recovery behaviour for this condition must be settled before implementation.
+A dataset without a valid `datasetId` must never be persisted or presented as a complete schema-v4 dataset.
 
 ## 8. Application backup compatibility
 
