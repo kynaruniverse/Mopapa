@@ -218,7 +218,7 @@ The 5,000-entry application save transaction had a median of 15.75 ms and p95 of
 
 The 10,000-entry fixture could not be seeded into `localStorage`. This is a useful signal to investigate with further workload points and physical-device testing, but it is not sufficient evidence to choose a production registry limit.
 
-The results must not be extrapolated to Android devices, other browsers, or the eventual schema-v4 dataset.
+The CI results must not be extrapolated to Android devices or other browsers. The separate physical Android results apply only to the tested device, browser and synthetic fixture. Neither benchmark establishes the behaviour of the eventual schema-v4 dataset.
 
 ## 11. Required follow-up evidence
 
@@ -325,7 +325,7 @@ These results indicate that storage boundaries differ across the tested environm
 
 The results must not be treated as a directly comparable cross-device capacity test.
 
-The Android result is nevertheless important evidence that the tested mobile browser can encounter a localStorage write boundary at a substantially smaller workload than the CI browser.
+The Android result establishes a quota failure at its 5,000-entry test point, while the CI result establishes a quota failure at its 10,000-entry test point. Because the persisted fixtures and benchmark implementations differ, these points cannot establish that one environment has a lower capacity than the other.
 
 No universal quota or production registry limit can be inferred.
 
