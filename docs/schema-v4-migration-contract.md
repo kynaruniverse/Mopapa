@@ -681,9 +681,9 @@ Migration must expose explicit, testable states. Internal implementation may use
 | `validating` | `blocked` | Any validation, identity-generation, authority, storage or baseline precondition fails |
 | `preserving_recovery` | `committing` | Recovery copy has been successfully preserved and verified; baseline and write authority are rechecked |
 | `preserving_recovery` | `blocked` | Recovery-copy preservation or verification fails before primary storage is changed |
-| `committing` | `verifying` | Candidate write completes without a reported write failure |
-| `committing` | `blocked` | Commit fails and the original primary value is restored and verified |
-| `committing` | `recovery_required` | Commit fails and restoration cannot be verified |
+| `committing` | `verifying` | The exact candidate is present in primary storage, whether the write returned normally or reported an error after changing storage |
+| `committing` | `blocked` | The candidate is not present and the exact original primary value is confirmed intact or successfully restored and verified |
+| `committing` | `recovery_required` | The persisted value is unexpected or cannot be read reliably, and safe restoration cannot be verified |
 | `verifying` | `complete` | Exact read-back and complete persisted schema-v4 validation pass |
 | `verifying` | `blocked` | Verification fails but the original primary value is restored and verified |
 | `verifying` | `recovery_required` | Verification fails and restoration cannot be verified |
@@ -705,7 +705,7 @@ A thrown write error must never, by itself, establish either successful persiste
 
 - `complete` is permitted only after persisted read-back and complete schema-v4 validation.
 - No state before `complete` may be presented as a successful migration.
-- `blocked` must not imply that a primary-storage write occurred.
+- `blocked` must identify whether the primary-storage write was never attempted or was attempted but the exact original value remains intact or has been restored and verified. It must never imply that the candidate was successfully committed.
 - `recovery_required` must activate the existing recovery-blocked behaviour.
 - A recovery copy does not prove that primary storage was restored.
 - A failed migration must not leave the application operating on a partially migrated in-memory candidate.
