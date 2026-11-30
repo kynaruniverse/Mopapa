@@ -6,6 +6,7 @@ var fs = require('node:fs');
 var http = require('node:http');
 var path = require('node:path');
 var playwright = require('playwright');
+var registryBenchmark = require('./schema-v4-registry-benchmark');
 
 var ROOT = path.resolve(__dirname, '..');
 var server;
@@ -5258,9 +5259,10 @@ await check('populated conversation archive survives a real backup download and 
   try {
     await runStorageBenchmark();
     await runArchiveBenchmark();
+    await registryBenchmark.run(openPage);
   } catch (error) {
     failures++;
-    console.error('FAIL storage benchmark diagnostic');
+    console.error('FAIL benchmark diagnostics');
     console.error(error.stack || error.message);
   }
 
