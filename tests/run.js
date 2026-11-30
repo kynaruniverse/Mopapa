@@ -401,7 +401,8 @@ test('registry benchmark canonicalisation rejects unsupported values', function 
   });
 });
 
-test('registry benchmark identities contain real SHA-512 envelope digests at every workload size', function () {
+
+test('registry benchmark identities contain genuine SHA-512 and SHA-256 envelope digests at every workload size', function () {
   registryWorkload.WORKLOAD_SIZES.forEach(function (size) {
     const data = registryWorkload.buildWorkload(size);
 
@@ -410,7 +411,14 @@ test('registry benchmark identities contain real SHA-512 envelope digests at eve
       size
     );
 
+    const algorithms = {
+      sha512: 0,
+      sha256: 0
+    };
+
     data.importedRecordIdentities.forEach(function (identity) {
+      algorithms[identity.sourceDigestAlgorithm]++;
+
       const collection = identity.sourceRecordType === 'conversation'
         ? data.conversations
         : data.messages;
@@ -421,14 +429,25 @@ test('registry benchmark identities contain real SHA-512 envelope digests at eve
 
       if (!record) {
         assert.strictEqual(identity.status, 'suppressed');
+        assert.strictEqual(identity.sourceRecordType, 'message');
 
         const suffix = identity.sourceRecordId.slice(
           identity.sourceRecordId.lastIndexOf('_') + 1
         );
 
+        const conversationSuffix =
+          identity.sourceReferences[0].recordId.slice(
+            identity.sourceReferences[0].recordId.lastIndexOf('_') + 1
+          );
+
+        const messageIndex = Number(suffix);
+        const conversationIndex = Number(conversationSuffix);
+
         record = registryWorkload.buildSourceRecord(
-          identity.sourceRecordType,
-          Number(suffix)
+          'message',
+          messageIndex,
+          conversationIndex,
+          Math.floor(messageIndex / data.conversations.length)
         );
       }
 
@@ -455,14 +474,18 @@ test('registry benchmark identities contain real SHA-512 envelope digests at eve
       );
 
       const independentlyCalculated = crypto
-        .createHash('sha512')
+        .createHash(identity.sourceDigestAlgorithm)
         .update(
           registryWorkload.canonicalizeForDigest(envelope),
           'utf8'
         )
         .digest('hex');
 
-      assert.match(independentlyCalculated, /^[0-9a-f]{128}$/);
+      const expectedLength =
+        identity.sourceDigestAlgorithm === 'sha512' ? 128 : 64;
+
+      assert.strictEqual(independentlyCalculated.length, expectedLength);
+      assert.match(independentlyCalculated, /^[0-9a-f]+$/);
       assert.strictEqual(identity.sourceDigest, independentlyCalculated);
 
       assert.strictEqual(
@@ -470,13 +493,28 @@ test('registry benchmark identities contain real SHA-512 envelope digests at eve
         true
       );
     });
+
+    if (size >= 100) {
+      assert.ok(algorithms.sha512 > 0);
+      assert.ok(algorithms.sha256 > 0);
+    }
   });
 });
 
+
 test('registry benchmark digest verification detects changed records and digests', function () {
   const data = registryWorkload.buildWorkload(100);
-  const identity = data.importedRecordIdentities[1];
-  const original = registryWorkload.buildSourceRecord('message', 0);
+  const identity = data.importedRecordIdentities.find(function (item) {
+    return item.sourceRecordType === 'message' &&
+      item.sourceDigestAlgorithm === 'sha256';
+  });
+
+  const original = data.messages.find(function (item) {
+    return item.id === identity.localRecordId;
+  });
+
+  assert.ok(identity);
+  assert.ok(original);
 
   assert.strictEqual(
     registryWorkload.verifyIdentityDigest(identity, original),
@@ -493,7 +531,7 @@ test('registry benchmark digest verification detects changed records and digests
   );
 
   const alteredIdentity = Object.assign({}, identity, {
-    sourceDigest: '0'.repeat(128)
+    sourceDigest: '0'.repeat(64)
   });
 
   assert.strictEqual(
@@ -502,45 +540,64 @@ test('registry benchmark digest verification detects changed records and digests
   );
 });
 
-test('registry benchmark workload preserves identity and reference invariants', function () {
+
+test('registry benchmark workload preserves multi-conversation identity and reference invariants', function () {
   const data = registryWorkload.buildWorkload(100);
 
   assert.strictEqual(data.importedRecordIdentities.length, 100);
-  assert.strictEqual(data.conversations.length, 1);
+  assert.strictEqual(data.conversations.length, 10);
 
-  const conversationIdentity =
-    data.importedRecordIdentities[0];
-
-  assert.strictEqual(
-    conversationIdentity.sourceRecordType,
-    'conversation'
-  );
-
-  assert.strictEqual(conversationIdentity.status, 'active');
-  assert.deepStrictEqual(
-    conversationIdentity.sourceReferences,
-    []
-  );
+  const conversationIdentities =
+    data.importedRecordIdentities.filter(function (identity) {
+      return identity.sourceRecordType === 'conversation';
+    });
 
   const messageIdentities =
-    data.importedRecordIdentities.slice(1);
+    data.importedRecordIdentities.filter(function (identity) {
+      return identity.sourceRecordType === 'message';
+    });
 
+  assert.strictEqual(conversationIdentities.length, 10);
+  assert.strictEqual(messageIdentities.length, 90);
+
+  const conversationsById = {};
   const portableKeys = {};
+  const activeIds = {};
+  const suppressedIds = {};
+  const algorithms = {
+    sha512: 0,
+    sha256: 0
+  };
+
+  conversationIdentities.forEach(function (identity) {
+    assert.strictEqual(identity.status, 'active');
+    assert.deepStrictEqual(identity.sourceReferences, []);
+
+    const record = data.conversations.find(function (item) {
+      return item.id === identity.localRecordId;
+    });
+
+    assert.ok(record);
+    conversationsById[record.id] = true;
+  });
 
   messageIdentities.forEach(function (identity) {
-    assert.strictEqual(identity.sourceRecordType, 'message');
-    assert.strictEqual(identity.sourceDigestAlgorithm, 'sha512');
     assert.strictEqual(identity.sourceCanonicalisation, 'RFC8785');
     assert.strictEqual(identity.sourceDigestInputVersion, 1);
-    assert.match(identity.sourceDigest, /^[0-9a-f]{128}$/);
     assert.strictEqual(identity.sourceReferences.length, 1);
 
-    assert.deepStrictEqual(
-      identity.sourceReferences[0],
-      {
-        datasetId: registryWorkload.SOURCE_DATASET_ID,
-        recordId: conversationIdentity.sourceRecordId
-      }
+    algorithms[identity.sourceDigestAlgorithm]++;
+
+    const reference = identity.sourceReferences[0];
+
+    assert.strictEqual(
+      conversationsById[reference.recordId],
+      true
+    );
+
+    assert.strictEqual(
+      identity.localRecordId,
+      identity.sourceRecordId
     );
 
     const key = [
@@ -551,12 +608,7 @@ test('registry benchmark workload preserves identity and reference invariants', 
 
     assert.strictEqual(portableKeys[key], undefined);
     portableKeys[key] = true;
-  });
 
-  const activeIds = {};
-  const suppressedIds = {};
-
-  messageIdentities.forEach(function (identity) {
     if (identity.status === 'active') {
       activeIds[identity.localRecordId] = true;
     } else {
@@ -564,6 +616,11 @@ test('registry benchmark workload preserves identity and reference invariants', 
       suppressedIds[identity.localRecordId] = true;
     }
   });
+
+  assert.ok(algorithms.sha512 > 0);
+  assert.ok(algorithms.sha256 > 0);
+
+  const sequenceByConversation = {};
 
   data.messages.forEach(function (message) {
     assert.strictEqual(
@@ -577,8 +634,32 @@ test('registry benchmark workload preserves identity and reference invariants', 
     );
 
     assert.strictEqual(
-      message.conversationId,
-      data.conversations[0].id
+      conversationsById[message.conversationId],
+      true
+    );
+
+    if (!sequenceByConversation[message.conversationId]) {
+      sequenceByConversation[message.conversationId] = [];
+    }
+
+    sequenceByConversation[message.conversationId].push(
+      message.sequence
+    );
+  });
+
+  Object.keys(sequenceByConversation).forEach(function (conversationId) {
+    const sequences = sequenceByConversation[conversationId];
+
+    assert.deepStrictEqual(
+      sequences,
+      sequences.slice().sort(function (a, b) {
+        return a - b;
+      })
+    );
+
+    assert.strictEqual(
+      new Set(sequences).size,
+      sequences.length
     );
   });
 
@@ -600,18 +681,9 @@ test('registry benchmark workload preserves identity and reference invariants', 
     );
   });
 
-  assert.ok(
-    messageIdentities.some(function (identity) {
-      return identity.status === 'active';
-    })
-  );
-
-  assert.ok(
-    messageIdentities.some(function (identity) {
-      return identity.status === 'suppressed';
-    })
-  );
+  assert.ok(Object.keys(sequenceByConversation).length > 1);
 });
+
 
 test('registry benchmark workload preserves exact records through JSON round-trip', function () {
   const original = registryWorkload.buildWorkload(500);
@@ -705,7 +777,16 @@ test('registry benchmark schema-v3 projection rejects invalid message relationsh
       data.messages[0].author.participantId = 'missing-participant';
     },
     function (data) {
-      data.messages[1].sequence = data.messages[0].sequence;
+      const first = data.messages[0];
+    
+      const sameConversation = data.messages.find(function (message, index) {
+        return index > 0 &&
+          message.conversationId === first.conversationId;
+      });
+    
+      assert.ok(sameConversation);
+    
+      sameConversation.sequence = first.sequence;
     }
   ];
 

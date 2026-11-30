@@ -7,7 +7,6 @@ var DATASET_ID = '11111111-1111-4111-8111-111111111111';
 var SOURCE_DATASET_ID = '22222222-2222-4222-8222-222222222222';
 var RECEIVED_AT = '2026-11-29T12:00:00.000Z';
 var IMPORTED_AT = '2026-11-29T12:30:00.000Z';
-var SOURCE_CONVERSATION_ID = 'source_conversation_000000';
 
 var WORKLOAD_SIZES = [0, 100, 500, 1000, 2000, 5000, 10000];
 
@@ -22,13 +21,9 @@ function pad(value, width) {
 }
 
 function canonicalizeForDigest(value) {
-  if (value === null) {
-    return 'null';
-  }
+  if (value === null) return 'null';
 
-  if (typeof value === 'string') {
-    return JSON.stringify(value);
-  }
+  if (typeof value === 'string') return JSON.stringify(value);
 
   if (typeof value === 'boolean') {
     return value ? 'true' : 'false';
@@ -76,11 +71,11 @@ function buildSourceEnvelope(identity, record) {
   };
 }
 
-function digestEnvelope(envelope) {
+function digestEnvelope(envelope, algorithm) {
   var canonical = canonicalizeForDigest(envelope);
 
   return crypto
-    .createHash('sha512')
+    .createHash(algorithm)
     .update(canonical, 'utf8')
     .digest('hex');
 }
@@ -88,26 +83,46 @@ function digestEnvelope(envelope) {
 function verifyIdentityDigest(identity, record) {
   if (
     !identity ||
-    identity.sourceDigestAlgorithm !== 'sha512' ||
+    (identity.sourceDigestAlgorithm !== 'sha512' &&
+      identity.sourceDigestAlgorithm !== 'sha256') ||
     identity.sourceCanonicalisation !== 'RFC8785' ||
     identity.sourceDigestInputVersion !== 1
   ) {
     return false;
   }
 
+  var expectedLength =
+    identity.sourceDigestAlgorithm === 'sha512' ? 128 : 64;
+
+  if (
+    typeof identity.sourceDigest !== 'string' ||
+    identity.sourceDigest.length !== expectedLength ||
+    !/^[0-9a-fA-F]+$/.test(identity.sourceDigest)
+  ) {
+    return false;
+  }
+
   return digestEnvelope(
-    buildSourceEnvelope(identity, record)
+    buildSourceEnvelope(identity, record),
+    identity.sourceDigestAlgorithm
   ) === identity.sourceDigest.toLowerCase();
 }
 
-function makeIdentity(type, index, localId, references, status, record) {
+function makeIdentity(
+  type,
+  index,
+  localId,
+  references,
+  status,
+  record,
+  algorithm
+) {
   var identity = {
     sourceDatasetId: SOURCE_DATASET_ID,
     sourceRecordType: type,
-    sourceRecordId:
-      'source_' + type + '_' + pad(index, 6),
+    sourceRecordId: 'source_' + type + '_' + pad(index, 6),
     localRecordId: localId,
-    sourceDigestAlgorithm: 'sha512',
+    sourceDigestAlgorithm: algorithm,
     sourceCanonicalisation: 'RFC8785',
     sourceDigestInputVersion: 1,
     sourceDigest: '',
@@ -117,16 +132,19 @@ function makeIdentity(type, index, localId, references, status, record) {
   };
 
   identity.sourceDigest = digestEnvelope(
-    buildSourceEnvelope(identity, record)
+    buildSourceEnvelope(identity, record),
+    algorithm
   );
 
   return identity;
 }
 
-function makeConversation() {
+function makeConversation(index) {
+  var suffix = pad(index, 6);
+
   return {
-    id: SOURCE_CONVERSATION_ID,
-    title: 'Registry benchmark conversation',
+    id: 'source_conversation_' + suffix,
+    title: 'Registry benchmark conversation ' + suffix,
     origin: {
       type: 'mopapa_native',
       sourceId: null,
@@ -135,7 +153,7 @@ function makeConversation() {
     status: 'active',
     participants: [
       {
-        id: 'participant_user',
+        id: 'participant_user_' + suffix,
         sourceParticipantId: null,
         kind: 'user',
         displayName: 'User',
@@ -144,7 +162,7 @@ function makeConversation() {
         identityHistory: []
       },
       {
-        id: 'participant_assistant',
+        id: 'participant_assistant_' + suffix,
         sourceParticipantId: null,
         kind: 'assistant',
         displayName: 'Assistant',
@@ -160,19 +178,20 @@ function makeConversation() {
   };
 }
 
-function makeMessage(index) {
+function makeMessage(index, conversationIndex, sequence) {
   var isUser = index % 2 === 0;
+  var suffix = pad(conversationIndex, 6);
 
   return {
     id: 'source_message_' + pad(index, 6),
-    conversationId: SOURCE_CONVERSATION_ID,
-    sequence: index,
+    conversationId: 'source_conversation_' + suffix,
+    sequence: sequence,
     role: null,
     author: {
       kind: 'participant',
       participantId: isUser
-        ? 'participant_user'
-        : 'participant_assistant',
+        ? 'participant_user_' + suffix
+        : 'participant_assistant_' + suffix,
       attribution: isUser ? 'user' : 'assistant'
     },
     text:
@@ -194,13 +213,13 @@ function makeMessage(index) {
   };
 }
 
-function makeSourceRecord(type, index) {
+function makeSourceRecord(type, index, conversationIndex, sequence) {
   if (type === 'conversation') {
-    return makeConversation();
+    return makeConversation(index);
   }
 
   if (type === 'message') {
-    return makeMessage(index);
+    return makeMessage(index, conversationIndex, sequence);
   }
 
   throw new TypeError('Unsupported source record type: ' + type);
@@ -234,51 +253,65 @@ function buildWorkload(registrySize) {
     memoryRelations: []
   };
 
-  if (registrySize === 0) {
-    return data;
-  }
+  if (registrySize === 0) return data;
 
-  var conversationSourceId = SOURCE_CONVERSATION_ID;
-  var conversationLocalId = SOURCE_CONVERSATION_ID;
-
-  var conversationRecord = makeSourceRecord('conversation', 0);
-
-  data.conversations.push(conversationRecord);
-
-  data.importedRecordIdentities.push(
-    makeIdentity(
-      'conversation',
-      0,
-      conversationLocalId,
-      [],
-      'active',
-      conversationRecord
-    )
+  var conversationCount = Math.max(
+    1,
+    Math.floor(registrySize / 10)
   );
 
-  for (var i = 1; i < registrySize; i++) {
-    var messageIndex = i - 1;
-    var suppressed = messageIndex > 0 &&
-      messageIndex % 10 === 0;
+  var messageCount = registrySize - conversationCount;
 
-    var messageLocalId =
-      'source_message_' + pad(messageIndex, 6);
+  for (var c = 0; c < conversationCount; c++) {
+    var conversationRecord = makeSourceRecord(
+      'conversation',
+      c
+    );
+
+    data.conversations.push(conversationRecord);
+
+    data.importedRecordIdentities.push(
+      makeIdentity(
+        'conversation',
+        c,
+        conversationRecord.id,
+        [],
+        'active',
+        conversationRecord,
+        c % 2 === 0 ? 'sha512' : 'sha256'
+      )
+    );
+  }
+
+  for (var i = 0; i < messageCount; i++) {
+    var conversationIndex = i % conversationCount;
+    var sequence = Math.floor(i / conversationCount);
+    var suppressed = i % 10 === 9;
+
+    var conversationId =
+      data.conversations[conversationIndex].id;
 
     var references = [{
       datasetId: SOURCE_DATASET_ID,
-      recordId: conversationSourceId
+      recordId: conversationId
     }];
 
-    var messageRecord = makeSourceRecord('message', messageIndex);
+    var messageRecord = makeSourceRecord(
+      'message',
+      i,
+      conversationIndex,
+      sequence
+    );
 
     data.importedRecordIdentities.push(
       makeIdentity(
         'message',
-        messageIndex,
-        messageLocalId,
+        i,
+        messageRecord.id,
         references,
         suppressed ? 'suppressed' : 'active',
-        messageRecord
+        messageRecord,
+        i % 2 === 0 ? 'sha512' : 'sha256'
       )
     );
 
