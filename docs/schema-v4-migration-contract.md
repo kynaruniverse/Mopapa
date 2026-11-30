@@ -692,6 +692,15 @@ A baseline or write-authority conflict discovered before the candidate write mus
 
 A conflict or failure after a write attempt must be classified using the actual persisted value and restoration result. It must not be classified solely from the error thrown by the write operation.
 
+If the storage write reports an error after it may have changed the primary value, the implementation must inspect the actual stored value before deciding the outcome:
+
+- If the exact candidate is present, continue to `verifying`. Migration is complete only if exact read-back and full schema-v4 validation succeed.
+- If the exact original value remains present, classify the operation as blocked with the original dataset preserved.
+- If a different or unexpected value is present, do not overwrite it blindly. Apply the existing conflict and recovery rules, and enter `recovery_required` if safe restoration cannot be verified.
+- If storage cannot be read reliably, restoration cannot be assumed. Enter `recovery_required` unless the original value can subsequently be restored and verified.
+
+A thrown write error must never, by itself, establish either successful persistence or successful rollback.
+
 ### 13.3 State invariants
 
 - `complete` is permitted only after persisted read-back and complete schema-v4 validation.
@@ -777,17 +786,23 @@ The following decisions are fixed for the first schema-v4 profile:
 15. **Storage guarantees:** Use verified writes and best-effort rollback. Never claim database-grade atomicity or guaranteed restoration.
 16. **Concurrency:** Use existing write authority, writable-tab coordination, and baseline checks. Do not invent a second locking mechanism.
 
-The following remain required deliverables before implementation approval:
+The following Gate B deliverables remain before implementation approval:
 
-- Complete JSON Schema for schema-v4 root metadata and identity registry entries.
-- Exact validation rules for every registry field.
-- Explicit handling of secure random generation failure during first-run creation and migration.
-- User-facing recovery behaviour when initial dataset identity cannot be generated.
-- Measured maximum registry size and performance limits.
-- Detailed deletion integration requirements for every operation that can remove conversations or messages.
-- A complete failure-test matrix covering persisted storage state, in-memory state, rollback, and recovery-blocked outcomes.
-- A final compatibility review of application backup import and export.
-- A frozen version of the portable archive and schema-v4 contracts.
+**Completed design artifacts:**
+
+- Schema-v4 metadata JSON Schema covering `datasetId` and `importedRecordIdentities`.
+- Semantic validation contract defining registry fields, identity comparison, references, suppression, record preservation and validation outcomes.
+- Migration state model and permitted transitions.
+- Application backup export, restore and compatibility rules.
+- Migration and backup failure-test requirements.
+
+**Remaining decisions and evidence:**
+
+- Explicit user-facing recovery behaviour when secure dataset identity generation fails during first-run creation or migration.
+- Measured maximum registry size and performance limits using representative Android and desktop browsers.
+- Detailed deletion integration requirements for every operation that can remove conversations or messages, including related imported identities.
+- Final consistency review of all frozen contract documents and their exact versions.
+- A final review of the implementation boundary to ensure no requirement depends on an undocumented assumption.
 
 No implementation-critical rule may be silently invented during coding. Any proposed change to a resolved decision requires a documented design revision and approval.
 
@@ -813,4 +828,4 @@ Obtain explicit user approval before changing production code, schema constants,
 ### Gate D: Implementation verification
 Implement in small, reviewable phases. Run the complete unit and browser suites, migration failure tests, backup compatibility tests, and repository CI. Verify actual persisted data and rollback behaviour.
 
-**Current status: Gate A not yet complete. No production implementation is authorised.**
+**Current status: Gate A design review is complete. Gate B contract freeze remains in progress. No production implementation is authorised.**
