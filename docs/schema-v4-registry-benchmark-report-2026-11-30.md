@@ -2,7 +2,7 @@
 # Schema v4 Identity Registry Benchmark Report
 
 **Report date:** 30 November 2026  
-**Evidence status:** Initial CI and physical Android benchmark evidence recorded  
+**Evidence status:** CI Chromium, CI Firefox and physical Android benchmark evidence recorded  
 **Implementation authority:** None  
 **Production registry limit:** Not established
 
@@ -71,6 +71,27 @@ The benchmark harness and workload generator are test-only files:
 - `tests/schema-v4-registry-workload.js`
 
 No production schema, storage, recovery, or registry implementation was changed for this benchmark.
+
+### Headless Firefox CI evidence
+
+| Item | Evidence |
+|---|---|
+| Test date | 30 November 2026 |
+| Source commit | `b7665bb3e2b7bd7006a00be70c7d61c331fd48b8` |
+| GitHub Actions run | `46508444111` |
+| GitHub Actions run number | `560` |
+| Job ID | `142164928461` |
+| Job result | `success` |
+| Browser | Headless Firefox 142 |
+| User-agent | `Mozilla/5.0 (X11; Linux x86_64; rv:142.0) Gecko/20100101 Firefox/142.0` |
+| Operating system | Ubuntu GitHub Actions runner |
+| Reported hardware concurrency | 4 |
+| Device memory | Not exposed by Firefox |
+| Benchmark origin | Isolated local HTTP origin (`127.0.0.1`) |
+| Warm-up runs requested | 3 |
+| Measured runs requested | 30 |
+| Report timestamp | `2026-11-30T20:40:55.676Z` |
+| Report result | `stoppedByUser: false` |
 
 ## 3. Measurement method
 
@@ -193,7 +214,7 @@ The following protocol measurements remain outstanding:
 | Schema-v4 recovery-copy creation and verification | Not measured | No schema-v4 registry state |
 | Schema-v4 backup export and restore | Not measured | Current backup does not contain schema-v4 metadata |
 | Physical Android Chrome performance | Partially measured | One physical Android Chrome environment measured using the disposable synthetic benchmark; actual schema-v4 application operations remain unmeasured |
-| Second desktop browser performance | Not measured | Only CI Chromium was measured |
+| Second browser engine performance | Partially measured | Headless Firefox 142 measured in CI; physical desktop Firefox remains unmeasured |
 
 ## 9. Digest and canonicalisation limitation
 
@@ -329,7 +350,109 @@ The Android result establishes a quota failure at its 5,000-entry test point, wh
 
 No universal quota or production registry limit can be inferred.
 
-## 13. Decision and approval boundary
+## 13. Headless Firefox benchmark results
+
+### 13.1 Workload and execution
+
+The standalone disposable benchmark page was served by a local HTTP server and executed in headless Firefox through Playwright.
+
+The runner used an isolated localhost origin and did not access the production `mopapa.v1` storage key.
+
+The workload requested 3 warm-up runs and 30 measured repetitions per size.
+
+The runner validated the report structure, origin, completed sample counts and quota failure phase.
+
+GitHub Actions run 560 completed successfully. The Firefox benchmark step passed.
+
+### 13.2 Workload outcomes
+
+| Identity entries | Conversations | Generated messages | Active messages | Suppressed messages | UTF-8 bytes | Result |
+|---:|---:|---:|---:|---:|---:|---|
+| 0 | 0 | 0 | 0 | 0 | 279 | Complete |
+| 100 | 10 | 90 | 80 | 10 | 120,256 | Complete |
+| 500 | 50 | 450 | 400 | 50 | 600,176 | Complete |
+| 1,000 | 100 | 900 | 800 | 100 | 1,200,076 | Complete |
+| 2,000 | 200 | 1,800 | 1,600 | 200 | 2,399,876 | Complete |
+| 5,000 | 500 | 4,500 | 4,000 | 500 | Not measured | Quota exceeded during warm-up |
+
+All five completed workload sizes had 30 measured repetitions.
+
+The 5,000-entry workload failed during warm-up with `QuotaExceededError`. No measured repetitions were completed at that size.
+
+### 13.3 Firefox timing results
+
+All timings are milliseconds. Each cell shows median / p95.
+
+| Entries | Serialization | Parsing | Primary write | Primary read-back | Recovery write | Recovery read-back |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| 100 | 0 / 1 | 0 / 1 | 0 / 1 | 0 / 0 | 0 / 1 | 0 / 0 |
+| 500 | 1 / 2 | 1 / 2 | 1 / 2 | 0 / 0 | 1 / 2 | 0 / 0 |
+| 1,000 | 2 / 3 | 2 / 3 | 3 / 4 | 0 / 0 | 3 / 4 | 0 / 0 |
+| 2,000 | 4 / 5 | 3 / 6 | 6 / 7 | 0 / 0 | 6 / 7 | 0 / 0 |
+| 5,000 | Not measured | Not measured | Quota exceeded during warm-up | Not run | Not run | Not run |
+
+The 2,000-entry workload completed all 30 repetitions for every operation.
+
+At 2,000 entries, median serialization was 4 ms, parsing was 3 ms, primary write was 6 ms and recovery-equivalent write was 6 ms.
+
+Zero-millisecond read-back timings reflect the benchmark's millisecond timing resolution. They do not mean the operations require literally no time.
+
+### 13.4 Storage estimate and cleanup qualification
+
+Firefox reported:
+
+| Measurement | Usage | Quota |
+|---|---:|---:|
+| Before benchmark | 16,384 bytes | 10,737,418,240 bytes |
+| After benchmark | 4,803,953 bytes | 10,737,418,240 bytes |
+
+The benchmark explicitly called its temporary-key cleanup routine after each workload and again before updating the final report.
+
+However, the reported storage estimate increased after the benchmark rather than returning to its initial value.
+
+This discrepancy is unresolved.
+
+The estimate may reflect browser storage accounting or delayed reporting, but the current evidence does not establish the cause. The estimate must not be presented as proof that temporary storage was fully reclaimed.
+
+The benchmark uses a disposable browser context that is closed when the runner finishes. No production Mopapa storage was accessed.
+
+The next benchmark-harness review should independently inspect remaining temporary keys before and after cleanup and distinguish key-removal verification from the asynchronous Storage API estimate.
+
+### 13.5 Test limitations
+
+The Firefox benchmark has the same fundamental limitations as the physical Android benchmark:
+
+- Synthetic representative records, not user data.
+- Fixed-length placeholder digests; no digest verification.
+- No production schema-v4 structural validation.
+- No production schema-v4 semantic validation.
+- No production recovery-copy implementation.
+- Recovery measurement is a second disposable `localStorage` key.
+- Headless Linux Firefox is not a physical desktop browser test.
+- Results apply only to the tested browser version and environment.
+
+The benchmark does not establish production schema-v4 capacity or recovery safety.
+
+### 13.6 Combined benchmark interpretation
+
+The current observations are:
+
+| Environment | Browser | Highest completed workload | Quota failure point |
+|---|---|---:|---:|
+| GitHub Actions | Headless Chromium 141 | 5,000 | 10,000 |
+| Physical Android | Chrome 158 | 2,000 | 5,000 |
+| GitHub Actions | Headless Firefox 142 | 2,000 | 5,000 |
+
+These are observations from different environments and benchmark implementations.
+
+The CI Chromium benchmark writes a schema-v3 application projection. The Android and Firefox benchmarks use synthetic schema-v4-sized fixtures with disposable storage keys.
+
+The workload sizes and quota boundaries are therefore not directly comparable capacity measurements.
+
+No universal browser quota, production registry limit or cross-browser performance ranking can be inferred.
+
+## 14. Decision and approval boundary
 
 **No production registry limit is approved by this report.**
 
