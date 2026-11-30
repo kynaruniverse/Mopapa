@@ -1,6 +1,8 @@
 
 'use strict';
 
+var crypto = require('crypto');
+
 var DATASET_ID = '11111111-1111-4111-8111-111111111111';
 var SOURCE_DATASET_ID = '22222222-2222-4222-8222-222222222222';
 var RECEIVED_AT = '2026-11-29T12:00:00.000Z';
@@ -19,14 +21,87 @@ function pad(value, width) {
   return result;
 }
 
-function digestFor(index) {
-  var character = (index % 16).toString(16);
+function canonicalizeForDigest(value) {
+  if (value === null) {
+    return 'null';
+  }
 
-  return new Array(129).join(character);
+  if (typeof value === 'string') {
+    return JSON.stringify(value);
+  }
+
+  if (typeof value === 'boolean') {
+    return value ? 'true' : 'false';
+  }
+
+  if (typeof value === 'number') {
+    if (!isFinite(value)) {
+      throw new TypeError('Digest input contains a non-finite number');
+    }
+
+    return JSON.stringify(value);
+  }
+
+  if (Array.isArray(value)) {
+    return '[' + value.map(function (item) {
+      return canonicalizeForDigest(item);
+    }).join(',') + ']';
+  }
+
+  if (typeof value === 'object') {
+    var keys = Object.keys(value).sort();
+
+    return '{' + keys.map(function (key) {
+      if (typeof value[key] === 'undefined') {
+        throw new TypeError('Digest input contains an undefined value');
+      }
+
+      return JSON.stringify(key) + ':' +
+        canonicalizeForDigest(value[key]);
+    }).join(',') + '}';
+  }
+
+  throw new TypeError('Unsupported digest input value');
 }
 
-function makeIdentity(type, index, localId, references, status) {
+function buildSourceEnvelope(identity, record) {
   return {
+    identity: {
+      datasetId: identity.sourceDatasetId,
+      recordId: identity.sourceRecordId,
+      recordType: identity.sourceRecordType
+    },
+    record: record,
+    references: identity.sourceReferences
+  };
+}
+
+function digestEnvelope(envelope) {
+  var canonical = canonicalizeForDigest(envelope);
+
+  return crypto
+    .createHash('sha512')
+    .update(canonical, 'utf8')
+    .digest('hex');
+}
+
+function verifyIdentityDigest(identity, record) {
+  if (
+    !identity ||
+    identity.sourceDigestAlgorithm !== 'sha512' ||
+    identity.sourceCanonicalisation !== 'RFC8785' ||
+    identity.sourceDigestInputVersion !== 1
+  ) {
+    return false;
+  }
+
+  return digestEnvelope(
+    buildSourceEnvelope(identity, record)
+  ) === identity.sourceDigest.toLowerCase();
+}
+
+function makeIdentity(type, index, localId, references, status, record) {
+  var identity = {
     sourceDatasetId: SOURCE_DATASET_ID,
     sourceRecordType: type,
     sourceRecordId:
@@ -35,11 +110,17 @@ function makeIdentity(type, index, localId, references, status) {
     sourceDigestAlgorithm: 'sha512',
     sourceCanonicalisation: 'RFC8785',
     sourceDigestInputVersion: 1,
-    sourceDigest: digestFor(index),
+    sourceDigest: '',
     sourceReferences: references,
     importedAt: IMPORTED_AT,
     status: status
   };
+
+  identity.sourceDigest = digestEnvelope(
+    buildSourceEnvelope(identity, record)
+  );
+
+  return identity;
 }
 
 function makeConversation() {
@@ -148,7 +229,9 @@ function buildWorkload(registrySize) {
   var conversationSourceId = SOURCE_CONVERSATION_ID;
   var conversationLocalId = SOURCE_CONVERSATION_ID;
 
-  data.conversations.push(makeConversation());
+  var conversationRecord = makeConversation();
+
+  data.conversations.push(conversationRecord);
 
   data.importedRecordIdentities.push(
     makeIdentity(
@@ -156,7 +239,8 @@ function buildWorkload(registrySize) {
       0,
       conversationLocalId,
       [],
-      'active'
+      'active',
+      conversationRecord
     )
   );
 
@@ -173,18 +257,21 @@ function buildWorkload(registrySize) {
       recordId: conversationSourceId
     }];
 
+    var messageRecord = makeMessage(messageIndex);
+
     data.importedRecordIdentities.push(
       makeIdentity(
         'message',
         messageIndex,
         messageLocalId,
         references,
-        suppressed ? 'suppressed' : 'active'
+        suppressed ? 'suppressed' : 'active',
+        messageRecord
       )
     );
 
     if (!suppressed) {
-      data.messages.push(makeMessage(messageIndex));
+      data.messages.push(messageRecord);
     }
   }
 
@@ -216,6 +303,9 @@ module.exports = {
   DATASET_ID: DATASET_ID,
   SOURCE_DATASET_ID: SOURCE_DATASET_ID,
   buildSchemaV3Projection: buildSchemaV3Projection,
+  canonicalizeForDigest: canonicalizeForDigest,
+  buildSourceEnvelope: buildSourceEnvelope,
+  verifyIdentityDigest: verifyIdentityDigest,
   WORKLOAD_SIZES: WORKLOAD_SIZES.slice(),
   buildWorkload: buildWorkload
 };

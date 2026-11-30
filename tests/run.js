@@ -1,4 +1,7 @@
-const fs = require('fs'), vm = require('vm'), assert = require('assert');
+const fs = require('fs'),
+  vm = require('vm'),
+  assert = require('assert'),
+  crypto = require('crypto');
 const loadAskEvaluationCorpus = require('./ask-evaluation-50');
 const registryWorkload = require('./schema-v4-registry-workload');
 
@@ -366,6 +369,162 @@ test('registry benchmark empty workload has no records or identities', function 
   assert.deepStrictEqual(data.memories, []);
   assert.deepStrictEqual(data.memorySources, []);
   assert.deepStrictEqual(data.memoryRelations, []);
+});
+
+test('registry benchmark canonicalisation sorts object keys recursively', function () {
+  const value = {
+    z: 3,
+    nested: {
+      b: 2,
+      a: 1
+    },
+    a: 1
+  };
+
+  assert.strictEqual(
+    registryWorkload.canonicalizeForDigest(value),
+    '{"a":1,"nested":{"a":1,"b":2},"z":3}'
+  );
+});
+
+test('registry benchmark canonicalisation rejects unsupported values', function () {
+  assert.throws(function () {
+    registryWorkload.canonicalizeForDigest({
+      invalid: undefined
+    });
+  });
+
+  assert.throws(function () {
+    registryWorkload.canonicalizeForDigest({
+      invalid: Infinity
+    });
+  });
+});
+
+test('registry benchmark identities contain real SHA-512 envelope digests', function () {
+  const data = registryWorkload.buildWorkload(100);
+
+  data.importedRecordIdentities.forEach(function (identity) {
+    let record;
+
+    if (identity.sourceRecordType === 'conversation') {
+      record = data.conversations.find(function (item) {
+        return item.id === identity.localRecordId;
+      });
+    } else {
+      const suffix = identity.sourceRecordId.slice(
+        'source_message_'.length
+      );
+
+      const index = Number(suffix);
+
+      record = {
+        id: identity.sourceRecordId,
+        conversationId: data.conversations[0].id,
+        sequence: index,
+        role: null,
+        author: {
+          kind: 'participant',
+          participantId: index % 2 === 0
+            ? 'participant_user'
+            : 'participant_assistant',
+          attribution: index % 2 === 0 ? 'user' : 'assistant'
+        },
+        text:
+          'Benchmark message ' + suffix +
+          ': preserve this exact source text, including punctuation.',
+        originalTimestamp: null,
+        timestamp: null,
+        timestampPrecision: 'unknown',
+        sourceTimezone: null,
+        timestampStatus: 'unknown',
+        receivedAt: '2026-11-29T12:00:00.000Z',
+        origin: {
+          type: 'mopapa_native',
+          sourceConversationId: null,
+          sourceMessageId: null
+        },
+        quotedSpeakers: [],
+        governance: {}
+      };
+    }
+
+    assert.ok(record, 'Source record must exist for digest verification');
+
+    const envelope = registryWorkload.buildSourceEnvelope(
+      identity,
+      record
+    );
+
+    const independentlyCalculated = crypto
+      .createHash('sha512')
+      .update(
+        registryWorkload.canonicalizeForDigest(envelope),
+        'utf8'
+      )
+      .digest('hex');
+
+    assert.strictEqual(identity.sourceDigest, independentlyCalculated);
+    assert.strictEqual(
+      registryWorkload.verifyIdentityDigest(identity, record),
+      true
+    );
+  });
+});
+
+test('registry benchmark digest verification detects changed records and digests', function () {
+  const data = registryWorkload.buildWorkload(100);
+  const identity = data.importedRecordIdentities[1];
+
+  const original = {
+    id: identity.localRecordId,
+    conversationId: data.conversations[0].id,
+    sequence: 0,
+    role: null,
+    author: {
+      kind: 'participant',
+      participantId: 'participant_user',
+      attribution: 'user'
+    },
+    text:
+      'Benchmark message 000000: preserve this exact source text, including punctuation.',
+    originalTimestamp: null,
+    timestamp: null,
+    timestampPrecision: 'unknown',
+    sourceTimezone: null,
+    timestampStatus: 'unknown',
+    receivedAt: '2026-11-29T12:00:00.000Z',
+    origin: {
+      type: 'mopapa_native',
+      sourceConversationId: null,
+      sourceMessageId: null
+    },
+    quotedSpeakers: [],
+    governance: {}
+  };
+
+  assert.strictEqual(
+    registryWorkload.verifyIdentityDigest(identity, original),
+    true
+  );
+
+  const altered = Object.assign({}, original, {
+    text: original.text + ' altered'
+  });
+
+  assert.strictEqual(
+    registryWorkload.verifyIdentityDigest(identity, altered),
+    false
+  );
+
+  const alteredIdentity = Object.assign({}, identity, {
+    sourceDigest: '0'.repeat(128)
+  });
+
+  assert.strictEqual(
+    registryWorkload.verifyIdentityDigest(alteredIdentity, original),
+    false
+  );
 });
 
 test('registry benchmark workload preserves identity and reference invariants', function () {
