@@ -286,7 +286,7 @@ function buildWorkload(registrySize) {
   for (var i = 0; i < messageCount; i++) {
     var conversationIndex = i % conversationCount;
     var sequence = Math.floor(i / conversationCount);
-    var suppressed = i % 10 === 9;
+    var suppressed = sequence % 9 === 8;
 
     var conversationId =
       data.conversations[conversationIndex].id;

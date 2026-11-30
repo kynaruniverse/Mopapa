@@ -591,6 +591,21 @@ test('registry benchmark workload preserves multi-conversation identity and refe
     const reference = identity.sourceReferences[0];
 
     assert.strictEqual(
+      reference.datasetId,
+      registryWorkload.SOURCE_DATASET_ID
+    );
+
+    const sourceConversation = conversationIdentities.find(function (item) {
+      return item.sourceRecordId === reference.recordId;
+    });
+
+    assert.ok(sourceConversation);
+    assert.strictEqual(
+      sourceConversation.localRecordId,
+      reference.recordId
+    );
+
+    assert.strictEqual(
       conversationsById[reference.recordId],
       true
     );
@@ -627,6 +642,15 @@ test('registry benchmark workload preserves multi-conversation identity and refe
       activeIds[message.id],
       true
     );
+
+    conversationIdentities.forEach(function (identity) {
+      assert.ok(
+        data.messages.some(function (message) {
+          return message.conversationId === identity.localRecordId;
+        }),
+        'Every benchmark conversation must contain at least one active message'
+      );
+    });
 
     assert.strictEqual(
       suppressedIds[message.id],
@@ -776,7 +800,7 @@ test('registry benchmark schema-v3 projection rejects invalid message relationsh
     function (data) {
       data.messages[0].author.participantId = 'missing-participant';
     },
-    function (data) {
+        function (data) {
       const first = data.messages[0];
     
       const sameConversation = data.messages.find(function (message, index) {
