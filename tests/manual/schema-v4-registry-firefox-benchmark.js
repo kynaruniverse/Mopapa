@@ -109,6 +109,8 @@ async function main() {
     assert.ok(
       report.cleanupVerification &&
       report.cleanupVerification.verified === true &&
+      report.cleanupVerification.probeInserted === true &&
+      report.cleanupVerification.keysTargetedForRemoval >= 1 &&
       report.cleanupVerification.keysRemaining === 0,
       'Benchmark report must confirm temporary-key cleanup'
     );

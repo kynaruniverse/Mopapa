@@ -398,7 +398,7 @@ At 2,000 entries, median serialization was 4 ms, parsing was 3 ms, primary write
 
 Zero-millisecond read-back timings reflect the benchmark's millisecond timing resolution. They do not mean the operations require literally no time.
 
-### 13.4 Storage estimate and cleanup qualification
+### 13.4 Storage estimate and cleanup verification
 
 Firefox reported:
 
@@ -407,17 +407,25 @@ Firefox reported:
 | Before benchmark | 16,384 bytes | 10,737,418,240 bytes |
 | After benchmark | 4,803,953 bytes | 10,737,418,240 bytes |
 
-The benchmark explicitly called its temporary-key cleanup routine after each workload and again before updating the final report.
+A follow-up run added two cleanup checks:
 
-However, the reported storage estimate increased after the benchmark rather than returning to its initial value.
+1. The benchmark reports the number of temporary keys remaining after its cleanup routine.
+2. The Firefox runner independently enumerates localStorage and asserts that no keys with the benchmark prefix remain.
 
-This discrepancy is unresolved.
+GitHub Actions run 562 passed both checks. The report recorded:
 
-The estimate may reflect browser storage accounting or delayed reporting, but the current evidence does not establish the cause. The estimate must not be presented as proof that temporary storage was fully reclaimed.
+- `temporaryKeysFoundBeforeRun`: 0
+- `cleanupVerification.verified`: true
+- `cleanupVerification.keysRemaining`: 0
+- Independent Firefox localStorage inspection: empty array
 
-The benchmark uses a disposable browser context that is closed when the runner finishes. No production Mopapa storage was accessed.
+The storage estimate nevertheless remained at 4,803,953 bytes after the benchmark.
 
-The next benchmark-harness review should independently inspect remaining temporary keys before and after cleanup and distinguish key-removal verification from the asynchronous Storage API estimate.
+The direct key inspection establishes that no benchmark-prefixed localStorage keys remained. It does not explain the Storage API usage estimate. That discrepancy remains unresolved and must not be interpreted as proof of retained benchmark keys or as a reliable measurement of localStorage contents.
+
+The Firefox runner uses a disposable browser context that is closed when it finishes. No production Mopapa storage was accessed.
+
+A further cleanup-probe test is being added to verify that the cleanup routine actually removes a deliberately inserted temporary key, rather than only confirming an already-empty state.
 
 ### 13.5 Test limitations
 

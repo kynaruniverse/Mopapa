@@ -733,13 +733,19 @@ pre {
 
       report.stoppedByUser = stopRequested;
 
+      var cleanupProbeKey = PREFIX + runId + '.cleanup-probe';
+      localStorage.setItem(cleanupProbeKey, 'cleanup-verification');
+
       var keysTargetedForRemoval = cleanupTestKeys();
       var remainingTemporaryKeys = matchingKeys();
 
       report.cleanupVerification = {
+        probeInserted: true,
         keysTargetedForRemoval: keysTargetedForRemoval,
         keysRemaining: remainingTemporaryKeys.length,
-        verified: remainingTemporaryKeys.length === 0
+        verified:
+          keysTargetedForRemoval >= 1 &&
+          remainingTemporaryKeys.length === 0
       };
 
       if (!report.cleanupVerification.verified) {
