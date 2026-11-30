@@ -61,49 +61,54 @@ Requirements:
 
 If secure random generation is unavailable or fails, migration must not invent a weaker identifier. The original v3 data must remain recoverable and migration must remain incomplete.
 
+
 ### 3.2 importedRecordIdentities
 
-This is an array of portable identity ledger entries.
+This is an array of portable identity ledger entries. Each entry records a source record identity imported into the current dataset.
 
-Each entry represents one record identity originating in another portable dataset.
+The exact JSON representation is:
 
-Proposed logical fields:
-
-| Field | Meaning |
-|---|---|
-| `sourceDatasetId` | Dataset ID in which the record originated |
-| `sourceRecordType` | Portable record type |
-| `sourceRecordId` | Original portable record ID |
-| `localRecordId` | Record ID used by Mopapa locally |
-| `sourceDigestAlgorithm` | Digest algorithm used by the source envelope |
-| `sourceDigest` | Original verified envelope digest |
-| `sourceReferences` | Original portable envelope references |
-| `sourceArchiveId` | Archive ID from which the record was imported |
-| `importedAt` | UTC timestamp of successful import |
-| `status` | `active` or `deleted` |
+| Field | Type | Meaning |
+|---|---|---|
+| `sourceDatasetId` | string | UUIDv4 of the dataset in which the record originated |
+| `sourceRecordType` | string | Portable record type |
+| `sourceRecordId` | string | Original source record ID |
+| `localRecordId` | string | Record ID assigned or retained locally |
+| `sourceDigestAlgorithm` | string | `sha512` or `sha256` |
+| `sourceCanonicalisation` | string | `RFC8785` |
+| `sourceDigestInputVersion` | integer | Digest-input procedure version; initially `1` |
+| `sourceDigest` | string | Verified digest of the original portable record envelope |
+| `sourceReferences` | array | Original portable envelope references |
+| `importedAt` | string | UTC timestamp when the import was successfully committed |
+| `status` | string | `active` or `suppressed` |
 
 The portable identity key is:
 
 `(sourceDatasetId, sourceRecordType, sourceRecordId)`
 
-The digest is evidence of record-envelope integrity, not proof of truth, authorship, or the identity of the original author.
+`sourceArchiveId` is deliberately excluded from the permanent identity ledger. An archive ID identifies a particular export package, not the originating record. If import-event provenance is required later, it must be designed as separate event metadata rather than being confused with record identity.
 
-The registry must preserve the original source identity and references. It must not alter the original conversation or message record to store portable metadata.
+The digest metadata must identify the exact procedure used to calculate the source envelope digest. The digest is evidence of integrity relative to the supplied bytes and canonicalisation procedure. It is not proof of truth, authorship, or the identity of the original author.
+
+The registry preserves original source identity and portable references. It must not alter original conversation or message records to store portable metadata.
 
 ### 3.3 Registry invariants
 
 The registry must satisfy these invariants:
 
 1. A portable identity may appear at most once.
-2. An active registry entry must resolve to exactly one local record of the declared type and local ID.
-3. A deleted entry must not resolve to an active local record.
-4. A registry entry must never silently change its source identity or source digest.
+2. An `active` entry must resolve to exactly one local record of the declared type and local ID.
+3. A `suppressed` entry must not resolve to an active local record.
+4. A registry entry must never silently change its source identity, source digest, digest algorithm, canonicalisation, or digest-input version.
 5. A registry entry must not claim successful verification unless the source envelope passed the required integrity and semantic checks.
 6. Registry references must remain portable references, not local-only references.
 7. Invalid or contradictory registry entries make the schema-v4 dataset invalid.
 8. Registry metadata must not be silently discarded by load, save, backup, or restore.
+9. Suppression is a local instruction not to reintroduce a previously imported identity. It is not a claim that the source dataset or any external copy deleted that record.
+10. Registry entries must not be silently compacted or discarded.
 
-The exact JSON Schema and field-level constraints remain a deliverable of the implementation design phase.
+The exact JSON Schema, field constraints, maximum supported registry size, and performance limits must be published before implementation. Limits must be based on measured device performance and storage behaviour, not arbitrary assumptions.
+
 
 ## 4. Identity and collision policy
 
@@ -111,23 +116,36 @@ Portable identity and local record identity are different concepts.
 
 Portable identity identifies a record in its originating dataset. Local record identity identifies the record inside the current Mopapa dataset.
 
-The first implementation profile will use a conservative collision policy:
+The first implementation profile uses this conservative collision policy:
 
 | Condition | Required result |
 |---|---|
-| Same portable identity and same digest already imported | Idempotent success; no duplicate |
-| Same portable identity but different digest | Reject as conflict |
+| Same portable identity, same digest, existing active entry | Idempotent success; no duplicate |
+| Same portable identity, different digest | Reject as conflict |
+| Same portable identity, existing suppressed entry | Reject as locally suppressed; do not restore the record |
 | Different portable identities with identical content | Keep distinct |
-| Local record ID already occupied by a different record | Reject the import transaction |
-| Required referenced conversation is missing | Reject the affected import transaction |
-| Record is already represented by a deleted registry entry | Do not silently resurrect it |
+| Local record ID occupied by a different record | Reject the complete import transaction |
+| Required referenced conversation is missing | Reject the complete import transaction |
 | Archive omits a local record | Do not delete the local record |
 
 No automatic ID rewriting is permitted in the first profile.
 
-This means a record-ID collision between distinct datasets can prevent an otherwise valid import. This is an intentional limitation until a separate internal-identity mapping design is approved.
+A record-ID collision between distinct datasets can therefore prevent an otherwise valid import. This is an intentional first-profile limitation. It must be reported clearly, with the local dataset left unchanged.
 
-The application must report the conflict clearly and leave the dataset unchanged.
+An internal-ID mapping system could remove this limitation in a future design, but it would change how local records, references, and imported identities are represented. It must not be introduced implicitly.
+
+### 4.1 Transaction boundary
+
+A portable import is one logical transaction covering:
+
+- All accepted new records.
+- All corresponding identity ledger entries.
+- All affected local references.
+- Any required updates to existing registry state.
+
+If any record or reference fails validation, the complete candidate is rejected. No partial import is permitted.
+
+The storage implementation may provide best-effort verified persistence rather than a true database transaction. The user-facing result must accurately distinguish a verified commit, a verified rollback, and a recovery-required outcome.
 
 ## 5. Record preservation
 
@@ -149,17 +167,25 @@ Portable identity metadata belongs in the root-level registry and portable archi
 
 It must not be injected into original record objects.
 
+
 ## 6. Schema-v3 to schema-v4 migration
 
 ### 6.1 Preconditions
 
 Migration may begin only when:
+
 - The stored data parses successfully.
-- The schema-v3 envelope validates.
-- Existing recovery and corruption protections permit writes.
+- The complete schema-v3 envelope validates.
+- Existing corruption and recovery protections permit a write.
 - Storage is available.
 - The current stored raw value matches the last-known baseline.
+- The current context has the existing application write authority.
+- The existing writable-tab coordination mechanism permits the operation.
 - Secure random UUID generation is available.
+
+The migration must use the existing storage key, write authority, conflict detection, recovery-copy mechanism, and save architecture.
+
+It must not introduce a second primary storage key, an independent locking system, or a separate migration persistence path.
 
 A failed precondition must leave the original stored data unchanged.
 
@@ -167,46 +193,96 @@ A failed precondition must leave the original stored data unchanged.
 
 The migration must be a single guarded operation:
 
-1. Read the current stored raw value.
-2. Confirm it matches the previously observed baseline.
-3. Parse and validate the complete schema-v3 dataset.
-4. Preserve the original raw value using the existing protected recovery-copy mechanism.
-5. Verify that the recovery copy was successfully preserved.
-6. Generate and validate a cryptographically secure UUIDv4.
-7. Build a complete schema-v4 candidate in memory.
+1. Confirm the current write authority and writable-tab coordination state.
+2. Read the current stored raw value.
+3. Confirm it matches the last-known baseline.
+4. Parse and validate the complete schema-v3 dataset.
+5. Generate a cryptographically secure UUIDv4.
+6. Validate the generated UUID.
+7. Construct a complete schema-v4 candidate in memory.
 8. Set `datasetId` to the generated UUID.
 9. Set `importedRecordIdentities` to an empty array.
-10. Preserve all existing recognised application data and records.
+10. Preserve all existing schema-v3 application data and record objects.
 11. Validate the complete schema-v4 candidate.
-12. Re-read the storage key and confirm that the original baseline has not changed.
-13. Serialize the candidate.
-14. Write it to the existing `mopapa.v1` key.
-15. Read back the stored value.
-16. Confirm exact read-back equality.
-17. Parse and validate the persisted schema-v4 dataset.
-18. Update in-memory state and mark migration complete only after all checks pass.
+12. Serialize the candidate before changing primary storage.
+13. Preserve the original raw value using the existing protected recovery-copy mechanism.
+14. Verify that the recovery copy was successfully preserved.
+15. Re-read the primary storage value and confirm that the baseline has not changed.
+16. Reconfirm write authority and writable-tab coordination.
+17. Write the candidate to the existing `mopapa.v1` key.
+18. Read back the stored value.
+19. Confirm exact read-back equality.
+20. Parse and validate the persisted schema-v4 dataset.
+21. Update in-memory state and mark migration complete only after all checks pass.
+
+The implementation must not claim that a read-then-write baseline check is an atomic compare-and-swap operation. Existing write coordination and conflict checks reduce concurrency risk but do not turn localStorage into a transactional database.
 
 No intermediate schema-v4 state may be treated as successfully migrated.
 
-### 6.3 Failure and rollback
+### 6.3 Failure outcomes and rollback
 
-If any step fails:
-- Migration must report failure.
-- The application must not claim that schema v4 is active.
-- The original schema-v3 raw value must be retained or recoverable.
-- The application must not continue with a partially migrated in-memory dataset.
-- The existing recovery-blocked behaviour must be used if rollback cannot be verified.
+Mopapa's existing persistence mechanism provides verified writes and best-effort restoration. It does not guarantee that every failed write can be reversed.
 
-A failed rollback must not be represented as an ordinary storage error. It is a recovery condition requiring explicit handling.
+Migration must distinguish these outcomes:
+
+**A. Commit verified**
+
+- The candidate was written.
+- Exact read-back succeeded.
+- Persisted schema-v4 validation succeeded.
+- In-memory state and the last-known baseline may be updated.
+- Migration may be reported as complete.
+
+**B. Commit failed; previous value restored and verified**
+
+- The attempted candidate was not accepted.
+- The previous raw value was restored.
+- Exact read-back of the previous value succeeded.
+- Migration remains incomplete.
+- The original dataset remains the active dataset.
+
+**C. Commit failed; restoration could not be verified**
+
+- Migration remains incomplete.
+- The application enters its existing recovery-blocked state.
+- The application must not continue writing as though the migration succeeded.
+- Any successfully preserved recovery copy must be identified as a recovery copy, not as proof that the primary value was restored.
+- The user must be told that recovery is required.
+
+**D. Baseline or write-authority conflict**
+
+- Abort without overwriting the newer primary value.
+- Do not merge competing datasets.
+- Require a fresh reload and validation before another attempt.
+
+A recovery copy is an additional preservation mechanism. It is not a substitute for verified restoration of the primary storage value.
+
+The migration must not report an ordinary storage failure when the actual outcome is recovery-required.
 
 ### 6.4 Concurrency
 
-If another tab or application context changes the stored value after the initial read:
-- Abort migration.
+Migration must respect the existing writable-tab coordination and write-authority controls.
+
+If another tab or application context changes the stored value, or the current context loses write authority:
+
+- Abort the migration.
 - Do not overwrite the newer value.
-- Do not attempt to merge the two datasets.
-- Report a storage conflict.
+- Do not merge the two datasets.
+- Do not update the last-known baseline to conceal the conflict.
+- Report a conflict or blocked migration outcome.
 - Require a fresh reload and validation before retrying.
+
+The implementation must not claim absolute protection against every possible browser-level race. Its guarantees must match the actual coordination and storage mechanisms.
+
+### 6.5 In-memory state
+
+The candidate must be constructed independently of the active in-memory dataset.
+
+A failed migration must not leave the application operating on a partially migrated candidate.
+
+The implementation must preserve the previous in-memory state until the persisted schema-v4 candidate has been read back and validated.
+
+If persistence fails, the application must restore or retain the previous in-memory state and apply the appropriate recovery-blocked behaviour.
 
 ## 7. New dataset creation
 
@@ -286,38 +362,77 @@ Portable archive import:
 
 A portable import must never leave a record committed without its corresponding identity ledger entry, or a ledger entry committed without its corresponding record, unless the entry is an explicitly defined deletion record.
 
-## 10. Deletion and tombstone handling
+
+## 10. Local deletion and suppression
 
 The identity registry must prevent a previously imported record from being silently reintroduced after local deletion.
 
-The proposed `deleted` status is intended to retain the source identity after the local record has been deleted.
+The registry uses two lifecycle states:
 
-However, the following details remain unresolved and must be specified before implementation:
-- Whether deleting a record always creates a tombstone.
-- Whether tombstones can be reversed.
-- Whether tombstones are included in portable exports.
-- How deletion receipts are represented in the archive format.
-- How a later archive containing the same identity is handled.
-- Whether deletion of a conversation affects imported message identities.
+- `active`: the imported record currently exists in the local dataset.
+- `suppressed`: the imported record was removed locally and must not be silently reintroduced by a later import.
 
-No deletion or tombstone behaviour may be implemented by inference.
+Suppression is local to the current Mopapa dataset.
+
+It does not assert that:
+- The originating dataset deleted the record.
+- Another copy of Mopapa deleted the record.
+- An external archive has been modified.
+- A deletion receipt has been issued.
+
+### 10.1 Suppression behaviour
+
+When a locally imported record is deleted, its identity entry must be retained and changed to `suppressed`.
+
+The entry retains its original source identity and digest metadata.
+
+A later archive containing that same portable identity must not silently recreate the record. The import must report that the identity is locally suppressed.
+
+Suppression must not be reversed automatically by importing the same record again.
+
+A future explicit restore operation may be considered, but it requires a separate user-visible action, confirmation semantics, and audit behaviour. It is not part of the first implementation profile.
+
+### 10.2 Related records
+
+Conversation and message identities are independent portable record identities.
+
+If deleting a conversation also removes locally imported messages belonging to it, every affected imported message identity must be suppressed as well.
+
+The implementation must not leave active registry entries pointing to records that no longer exist.
+
+If a deletion operation cannot update the affected records and identity entries together, it must fail without claiming that the deletion was fully completed.
+
+### 10.3 Portable deletion receipts
+
+Local suppression does not create a portable deletion receipt.
+
+Portable deletion receipts, their authority, propagation, verification, and interaction with other datasets remain out of scope.
+
+The first implementation profile must not export local suppression as though it were a source-authorised deletion instruction.
 
 Absence from an archive is never a deletion instruction.
 
+Registry entries must not be compacted or removed while doing so could permit a previously suppressed identity to be silently reintroduced.
+
 ## 11. Restore, copy, and dataset forking
 
-Restoring a backup preserves its dataset ID. This is necessary for exact recovery but means that two independently used copies can share the same dataset identity.
+Restoring a schema-v4 application backup preserves its dataset ID and identity registry exactly.
 
-This creates a future fork problem:
-- A restored backup may be used on a second device.
-- Both copies may subsequently create different records.
-- Both copies may later produce archives claiming the same dataset ID.
+This is necessary for faithful recovery. It also means that two independently used copies can share the same dataset identity.
 
-Schema v4 must not silently solve this by changing the ID during ordinary restore.
+For the first schema-v4 profile:
 
-A future explicit dataset-fork operation may generate a new dataset ID and define how existing record identities are treated. That operation is outside this contract and requires separate design and approval.
+- Ordinary restore preserves the original dataset ID.
+- Exporting a backup does not generate a new dataset ID.
+- Importing a portable archive does not generate a new dataset ID.
+- Independently modifying multiple restored copies is not a supported synchronisation workflow.
+- The application must warn users that independently modifying restored copies can create identity ambiguity.
 
-Until then, users must be warned that independently modifying restored copies can create identity ambiguity.
+A future explicit dataset-fork operation may generate a new dataset ID and define how existing local records, imported identities, provenance, and references are treated.
+
+That operation is outside this contract and requires separate design and approval.
+
+The application must not silently fork a dataset during ordinary restore or backup import.
 
 ## 12. Validation and test requirements
 
@@ -445,22 +560,40 @@ This contract does not authorise:
 - Deletion receipt implementation.
 - New memory, memory-source, or memory-relation record semantics.
 
-## 16. Open decisions before implementation
+## 16. Resolved design decisions and remaining implementation requirements
 
-The following must be resolved and documented:
+The following decisions are fixed for the first schema-v4 profile:
 
-1. Final JSON field names and exact registry schema.
-2. Whether the source archive ID is mandatory in every registry entry.
-3. Exact digest algorithms accepted in the registry.
-4. Tombstone creation and propagation semantics.
-5. Dataset fork and restored-copy behaviour.
-6. Whether local record-ID collisions remain a permanent import rejection or require a future internal-ID mapping.
-7. Exact user-facing behaviour when secure random generation is unavailable.
-8. Whether registry compaction is ever permitted and how it preserves deletion history.
-9. Maximum registry size and performance expectations.
-10. Whether imported identity entries are immutable except for lifecycle status.
+1. **Root metadata:** Exactly two new root properties: `datasetId` and `importedRecordIdentities`.
+2. **Portable identity key:** `(sourceDatasetId, sourceRecordType, sourceRecordId)`.
+3. **Local record-ID collision:** Reject the complete import transaction. Do not rewrite IDs.
+4. **Archive ID:** Do not store `sourceArchiveId` in the permanent identity registry. Archive identity is transfer-package provenance, not record identity.
+5. **Digest metadata:** Store algorithm, canonicalisation, digest-input version, and digest.
+6. **Digest algorithms:** Support SHA-512 and SHA-256 as defined by the portable archive specification.
+7. **Canonicalisation:** Use RFC 8785.
+8. **Digest input:** Use portable record-envelope digest-input version 1.
+9. **Local deletion:** Use `suppressed`, not `deleted`, to distinguish local suppression from source deletion.
+10. **Suppression propagation:** Local suppression is not exported as a portable deletion receipt.
+11. **Resurrection:** A suppressed identity cannot be silently reintroduced by an ordinary import.
+12. **Registry compaction:** Prohibited until a separately approved design proves that suppression history and identity safety are preserved.
+13. **Dataset restore:** Preserve the dataset ID exactly.
+14. **Dataset fork:** Deferred to a separately approved operation.
+15. **Storage guarantees:** Use verified writes and best-effort rollback. Never claim database-grade atomicity or guaranteed restoration.
+16. **Concurrency:** Use existing write authority, writable-tab coordination, and baseline checks. Do not invent a second locking mechanism.
 
-No unresolved decision may be silently filled in during implementation.
+The following remain required deliverables before implementation approval:
+
+- Complete JSON Schema for schema-v4 root metadata and identity registry entries.
+- Exact validation rules for every registry field.
+- Explicit handling of secure random generation failure during first-run creation and migration.
+- User-facing recovery behaviour when initial dataset identity cannot be generated.
+- Measured maximum registry size and performance limits.
+- Detailed deletion integration requirements for every operation that can remove conversations or messages.
+- A complete failure-test matrix covering persisted storage state, in-memory state, rollback, and recovery-blocked outcomes.
+- A final compatibility review of application backup import and export.
+- A frozen version of the portable archive and schema-v4 contracts.
+
+No implementation-critical rule may be silently invented during coding. Any proposed change to a resolved decision requires a documented design revision and approval.
 
 ## 17. Approval gates
 
