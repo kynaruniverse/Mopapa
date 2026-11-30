@@ -2,7 +2,7 @@
 # Schema v4 Identity Registry Benchmark Report
 
 **Report date:** 30 November 2026  
-**Evidence status:** Initial CI benchmark evidence recorded  
+**Evidence status:** Initial CI and physical Android benchmark evidence recorded  
 **Implementation authority:** None  
 **Production registry limit:** Not established
 
@@ -44,6 +44,26 @@ This is a CI browser storage observation. It is not a measured schema-v4 registr
 | Browser | Headless Chromium 141.0.7390.37 |
 | Reported hardware concurrency | 4 |
 | Reported device memory | 8 GB |
+
+### Physical Android evidence
+
+| Item | Evidence |
+|---|---|
+| Test date | 30 November 2026 |
+| Report timestamp | `2026-11-30T20:15:14.803Z` |
+| Device | Physical Android device; model not reported |
+| Operating system | Android 10 (browser user-agent) |
+| Browser | Chrome 158.0.0.0 Mobile |
+| User-agent | `Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36` |
+| Reported hardware concurrency | 8 |
+| Reported device memory | 4 GB |
+| Browser storage estimate before test | 10,737,418,240 bytes quota; 0 bytes usage |
+| Browser storage estimate after test | 10,737,418,240 bytes quota; 0 bytes usage |
+| Benchmark origin | `https://mopapa-b1xcakqq7-pongowarrior-5715s-projects.vercel.app` |
+| Warm-up runs requested | 3 |
+| Measured runs requested | 30 |
+| Report file | `mopapa-device-benchmark-2026-11-30T20-18-20-591Z.json` |
+| Report result | `stoppedByUser: false` |
 
 The benchmark harness and workload generator are test-only files:
 
@@ -172,7 +192,7 @@ The following protocol measurements remain outstanding:
 | Isolated primary storage write | Not measured | Current save API combines serialization, write and read-back |
 | Schema-v4 recovery-copy creation and verification | Not measured | No schema-v4 registry state |
 | Schema-v4 backup export and restore | Not measured | Current backup does not contain schema-v4 metadata |
-| Physical Android Chrome performance | Not measured | CI used headless Chromium |
+| Physical Android Chrome performance | Partially measured | One physical Android Chrome environment measured using the disposable synthetic benchmark; actual schema-v4 application operations remain unmeasured |
 | Second desktop browser performance | Not measured | Only CI Chromium was measured |
 
 ## 9. Digest and canonicalisation limitation
@@ -204,9 +224,9 @@ The results must not be extrapolated to Android devices, other browsers, or the 
 
 Before selecting a production registry limit, the benchmark programme still requires:
 
-1. Physical Android Chrome measurements on a representative device.
+1. Additional physical Android Chrome measurements on other representative devices and browser versions. The current evidence covers only one device and one browser environment.
 2. A second desktop browser measurement.
-3. A finer storage-boundary search between the currently tested 5,000 and 10,000 workload points.
+3. A finer storage-boundary search on the physical Android device between the completed 2,000-entry workload and the failed 5,000-entry workload, using a controlled test design.
 4. Measurements using the complete schema-v4 metadata and registry.
 5. Actual schema-v4 structural, semantic and cross-reference validation timings.
 6. Recovery-copy creation and verification timings using the complete dataset.
@@ -216,7 +236,100 @@ Before selecting a production registry limit, the benchmark programme still requ
 
 Any new evidence must identify its exact source commit, harness version, environment, sample count and workload composition.
 
-## 12. Decision and approval boundary
+## 12. Physical Android benchmark results
+
+### 12.1 Workload and measurement method
+
+The manual device benchmark was run on a physical Android device using the deployment-specific Vercel origin recorded in Section 2.
+
+The page generated synthetic schema-v4-sized datasets and measured:
+
+- JSON serialization.
+- JSON parsing.
+- Primary disposable `localStorage` write.
+- Primary disposable `localStorage` read-back.
+- Recovery-copy-equivalent second-key write.
+- Recovery-copy-equivalent second-key read-back.
+
+The benchmark requested 3 warm-up runs and 30 measured repetitions per workload size.
+
+It used disposable keys under the `mopapa.device-benchmark.v1.` prefix. It did not access the production `mopapa.v1` key.
+
+### 12.2 Workload outcomes
+
+| Identity entries | Conversations | Generated messages | Active messages | Suppressed messages | UTF-8 bytes | Result |
+|---:|---:|---:|---:|---:|---:|---|
+| 0 | 0 | 0 | 0 | 0 | 279 | Complete |
+| 100 | 10 | 90 | 80 | 10 | 120,256 | Complete |
+| 500 | 50 | 450 | 400 | 50 | 600,176 | Complete |
+| 1,000 | 100 | 900 | 800 | 100 | 1,200,076 | Complete |
+| 2,000 | 200 | 1,800 | 1,600 | 200 | 2,399,876 | Complete |
+| 5,000 | 500 | 4,500 | 4,000 | 500 | Not measured | Quota exceeded during warm-up |
+
+For each completed workload, all 30 measured repetitions completed.
+
+The 5,000-entry workload failed during warm-up, before measured repetitions began. The failed operation was the primary disposable `localStorage` write. The reported exception was `QuotaExceededError`.
+
+The benchmark stopped at that boundary. No larger workload was attempted.
+
+### 12.3 Android timing results
+
+All timings are milliseconds. Each cell shows median / p95.
+
+| Entries | Serialization | Parsing | Primary write | Primary read-back | Recovery write | Recovery read-back |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 0 / 0.1 | 0 / 0 | 0 / 0.1 | 0 / 0 | 0.1 / 0.1 | 0 / 0.1 |
+| 100 | 0.3 / 0.6 | 0.3 / 0.5 | 0.2 / 0.3 | 0.1 / 0.2 | 0.3 / 0.5 | 0 / 0.2 |
+| 500 | 1.3 / 1.6 | 1.3 / 1.8 | 1.9 / 2.3 | 0.2 / 0.3 | 2 / 2.6 | 0.2 / 0.3 |
+| 1,000 | 2.4 / 2.8 | 2.65 / 3.5 | 6.4 / 6.8 | 0.4 / 0.6 | 6.3 / 7 | 0.4 / 0.6 |
+| 2,000 | 13.1 / 17.2 | 5.55 / 9.1 | 13.9 / 15.5 | 0.95 / 1.2 | 14.1 / 16.4 | 0.9 / 1.2 |
+| 5,000 | Not measured | Not measured | Quota exceeded during warm-up | Not run | Not run | Not run |
+
+The 2,000-entry workload completed all measured operations. Its primary and recovery-equivalent writes had median timings of 13.9 ms and 14.1 ms respectively.
+
+The 5,000-entry failure is a storage boundary observation, not a timing result.
+
+### 12.4 Storage estimate and quota interpretation
+
+The browser Storage API reported a quota estimate of 10,737,418,240 bytes and zero usage both before and after the test.
+
+This estimate must not be interpreted as the usable `localStorage` quota.
+
+The actual disposable `localStorage` write failed at the 5,000-entry workload. The Storage API estimate and the observed localStorage failure describe different browser storage mechanisms and must not be conflated.
+
+The exact localStorage quota was not measured. No finer boundary search was performed between 2,000 and 5,000 entries.
+
+### 12.5 Test limitations
+
+The physical-device page explicitly reports these limitations:
+
+- Synthetic representative records, not user data.
+- Fixed-length placeholder digests; no digest verification.
+- No production schema-v4 structural validation.
+- No production schema-v4 semantic validation.
+- No production recovery-copy code.
+- Recovery measurement is a second disposable `localStorage` key.
+- Results apply only to this browser origin and environment.
+
+The test therefore does not satisfy the full correctness requirements in the benchmark protocol.
+
+It does not establish production schema-v4 capacity, production recovery safety, or a production registry limit.
+
+### 12.6 Combined CI and Android interpretation
+
+The CI benchmark completed its schema-v3 projection storage stages through 5,000 workload entries and encountered a quota failure at 10,000.
+
+The physical Android disposable benchmark completed through 2,000 workload entries and encountered a quota failure at 5,000 during warm-up.
+
+These results indicate that storage boundaries differ across the tested environments and benchmark implementations. The workloads are not identical persisted datasets: the CI harness writes a schema-v3 projection, while the Android page writes a synthetic schema-v4-sized fixture.
+
+The results must not be treated as a directly comparable cross-device capacity test.
+
+The Android result is nevertheless important evidence that the tested mobile browser can encounter a localStorage write boundary at a substantially smaller workload than the CI browser.
+
+No universal quota or production registry limit can be inferred.
+
+## 13. Decision and approval boundary
 
 **No production registry limit is approved by this report.**
 
