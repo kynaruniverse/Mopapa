@@ -2,8 +2,10 @@
 'use strict';
 
 var DATASET_ID = '11111111-1111-4111-8111-111111111111';
+var SOURCE_DATASET_ID = '22222222-2222-4222-8222-222222222222';
 var RECEIVED_AT = '2026-11-29T12:00:00.000Z';
 var IMPORTED_AT = '2026-11-29T12:30:00.000Z';
+var SOURCE_CONVERSATION_ID = 'source_conversation_000000';
 
 var WORKLOAD_SIZES = [0, 100, 500, 1000, 2000, 5000, 10000];
 
@@ -25,7 +27,7 @@ function digestFor(index) {
 
 function makeIdentity(type, index, localId, references, status) {
   return {
-    sourceDatasetId: DATASET_ID,
+    sourceDatasetId: SOURCE_DATASET_ID,
     sourceRecordType: type,
     sourceRecordId:
       'source_' + type + '_' + pad(index, 6),
@@ -42,7 +44,7 @@ function makeIdentity(type, index, localId, references, status) {
 
 function makeConversation() {
   return {
-    id: 'local_conversation_000000',
+    id: SOURCE_CONVERSATION_ID,
     title: 'Registry benchmark conversation',
     origin: {
       type: 'mopapa_native',
@@ -81,8 +83,8 @@ function makeMessage(index) {
   var isUser = index % 2 === 0;
 
   return {
-    id: 'local_message_' + pad(index, 6),
-    conversationId: 'local_conversation_000000',
+    id: 'source_message_' + pad(index, 6),
+    conversationId: SOURCE_CONVERSATION_ID,
     sequence: index,
     role: null,
     author: {
@@ -143,11 +145,8 @@ function buildWorkload(registrySize) {
     return data;
   }
 
-  var conversationSourceId =
-    'source_conversation_000000';
-
-  var conversationLocalId =
-    'local_conversation_000000';
+  var conversationSourceId = SOURCE_CONVERSATION_ID;
+  var conversationLocalId = SOURCE_CONVERSATION_ID;
 
   data.conversations.push(makeConversation());
 
@@ -167,7 +166,7 @@ function buildWorkload(registrySize) {
       messageIndex % 10 === 0;
 
     var messageLocalId =
-      'local_message_' + pad(messageIndex, 6);
+      'source_message_' + pad(messageIndex, 6);
 
     var references = [{
       datasetId: DATASET_ID,
@@ -194,6 +193,7 @@ function buildWorkload(registrySize) {
 
 module.exports = {
   DATASET_ID: DATASET_ID,
+  SOURCE_DATASET_ID: SOURCE_DATASET_ID,
   WORKLOAD_SIZES: WORKLOAD_SIZES.slice(),
   buildWorkload: buildWorkload
 };

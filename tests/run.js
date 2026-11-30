@@ -404,7 +404,7 @@ test('registry benchmark workload preserves identity and reference invariants', 
     assert.deepStrictEqual(
       identity.sourceReferences[0],
       {
-        datasetId: registryWorkload.DATASET_ID,
+        datasetId: registryWorkload.SOURCE_DATASET_ID,
         recordId: conversationIdentity.sourceRecordId
       }
     );
