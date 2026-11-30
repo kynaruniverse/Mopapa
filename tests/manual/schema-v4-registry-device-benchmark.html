@@ -1,0 +1,815 @@
+
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1f1b30">
+<title>Mopapa Device Storage Benchmark</title>
+<style>
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+  background: #f5f3f8;
+  color: #211d2b;
+}
+* { box-sizing: border-box; }
+body {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 22px 16px 48px;
+}
+main {
+  background: white;
+  border: 1px solid #e1dce9;
+  border-radius: 16px;
+  padding: 22px;
+}
+h1 { margin-top: 0; font-size: 1.65rem; }
+h2 { font-size: 1.1rem; margin-top: 25px; }
+p, li { line-height: 1.55; }
+.warning {
+  padding: 13px;
+  border-left: 4px solid #bd7620;
+  background: #fff6e8;
+  border-radius: 6px;
+}
+.origin {
+  overflow-wrap: anywhere;
+  font-family: monospace;
+  background: #f0edf5;
+  padding: 10px;
+  border-radius: 6px;
+}
+label { display: flex; gap: 10px; align-items: flex-start; }
+input[type="checkbox"] { margin-top: 5px; }
+button {
+  border: 0;
+  border-radius: 8px;
+  padding: 12px 16px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  margin: 8px 8px 8px 0;
+  background: #352b4c;
+  color: white;
+}
+button.secondary { background: #e9e5ef; color: #282035; }
+button.stop { background: #8b3030; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+.status {
+  min-height: 28px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+progress { width: 100%; height: 14px; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .88rem;
+  margin-top: 12px;
+}
+th, td {
+  text-align: left;
+  padding: 8px 5px;
+  border-bottom: 1px solid #e7e3eb;
+  overflow-wrap: anywhere;
+}
+th { font-weight: 700; }
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 420px;
+  overflow: auto;
+  padding: 12px;
+  background: #211d2b;
+  color: #f6f2ff;
+  border-radius: 8px;
+  font-size: .78rem;
+}
+.small { font-size: .88rem; color: #625b6d; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Mopapa device storage benchmark</h1>
+  <p>
+    A disposable, standalone browser test. It measures synthetic
+    conversation and identity-registry workloads on this device.
+    It does not open, read, modify or delete Mopapa's application data.
+  </p>
+
+  <div class="warning">
+    <strong>Important: use a separate Vercel deployment origin.</strong>
+    Do not run this page on the live Mopapa website or inside your
+    normal application origin. Open the unique deployment URL created
+    for this commit. The origin shown below must be the deployment
+    hostname, not the production website.
+  </div>
+
+  <h2>Current browser origin</h2>
+  <div id="origin" class="origin"></div>
+
+  <h2>What this test does</h2>
+  <ul>
+    <li>Builds deterministic synthetic schema-v4-sized datasets.</li>
+    <li>Measures JSON serialization and parsing.</li>
+    <li>Measures localStorage primary writes and exact read-back.</li>
+    <li>Measures the additional cost of writing and reading a recovery copy.</li>
+    <li>Tests workload sizes from 0 through 10,000 identity entries.</li>
+    <li>Uses 3 warm-ups and up to 30 measured repetitions per size.</li>
+    <li>Removes its own temporary storage keys after each repetition.</li>
+  </ul>
+
+  <p class="small">
+    The fixture uses representative record shapes and fixed-length
+    placeholder digests. It does not run the production schema-v4
+    validator, semantic validator, RFC 8785 implementation or
+    production recovery system. Results are device/storage evidence,
+    not production correctness evidence.
+  </p>
+
+  <h2>Storage estimate</h2>
+  <p id="storage-estimate" class="small">Checking available browser storage…</p>
+  <p id="stale-keys" class="small"></p>
+
+  <label>
+    <input id="confirm" type="checkbox">
+    <span>
+      I have checked that this is the unique Vercel deployment origin,
+      not the live Mopapa origin. I understand that this test writes
+      temporary data to this deployment's browser storage.
+    </span>
+  </label>
+
+  <div>
+    <button id="run">Run device benchmark</button>
+    <button id="stop" class="stop" disabled>Stop safely</button>
+    <button id="cleanup" class="secondary">Remove benchmark test data</button>
+  </div>
+
+  <p id="status" class="status" role="status" aria-live="polite">
+    Waiting for confirmation.
+  </p>
+  <progress id="progress" value="0" max="7"></progress>
+
+  <h2>Results</h2>
+  <div id="results" class="small">No benchmark has been run.</div>
+
+  <p>
+    <button id="download" class="secondary" disabled>
+      Download benchmark report
+    </button>
+  </p>
+
+  <h2>Full report</h2>
+  <pre id="report">No report available.</pre>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var PREFIX = 'mopapa.device-benchmark.v1.';
+  var WARMUPS = 3;
+  var MEASURED = 30;
+  var SIZES = [0, 100, 500, 1000, 2000, 5000, 10000];
+
+  var runId = Date.now().toString(36) + '-' +
+    Math.random().toString(36).slice(2, 10);
+
+  var primaryKey = PREFIX + runId + '.primary';
+  var recoveryKey = PREFIX + runId + '.recovery';
+
+  var running = false;
+  var stopRequested = false;
+  var latestReport = null;
+
+  var originNode = document.getElementById('origin');
+  var estimateNode = document.getElementById('storage-estimate');
+  var staleNode = document.getElementById('stale-keys');
+  var statusNode = document.getElementById('status');
+  var progressNode = document.getElementById('progress');
+  var resultsNode = document.getElementById('results');
+  var reportNode = document.getElementById('report');
+
+  var runButton = document.getElementById('run');
+  var stopButton = document.getElementById('stop');
+  var cleanupButton = document.getElementById('cleanup');
+  var downloadButton = document.getElementById('download');
+  var confirmBox = document.getElementById('confirm');
+
+  originNode.textContent = location.origin;
+
+  function setStatus(message) {
+    statusNode.textContent = message;
+  }
+
+  function matchingKeys() {
+    var keys = [];
+
+    for (var i = 0; i < localStorage.length; i++) {
+      var key = localStorage.key(i);
+
+      if (key && key.indexOf(PREFIX) === 0) {
+        keys.push(key);
+      }
+    }
+
+    return keys;
+  }
+
+  function cleanupTestKeys() {
+    var keys = matchingKeys();
+
+    for (var i = 0; i < keys.length; i++) {
+      localStorage.removeItem(keys[i]);
+    }
+
+    return keys.length;
+  }
+
+  function refreshStorageInformation() {
+    try {
+      var keys = matchingKeys();
+
+      staleNode.textContent = keys.length
+        ? keys.length + ' temporary benchmark key(s) currently exist.'
+        : 'No previous benchmark keys found.';
+
+      if (navigator.storage && navigator.storage.estimate) {
+        navigator.storage.estimate().then(function (estimate) {
+          var usage = typeof estimate.usage === 'number'
+            ? (estimate.usage / 1048576).toFixed(2) + ' MB'
+            : 'unknown';
+
+          var quota = typeof estimate.quota === 'number'
+            ? (estimate.quota / 1048576).toFixed(2) + ' MB'
+            : 'unknown';
+
+          estimateNode.textContent =
+            'Browser origin usage: ' + usage +
+            '. Reported quota: ' + quota +
+            '. These are browser estimates, not a guaranteed writable limit.';
+        }).catch(function () {
+          estimateNode.textContent =
+            'This browser did not provide a storage estimate.';
+        });
+      } else {
+        estimateNode.textContent =
+          'Storage estimate API is not available in this browser.';
+      }
+    } catch (error) {
+      estimateNode.textContent =
+        'Browser storage is unavailable: ' + error.message;
+    }
+  }
+
+  function pad(value, width) {
+    var result = String(value);
+
+    while (result.length < width) result = '0' + result;
+
+    return result;
+  }
+
+  function makeConversation(index) {
+    var suffix = pad(index, 6);
+
+    return {
+      id: 'source_conversation_' + suffix,
+      title: 'Device benchmark conversation ' + suffix,
+      origin: {
+        type: 'mopapa_native',
+        sourceId: null,
+        label: 'Created in Mopapa'
+      },
+      status: 'active',
+      participants: [
+        {
+          id: 'participant_user_' + suffix,
+          sourceParticipantId: null,
+          kind: 'user',
+          displayName: 'User',
+          identityStatus: 'unresolved',
+          identityKey: null,
+          identityHistory: []
+        },
+        {
+          id: 'participant_assistant_' + suffix,
+          sourceParticipantId: null,
+          kind: 'assistant',
+          displayName: 'Assistant',
+          identityStatus: 'unresolved',
+          identityKey: null,
+          identityHistory: []
+        }
+      ],
+      createdAt: null,
+      updatedAt: null,
+      receivedAt: '2026-11-30T12:00:00.000Z',
+      governance: {}
+    };
+  }
+
+  function makeMessage(index, conversationIndex, sequence) {
+    var suffix = pad(conversationIndex, 6);
+    var isUser = index % 2 === 0;
+
+    return {
+      id: 'source_message_' + pad(index, 6),
+      conversationId: 'source_conversation_' + suffix,
+      sequence: sequence,
+      role: null,
+      author: {
+        kind: 'participant',
+        participantId: isUser
+          ? 'participant_user_' + suffix
+          : 'participant_assistant_' + suffix,
+        attribution: isUser ? 'user' : 'assistant'
+      },
+      text:
+        'Device benchmark message ' + pad(index, 6) +
+        ': preserve this exact source text, including punctuation. ' +
+        'This is deterministic synthetic content used to approximate ' +
+        'the storage footprint of a conversation archive record.',
+      originalTimestamp: null,
+      timestamp: null,
+      timestampPrecision: 'unknown',
+      sourceTimezone: null,
+      timestampStatus: 'unknown',
+      receivedAt: '2026-11-30T12:00:00.000Z',
+      origin: {
+        type: 'mopapa_native',
+        sourceConversationId: null,
+        sourceMessageId: null
+      },
+      quotedSpeakers: [],
+      governance: {}
+    };
+  }
+
+  function makeIdentity(type, index, record, references, status) {
+    return {
+      sourceDatasetId: '22222222-2222-4222-8222-222222222222',
+      sourceRecordType: type,
+      sourceRecordId: record.id,
+      localRecordId: record.id,
+      sourceDigestAlgorithm: 'sha512',
+      sourceCanonicalisation: 'RFC8785',
+      sourceDigestInputVersion: 1,
+      sourceDigest: new Array(129).join('a'),
+      sourceReferences: references,
+      importedAt: '2026-11-30T12:00:00.000Z',
+      status: status
+    };
+  }
+
+  function buildFixture(size) {
+    var dataset = {
+      schemaVersion: 4,
+      datasetId: '11111111-1111-4111-8111-111111111111',
+      importedRecordIdentities: [],
+      entries: [],
+      learned: {},
+      customRooms: [],
+      ask: {
+        aliases: [],
+        boosts: {},
+        unanswered: []
+      },
+      conversations: [],
+      messages: [],
+      memories: [],
+      memorySources: [],
+      memoryRelations: []
+    };
+
+    if (!size) return dataset;
+
+    var conversationCount = Math.max(1, Math.floor(size / 10));
+    var messageCount = size - conversationCount;
+
+    for (var c = 0; c < conversationCount; c++) {
+      var conversation = makeConversation(c);
+
+      dataset.conversations.push(conversation);
+
+      dataset.importedRecordIdentities.push(
+        makeIdentity('conversation', c, conversation, [], 'active')
+      );
+    }
+
+    for (var i = 0; i < messageCount; i++) {
+      var conversationIndex = i % conversationCount;
+      var sequence = Math.floor(i / conversationCount);
+      var suppressed = sequence % 9 === 8;
+
+      var message = makeMessage(i, conversationIndex, sequence);
+      var conversationId =
+        dataset.conversations[conversationIndex].id;
+
+      dataset.importedRecordIdentities.push(
+        makeIdentity(
+          'message',
+          i,
+          message,
+          [{
+            datasetId: '22222222-2222-4222-8222-222222222222',
+            recordId: conversationId
+          }],
+          suppressed ? 'suppressed' : 'active'
+        )
+      );
+
+      if (!suppressed) dataset.messages.push(message);
+    }
+
+    return dataset;
+  }
+
+  function statistics(values) {
+    if (!values.length) return null;
+
+    var sorted = values.slice().sort(function (a, b) {
+      return a - b;
+    });
+
+    var middle = Math.floor(sorted.length / 2);
+    var median = sorted.length % 2
+      ? sorted[middle]
+      : (sorted[middle - 1] + sorted[middle]) / 2;
+
+    var p95Index = Math.ceil(sorted.length * 0.95) - 1;
+
+    function round(value) {
+      return Number(value.toFixed(2));
+    }
+
+    return {
+      samples: sorted.length,
+      medianMs: round(median),
+      p95Ms: round(sorted[p95Index]),
+      minMs: round(sorted[0]),
+      maxMs: round(sorted[sorted.length - 1])
+    };
+  }
+
+  function newTimingSet() {
+    return {
+      serialization: [],
+      parsing: [],
+      primaryWrite: [],
+      primaryReadBack: [],
+      recoveryWrite: [],
+      recoveryReadBack: []
+    };
+  }
+
+  function runOne(fixture, timings, measured) {
+    var raw;
+    var parsed;
+    var start;
+
+    cleanupTestKeys();
+
+    start = performance.now();
+    raw = JSON.stringify(fixture);
+    var serializationMs = performance.now() - start;
+
+    start = performance.now();
+    parsed = JSON.parse(raw);
+    var parsingMs = performance.now() - start;
+
+    if (
+      !parsed ||
+      parsed.importedRecordIdentities.length !==
+        fixture.importedRecordIdentities.length
+    ) {
+      throw new Error('JSON parse fixture verification failed');
+    }
+
+    start = performance.now();
+    localStorage.setItem(primaryKey, raw);
+    var primaryWriteMs = performance.now() - start;
+
+    start = performance.now();
+    var primaryRead = localStorage.getItem(primaryKey);
+    var primaryReadMs = performance.now() - start;
+
+    if (primaryRead !== raw) {
+      throw new Error('Primary exact read-back did not match');
+    }
+
+    start = performance.now();
+    localStorage.setItem(recoveryKey, raw);
+    var recoveryWriteMs = performance.now() - start;
+
+    start = performance.now();
+    var recoveryRead = localStorage.getItem(recoveryKey);
+    var recoveryReadMs = performance.now() - start;
+
+    if (recoveryRead !== raw) {
+      throw new Error('Recovery-copy exact read-back did not match');
+    }
+
+    if (measured) {
+      timings.serialization.push(serializationMs);
+      timings.parsing.push(parsingMs);
+      timings.primaryWrite.push(primaryWriteMs);
+      timings.primaryReadBack.push(primaryReadMs);
+      timings.recoveryWrite.push(recoveryWriteMs);
+      timings.recoveryReadBack.push(recoveryReadMs);
+    }
+
+    cleanupTestKeys();
+
+    return raw;
+  }
+
+  function renderResults(rows) {
+    var html = '<table><thead><tr>' +
+      '<th>Entries</th><th>Status</th><th>Primary write</th>' +
+      '<th>Recovery write</th><th>UTF-8 size</th>' +
+      '</tr></thead><tbody>';
+
+    rows.forEach(function (row) {
+      html += '<tr><td>' + row.identityEntries +
+        '</td><td>' + row.status +
+        '</td><td>' +
+        (row.timings.primaryWrite
+          ? row.timings.primaryWrite.medianMs + ' ms'
+          : '—') +
+        '</td><td>' +
+        (row.timings.recoveryWrite
+          ? row.timings.recoveryWrite.medianMs + ' ms'
+          : '—') +
+        '</td><td>' +
+        (typeof row.utf8Bytes === 'number'
+          ? (row.utf8Bytes / 1048576).toFixed(2) + ' MB'
+          : '—') +
+        '</td></tr>';
+    });
+
+    html += '</tbody></table>';
+    resultsNode.innerHTML = html;
+  }
+
+  function updateReport(report) {
+    latestReport = report;
+    reportNode.textContent = JSON.stringify(report, null, 2);
+    downloadButton.disabled = false;
+    renderResults(report.results);
+  }
+
+  function yieldToBrowser() {
+    return new Promise(function (resolve) {
+      setTimeout(resolve, 0);
+    });
+  }
+
+  async function runBenchmark() {
+    if (running) return;
+
+    if (!confirmBox.checked) {
+      setStatus('Confirm the separate deployment origin before running.');
+      return;
+    }
+
+    running = true;
+    stopRequested = false;
+    runButton.disabled = true;
+    stopButton.disabled = false;
+    cleanupButton.disabled = true;
+    downloadButton.disabled = true;
+    progressNode.value = 0;
+    resultsNode.textContent = 'Benchmark running…';
+
+    var report = {
+      reportType: 'Mopapa disposable device storage benchmark',
+      reportVersion: 1,
+      createdAt: new Date().toISOString(),
+      origin: location.origin,
+      userAgent: navigator.userAgent,
+      hardwareConcurrency: navigator.hardwareConcurrency || null,
+      deviceMemoryGB:
+        typeof navigator.deviceMemory === 'number'
+          ? navigator.deviceMemory
+          : null,
+      deviceMemoryAvailability:
+        typeof navigator.deviceMemory === 'number'
+          ? 'reported'
+          : 'not exposed by browser',
+      warmupRuns: WARMUPS,
+      requestedMeasuredRuns: MEASURED,
+      storageEstimateBefore: null,
+      storageEstimateAfter: null,
+      fixtureLimitations: [
+        'Synthetic representative records, not user data',
+        'Fixed-length placeholder digests; no digest verification',
+        'No production schema-v4 structural or semantic validation',
+        'No production recovery-copy code is executed',
+        'Recovery measurement is a second disposable localStorage key',
+        'Results apply only to this browser origin and environment'
+      ],
+      results: [],
+      stoppedByUser: false
+    };
+
+    try {
+      if (navigator.storage && navigator.storage.estimate) {
+        report.storageEstimateBefore =
+          await navigator.storage.estimate();
+      }
+
+      cleanupTestKeys();
+
+      for (var sizeIndex = 0; sizeIndex < SIZES.length; sizeIndex++) {
+        if (stopRequested) break;
+
+        var size = SIZES[sizeIndex];
+        var fixture = buildFixture(size);
+        var timings = newTimingSet();
+        var rawForSize = null;
+        var failure = null;
+        var failurePhase = null;
+        var completedMeasuredRuns = 0;
+
+        setStatus(
+          'Testing ' + size.toLocaleString() +
+          ' identity entries. Keep this page open.'
+        );
+
+        var totalRuns = WARMUPS + MEASURED;
+
+        for (var runIndex = 0; runIndex < totalRuns; runIndex++) {
+          if (stopRequested) break;
+
+          try {
+            var raw = runOne(
+              fixture,
+              timings,
+              runIndex >= WARMUPS
+            );
+
+            rawForSize = raw;
+
+            if (runIndex >= WARMUPS) {
+              completedMeasuredRuns++;
+            }
+          } catch (error) {
+            failure = error.name + ': ' +
+              (error.message || String(error));
+            failurePhase = runIndex < WARMUPS
+              ? 'warmup'
+              : 'measurement';
+            cleanupTestKeys();
+            break;
+          }
+
+          await yieldToBrowser();
+        }
+
+        var byteCount = rawForSize
+          ? new Blob([rawForSize]).size
+          : null;
+
+        var status = failure
+          ? (/QuotaExceededError/i.test(failure)
+              ? 'quota_exceeded'
+              : 'failed')
+          : stopRequested
+            ? 'stopped'
+            : completedMeasuredRuns === MEASURED
+              ? 'complete'
+              : 'incomplete';
+
+        report.results.push({
+          identityEntries: size,
+          conversations: fixture.conversations.length,
+          generatedMessages:
+            fixture.importedRecordIdentities.length -
+            fixture.conversations.length,
+          activeMessages: fixture.messages.length,
+          suppressedMessages:
+            fixture.importedRecordIdentities.length -
+            fixture.conversations.length -
+            fixture.messages.length,
+          utf8Bytes: byteCount,
+          approximateUtf16Bytes: rawForSize
+            ? rawForSize.length * 2
+            : null,
+          status: status,
+          failurePhase: failurePhase,
+          failure: failure,
+          warmupRunsRequested: WARMUPS,
+          measuredRunsRequested: MEASURED,
+          measuredRunsCompleted: completedMeasuredRuns,
+          timings: {
+            serialization: statistics(timings.serialization),
+            parsing: statistics(timings.parsing),
+            primaryWrite: statistics(timings.primaryWrite),
+            primaryReadBack: statistics(timings.primaryReadBack),
+            recoveryWrite: statistics(timings.recoveryWrite),
+            recoveryReadBack: statistics(timings.recoveryReadBack)
+          }
+        });
+
+        cleanupTestKeys();
+        progressNode.value = report.results.length;
+        updateReport(report);
+
+        if (failure || stopRequested) break;
+      }
+
+      report.stoppedByUser = stopRequested;
+
+      if (navigator.storage && navigator.storage.estimate) {
+        report.storageEstimateAfter =
+          await navigator.storage.estimate();
+      }
+
+      cleanupTestKeys();
+      updateReport(report);
+
+      if (report.stoppedByUser) {
+        setStatus('Stopped safely. Temporary benchmark keys were removed.');
+      } else if (
+        report.results.length &&
+        report.results[report.results.length - 1].status === 'quota_exceeded'
+      ) {
+        setStatus(
+          'Storage quota boundary encountered. Temporary keys were removed. ' +
+          'Download the partial report.'
+        );
+      } else if (
+        report.results.length === SIZES.length &&
+        report.results.every(function (row) {
+          return row.status === 'complete';
+        })
+      ) {
+        setStatus('All workload sizes completed. Temporary keys were removed.');
+      } else {
+        setStatus('Benchmark ended with an incomplete or failed workload.');
+      }
+    } catch (error) {
+      cleanupTestKeys();
+      setStatus('Benchmark error: ' + error.message);
+    } finally {
+      running = false;
+      runButton.disabled = false;
+      stopButton.disabled = true;
+      cleanupButton.disabled = false;
+      refreshStorageInformation();
+    }
+  }
+
+  runButton.addEventListener('click', runBenchmark);
+
+  stopButton.addEventListener('click', function () {
+    stopRequested = true;
+    setStatus('Stop requested. Finishing the current storage operation…');
+  });
+
+  cleanupButton.addEventListener('click', function () {
+    if (running) return;
+
+    try {
+      var removed = cleanupTestKeys();
+      setStatus('Removed ' + removed + ' benchmark test key(s).');
+      refreshStorageInformation();
+    } catch (error) {
+      setStatus('Cleanup failed: ' + error.message);
+    }
+  });
+
+  downloadButton.addEventListener('click', function () {
+    if (!latestReport) return;
+
+    var blob = new Blob(
+      [JSON.stringify(latestReport, null, 2)],
+      { type: 'application/json' }
+    );
+
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement('a');
+
+    link.href = url;
+    link.download = 'mopapa-device-benchmark-' +
+      new Date().toISOString().replace(/[:.]/g, '-') + '.json';
+
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  });
+
+  window.addEventListener('beforeunload', function () {
+    if (running) cleanupTestKeys();
+  });
+
+  refreshStorageInformation();
+})();
+</script>
+</body>
+</html>
