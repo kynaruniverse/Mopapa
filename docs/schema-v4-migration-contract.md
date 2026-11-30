@@ -360,7 +360,7 @@ Portable archive import:
 - Uses all-or-nothing commit semantics.
 - Does not reuse `importJSON()` as its implementation path.
 
-A portable import must never leave a record committed without its corresponding identity ledger entry, or a ledger entry committed without its corresponding record, unless the entry is an explicitly defined deletion record.
+A portable import must never leave a record committed without its corresponding identity ledger entry, or a ledger entry committed without its corresponding record. Local suppression is not a portable deletion record and does not create an exception to this requirement.
 
 
 ## 10. Local deletion and suppression
@@ -456,7 +456,7 @@ Implementation must include deterministic tests for the following cases.
 - Registry with duplicate portable identities rejected.
 - Invalid digest metadata rejected.
 - Active registry entry without a matching local record rejected.
-- Deleted registry entry with a matching active record rejected.
+- Suppressed registry entry with a matching active record rejected.
 
 ### 12.3 Migration success
 - Existing v3 data migrates to v4.
@@ -499,7 +499,7 @@ Every failure test must assert the actual persisted value and the resulting reco
 - Different identities with identical content remain distinct.
 - Local ID collision is rejected without rewriting.
 - Missing referenced conversation is rejected.
-- Deleted identity is not silently resurrected.
+- Suppressed identity is not silently reintroduced.
 - Registry and records commit together.
 - Failed portable import leaves both unchanged.
 
