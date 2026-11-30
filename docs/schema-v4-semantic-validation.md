@@ -92,13 +92,21 @@ Every `sourceReferences` item identifies a portable target using:
 - `datasetId`
 - `recordId`
 
-Validation must reject malformed references and duplicate references.
+The first portable archive profile supports references to conversations only.
 
-Where the target is present in the same imported archive or current dataset, the reference must resolve to the declared portable identity.
+For this profile:
 
-A reference to a record outside the current archive is not automatically invalid. It must remain an explicitly external portable reference and must not be rewritten as a local-only ID.
+- Every message envelope must contain exactly one reference to its parent conversation.
+- The reference target must have record type `conversation`.
+- The reference dataset ID and record ID must match the portable identity of that conversation.
+- Conversation envelopes must not contain parent-conversation references.
+- Registry `sourceReferences` must preserve the original envelope references exactly.
 
-For message records, the portable conversation reference must resolve to the conversation identified by the message's unchanged local `conversationId` mapping.
+Validation must reject malformed references, duplicate references, missing parent-conversation references, and references that resolve to a record of the wrong type.
+
+A reference to a conversation outside the current archive is not automatically invalid. It must remain an explicitly external portable reference and must not be rewritten as a local-only ID.
+
+The reference representation does not independently identify a record type. Its interpretation is constrained by the first-profile rules above. Any future profile that permits references to other record types must introduce explicit type-disambiguation rules through a documented format revision. It must not silently reinterpret existing references.
 
 Participants remain conversation-local. They are not promoted into global portable identities.
 
