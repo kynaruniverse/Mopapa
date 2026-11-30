@@ -101,6 +101,8 @@ For this profile:
 - The reference dataset ID and record ID must match the portable identity of that conversation.
 - Conversation envelopes must not contain parent-conversation references.
 - Registry `sourceReferences` must preserve the original envelope references exactly.
+- The reference `recordId` must equal the message record's unchanged local `conversationId`.
+- If the referenced conversation is present in the archive, its portable identity must match the reference exactly.
 
 Validation must reject malformed references, duplicate references, missing parent-conversation references, and references that resolve to a record of the wrong type.
 
