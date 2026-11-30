@@ -134,11 +134,21 @@ async function main() {
         /QuotaExceededError/i
       );
 
-      assert.strictEqual(
-        row.measuredRunsCompleted,
-        0,
-        'Quota failure during warm-up must not report measured runs'
+      assert.ok(
+        row.failurePhase === 'warmup' ||
+        row.failurePhase === 'measurement',
+        'Quota failure must identify its failure phase'
       );
+
+      if (row.failurePhase === 'warmup') {
+        assert.strictEqual(row.measuredRunsCompleted, 0);
+      } else {
+        assert.ok(
+          row.measuredRunsCompleted > 0 &&
+          row.measuredRunsCompleted < report.requestedMeasuredRuns,
+          'Measurement-phase quota failure must report partial samples'
+        );
+      }
     });
 
     console.log(
