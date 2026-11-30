@@ -1,5 +1,6 @@
 const fs = require('fs'), vm = require('vm'), assert = require('assert');
 const loadAskEvaluationCorpus = require('./ask-evaluation-50');
+const registryWorkload = require('./schema-v4-registry-workload');
 
 const ASK_EVALUATION_NOW = Date.UTC(2026, 10, 17, 12, 0, 0, 0);
 let activeTestNow = null;
@@ -337,6 +338,191 @@ tests.push([name, async function () {
   }
 }]);
 }
+
+
+test('registry benchmark generator exposes the agreed workload sizes', function () {
+  assert.deepStrictEqual(
+    registryWorkload.WORKLOAD_SIZES,
+    [0, 100, 500, 1000, 2000, 5000, 10000]
+  );
+});
+
+test('registry benchmark generator rejects invalid workload sizes', function () {
+  [-1, 1.5, '100', null, NaN].forEach(function (size) {
+    assert.throws(function () {
+      registryWorkload.buildWorkload(size);
+    });
+  });
+});
+
+test('registry benchmark empty workload has no records or identities', function () {
+  const data = registryWorkload.buildWorkload(0);
+
+  assert.strictEqual(data.schemaVersion, 4);
+  assert.strictEqual(data.datasetId, registryWorkload.DATASET_ID);
+  assert.deepStrictEqual(data.importedRecordIdentities, []);
+  assert.deepStrictEqual(data.conversations, []);
+  assert.deepStrictEqual(data.messages, []);
+  assert.deepStrictEqual(data.memories, []);
+  assert.deepStrictEqual(data.memorySources, []);
+  assert.deepStrictEqual(data.memoryRelations, []);
+});
+
+test('registry benchmark workload preserves identity and reference invariants', function () {
+  const data = registryWorkload.buildWorkload(100);
+
+  assert.strictEqual(data.importedRecordIdentities.length, 100);
+  assert.strictEqual(data.conversations.length, 1);
+
+  const conversationIdentity =
+    data.importedRecordIdentities[0];
+
+  assert.strictEqual(
+    conversationIdentity.sourceRecordType,
+    'conversation'
+  );
+
+  assert.strictEqual(conversationIdentity.status, 'active');
+  assert.deepStrictEqual(
+    conversationIdentity.sourceReferences,
+    []
+  );
+
+  const messageIdentities =
+    data.importedRecordIdentities.slice(1);
+
+  const portableKeys = {};
+
+  messageIdentities.forEach(function (identity) {
+    assert.strictEqual(identity.sourceRecordType, 'message');
+    assert.strictEqual(identity.sourceDigestAlgorithm, 'sha512');
+    assert.strictEqual(identity.sourceCanonicalisation, 'RFC8785');
+    assert.strictEqual(identity.sourceDigestInputVersion, 1);
+    assert.match(identity.sourceDigest, /^[0-9a-f]{128}$/);
+    assert.strictEqual(identity.sourceReferences.length, 1);
+
+    assert.deepStrictEqual(
+      identity.sourceReferences[0],
+      {
+        datasetId: registryWorkload.DATASET_ID,
+        recordId: conversationIdentity.sourceRecordId
+      }
+    );
+
+    const key = [
+      identity.sourceDatasetId.toLowerCase(),
+      identity.sourceRecordType,
+      identity.sourceRecordId
+    ].join('|');
+
+    assert.strictEqual(portableKeys[key], undefined);
+    portableKeys[key] = true;
+  });
+
+  const activeIds = {};
+  const suppressedIds = {};
+
+  messageIdentities.forEach(function (identity) {
+    if (identity.status === 'active') {
+      activeIds[identity.localRecordId] = true;
+    } else {
+      assert.strictEqual(identity.status, 'suppressed');
+      suppressedIds[identity.localRecordId] = true;
+    }
+  });
+
+  data.messages.forEach(function (message) {
+    assert.strictEqual(
+      activeIds[message.id],
+      true
+    );
+
+    assert.strictEqual(
+      suppressedIds[message.id],
+      undefined
+    );
+
+    assert.strictEqual(
+      message.conversationId,
+      data.conversations[0].id
+    );
+  });
+
+  Object.keys(activeIds).forEach(function (id) {
+    assert.strictEqual(
+      data.messages.filter(function (message) {
+        return message.id === id;
+      }).length,
+      1
+    );
+  });
+
+  Object.keys(suppressedIds).forEach(function (id) {
+    assert.strictEqual(
+      data.messages.some(function (message) {
+        return message.id === id;
+      }),
+      false
+    );
+  });
+
+  assert.ok(
+    messageIdentities.some(function (identity) {
+      return identity.status === 'active';
+    })
+  );
+
+  assert.ok(
+    messageIdentities.some(function (identity) {
+      return identity.status === 'suppressed';
+    })
+  );
+});
+
+test('registry benchmark workload preserves exact records through JSON round-trip', function () {
+  const original = registryWorkload.buildWorkload(500);
+  const serialized = JSON.stringify(original);
+  const restored = JSON.parse(serialized);
+
+  assert.deepStrictEqual(restored, original);
+  assert.strictEqual(
+    restored.importedRecordIdentities.length,
+    500
+  );
+
+  assert.strictEqual(
+    restored.messages[0].text,
+    original.messages[0].text
+  );
+
+  assert.strictEqual(
+    restored.messages[restored.messages.length - 1].text,
+    original.messages[original.messages.length - 1].text
+  );
+});
+
+test('registry benchmark generator scales to the largest planned workload', function () {
+  const data = registryWorkload.buildWorkload(10000);
+
+  assert.strictEqual(
+    data.importedRecordIdentities.length,
+    10000
+  );
+
+  assert.strictEqual(
+    data.importedRecordIdentities.filter(function (identity) {
+      return identity.status === 'suppressed';
+    }).length > 0,
+    true
+  );
+
+  assert.strictEqual(
+    data.importedRecordIdentities.filter(function (identity) {
+      return identity.status === 'active';
+    }).length > 0,
+    true
+  );
+});
 
 test('talk interface loads and attaches its submit handler', function () {
   const app = bootTalk();
