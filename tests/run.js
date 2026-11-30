@@ -401,107 +401,82 @@ test('registry benchmark canonicalisation rejects unsupported values', function 
   });
 });
 
-test('registry benchmark identities contain real SHA-512 envelope digests', function () {
-  const data = registryWorkload.buildWorkload(100);
+test('registry benchmark identities contain real SHA-512 envelope digests at every workload size', function () {
+  registryWorkload.WORKLOAD_SIZES.forEach(function (size) {
+    const data = registryWorkload.buildWorkload(size);
 
-  data.importedRecordIdentities.forEach(function (identity) {
-    let record;
+    assert.strictEqual(
+      data.importedRecordIdentities.length,
+      size
+    );
 
-    if (identity.sourceRecordType === 'conversation') {
-      record = data.conversations.find(function (item) {
+    data.importedRecordIdentities.forEach(function (identity) {
+      const collection = identity.sourceRecordType === 'conversation'
+        ? data.conversations
+        : data.messages;
+
+      let record = collection.find(function (item) {
         return item.id === identity.localRecordId;
       });
-    } else {
-      const suffix = identity.sourceRecordId.slice(
-        'source_message_'.length
+
+      if (!record) {
+        assert.strictEqual(identity.status, 'suppressed');
+
+        const suffix = identity.sourceRecordId.slice(
+          identity.sourceRecordId.lastIndexOf('_') + 1
+        );
+
+        record = registryWorkload.buildSourceRecord(
+          identity.sourceRecordType,
+          Number(suffix)
+        );
+      }
+
+      assert.ok(record, 'Source record must exist for digest verification');
+
+      const envelope = registryWorkload.buildSourceEnvelope(
+        identity,
+        record
       );
 
-      const index = Number(suffix);
+      assert.deepStrictEqual(
+        Object.keys(envelope).sort(),
+        ['identity', 'recordType', 'record', 'references'].sort()
+      );
 
-      record = {
-        id: identity.sourceRecordId,
-        conversationId: data.conversations[0].id,
-        sequence: index,
-        role: null,
-        author: {
-          kind: 'participant',
-          participantId: index % 2 === 0
-            ? 'participant_user'
-            : 'participant_assistant',
-          attribution: index % 2 === 0 ? 'user' : 'assistant'
-        },
-        text:
-          'Benchmark message ' + suffix +
-          ': preserve this exact source text, including punctuation.',
-        originalTimestamp: null,
-        timestamp: null,
-        timestampPrecision: 'unknown',
-        sourceTimezone: null,
-        timestampStatus: 'unknown',
-        receivedAt: '2026-11-29T12:00:00.000Z',
-        origin: {
-          type: 'mopapa_native',
-          sourceConversationId: null,
-          sourceMessageId: null
-        },
-        quotedSpeakers: [],
-        governance: {}
-      };
-    }
+      assert.deepStrictEqual(
+        Object.keys(envelope.identity).sort(),
+        ['datasetId', 'recordId'].sort()
+      );
 
-    assert.ok(record, 'Source record must exist for digest verification');
+      assert.strictEqual(
+        envelope.recordType,
+        identity.sourceRecordType
+      );
 
-    const envelope = registryWorkload.buildSourceEnvelope(
-      identity,
-      record
-    );
+      const independentlyCalculated = crypto
+        .createHash('sha512')
+        .update(
+          registryWorkload.canonicalizeForDigest(envelope),
+          'utf8'
+        )
+        .digest('hex');
 
-    const independentlyCalculated = crypto
-      .createHash('sha512')
-      .update(
-        registryWorkload.canonicalizeForDigest(envelope),
-        'utf8'
-      )
-      .digest('hex');
+      assert.match(independentlyCalculated, /^[0-9a-f]{128}$/);
+      assert.strictEqual(identity.sourceDigest, independentlyCalculated);
 
-    assert.strictEqual(identity.sourceDigest, independentlyCalculated);
-    assert.strictEqual(
-      registryWorkload.verifyIdentityDigest(identity, record),
-      true
-    );
+      assert.strictEqual(
+        registryWorkload.verifyIdentityDigest(identity, record),
+        true
+      );
+    });
   });
 });
 
 test('registry benchmark digest verification detects changed records and digests', function () {
   const data = registryWorkload.buildWorkload(100);
   const identity = data.importedRecordIdentities[1];
-
-  const original = {
-    id: identity.localRecordId,
-    conversationId: data.conversations[0].id,
-    sequence: 0,
-    role: null,
-    author: {
-      kind: 'participant',
-      participantId: 'participant_user',
-      attribution: 'user'
-    },
-    text:
-      'Benchmark message 000000: preserve this exact source text, including punctuation.',
-    originalTimestamp: null,
-    timestamp: null,
-    timestampPrecision: 'unknown',
-    sourceTimezone: null,
-    timestampStatus: 'unknown',
-    receivedAt: '2026-11-29T12:00:00.000Z',
-    origin: {
-      type: 'mopapa_native',
-      sourceConversationId: null,
-      sourceMessageId: null
-    },
-    quotedSpeakers: [],
-    governance: {}
-  };
+  const original = registryWorkload.buildSourceRecord('message', 0);
 
   assert.strictEqual(
     registryWorkload.verifyIdentityDigest(identity, original),

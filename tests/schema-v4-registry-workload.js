@@ -194,6 +194,18 @@ function makeMessage(index) {
   };
 }
 
+function makeSourceRecord(type, index) {
+  if (type === 'conversation') {
+    return makeConversation();
+  }
+
+  if (type === 'message') {
+    return makeMessage(index);
+  }
+
+  throw new TypeError('Unsupported source record type: ' + type);
+}
+
 function buildWorkload(registrySize) {
   if (
     typeof registrySize !== 'number' ||
@@ -229,7 +241,7 @@ function buildWorkload(registrySize) {
   var conversationSourceId = SOURCE_CONVERSATION_ID;
   var conversationLocalId = SOURCE_CONVERSATION_ID;
 
-  var conversationRecord = makeConversation();
+  var conversationRecord = makeSourceRecord('conversation', 0);
 
   data.conversations.push(conversationRecord);
 
@@ -257,7 +269,7 @@ function buildWorkload(registrySize) {
       recordId: conversationSourceId
     }];
 
-    var messageRecord = makeMessage(messageIndex);
+    var messageRecord = makeSourceRecord('message', messageIndex);
 
     data.importedRecordIdentities.push(
       makeIdentity(
@@ -305,6 +317,7 @@ module.exports = {
   buildSchemaV3Projection: buildSchemaV3Projection,
   canonicalizeForDigest: canonicalizeForDigest,
   buildSourceEnvelope: buildSourceEnvelope,
+  buildSourceRecord: makeSourceRecord,
   verifyIdentityDigest: verifyIdentityDigest,
   WORKLOAD_SIZES: WORKLOAD_SIZES.slice(),
   buildWorkload: buildWorkload
