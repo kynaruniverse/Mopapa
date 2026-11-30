@@ -68,9 +68,9 @@ function buildSourceEnvelope(identity, record) {
   return {
     identity: {
       datasetId: identity.sourceDatasetId,
-      recordId: identity.sourceRecordId,
-      recordType: identity.sourceRecordType
+      recordId: identity.sourceRecordId
     },
+    recordType: identity.sourceRecordType,
     record: record,
     references: identity.sourceReferences
   };
