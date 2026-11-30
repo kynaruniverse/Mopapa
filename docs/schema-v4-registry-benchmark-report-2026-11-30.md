@@ -425,7 +425,9 @@ The direct key inspection establishes that no benchmark-prefixed localStorage ke
 
 The Firefox runner uses a disposable browser context that is closed when it finishes. No production Mopapa storage was accessed.
 
-A further cleanup-probe test is being added to verify that the cleanup routine actually removes a deliberately inserted temporary key, rather than only confirming an already-empty state.
+A subsequent cleanup-probe run verified actual key removal. The benchmark deliberately inserted one temporary probe key, the cleanup routine targeted one key, and zero benchmark-prefixed keys remained. The Firefox runner independently enumerated localStorage and confirmed that no benchmark-prefixed keys remained. GitHub Actions run 563 passed these checks.
+
+This verifies the cleanup routine's key-removal behaviour in the disposable Firefox test context. It does not explain the Storage API usage estimate, which remains unresolved.
 
 ### 13.5 Test limitations
 
