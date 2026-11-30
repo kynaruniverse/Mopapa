@@ -530,6 +530,62 @@ Absence from an archive is never a deletion instruction.
 
 Registry entries must not be compacted or removed while doing so could permit a previously suppressed identity to be silently reintroduced.
 
+
+### 10.4 Application deletion-path integration
+
+Every application operation that removes a conversation or message must use the same transactional deletion rules. UI code must not directly remove archive records from collection arrays.
+
+Before changing the dataset, the deletion operation must:
+
+1. Identify every local record that will be removed.
+2. Resolve each affected record's portable identity, using its active imported identity entry when one exists, or the current dataset ID and local record ID when it originated locally.
+3. Identify every active imported identity entry corresponding to the records being removed.
+4. Construct and validate one complete candidate containing both the record removals and the corresponding registry status changes.
+
+The candidate must be committed atomically through the existing guarded storage mechanism.
+
+**Deleting one message**
+
+- Remove only the selected message.
+- Change its matching active imported identity entry to `suppressed`, if one exists.
+- Do not suppress its parent conversation identity.
+- Preserve the original source identity, digest metadata, and source references in the registry entry.
+
+**Deleting a conversation**
+
+- Remove the selected conversation and every message whose unchanged local `conversationId` identifies that conversation.
+- Suppress the conversation's matching active imported identity entry, if one exists.
+- Suppress every affected message's matching active imported identity entry.
+- Do not leave active registry entries for any removed record.
+- Do not suppress unrelated conversations or messages.
+
+**Bulk deletion and future deletion interfaces**
+
+Any future operation that clears, bulk-deletes, or otherwise removes conversations or messages must use the same candidate construction, identity resolution, suppression, validation, and commit procedure.
+
+A bulk operation must calculate and validate its complete affected-record set before changing application state. Partial deletion is not permitted.
+
+**Failure behaviour**
+
+- If any affected record or identity mapping cannot be resolved consistently, reject the complete deletion.
+- If candidate validation fails, leave the original dataset and registry unchanged.
+- If recovery-copy preservation fails, do not begin the deletion.
+- If persistence fails and the original primary value is verified intact or restored, restore the original in-memory dataset and registry.
+- If the persisted outcome cannot be verified or safely restored, activate recovery-required behaviour.
+- Never report a deletion as complete based only on an in-memory mutation or a returned success value.
+
+**Existing application deletion paths**
+
+The current schema-v3 application has deletion operations that are not portable archive-record deletion:
+
+- `Mopapa.entries.remove()` removes a legacy saved entry and its associated Ask-learning boosts. It must retain its existing recovery and rollback behaviour. It must not create or suppress a portable conversation/message identity.
+- `Mopapa.customRooms.remove()` removes a custom room but moves its entries to Notes. It does not delete those entries and must not suppress portable archive identities.
+- Recovery-copy deletion removes a protected recovery artifact. It must remain separate from dataset-record deletion and must not change the dataset identity registry.
+
+The current conversation archive has no conversation or message deletion API or UI operation. This contract defines the mandatory behaviour for any such operation introduced in the future. It does not authorise adding deletion functionality as part of schema-v4 migration.
+
+Reserved memory, memory-source, and memory-relation record types remain outside the first portable archive profile. Their deletion and suppression semantics require separate approval when those record types are designed.
+
 ## 11. Restore, copy, and dataset forking
 
 Restoring a schema-v4 application backup preserves its dataset ID and identity registry exactly.
@@ -701,6 +757,27 @@ Every replacement test must assert the exact persisted primary value, in-memory 
 - Governance and unknown record properties remain intact.
 - Existing schema-v3 application tests continue to pass where applicable.
 - Existing backup and recovery tests remain valid or are explicitly updated to reflect schema v4.
+
+
+### 12.8 Deletion and suppression integration
+
+- Deleting a locally originated message does not create an imported identity entry.
+- Deleting an imported message suppresses exactly its matching identity entry.
+- Deleting an imported conversation suppresses its conversation identity and every affected imported message identity.
+- Deleting a locally originated conversation suppresses only imported message identities among its affected messages.
+- Deleting a message does not suppress its parent conversation.
+- Deleting a conversation does not suppress unrelated records.
+- Bulk deletion resolves the complete affected set before mutation.
+- Duplicate or contradictory identity mappings reject the complete operation.
+- A failed candidate validation leaves records and registry unchanged.
+- Recovery-copy failure prevents deletion.
+- Verified rollback restores the exact original records and registry.
+- Unverified rollback activates recovery-required behaviour.
+- No successful result is returned before persisted read-back and complete validation.
+- Legacy entry deletion does not modify the portable identity registry.
+- Custom-room deletion does not suppress entries moved to Notes.
+- Recovery-copy deletion does not modify the active dataset or identity registry.
+- No current conversation/message deletion API is assumed to exist.
 
 ## 13. Migration state model
 
