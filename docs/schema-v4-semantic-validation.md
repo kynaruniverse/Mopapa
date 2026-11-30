@@ -46,7 +46,7 @@ Validation must reject:
 - Duplicate entries even if their local record IDs differ.
 - Conflicting entries even if their digest values happen to match.
 
-Comparison is exact and case-sensitive for record IDs. UUID comparison must use one documented canonical comparison rule consistently throughout the application. The recommended rule is lowercase canonical UUID comparison.
+Comparison is exact and case-sensitive for record IDs. UUID comparison must be case-insensitive using the canonical lowercase UUID representation for comparison only. Uppercase and lowercase representations of the same valid UUID identify the same dataset. This rule applies consistently to dataset IDs, portable identity tuples and portable references. The original stored UUID strings must never be silently rewritten or normalised during validation, migration, import, export or backup restore. Duplicate detection must use canonical UUID comparison, including when otherwise identical references use different UUID letter casing.
 
 ## 4. Local record resolution
 
@@ -59,6 +59,8 @@ For every registry entry:
 - A local record must not be claimed by more than one active portable identity entry.
 - The resolved record must have the expected record type.
 - A missing, duplicated or contradictory local target invalidates the dataset.
+
+The first schema-v4 implementation profile supports identity resolution only for `conversation` and `message` records. The `memory`, `memorySource` and `memoryRelation` types remain reserved because their record semantics and collections are not yet implemented. An active registry entry using one of these reserved types must produce the `unsupported` validation outcome, not `valid` or `invalid_identity`. A suppressed entry using a reserved type must also produce `unsupported`: the validator cannot safely establish its local lifecycle without the corresponding record semantics. The validator must preserve the original metadata and must not discard, rewrite or reinterpret the entry.
 
 The validator must not rewrite local record IDs to make a registry entry resolve.
 
@@ -73,6 +75,11 @@ Each entry must satisfy all of these conditions:
 - SHA-256 digests contain exactly 64 hexadecimal characters.
 - Digest comparison is performed on decoded hexadecimal bytes or a consistently defined canonical hexadecimal representation.
 - Digest validation must use the exact portable record-envelope digest-input procedure associated with version 1.
+- `importedAt` must be a real, calendar-valid UTC timestamp, not merely a string matching the required pattern.
+- Invalid calendar dates, impossible time components, leap-second values not supported by the implementation profile, and timestamps without the required UTC `Z` suffix must be rejected.
+- Timestamp validation must not silently convert a non-UTC timestamp into UTC or rewrite the supplied timestamp.
+
+The JSON Schema pattern and `date-time` format provide structural checks. Semantic validation must additionally establish that the supplied date and time components represent an actual valid UTC timestamp.
 
 A digest is an integrity comparison, not proof of truth, authorship, source identity or permission.
 
@@ -172,7 +179,13 @@ Tests must cover:
 - Every required field missing individually.
 - Every field with an invalid type.
 - Invalid UUID version and variant.
-- Duplicate portable identity.
+- Uppercase and lowercase representations of the same UUID compare as the same identity.
+- UUID comparison does not rewrite the original stored UUID strings.
+- Duplicate portable identity, including identities differing only in UUID letter casing.
+- Duplicate portable references, including references differing only in UUID letter casing.
+- Active and suppressed registry entries using reserved record types produce `unsupported`.
+- Invalid calendar dates and impossible UTC time components in `importedAt`.
+- Non-UTC timestamps and timestamps without the required `Z` suffix are rejected.
 - Duplicate local active mapping.
 - Active entry with missing local record.
 - Active entry with wrong record type.
