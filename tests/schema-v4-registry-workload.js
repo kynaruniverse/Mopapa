@@ -169,7 +169,7 @@ function buildWorkload(registrySize) {
       'source_message_' + pad(messageIndex, 6);
 
     var references = [{
-      datasetId: DATASET_ID,
+      datasetId: SOURCE_DATASET_ID,
       recordId: conversationSourceId
     }];
 
