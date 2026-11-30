@@ -191,9 +191,31 @@ function buildWorkload(registrySize) {
   return data;
 }
 
+function buildSchemaV3Projection(registrySize) {
+  var workload = buildWorkload(registrySize);
+
+  return {
+    schemaVersion: 3,
+    entries: [],
+    learned: {},
+    customRooms: [],
+    ask: {
+      aliases: [],
+      boosts: {},
+      unanswered: []
+    },
+    conversations: workload.conversations,
+    messages: workload.messages,
+    memories: [],
+    memorySources: [],
+    memoryRelations: []
+  };
+}
+
 module.exports = {
   DATASET_ID: DATASET_ID,
   SOURCE_DATASET_ID: SOURCE_DATASET_ID,
+  buildSchemaV3Projection: buildSchemaV3Projection,
   WORKLOAD_SIZES: WORKLOAD_SIZES.slice(),
   buildWorkload: buildWorkload
 };

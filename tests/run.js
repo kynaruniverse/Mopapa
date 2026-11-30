@@ -524,6 +524,78 @@ test('registry benchmark generator scales to the largest planned workload', func
   );
 });
 
+test('registry benchmark records pass the actual schema-v3 store validator', function () {
+  const projection =
+    registryWorkload.buildSchemaV3Projection(100);
+
+  const raw = JSON.stringify(projection);
+  const w = boot({
+    'mopapa.v1': raw
+  });
+
+  const loaded = w.Mopapa.store.load();
+
+  assert.strictEqual(loaded.corrupt, undefined);
+  assert.strictEqual(loaded.schemaVersion, 3);
+  assert.strictEqual(
+    loaded.conversations.length,
+    projection.conversations.length
+  );
+  assert.strictEqual(
+    loaded.messages.length,
+    projection.messages.length
+  );
+
+  assert.strictEqual(
+    loaded.messages[0].text,
+    projection.messages[0].text
+  );
+
+  assert.strictEqual(
+    loaded.messages[loaded.messages.length - 1].text,
+    projection.messages[projection.messages.length - 1].text
+  );
+
+  assert.strictEqual(
+    w.localStorage.getItem('mopapa.v1'),
+    raw
+  );
+});
+
+test('registry benchmark schema-v3 projection rejects invalid message relationships', function () {
+  const mutations = [
+    function (data) {
+      data.messages[0].conversationId = 'missing-conversation';
+    },
+    function (data) {
+      data.messages[0].author.participantId = 'missing-participant';
+    },
+    function (data) {
+      data.messages[1].sequence = data.messages[0].sequence;
+    }
+  ];
+
+  mutations.forEach(function (mutate) {
+    const projection =
+      registryWorkload.buildSchemaV3Projection(100);
+
+    mutate(projection);
+
+    const raw = JSON.stringify(projection);
+    const w = boot({
+      'mopapa.v1': raw
+    });
+
+    const loaded = w.Mopapa.store.load();
+
+    assert.strictEqual(loaded.corrupt, true);
+    assert.strictEqual(
+      w.localStorage.getItem('mopapa.v1'),
+      raw
+    );
+  });
+});
+
 test('talk interface loads and attaches its submit handler', function () {
   const app = bootTalk();
 
