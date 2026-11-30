@@ -362,6 +362,23 @@ Portable archive import:
 
 A portable import must never leave a record committed without its corresponding identity ledger entry, or a ledger entry committed without its corresponding record. Local suppression is not a portable deletion record and does not create an exception to this requirement.
 
+### 9.1 Re-export identity and lineage
+
+Portable export must preserve the originating portable identity of records previously imported into Mopapa.
+
+The first implementation profile uses these rules:
+
+1. A locally originated record without an active imported identity entry is exported using the current dataset ID and its local record ID.
+2. A record with an active imported identity entry is exported using its original `sourceDatasetId`, `sourceRecordType`, and `sourceRecordId`.
+3. The local record ID remains an internal mapping and must not replace the original portable identity.
+4. Portable references must resolve to the portable identities of their target records, using the identity registry where applicable.
+5. The archive descriptor must identify every dataset namespace required by exported record identities and references.
+6. Suppressed records are not exported as active records or portable deletion instructions.
+7. An imported record may retain its original portable identity only while its exported record envelope and references reproduce its stored source digest under the recorded digest procedure.
+8. If an imported record has changed such that its original source digest no longer matches, export must not silently assign the original identity to the changed content. The first profile must reject the affected export and report the conflict.
+9. Automatic identity replacement, record forking, or provenance rewriting is not permitted. A future explicit fork or lineage operation requires separate design and approval.
+
+These rules preserve identity across export and re-import. They do not establish that imported records are immutable throughout the application. Any future operation that changes an imported record must account for its source identity and digest before that record can be exported again.
 
 ## 10. Local deletion and suppression
 
