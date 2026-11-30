@@ -342,6 +342,56 @@ Backups with unsupported future schema versions, invalid metadata, contradictory
 
 The existing dataset must remain unchanged.
 
+### 8.5 Backup compatibility invariants and acceptance criteria
+
+Application backup compatibility must preserve dataset identity without confusing backup restoration with portable archive import.
+
+The following rules are mandatory:
+
+**Schema-v4 export**
+
+- The exported backup contains the complete schema-v4 application dataset.
+- `datasetId` is included exactly as stored.
+- `importedRecordIdentities` is included with every entry and field preserved.
+- Export must validate the complete dataset before reporting success.
+- Export must not regenerate dataset identity, remove suppressed entries, compact the registry or rewrite record identities.
+- Exporting a backup must not change the active dataset or its stored identity registry.
+
+**Schema-v4 restore**
+
+- The supplied dataset ID must be preserved exactly.
+- Registry entries, including suppressed entries, must be preserved exactly.
+- UUID comparison may use the canonical comparison rule defined by the semantic validation contract, but restore must not rewrite the original stored UUID strings.
+- Restore must not silently regenerate an ID to resolve a conflict.
+- A valid backup must be restored as the dataset it represents, not merged into the currently active dataset.
+- A successful restore must be established by exact persisted read-back and complete schema-v4 validation.
+
+**Schema-v3 restore**
+
+- The complete schema-v3 backup must pass existing schema-v3 validation before migration.
+- A new dataset ID must be generated using the approved cryptographically secure procedure.
+- The identity registry must be initialised as an empty array.
+- The resulting complete schema-v4 candidate must pass all schema-v4 validation before commit.
+- Failure to generate a secure ID must reject the restore without replacing the active dataset.
+- The application must not infer or claim that the new ID represents the identity of the old backup.
+
+**Replacement safety**
+
+- All parsing, structural validation, semantic validation and candidate construction must finish before the active dataset is replaced.
+- The current storage baseline and write authority must be checked before replacement.
+- The existing protected recovery-copy mechanism must succeed before the replacement write.
+- The complete candidate must be committed through the existing storage mechanism.
+- Exact read-back and complete validation are required before the restore is reported as successful.
+- A failed replacement with verified rollback must leave the original dataset active.
+- A failed replacement without verified rollback must activate recovery-blocked behaviour.
+- Invalid, unsupported or contradictory backups must be rejected before replacement begins.
+
+**Compatibility boundary**
+
+Application backup restore and portable archive import are separate operations. Backup restore replaces the complete application dataset under the guarded restore procedure. Portable import adds eligible records under its separate all-or-nothing import contract. Neither operation may silently adopt the other's identity or conflict rules.
+
+These invariants apply to backup export, backup restore, migration-created backups and any future backup compatibility adapter.
+
 ## 9. Portable archive interaction
 
 Portable archive import and export remain separate workflows.
@@ -484,31 +534,104 @@ Implementation must include deterministic tests for the following cases.
 - Migration is not repeated after successful completion.
 
 ### 12.4 Migration failures
+
+Test every failure boundary in the migration procedure:
+
 - Recovery-copy creation fails.
 - Recovery-copy verification fails.
-- Storage baseline changes before commit.
+- Storage baseline changes before candidate construction.
+- Storage baseline changes after recovery-copy preservation.
+- Write authority is unavailable before migration.
+- Write authority is lost before commit.
+- Writable-tab coordination blocks migration.
+- Secure random generation is unavailable.
+- Secure random generation throws.
+- Generated UUID is invalid.
 - Candidate validation fails.
-- Serialization fails.
-- Write throws.
-- Quota is exceeded.
+- Candidate serialization fails.
+- Primary storage write throws before changing the stored value.
+- Primary storage write throws after changing the stored value.
+- Storage quota is exceeded.
 - Read-back throws.
-- Read-back differs from candidate.
-- Persisted schema-v4 validation fails.
-- Rollback succeeds.
-- Rollback fails.
+- Read-back is missing.
+- Read-back differs from the candidate.
+- Persisted schema-v4 parsing fails.
+- Persisted schema-v4 structural validation fails.
+- Persisted schema-v4 semantic validation fails.
+- Rollback write throws.
+- Rollback read-back throws.
+- Rollback read-back differs from the original value.
 - Recovery-copy preservation after failed rollback succeeds.
 - Recovery-copy preservation after failed rollback fails.
 
-Every failure test must assert the actual persisted value and the resulting recovery state, not merely the returned boolean.
+For every failure, assert all applicable outcomes independently:
+
+1. **Persisted primary value:** exact original value, verified candidate, conflicting newer value, or an explicitly recorded unverified state.
+2. **In-memory dataset:** remains the original dataset unless the candidate has passed persisted verification.
+3. **Last-known baseline:** is not advanced to conceal a failed commit or external change.
+4. **Recovery copy:** whether it exists, whether it was verified, and whether it contains the exact pre-migration raw value.
+5. **Write protection:** whether ordinary writes remain permitted or the application is recovery-blocked.
+6. **Migration state:** the exact resulting state and observable outcome.
+7. **Retry behaviour:** whether retry is prohibited until a fresh validated reload or recovery action.
+
+Tests must distinguish a write that failed before changing storage from a write that changed storage but subsequently failed during read-back or verification.
+
+Every failure test must inspect the actual stored raw value and in-memory state. Checking only a returned boolean, error message or migration state is insufficient.
+
+No failure path may report migration success without exact persisted read-back and complete schema-v4 validation.
 
 ### 12.5 Backup compatibility
-- Schema-v4 backup export and restore preserve dataset ID.
-- Schema-v4 backup restore preserves registry entries exactly.
-- Schema-v3 backup restore generates a new dataset ID.
-- Schema-v3 restore creates an empty registry.
+
+**Schema-v4 export**
+
+- Export includes the exact dataset ID.
+- Export includes the complete identity registry.
+- Active and suppressed entries are both preserved.
+- Export does not regenerate identity or mutate the active dataset.
+- Invalid schema-v4 metadata prevents successful export.
+- Exported data passes complete schema-v4 validation.
+
+**Schema-v4 restore**
+
+- Valid backup preserves dataset ID exactly.
+- Valid backup preserves every registry entry and field exactly.
+- Uppercase and lowercase UUID representations compare as the same identity without rewriting stored values.
+- Suppressed entries remain suppressed.
+- Invalid dataset ID is rejected.
+- Missing or malformed registry is rejected.
+- Duplicate portable identities are rejected.
+- Contradictory active or suppressed entries are rejected.
+- Unsupported registry record types produce the defined unsupported outcome.
+- Invalid digest metadata and invalid timestamps are rejected.
+- Restore does not merge with the currently active dataset.
+- Successful restore is confirmed by exact persisted read-back and complete validation.
+
+**Schema-v3 restore**
+
+- Valid schema-v3 backup is accepted by the existing schema-v3 validator.
+- A new secure dataset ID is generated.
+- The identity registry is initialised empty.
+- Existing records and application data remain unchanged.
+- The resulting schema-v4 candidate passes complete validation.
+- Secure random generation failure prevents replacement.
+- No predictable fallback ID is accepted.
+
+**Replacement and rollback**
+
 - Invalid backups do not alter existing data.
-- Failed backup replacement restores the original dataset.
-- Failed rollback activates recovery-blocked state.
+- Unsupported future schema versions do not alter existing data.
+- Recovery-copy creation failure prevents replacement.
+- Recovery-copy verification failure prevents replacement.
+- Baseline conflict prevents replacement.
+- Write-authority loss prevents replacement.
+- Candidate write failure with verified rollback restores the exact original dataset.
+- Read-back failure with verified rollback restores the exact original dataset.
+- Rollback failure activates recovery-blocked state.
+- Recovery-copy success after rollback failure is not reported as successful primary restoration.
+- Recovery-copy failure after rollback failure is reported as recovery-required.
+- In-memory state and last-known baseline remain consistent with the verified persisted outcome.
+
+Every replacement test must assert the exact persisted primary value, in-memory dataset, recovery-copy result and write-blocking state. A returned success or failure value alone is not sufficient.
 
 ### 12.6 Portable identity
 - Same identity and same digest is idempotent.
@@ -532,23 +655,79 @@ Every failure test must assert the actual persisted value and the resulting reco
 
 ## 13. Migration state model
 
-The migration should have explicit, testable states:
+Migration must expose explicit, testable states. Internal implementation may use another representation, but observable outcomes and permitted transitions must be equivalent.
+
+### 13.1 States
 
 | State | Meaning |
 |---|---|
 | `not_required` | Dataset is already valid schema v4 |
 | `pending` | Valid schema v3 is awaiting migration |
-| `validating` | Source and candidate are being checked |
-| `preserving_recovery` | Original data is being protected |
-| `committing` | Candidate is being written |
-| `verifying` | Persisted candidate is being checked |
-| `complete` | Schema v4 is persisted and validated |
-| `blocked` | Migration cannot safely proceed |
-| `recovery_required` | Rollback could not be verified |
+| `validating` | Source data, write authority and candidate are being checked |
+| `preserving_recovery` | Original data is being protected and the recovery copy verified |
+| `committing` | The complete schema-v4 candidate is being written |
+| `verifying` | Persisted data is being read back and fully validated |
+| `complete` | Schema v4 is persisted, read back and validated |
+| `blocked` | Migration cannot safely proceed and no migration commit is authorised |
+| `recovery_required` | A failed commit could not be safely reversed and the application must remain recovery-blocked |
 
-The implementation may use internal booleans or another representation, but observable outcomes must be equivalent and unambiguous.
+### 13.2 Permitted transitions
 
-A blocked migration must never be reported as complete.
+| Current state | Next state | Condition |
+|---|---|---|
+| `not_required` | None | Existing schema-v4 dataset has passed validation |
+| `pending` | `validating` | Migration is explicitly started |
+| `validating` | `preserving_recovery` | Source, candidate, secure identity and write preconditions pass |
+| `validating` | `blocked` | Any validation, identity-generation, authority, storage or baseline precondition fails |
+| `preserving_recovery` | `committing` | Recovery copy has been successfully preserved and verified; baseline and write authority are rechecked |
+| `preserving_recovery` | `blocked` | Recovery-copy preservation or verification fails before primary storage is changed |
+| `committing` | `verifying` | Candidate write completes without a reported write failure |
+| `committing` | `blocked` | Commit fails and the original primary value is restored and verified |
+| `committing` | `recovery_required` | Commit fails and restoration cannot be verified |
+| `verifying` | `complete` | Exact read-back and complete persisted schema-v4 validation pass |
+| `verifying` | `blocked` | Verification fails but the original primary value is restored and verified |
+| `verifying` | `recovery_required` | Verification fails and restoration cannot be verified |
+
+A baseline or write-authority conflict discovered before the candidate write must transition to `blocked` without overwriting the newer primary value.
+
+A conflict or failure after a write attempt must be classified using the actual persisted value and restoration result. It must not be classified solely from the error thrown by the write operation.
+
+### 13.3 State invariants
+
+- `complete` is permitted only after persisted read-back and complete schema-v4 validation.
+- No state before `complete` may be presented as a successful migration.
+- `blocked` must not imply that a primary-storage write occurred.
+- `recovery_required` must activate the existing recovery-blocked behaviour.
+- A recovery copy does not prove that primary storage was restored.
+- A failed migration must not leave the application operating on a partially migrated in-memory candidate.
+- The previous in-memory dataset must remain authoritative until persisted verification succeeds.
+- The last-known storage baseline must not be updated to conceal a conflict or failed commit.
+- A blocked or recovery-required migration must not automatically retry in a loop.
+- A retry requires a fresh, successful reload and validation, and must not bypass unresolved recovery protection.
+
+### 13.4 Observable outcomes
+
+Callers and tests must be able to distinguish at least:
+
+- Migration not required.
+- Migration completed and verified.
+- Migration blocked before primary storage was changed.
+- Migration failed and the original primary value was restored and verified.
+- Migration failed and recovery is required.
+- Migration aborted because another context changed the storage baseline or write authority.
+
+The implementation must not collapse these outcomes into a generic success or failure boolean.
+
+### 13.5 Testable transition evidence
+
+Tests must assert:
+
+- The expected state at each transition.
+- That forbidden transitions cannot occur.
+- That no failed precondition reaches `committing`.
+- That `complete` cannot be reached without persisted verification.
+- That `recovery_required` blocks further writes.
+- That a fresh validated reload is required before a blocked migration can be retried.
 
 ## 14. Security and privacy requirements
 
