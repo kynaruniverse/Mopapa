@@ -1,0 +1,198 @@
+# Mopapa Schema v4 Semantic Validation Contract
+
+**Status:** Gate B design proposal
+**Scope:** Cross-field, cross-record and identity-registry validation
+**Depends on:** `schema-v4-migration-contract.md` and `schema-v4-metadata.schema.json`
+**Implementation authority:** None. Production implementation requires separate approval.
+
+## 1. Validation layers
+
+A schema-v4 dataset is valid only when all of these layers pass:
+
+1. JSON parsing and input-domain checks.
+2. Existing schema-v3 application and record validation, applied to the preserved records.
+3. Schema-v4 metadata JSON Schema validation.
+4. Identity-registry semantic validation.
+5. Cross-collection reference validation.
+6. Migration or import compatibility checks where applicable.
+
+Passing one layer does not imply that later layers pass.
+
+Validation must not silently repair, normalise, discard or rewrite invalid metadata.
+
+## 2. Dataset identity
+
+- `datasetId` must be a syntactically valid UUIDv4.
+- The UUID must have the version and variant bits required by UUIDv4.
+- A valid-looking UUID is not proof that it was generated securely.
+- New IDs must originate from a cryptographically secure random source.
+- An existing dataset ID must remain unchanged during ordinary load, save and backup export.
+- A schema-v4 restore must preserve the supplied dataset ID.
+- A schema-v3 restore must generate a new dataset ID through the approved secure-generation procedure.
+- Failure to generate a secure ID must prevent the operation from claiming schema-v4 success.
+
+## 3. Portable identity uniqueness
+
+The portable identity key is the exact tuple:
+
+`(sourceDatasetId, sourceRecordType, sourceRecordId)`
+
+Validation must reject:
+
+- Duplicate portable identity tuples.
+- Missing or empty identity components.
+- Unsupported record types.
+- Invalid source dataset UUIDs.
+- Duplicate entries even if their local record IDs differ.
+- Conflicting entries even if their digest values happen to match.
+
+Comparison is exact and case-sensitive for record IDs. UUID comparison must use one documented canonical comparison rule consistently throughout the application. The recommended rule is lowercase canonical UUID comparison.
+
+## 4. Local record resolution
+
+For every registry entry:
+
+- `sourceRecordType` determines the local collection to inspect.
+- `localRecordId` must resolve using that collection's existing record ID field.
+- An `active` entry must resolve to exactly one local record.
+- A `suppressed` entry must resolve to no active local record.
+- A local record must not be claimed by more than one active portable identity entry.
+- The resolved record must have the expected record type.
+- A missing, duplicated or contradictory local target invalidates the dataset.
+
+The validator must not rewrite local record IDs to make a registry entry resolve.
+
+## 5. Digest metadata
+
+Each entry must satisfy all of these conditions:
+
+- `sourceDigestAlgorithm` is `sha512` or `sha256`.
+- `sourceCanonicalisation` is exactly `RFC8785`.
+- `sourceDigestInputVersion` is exactly integer `1`.
+- SHA-512 digests contain exactly 128 hexadecimal characters.
+- SHA-256 digests contain exactly 64 hexadecimal characters.
+- Digest comparison is performed on decoded hexadecimal bytes or a consistently defined canonical hexadecimal representation.
+- Digest validation must use the exact portable record-envelope digest-input procedure associated with version 1.
+
+A digest is an integrity comparison, not proof of truth, authorship, source identity or permission.
+
+The registry's stored source digest must not be silently replaced when a record changes.
+
+## 6. Source references
+
+Every `sourceReferences` item identifies a portable target using:
+
+- `datasetId`
+- `recordId`
+
+Validation must reject malformed references and duplicate references.
+
+Where the target is present in the same imported archive or current dataset, the reference must resolve to the declared portable identity.
+
+A reference to a record outside the current archive is not automatically invalid. It must remain an explicitly external portable reference and must not be rewritten as a local-only ID.
+
+For message records, the portable conversation reference must resolve to the conversation identified by the message's unchanged local `conversationId` mapping.
+
+Participants remain conversation-local. They are not promoted into global portable identities.
+
+## 7. Suppression invariants
+
+- A suppressed entry must not resolve to an active local record.
+- A suppressed identity must remain in the registry.
+- Ordinary import must not reactivate it.
+- Ordinary export must not emit it as an active record.
+- Suppression must not be represented as a portable deletion receipt.
+- Suppression history must not be silently compacted or discarded.
+
+If deleting a conversation also removes imported messages within it, every affected imported message identity must be suppressed as part of the same logical operation.
+
+## 8. Record preservation
+
+Schema-v4 validation must not modify existing conversation or message records.
+
+The following must remain unchanged through migration:
+
+- Record IDs.
+- Conversation IDs and message sequence values.
+- Original message text, including whitespace.
+- Original and normalised timestamp fields.
+- Timestamp precision, timezone and status.
+- Author and participant references.
+- Quoted-speaker records and UTF-16 code-unit offsets.
+- Governance properties.
+- Origin metadata.
+- Unknown record properties accepted by the schema-v3 record validator.
+
+Validation must operate on the candidate without using a cleaning function that silently changes record content.
+
+## 9. Unknown properties and malformed input
+
+- Existing record-level unknown properties remain preserved.
+- The two schema-v4 metadata structures use the exact declared property sets.
+- Unknown properties inside an identity registry entry are rejected.
+- Unknown root-level application properties must not be treated as a substitute for declared schema-v4 metadata.
+- Duplicate JSON object property names must be rejected before ordinary parsing can collapse them.
+- Invalid Unicode, lone surrogates, non-finite numbers and malformed JSON must be rejected where they fall outside the portable archive input domain.
+- No silent number coercion, property omission or Unicode normalisation is permitted.
+
+## 10. Validation outcomes
+
+The implementation must distinguish at least:
+
+- `valid`: all applicable validation layers passed.
+- `invalid_structure`: malformed root or registry structure.
+- `invalid_identity`: malformed or duplicate portable identity.
+- `invalid_reference`: unresolved or contradictory reference.
+- `invalid_digest_metadata`: invalid digest procedure or digest representation.
+- `invalid_registry_state`: active/suppressed state contradicts local records.
+- `unsupported`: a required feature or record type cannot be interpreted safely.
+
+The exact internal result object may be designed during implementation, but callers must be able to distinguish these failure classes without parsing human-readable error text.
+
+## 11. Performance and limits
+
+No arbitrary maximum registry length is established by this contract.
+
+Before implementation, measure:
+
+- Validation time at increasing registry sizes.
+- Memory overhead during parse, validation and save.
+- Serialization and read-back time.
+- Storage usage including recovery copies.
+- Performance on representative Android browsers and desktop browsers.
+
+Publish measured limits and a safety margin before setting a production maximum.
+
+## 12. Required tests
+
+Tests must cover:
+
+- Valid empty registry.
+- Valid active and suppressed entries.
+- Every required field missing individually.
+- Every field with an invalid type.
+- Invalid UUID version and variant.
+- Duplicate portable identity.
+- Duplicate local active mapping.
+- Active entry with missing local record.
+- Active entry with wrong record type.
+- Suppressed entry with an active local record.
+- Suppressed entry with no active local record.
+- SHA-512 and SHA-256 valid digest lengths.
+- Wrong digest lengths and non-hexadecimal characters.
+- Unsupported canonicalisation and digest-input versions.
+- Duplicate and malformed references.
+- Missing and mismatched conversation references.
+- Exact record preservation, including unknown properties and whitespace.
+- Malformed JSON and duplicate object property names.
+- Registry validation after load, save, migration, backup export and restore.
+
+Every negative test must assert that invalid data is rejected without silently changing the active dataset.
+
+## 13. Approval boundary
+
+This document and its companion JSON Schema define a proposed validation contract only.
+
+They do not authorise production changes to `store.js`, migration, backup, restore, deletion, import or export behaviour.
+
+Any change to the resolved identity, suppression, digest or record-preservation rules requires a documented design revision and explicit approval.
