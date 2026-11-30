@@ -604,6 +604,8 @@ pre {
       requestedMeasuredRuns: MEASURED,
       storageEstimateBefore: null,
       storageEstimateAfter: null,
+      temporaryKeysFoundBeforeRun: null,
+      cleanupVerification: null,
       fixtureLimitations: [
         'Synthetic representative records, not user data',
         'Fixed-length placeholder digests; no digest verification',
@@ -622,7 +624,14 @@ pre {
           await navigator.storage.estimate();
       }
 
+      report.temporaryKeysFoundBeforeRun = matchingKeys().length;
       cleanupTestKeys();
+
+      if (matchingKeys().length !== 0) {
+        throw new Error(
+          'Initial temporary-key cleanup could not be verified'
+        );
+      }
 
       for (var sizeIndex = 0; sizeIndex < SIZES.length; sizeIndex++) {
         if (stopRequested) break;
@@ -724,12 +733,26 @@ pre {
 
       report.stoppedByUser = stopRequested;
 
+      var keysTargetedForRemoval = cleanupTestKeys();
+      var remainingTemporaryKeys = matchingKeys();
+
+      report.cleanupVerification = {
+        keysTargetedForRemoval: keysTargetedForRemoval,
+        keysRemaining: remainingTemporaryKeys.length,
+        verified: remainingTemporaryKeys.length === 0
+      };
+
+      if (!report.cleanupVerification.verified) {
+        throw new Error(
+          'Final temporary-key cleanup could not be verified'
+        );
+      }
+
       if (navigator.storage && navigator.storage.estimate) {
         report.storageEstimateAfter =
           await navigator.storage.estimate();
       }
 
-      cleanupTestKeys();
       updateReport(report);
 
       if (report.stoppedByUser) {

@@ -107,6 +107,36 @@ async function main() {
     assert.ok(report.results.length > 0);
 
     assert.ok(
+      report.cleanupVerification &&
+      report.cleanupVerification.verified === true &&
+      report.cleanupVerification.keysRemaining === 0,
+      'Benchmark report must confirm temporary-key cleanup'
+    );
+
+    var remainingTemporaryKeys = await page.evaluate(function () {
+      var keys = [];
+
+      for (var i = 0; i < localStorage.length; i++) {
+        var key = localStorage.key(i);
+
+        if (
+          key &&
+          key.indexOf('mopapa.device-benchmark.v1.') === 0
+        ) {
+          keys.push(key);
+        }
+      }
+
+      return keys;
+    });
+
+    assert.deepStrictEqual(
+      remainingTemporaryKeys,
+      [],
+      'Firefox must contain no remaining benchmark-prefixed keys'
+    );
+
+    assert.ok(
       report.origin.indexOf('http://127.0.0.1:') === 0,
       'Firefox benchmark must use the isolated local test origin'
     );
