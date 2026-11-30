@@ -187,7 +187,90 @@ async function run(openPage) {
           };
         }
 
-        localStorage.setItem(KEY, raw);
+        var seedStorageError = null;
+
+        try {
+          localStorage.setItem(KEY, raw);
+        } catch (error) {
+          seedStorageError = error;
+        }
+
+        if (seedStorageError) {
+          var failedParseStage = measureStage(
+            null,
+            function () {
+              return JSON.parse(raw);
+            }
+          );
+
+          var failedSerializationStage = measureStage(
+            null,
+            function () {
+              return JSON.stringify(input.projection);
+            }
+          );
+
+          var seedFailure =
+            seedStorageError.name + ': ' +
+            (seedStorageError.message || String(seedStorageError));
+
+          function blockedStage() {
+            return {
+              status: 'not_run',
+              warmupRuns: 0,
+              measuredRuns: 0,
+              failures: 0,
+              failure: 'Initial fixture storage write failed: ' + seedFailure,
+              statistics: null
+            };
+          }
+
+          return {
+            seedStorageStatus:
+              seedStorageError.name === 'QuotaExceededError'
+                ? 'quota_exceeded'
+                : 'seed_write_failed',
+            seedStorageFailure: seedFailure,
+            initialLoadValid: null,
+            rawJsonCharacters: raw.length,
+            approximateUtf16Bytes: raw.length * 2,
+            loadedConversations: expected.conversations,
+            loadedMessages: expected.messages,
+            stages: {
+              jsonParse: failedParseStage,
+              jsonSerialization: failedSerializationStage,
+              applicationLoadAndSchemaV3Validation: blockedStage(),
+              applicationSaveTransaction: blockedStage(),
+              exactPersistedReadBack: blockedStage(),
+              postWriteLoadAndSchemaV3Validation: blockedStage()
+            },
+            unavailableStages: {
+              schemaV4MetadataStructuralValidation:
+                'No production schema-v4 structural validator exists',
+              schemaV4RegistrySemanticValidation:
+                'No production schema-v4 registry validator exists',
+              schemaV4CrossReferenceValidation:
+                'No production schema-v4 cross-reference validator exists',
+              isolatedPrimaryStorageWrite:
+                'The current application exposes save as a combined serialization, write and read-back transaction',
+              schemaV4RecoveryCopy:
+                'The current application has no schema-v4 registry state to preserve',
+              schemaV4BackupRestore:
+                'The current backup format does not contain schema-v4 registry metadata'
+            },
+            environment: {
+              userAgent: navigator.userAgent,
+              hardwareConcurrency:
+                navigator.hardwareConcurrency || null,
+              deviceMemory:
+                navigator.deviceMemory || null,
+              deviceMemoryAvailability:
+                typeof navigator.deviceMemory === 'number'
+                  ? 'reported'
+                  : 'not exposed by browser'
+            }
+          };
+        }
 
         var initialData = store.load();
 
@@ -265,6 +348,8 @@ async function run(openPage) {
         }
 
         return {
+          seedStorageStatus: 'complete',
+          seedStorageFailure: null,
           initialLoadValid: initialValid,
           rawJsonCharacters: raw.length,
           approximateUtf16Bytes: raw.length * 2,
@@ -322,6 +407,8 @@ async function run(openPage) {
         suppressedMessages: fixture.suppressedMessages,
         loadedConversations: result.loadedConversations,
         loadedMessages: result.loadedMessages,
+        seedStorageStatus: result.seedStorageStatus,
+        seedStorageFailure: result.seedStorageFailure,
         initialLoadValid: result.initialLoadValid,
         rawJsonCharacters: result.rawJsonCharacters,
         approximateUtf16Bytes: result.approximateUtf16Bytes,
@@ -422,6 +509,7 @@ async function run(openPage) {
     return {
       registryEntries: row.registryEntries,
       activeMessagesLoaded: row.loadedMessages,
+      seedStorageStatus: row.seedStorageStatus,      
       initialLoadValid: row.initialLoadValid,
       saveStatus: row.stages.applicationSaveTransaction.status,
       saveMedianMs:
@@ -438,6 +526,21 @@ async function run(openPage) {
 }
 
 function assertBenchmarkCorrectness(row) {
+  if (row.seedStorageStatus === 'quota_exceeded') {
+    console.warn(
+      'BENCHMARK STORAGE QUOTA BOUNDARY:',
+      row.registryEntries,
+      row.seedStorageFailure
+    );
+    return;
+  }
+
+  if (row.seedStorageStatus !== 'complete') {
+    throw new Error(
+      'Initial benchmark fixture storage failed at registry size ' +
+      row.registryEntries + ': ' + row.seedStorageFailure
+    );
+  }  
   if (!row.initialLoadValid) {
     throw new Error(
       'Schema-v3 projection failed initial validation at registry size ' +
