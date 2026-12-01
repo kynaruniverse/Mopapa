@@ -19,7 +19,15 @@ Mopapa.askParts.moneyIntent = (function () {
       return true;
     }
 
-    // Payment and spending verbs count only when asking about an amount.
+    // Direct questions about what was spent on something are cost questions,
+    // even when the user does not explicitly ask "how much".
+    if (
+      /\bwhat\s+(?:did|do|have)\s+i\s+(?:spend|spent|spending)\s+on\b/.test(n)
+    ) {
+      return true;
+    }
+
+    // Other payment and spending verbs still require an amount-related cue.
     return /\b(pay|paid|spend|spent|spending)\b/.test(n) &&
       /\b(amount|total|much|cost|price|money)\b/.test(n);
   }

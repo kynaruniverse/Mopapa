@@ -6968,6 +6968,27 @@ test('ask: paid matches pay', function () {
   assert.strictEqual(w.Mopapa.ask.answer('Did I pay the electric bill?').sources.length, 1);
 });
 
+test('ask: direct what-did-I-spend-on questions retrieve the saved cost', function () {
+  const w = boot(stored([
+    {
+      id: 'car-service-cost',
+      text: 'Car service £150',
+      room: 'notes',
+      created: new Date().toISOString()
+    }
+  ]));
+
+  w.Mopapa.store.load();
+
+  const result = w.Mopapa.ask.answer(
+    'What did I spend on the car?'
+  );
+
+  assert.ok(/£150/.test(result.answer), result.answer);
+  assert.strictEqual(result.sources.length, 1);
+  assert.strictEqual(result.sources[0].id, 'car-service-cost');
+});
+
 test('ask: no search words does not dump entries', function () {
   const w = boot(stored([{ id: 'a', text: 'Call mum', room: 'todo', created: new Date().toISOString() }]));
   w.Mopapa.store.load();
