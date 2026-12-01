@@ -1155,7 +1155,7 @@ test('source selection confirms the chosen saved entry', function () {
     preventDefault: function () {}
   });
 
-  const source = app.elements['answer-sources'].children[1].children[0];
+  const source = app.elements['answer-sources'].children[2].children[0];
 
   assert.ok(source);
   source.dispatch('keydown', {
@@ -1195,7 +1195,7 @@ test('source selection supports Space as a keyboard action', function () {
     preventDefault: function () {}
   });
 
-  const source = app.elements['answer-sources'].children[1].children[0];
+  const source = app.elements['answer-sources'].children[2].children[0];
 
   source.dispatch('keydown', {
     key: ' ',
@@ -1229,7 +1229,7 @@ test('opening Ask evidence navigates to the saved entry without confirming it', 
     preventDefault: function () {}
   });
 
-  const item = app.elements['answer-sources'].children[1];
+  const item = app.elements['answer-sources'].children[2];
   const openButton = item.children[1];
 
   assert.strictEqual(openButton.textContent, 'Open memory');
