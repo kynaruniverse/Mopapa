@@ -19107,6 +19107,82 @@ test('Ask answers the latest date and time for a changed appointment', function 
   );
 });
 
+test('Ask preserves every matching garden idea in a multiline answer', function () {
+  const r = askWith([
+    {
+      id: 'garden-beds',
+      text: 'Garden idea: build raised wooden beds along the back fence and add a small herb section',
+      room: 'notes',
+      created: ago(3)
+    },
+    {
+      id: 'garden-fence',
+      text: 'The garden fence needs two replacement panels',
+      room: 'notes',
+      created: ago(2)
+    },
+    {
+      id: 'garden-lights',
+      text: 'Garden project: add solar lights beside the path',
+      room: 'notes',
+      created: ago(1)
+    }
+  ], 'What ideas have I saved for improving the garden?');
+
+  assert.ok(/raised wooden beds/i.test(r.answer), r.answer);
+  assert.ok(/herb section/i.test(r.answer), r.answer);
+  assert.ok(/replacement panels/i.test(r.answer), r.answer);
+  assert.ok(/solar lights/i.test(r.answer), r.answer);
+
+  assert.deepStrictEqual(
+    Array.from(r.sources).map(function (entry) {
+      return entry.id;
+    }).sort(),
+    ['garden-beds', 'garden-fence', 'garden-lights']
+  );
+});
+
+test('Ask preserves every task in a multiline scheduled-date answer', function () {
+  const previousTestNow = activeTestNow;
+  activeTestNow = ASK_EVALUATION_NOW;
+
+  try {
+    const r = askWith([
+      {
+        id: 'boiler-parcel',
+        text: 'Wednesday 25 November: book boiler service and post the birthday parcel',
+        room: 'todo',
+        created: ago(3),
+        when: '2026-11-25T09:00:00.000Z',
+        hasTime: false,
+        done: false
+      },
+      {
+        id: 'spare-room',
+        text: 'Wednesday 25 November: measure the spare room for the new desk',
+        room: 'todo',
+        created: ago(2),
+        when: '2026-11-25T10:00:00.000Z',
+        hasTime: false,
+        done: false
+      }
+    ], 'What do I have planned for next Wednesday?');
+
+    assert.ok(/book boiler service/i.test(r.answer), r.answer);
+    assert.ok(/birthday parcel/i.test(r.answer), r.answer);
+    assert.ok(/measure the spare room/i.test(r.answer), r.answer);
+
+    assert.deepStrictEqual(
+      Array.from(r.sources).map(function (entry) {
+        return entry.id;
+      }).sort(),
+      ['boiler-parcel', 'spare-room']
+    );
+  } finally {
+    activeTestNow = previousTestNow;
+  }
+});
+
 test('location-answer module exposes its public function', function () {
   const w = boot();
 
