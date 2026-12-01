@@ -8,6 +8,7 @@ Mopapa.askParts.answerFlow = (function () {
     'nextAppointment',
     'overdue',
     'when',
+    'personPossessions',
     'whoFor',
     'location',
     'calledName'

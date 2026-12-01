@@ -62,6 +62,97 @@ Mopapa.askParts.personAnswer = (function () {
     };
   }
 
+  function answerPossessionsOfPerson(q, matches) {
+    var question = String(q || '').trim();
+    var personMatch = question.match(
+      /\bwhat\s+does\s+([a-z][a-z'’-]*(?:\s+[a-z][a-z'’-]*)?)\s+have\s+of\s+mine\b/i
+    );
+
+    if (!personMatch || !matches.length) return null;
+
+    var person = personMatch[1].trim();
+    var escapedPerson = person.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+    var loanPattern = new RegExp(
+      '\\b(?:lent|loaned)\\s+(?:my|our)\\s+(.+?)\\s+to\\s+' +
+      escapedPerson + '\\b',
+      'i'
+    );
+
+    var returnPattern = new RegExp(
+      '\\b(?:' + escapedPerson +
+      '\\s+)?returned\\s+(?:my|our)\\s+(.+?)(?:\\s+to\\s+me)?(?=[.!?;]|$)',
+      'i'
+    );
+
+    function normalItem(value) {
+      return String(value || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    var loans = [];
+    var returns = [];
+
+    matches.forEach(function (entry) {
+      var text = String(entry.text || '');
+      var loan = text.match(loanPattern);
+      var returned = text.match(returnPattern);
+
+      if (loan) {
+        loans.push({
+          entry: entry,
+          item: normalItem(loan[1])
+        });
+      }
+
+      if (returned) {
+        returns.push({
+          entry: entry,
+          item: normalItem(returned[1])
+        });
+      }
+    });
+
+    if (!loans.length) return null;
+
+    var usedSources = [];
+
+    var descriptions = loans.map(function (loan) {
+      if (usedSources.indexOf(loan.entry) === -1) {
+        usedSources.push(loan.entry);
+      }
+
+      var returned = returns.filter(function (record) {
+        return record.item === loan.item;
+      });
+
+      returned.forEach(function (record) {
+        if (usedSources.indexOf(record.entry) === -1) {
+          usedSources.push(record.entry);
+        }
+      });
+
+      var originalItem = loan.entry.text.match(loanPattern)[1].trim();
+
+      if (returned.length) {
+        return 'You lent your ' + originalItem + ' to ' + person +
+          ' and a saved entry records it as returned.';
+      }
+
+      return 'You lent your ' + originalItem + ' to ' + person +
+        '. I could not find a saved return record, so I cannot confirm whether ' +
+        person + ' still has it.';
+    });
+
+    return {
+      answer: descriptions.join('\n'),
+      sources: usedSources.slice(0, 10)
+    };
+  }
+  
   function answerCalledName(q, matches) {
     if (!matches.length || !people.isNameQuestion(q)) return null;
 
@@ -108,6 +199,7 @@ Mopapa.askParts.personAnswer = (function () {
 
   return {
     answerWhoSomethingIsFor: answerWhoSomethingIsFor,
-    answerCalledName: answerCalledName
+    answerCalledName: answerCalledName,
+    answerPossessionsOfPerson: answerPossessionsOfPerson
   };
 })();

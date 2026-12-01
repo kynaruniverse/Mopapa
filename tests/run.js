@@ -7023,6 +7023,57 @@ test('ask: like and love aliases retrieve saved food preferences', function () {
   });
 });
 
+test('ask: person possession questions preserve lending direction and return status', function () {
+  const lent = boot(stored([
+    {
+      id: 'lent-drill-to-dave',
+      text: 'Lent my drill to Dave',
+      room: 'notes',
+      created: new Date().toISOString()
+    }
+  ]));
+
+  lent.Mopapa.store.load();
+
+  const outstanding = lent.Mopapa.ask.answer(
+    'What does Dave have of mine?'
+  );
+
+  assert.ok(/lent your drill to Dave/i.test(outstanding.answer));
+  assert.ok(/cannot confirm whether Dave still has it/i.test(outstanding.answer));
+  assert.strictEqual(outstanding.sources.length, 1);
+  assert.strictEqual(outstanding.sources[0].id, 'lent-drill-to-dave');
+
+  const returned = boot(stored([
+    {
+      id: 'lent-drill-to-dave',
+      text: 'Lent my drill to Dave',
+      room: 'notes',
+      created: new Date().toISOString()
+    },
+    {
+      id: 'dave-returned-drill',
+      text: 'Dave returned my drill',
+      room: 'notes',
+      created: new Date().toISOString()
+    }
+  ]));
+
+  returned.Mopapa.store.load();
+
+  const returnedResult = returned.Mopapa.ask.answer(
+    'What does Dave have of mine?'
+  );
+
+  assert.ok(/saved entry records it as returned/i.test(returnedResult.answer));
+  assert.ok(!/cannot confirm whether Dave still has it/i.test(returnedResult.answer));
+  assert.strictEqual(returnedResult.sources.length, 2);
+  assert.deepStrictEqual(
+    returnedResult.sources.map(function (entry) { return entry.id; }).sort(),
+    ['dave-returned-drill', 'lent-drill-to-dave']
+  );
+});
+
 test('ask: no search words does not dump entries', function () {
   const w = boot(stored([{ id: 'a', text: 'Call mum', room: 'todo', created: new Date().toISOString() }]));
   w.Mopapa.store.load();

@@ -233,6 +233,13 @@ Mopapa.ask = (function () {
           );
         },
 
+        personPossessions: function () {
+          return Mopapa.askParts.personAnswer.answerPossessionsOfPerson(
+            q,
+            matches
+          );
+        },
+
         whoFor: function () {
           return Mopapa.askParts.personAnswer.answerWhoSomethingIsFor(
             q,
