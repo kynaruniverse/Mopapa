@@ -205,7 +205,7 @@ The following classifications apply to the matrix in `schema-v4-migration-test-m
 | M07–M09 | No dataset identity generation tests | All three; secure UUIDv4 success and deterministic failure cases |
 | M10–M11 | Existing schema validation and serialization failure tests | Both against the complete v4 candidate |
 | M12–M13 | Existing recovery-copy creation and verification tests | Both at the exact v4 migration preservation boundary |
-| M14–M18 | Existing changed-primary, read-only and storage-conflict tests | All five at the defined v4 transaction boundaries |
+| M14–M18, M16a | Existing changed-primary, read-only and storage-conflict tests | All six at the defined v4 transaction boundaries, including the competing-value change after recovery preservation |
 | M19–M20 | Existing write failure and recovery-blocked tests | Both with exact v4 candidate and original-value assertions |
 | M21–M22 | Existing guarded migration rollback and general save failure tests | Both with explicit competing-value protection and conditional rollback |
 | M23–M26 | Existing reload and schema-v3 storage tests | All four for v4 commit, reload and recovery outcomes |
