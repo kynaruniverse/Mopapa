@@ -4,8 +4,31 @@ var Mopapa = window.Mopapa = window.Mopapa || {};
 Mopapa.askParts = Mopapa.askParts || {};
 
 Mopapa.askParts.moneyAnswer = (function () {
-  function isExcludedFromSpending(text) {
-    return /\b(?:sold|selling|sale|sales|quote|quoted|quotation|estimate|estimated|refund|refunded|received|earned|income|salary|wishlist|budget)\b/i.test(String(text || ''));
+  function isIncomingMoneyQuestion(n) {
+    return /\b(receive|received|refund|refunded|money back|back)\b/.test(n);
+  }
+
+  function isQuoteQuestion(n) {
+    return /\b(quote|quoted|quotation|estimate|estimated)\b/.test(n) ||
+      /\b(?:would|might|could)\s+(?:it\s+)?cost\b/.test(n);
+  }
+
+  function isExcludedFromSpending(text, allowQuote, allowIncoming) {
+    var value = String(text || '');
+
+    if (/\b(?:sold|selling|sale|sales|earned|income|salary|wishlist|budget)\b/i.test(value)) {
+      return true;
+    }
+
+    if (!allowQuote && /\b(?:quote|quoted|quotation|estimate|estimated)\b/i.test(value)) {
+      return true;
+    }
+
+    if (!allowIncoming && /\b(?:refund|refunded|received)\b/i.test(value)) {
+      return true;
+    }
+
+    return false;
   }
 
   function spendingExclusionNote(excluded) {
@@ -23,8 +46,10 @@ Mopapa.askParts.moneyAnswer = (function () {
     var wantsPrevious = helpers.isPreviousQuestion &&
       helpers.isPreviousQuestion(q);
     var wantsSpendingTotal = /\b(total|altogether|spend|spent|spending)\b/.test(n);
+    var wantsIncomingMoney = isIncomingMoneyQuestion(n);
+    var wantsQuote = isQuoteQuestion(n);
 
-    var intent = /\b(cost|costs|price|priced|pricing|expensive|cheap|charge|charges|charged|pay|paid|spend|spent|spending|payment|payments|much|amount|total|money|according|latest|newest|recent|most|entry|entries|record|recorded|save|saved|saving|log|logged|logging|did|what|was|is|the|for|on|in|at|previous|previously|before|earlier|original|originally|initial|initially|yesterday|today|tomorrow)\b/g;
+    var intent = /\b(cost|costs|price|priced|pricing|expensive|cheap|charge|charges|charged|pay|paid|spend|spent|spending|payment|payments|much|amount|total|money|according|latest|newest|recent|most|entry|entries|record|recorded|save|saved|saving|log|logged|logging|did|what|was|is|the|for|on|in|at|previous|previously|before|earlier|original|originally|initial|initially|receive|received|refund|refunded|back|yesterday|today|tomorrow)\b/g;
 
     var subject = n.replace(intent, ' ').replace(/\s+/g, ' ').trim();
     var subjectTerms = helpers.queryTerms(subject, room);
@@ -67,7 +92,11 @@ Mopapa.askParts.moneyAnswer = (function () {
 
     // Quotes, estimates, refunds and money received are not confirmed costs.
     candidates = candidates.filter(function (e) {
-      if (isExcludedFromSpending(e.text)) {
+      if (isExcludedFromSpending(
+        e.text,
+        wantsQuote,
+        wantsIncomingMoney
+      )) {
         excluded.push(e);
         return false;
       }
@@ -112,6 +141,22 @@ Mopapa.askParts.moneyAnswer = (function () {
       };
     }
 
+    if (wantsIncomingMoney && priced.length === 1) {
+      return {
+        answer: 'You received ' +
+          Mopapa.rules.money(priced[0].text) + ' back.',
+        sources: [priced[0]]
+      };
+    }
+
+    if (wantsQuote && priced.length === 1) {
+      return {
+        answer: 'The quoted amount was ' +
+          Mopapa.rules.money(priced[0].text) + '.',
+        sources: [priced[0]]
+      };
+    }
+    
     if (wantsOriginal) {
       priced.sort(function (a, b) {
         return new Date(a.created).getTime() -

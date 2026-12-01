@@ -14912,6 +14912,46 @@ test('ask evaluation: direct cost questions exclude quotes, estimates, refunds a
   });
 });
 
+test('Ask answers an explicitly requested repair quote without treating it as a confirmed cost', function () {
+  const r = askWith([
+    {
+      id: 'repair-quote',
+      text: 'Plumber estimated the bathroom repair at £280; this is a quote, not a confirmed final cost',
+      room: 'notes',
+      created: ago(2)
+    }
+  ], 'How much did I say the repair would cost?');
+
+  assert.ok(/£280/.test(r.answer), r.answer);
+  assert.ok(/quote|quoted|estimate/i.test(r.answer), r.answer);
+  assert.deepStrictEqual(
+    Array.from(r.sources).map(function (entry) {
+      return entry.id;
+    }),
+    ['repair-quote']
+  );
+});
+
+test('Ask retrieves money received back without counting it as spending', function () {
+  const r = askWith([
+    {
+      id: 'delivery-refund',
+      text: 'Received a £35 refund for the cancelled delivery',
+      room: 'notes',
+      created: ago(2)
+    }
+  ], 'How much money did I receive back for the cancelled delivery?');
+
+  assert.ok(/£35/.test(r.answer), r.answer);
+  assert.ok(/received|refund/i.test(r.answer), r.answer);
+  assert.deepStrictEqual(
+    Array.from(r.sources).map(function (entry) {
+      return entry.id;
+    }),
+    ['delivery-refund']
+  );
+});
+
 test('ask evaluation: latest, previous and original costs ignore quotes and estimates', function () {
   const entries = [
     {
