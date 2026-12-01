@@ -19148,7 +19148,7 @@ test('Ask excludes a memory explicitly marked unrelated to the query subject', f
       id: 'lighthouse-game',
       text: 'Game idea: a one-button lighthouse keeper game. Rotate the light to guide ships through a storm.',
       room: 'ideas',
-      created: ago(2)
+      created: ago(1)
     },
     {
       id: 'lighthouse-reading',
