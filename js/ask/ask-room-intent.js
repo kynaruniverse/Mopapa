@@ -7,7 +7,7 @@ Mopapa.askParts.roomIntent = (function () {
   var stem = Mopapa.askParts.text.stem;
 
   var ROOM_WORDS = [
-    'todo', 'todos', 'task', 'tasks', 'reminder', 'reminders', 'appointment',
+    'todo', 'todos', 'task', 'tasks', 'appointment',
     'appointments', 'feel', 'feeling', 'feelings', 'mood', 'moods', 'wish',
     'wishlist', 'list', 'idea', 'ideas', 'note', 'notes'
   ];

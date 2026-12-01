@@ -206,6 +206,25 @@ Mopapa.askParts.dateAnswer = (function () {
       }
 
       if (distinctSubjects.length > 1) {
+        if (/\b(anything|planned|tasks?|todo|to do)\b/i.test(q)) {
+          var listDate = Mopapa.rules.describe(
+            Mopapa.rules.dateForEntry(
+              dated[0].when,
+              dated[0].hasTime
+            ),
+            dated[0].hasTime
+          );
+
+          return {
+            answer: 'You have ' + dated.length +
+              ' items scheduled for ' + listDate + ':\n' +
+              dated.map(function (entry) {
+                return '• ' + entry.text;
+              }).join('\n'),
+            sources: dated
+          };
+        }
+
         return {
           answer: 'I found more than one appointment at that time. Which appointment do you mean?',
           sources: dated.slice(0, 5)

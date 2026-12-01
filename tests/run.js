@@ -5862,6 +5862,43 @@ test('ask date-intent module distinguishes logged questions from scheduled quest
   );
 });
 
+test('date filter resolves next weekday as the next future calendar day', function () {
+  const w = boot({});
+  const dateFilter = w.Mopapa.askParts.dateFilter.dateFilter;
+  const norm = w.Mopapa.askParts.text.norm;
+  const isScheduled = w.Mopapa.askParts.dateIntent.isScheduledDateQuestion;
+
+  const result = dateFilter(
+    'Do I have anything planned or todo next Wednesday?',
+    new Date(2026, 10, 17, 12, 0),
+    norm,
+    isScheduled
+  );
+
+  assert.ok(result);
+  assert.strictEqual(result.due, true);
+  assert.strictEqual(
+    result.start.getTime(),
+    new Date(2026, 10, 25).getTime()
+  );
+  assert.strictEqual(
+    result.end.getTime(),
+    new Date(2026, 10, 26).getTime()
+  );
+
+  const onWednesday = dateFilter(
+    'What is happening next Wednesday?',
+    new Date(2026, 10, 18, 12, 0),
+    norm,
+    isScheduled
+  );
+
+  assert.strictEqual(
+    onWednesday.start.getTime(),
+    new Date(2026, 10, 25).getTime()
+  );
+});
+
 test('Ask does not treat a doctors appointment as a general appointment query', function () {
   const w = boot();
 
@@ -18206,8 +18243,28 @@ test('query terms preserve useful subject words', function () {
     Array.from(query.queryTerms('Find my dentist appointment')),
     ['dentist']
   );
-});
 
+  assert.deepStrictEqual(
+    Array.from(query.queryTerms(
+      'Did I change the dentist appointment? What is the latest date and time?'
+    )),
+    ['chang', 'dentist']
+  );
+
+  assert.deepStrictEqual(
+    Array.from(query.queryTerms(
+      'What was the old dentist appointment date before it changed?'
+    )),
+    ['dentist', 'chang']
+  );
+
+  assert.deepStrictEqual(
+    Array.from(query.queryTerms(
+      'When is the boiler service reminder?'
+    )),
+    ['boiler', 'service', 'reminder']
+  );
+});
 
 test('query terms preserve identifying numbers', function () {
   const w = boot();
@@ -18898,6 +18955,54 @@ test('date-answer module answers from a single readable text date', function () 
 
   assert.strictEqual(result.sources.length, 1);
   assert.strictEqual(result.sources[0].id, 'date-answer-test');
+});
+
+test('date-answer lists multiple planned items on the same date', function () {
+  const w = boot();
+  const answerWhen = w.Mopapa.askParts.dateAnswer.answerWhen;
+
+  const entries = [
+    {
+      id: 'boiler-task',
+      text: 'Book boiler service and post the birthday parcel',
+      when: '2099-06-15',
+      hasTime: false,
+      done: false
+    },
+    {
+      id: 'measure-task',
+      text: 'Measure the spare room for the new desk',
+      when: '2099-06-15',
+      hasTime: false,
+      done: false
+    }
+  ];
+
+  const result = answerWhen(
+    'Do I have anything planned or todo next Wednesday?',
+    entries,
+    'next wednesday',
+    {
+      isWhenQuestion: function () { return true; },
+      isHistoricalQuestion: function () { return false; },
+      sortByWhen: function (a, b) {
+        return new Date(a.when) - new Date(b.when);
+      },
+      confirmedBySig: function () { return null; },
+      extractTextDate: function () { return null; }
+    }
+  );
+
+  assert.ok(/2 items scheduled/.test(result.answer), result.answer);
+  assert.ok(/book boiler service/i.test(result.answer), result.answer);
+  assert.ok(/birthday parcel/i.test(result.answer), result.answer);
+  assert.ok(/measure the spare room/i.test(result.answer), result.answer);
+  assert.deepStrictEqual(
+    Array.from(result.sources, function (entry) {
+      return entry.id;
+    }),
+    ['boiler-task', 'measure-task']
+  );
 });
 
 test('location-answer module exposes its public function', function () {

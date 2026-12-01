@@ -92,6 +92,7 @@ Mopapa.askParts.dateFilter = (function () {
     var m;
     var start;
     var end;
+    var forward;
     var due = isScheduledDateQuestion(n);
 
     function makeFilter(from, to, label, isDue) {
@@ -169,18 +170,29 @@ Mopapa.askParts.dateFilter = (function () {
     }
 
     m = n.match(
-      /\blast\s+(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/
+      /\b(last|next)\s+(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/
     );
 
     if (m) {
-      var back = (
-        now.getDay() - DAY_NAMES.indexOf(m[1]) + 7
-      ) % 7;
-
-      if (back === 0) back = 7;
-
       start = localDay(now);
-      start.setDate(start.getDate() - back);
+
+      if (m[1] === 'last') {
+        var back = (
+          now.getDay() - DAY_NAMES.indexOf(m[2]) + 7
+        ) % 7;
+
+        if (back === 0) back = 7;
+
+        start.setDate(start.getDate() - back);
+      } else {
+        forward = (
+          DAY_NAMES.indexOf(m[2]) - now.getDay() + 7
+        ) % 7;
+
+        if (forward === 0) forward = 7;
+
+        start.setDate(start.getDate() + forward);
+      }
 
       return makeFilter(
         start,
@@ -189,7 +201,8 @@ Mopapa.askParts.dateFilter = (function () {
           start.getMonth(),
           start.getDate() + 1
         ),
-        'last ' + m[1]
+        m[1] + ' ' + m[2],
+        m[1] === 'next'
       );
     }
 
