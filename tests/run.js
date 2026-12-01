@@ -264,6 +264,13 @@ function bootTalk() {
     room: {
       renderRooms: function () {
         calls.push({ type: 'renderRooms' });
+      },
+      open: function (room, id) {
+        calls.push({
+          type: 'openEntry',
+          room: room,
+          id: id
+        });
       }
     },
 
@@ -1201,6 +1208,47 @@ test('source selection supports Space as a keyboard action', function () {
   }));
 });
 
+test('opening Ask evidence navigates to the saved entry without confirming it', function () {
+  const app = bootTalk();
+
+  app.elements['talk-mode-ask'].click();
+  app.answerResult = {
+    answer: 'Your passport is in the safe.',
+    missed: false,
+    sources: [{
+      id: 'passport',
+      text: 'My passport is in the safe.',
+      room: 'notes',
+      created: '2026-10-01T10:00:00.000Z'
+    }]
+  };
+
+  app.elements['talk-input'].value = 'Where is my passport?';
+
+  app.elements['talk-form'].dispatch('submit', {
+    preventDefault: function () {}
+  });
+
+  const item = app.elements['answer-sources'].children[1];
+  const openButton = item.children[1];
+
+  assert.strictEqual(openButton.textContent, 'Open memory');
+
+  openButton.click();
+
+  assert.ok(app.calls.some(function (call) {
+    return call.type === 'openEntry' &&
+      call.room === 'notes' &&
+      call.id === 'passport';
+  }));
+
+  assert.strictEqual(
+    app.calls.some(function (call) {
+      return call.type === 'confirmSource';
+    }),
+    false
+  );
+});
 
 test('Enter submits a question from the talk input', function () {
   const app = bootTalk();

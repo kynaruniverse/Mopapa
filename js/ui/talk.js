@@ -115,15 +115,23 @@ Mopapa.talk = (function () {
     var heading = document.createElement('div');
     heading.className = 'source-heading';
     heading.textContent = entries.length > 1
-      ? 'Tap the one you meant:'
-      : 'From your saved entries:';
+      ? 'Possible evidence. Select an entry to improve future answers, or open it to inspect the original:'
+      : 'Evidence from your saved entries. Select it to improve future answers, or open it to inspect the original:';
     box.appendChild(heading);
 
     entries.forEach(function (entry) {
+      var item = document.createElement('div');
+      item.className = 'source-item';
+
       var card = document.createElement('div');
       card.className = 'source-entry tappable';
       card.tabIndex = 0;
       card.setAttribute('role', 'button');
+      card.setAttribute(
+        'aria-label',
+        'Select this saved source to improve future answers: ' +
+          entry.text
+      );
 
       var choose = function () { chooseSource(entry, card); };
 
@@ -157,7 +165,25 @@ Mopapa.talk = (function () {
       }
       meta.textContent = parts.join(', ');
       card.appendChild(meta);
-      box.appendChild(card);
+
+      var openButton = document.createElement('button');
+      openButton.type = 'button';
+      openButton.className = 'source-open';
+      openButton.textContent = 'Open memory';
+      openButton.setAttribute(
+        'aria-label',
+        'Open saved memory: ' + entry.text
+      );
+
+      openButton.addEventListener('click', function () {
+        if (Mopapa.room && Mopapa.room.open) {
+          Mopapa.room.open(entry.room, entry.id);
+        }
+      });
+
+      item.appendChild(card);
+      item.appendChild(openButton);
+      box.appendChild(item);
     });
     box.hidden = false;
   }

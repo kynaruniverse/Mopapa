@@ -1684,6 +1684,44 @@ async function run() {
     );
   });
 
+  await check('Ask evidence opens the original saved memory', async function (page) {
+    await saveText(
+      page,
+      'My spare key is in the kitchen drawer.'
+    );
+
+    await page.locator('#talk-mode-ask').click();
+    await page.locator('#talk-input').fill(
+      'Where is my spare key?'
+    );
+    await page.locator('#send').click();
+
+    await page.waitForFunction(function () {
+      return document.querySelector(
+        '#answer-sources .source-open'
+      );
+    });
+
+    await page.locator('#answer-sources .source-open').click();
+
+    assert.strictEqual(
+      await page.locator('#screen-room').isVisible(),
+      true
+    );
+
+    var target = page.locator(
+      '.entry-opened'
+    );
+
+    assert.strictEqual(await target.count(), 1);
+
+    assert.ok(
+      (await target.textContent()).includes(
+        'My spare key is in the kitchen drawer.'
+      )
+    );
+  });
+  
   await check('Ask clarifies when identical past appointments have different dates', async function (page) {
     var entries = [
       {
