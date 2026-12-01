@@ -120,11 +120,11 @@ Mopapa.talk = (function () {
     status.setAttribute('role', 'status');
     status.setAttribute('aria-live', 'polite');
 
-    if (answer.indexOf('Which occurrence do you mean?') === 0) {
+    if (answer.indexOf('Which occurrence do you mean?') !== -1) {
       status.textContent =
         'Clarification needed. More than one occurrence could fit. Check the entries below.';
     } else if (
-      answer.indexOf('I could not find an exact match') === 0
+      answer.indexOf('I could not find an exact match') !== -1
     ) {
       status.textContent =
         'Closest matches only. These are related saved entries, not an exact match.';
