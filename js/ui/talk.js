@@ -103,12 +103,47 @@ Mopapa.talk = (function () {
     Mopapa.pet.say('Okay, I dropped that one. Your text is still in the box.');
   }
 
-  function renderSources(entries) {
+  function renderSources(result) {
     var box = document.getElementById('answer-sources');
     if (!box) return;
+
     box.innerHTML = '';
-    if (!entries || !entries.length) {
-      box.hidden = true;
+
+    result = result || {};
+    var entries = Array.isArray(result.sources)
+      ? result.sources
+      : [];
+    var answer = String(result.answer || '');
+    var status = document.createElement('div');
+
+    status.className = 'source-status';
+    status.setAttribute('role', 'status');
+    status.setAttribute('aria-live', 'polite');
+
+    if (answer.indexOf('Which occurrence do you mean?') === 0) {
+      status.textContent =
+        'Clarification needed. More than one occurrence could fit. Check the entries below.';
+    } else if (
+      answer.indexOf('I could not find an exact match') === 0
+    ) {
+      status.textContent =
+        'Closest matches only. These are related saved entries, not an exact match.';
+    } else if (result.missed) {
+      status.textContent =
+        'No reliable match found. Try different words or check your rooms.';
+    } else if (entries.length) {
+      status.textContent =
+        'Saved evidence attached: ' + entries.length +
+        ' ' + (entries.length === 1 ? 'memory.' : 'memories.');
+    } else {
+      status.textContent =
+        'No saved evidence attached. This response is not linked to a saved entry.';
+    }
+
+    box.appendChild(status);
+
+    if (!entries.length) {
+      box.hidden = false;
       return;
     }
 
@@ -243,7 +278,7 @@ Mopapa.talk = (function () {
       Mopapa.askLearningUI.render();
     }
 
-    renderSources(result.sources);
+    renderSources(result);
 
     Mopapa.pet.react(result.sources.length ? 'helpful' : 'curious');
 

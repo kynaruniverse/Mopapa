@@ -1682,6 +1682,11 @@ async function run() {
       await page.locator('#answer-sources').isVisible(),
       true
     );
+
+    assert.ok(
+      (await page.locator('.source-status').textContent())
+        .includes('Saved evidence attached: 1 memory.')
+    );
   });
 
   await check('Ask evidence opens the original saved memory', async function (page) {
@@ -1785,6 +1790,11 @@ async function run() {
     assert.strictEqual(
       await page.locator('#answer-sources').isVisible(),
       true
+    );
+
+    assert.ok(
+      (await page.locator('.source-status').textContent())
+        .includes('Clarification needed.')
     );
   });
   
@@ -1900,6 +1910,11 @@ async function run() {
     );
 
     await page.locator('#send').click();
+
+    assert.ok(
+      (await page.locator('.source-status').textContent())
+        .includes('No reliable match found.')
+    );
 
     assert.strictEqual(
       await page.locator('#confirm').isVisible(),
