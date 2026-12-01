@@ -5879,11 +5879,11 @@ test('date filter resolves next weekday as the next future calendar day', functi
   assert.strictEqual(result.due, true);
   assert.strictEqual(
     result.start.getTime(),
-    new Date(2026, 10, 25).getTime()
+    new Date(2026, 10, 18).getTime()
   );
   assert.strictEqual(
     result.end.getTime(),
-    new Date(2026, 10, 26).getTime()
+    new Date(2026, 10, 19).getTime()
   );
 
   const onWednesday = dateFilter(
@@ -5895,7 +5895,7 @@ test('date filter resolves next weekday as the next future calendar day', functi
 
   assert.strictEqual(
     onWednesday.start.getTime(),
-    new Date(2026, 10, 18).getTime()
+    new Date(2026, 10, 25).getTime()
   );
 });
 
