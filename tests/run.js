@@ -19153,7 +19153,7 @@ test('Ask preserves every task in a multiline scheduled-date answer', function (
         text: 'Wednesday 25 November: book boiler service and post the birthday parcel',
         room: 'todo',
         created: ago(3),
-        when: '2026-11-25T09:00:00.000Z',
+        when: '2026-11-25',
         hasTime: false,
         done: false
       },
@@ -19162,11 +19162,11 @@ test('Ask preserves every task in a multiline scheduled-date answer', function (
         text: 'Wednesday 25 November: measure the spare room for the new desk',
         room: 'todo',
         created: ago(2),
-        when: '2026-11-25T10:00:00.000Z',
+        when: '2026-11-25',
         hasTime: false,
         done: false
       }
-    ], 'What do I have planned for next Wednesday?');
+    ], 'Do I have anything planned or todo next Wednesday?');
 
     assert.ok(/book boiler service/i.test(r.answer), r.answer);
     assert.ok(/birthday parcel/i.test(r.answer), r.answer);
