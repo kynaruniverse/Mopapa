@@ -6989,6 +6989,40 @@ test('ask: direct what-did-I-spend-on questions retrieve the saved cost', functi
   assert.strictEqual(result.sources[0].id, 'car-service-cost');
 });
 
+test('ask: like and love aliases retrieve saved food preferences', function () {
+  const w = boot(stored([
+    {
+      id: 'mum-cake-preference',
+      text: 'Mum said she loves the lemon drizzle cake from the Italian bakery',
+      room: 'notes',
+      created: new Date().toISOString()
+    }
+  ]));
+
+  w.Mopapa.store.load();
+
+  const questions = [
+    'What does Mum like?',
+    'What cake does Mum like?',
+    'What does Mum love?'
+  ];
+
+  questions.forEach(function (question) {
+    const result = w.Mopapa.ask.answer(question);
+
+    assert.strictEqual(
+      result.sources.length,
+      1,
+      question + ' should retrieve the saved preference'
+    );
+
+    assert.strictEqual(
+      result.sources[0].id,
+      'mum-cake-preference'
+    );
+  });
+});
+
 test('ask: no search words does not dump entries', function () {
   const w = boot(stored([{ id: 'a', text: 'Call mum', room: 'todo', created: new Date().toISOString() }]));
   w.Mopapa.store.load();
