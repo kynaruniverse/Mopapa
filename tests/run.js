@@ -19044,34 +19044,26 @@ test('date-answer uses the creation date when asked when a note was saved', func
   );
 });
 
-test('date-answer uses the creation date when asked when a note was saved', function () {
-  const w = boot();
-  const entry = {
-    id: 'saved-note-date',
-    text: 'Need to compare boiler service providers before booking',
-    room: 'notes',
-    created: '2026-11-16T10:00:00.000Z'
-  };
-
-  const result = w.Mopapa.askParts.dateAnswer.answerWhen(
-    'When did I last save a note about comparing boiler service providers?',
-    [entry],
-    'boiler service',
+test('Ask answers the latest date and time for a changed appointment', function () {
+  const r = askWith([
     {
-      isWhenQuestion: function () { return true; },
-      isHistoricalQuestion: function () { return false; },
-      sortByWhen: function () { return 0; },
-      confirmedBySig: function () { return null; },
-      extractTextDate: function () { return null; }
+      id: 'changed-dentist',
+      text: 'Separate dentist follow-up appointment was rescheduled from 20 November to Friday 27 November at 14:30. This is not the routine dentist check-up.',
+      room: 'appointments',
+      created: ago(1),
+      when: '2099-11-27T14:30:00.000Z',
+      hasTime: true,
+      done: false
     }
-  );
+  ], 'Did I change the dentist appointment? What is the latest date and time?');
 
-  assert.ok(/16 November/i.test(result.answer), result.answer);
+  assert.ok(/27 November/i.test(r.answer), r.answer);
+  assert.ok(/2:30pm/i.test(r.answer), r.answer);
   assert.deepStrictEqual(
-    Array.from(result.sources).map(function (item) {
-      return item.id;
+    Array.from(r.sources).map(function (entry) {
+      return entry.id;
     }),
-    ['saved-note-date']
+    ['changed-dentist']
   );
 });
 
