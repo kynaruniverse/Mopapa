@@ -15490,7 +15490,26 @@ test('ask evaluation: unsupported answers are not invented', function () {
       supports: function (entry) {
         return /Boiler service booked for Friday/i.test(entry.text) &&
           !/£\s*\d/.test(entry.text);
-      }      
+      }
+    },
+    {
+      id: 'unknown-person-phone',
+      entries: [{
+        id: 'eval-unrelated-reference',
+        text: 'Boiler service reference: 07123 456789',
+        room: 'notes',
+        created: ago(1)
+      }],
+      question: "What's Priya's phone number?",
+      expected: {
+        behaviour: 'abstain',
+        answer: /could not find/i,
+        sources: {
+          mode: 'none',
+          ids: []
+        },
+        missed: true
+      }
     }
   ]);
 });
