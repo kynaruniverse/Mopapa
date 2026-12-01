@@ -1155,7 +1155,7 @@ test('source selection confirms the chosen saved entry', function () {
     preventDefault: function () {}
   });
 
-  const source = app.elements['answer-sources'].children[1];
+  const source = app.elements['answer-sources'].children[1].children[0];
 
   assert.ok(source);
   source.dispatch('keydown', {
@@ -1195,7 +1195,7 @@ test('source selection supports Space as a keyboard action', function () {
     preventDefault: function () {}
   });
 
-  const source = app.elements['answer-sources'].children[1];
+  const source = app.elements['answer-sources'].children[1].children[0];
 
   source.dispatch('keydown', {
     key: ' ',
@@ -16999,7 +16999,7 @@ test('learning screen is wired in and teaches without touching room learning', f
   const talk = fs.readFileSync(__dirname + '/../js/ui/talk.js', 'utf8');
   const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
   const main = fs.readFileSync(__dirname + '/../js/main.js', 'utf8');
-  assert.ok(talk.includes('Tap the one you meant'));
+  assert.ok(talk.includes('Select an entry to improve future answers'));
   assert.ok(talk.includes('teachAliasFrom'));
   assert.ok(!talk.includes('Mopapa.sorter.learn'));
   assert.ok(html.includes('js/ui/ask-learning.js'));
