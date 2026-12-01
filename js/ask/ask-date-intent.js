@@ -67,7 +67,7 @@ Mopapa.askParts.dateIntent = (function () {
 
     return /\bnext\b/.test(n) &&
       /\b(appointment|appointments)\b/.test(n) &&
-      !/\b(dentist|doctor|gp|hospital|meeting|interview|vet)\b/.test(n);
+      !/\\b(dentist|doctor|doctors|gp|hospital|meeting|interview|vet)\\b/.test(n);
   }
 
   function isOverdueTaskQuestion(q) {

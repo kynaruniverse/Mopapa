@@ -15,7 +15,10 @@ Mopapa.askParts.aliases = (function () {
     ['holiday', 'vacation'],
     ['phone', 'mobile'],
     ['bin', 'rubbish', 'trash'],
-    ['tv', 'television']
+    ['tv', 'television'],
+    ['like', 'love', 'enjoy'],
+    ['shop', 'store', 'merchant', 'retailer'],
+    ['change', 'reschedule', 'move']
   ];
 
   var map = Object.create(null);

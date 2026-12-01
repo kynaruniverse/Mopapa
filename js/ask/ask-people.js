@@ -30,7 +30,9 @@ Mopapa.askParts.people = (function () {
     'friday', 'saturday', 'sunday',
     'january', 'february', 'march', 'april', 'may',
     'june', 'july', 'august', 'september', 'october',
-    'november', 'december'
+    'november', 'december',
+    'should', 'could', 'would', 'will', 'must',
+    'needs', 'need', 'sent', 'using', 'be'
   ].join('|');
 
 
@@ -44,6 +46,14 @@ Mopapa.askParts.people = (function () {
 
     var source = String(text || '').replace(/\s+/g, ' ');
     var match;
+
+    var possessiveMatch = source.match(
+      /\b([A-Z][a-z'’-]*(?:\s+[A-Z][a-z'’-]*)?)['’]s\s+(?:birthday\s+)?(?:present|gift)\b/
+    );
+
+    if (possessiveMatch) {
+      return possessiveMatch[1];
+    }
 
     var nonNames = /^(a|an|the|my|your|our|their|his|her|this|that|these|those|someone|anyone|everyone|nobody|something|anything|everything|appointment|delivery|parcel|package|collection|pickup|dropoff|work|home|office|school|hospital|doctor|dentist|meeting|event|trip|holiday|tomorrow|today)$/i;
 

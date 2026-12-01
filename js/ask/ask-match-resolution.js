@@ -22,12 +22,23 @@ Mopapa.askParts.matchResolution = (function () {
       });
     }
 
-    var matches = findMatches(room);
+    // A room inferred from question wording is a preference, not
+    // a hard restriction when the question contains a subject.
+    // This allows a topic such as "garden ideas" to retrieve
+    // related memories saved in Notes as well as Ideas.
+    var matches = terms.length
+      ? findMatches(null)
+      : findMatches(room);
 
-    // A guessed room must never hide a matching saved entry.
-    // But an empty query must never search every room.
-    if (room && !matches.length && terms.length) {
-      matches = findMatches(null);
+    // Prefer the inferred room in ordering without hiding
+    // relevant matches from other rooms.
+    if (room && matches.length > 1) {
+      matches.sort(function (a, b) {
+        var aRoom = a.room === room ? 1 : 0;
+        var bRoom = b.room === room ? 1 : 0;
+    
+        return bRoom - aRoom;
+      });
     }
 
     // Offer close matches when no exact result exists.

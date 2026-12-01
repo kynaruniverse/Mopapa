@@ -5862,6 +5862,17 @@ test('ask date-intent module distinguishes logged questions from scheduled quest
   );
 });
 
+test('Ask does not treat a doctors appointment as a general appointment query', function () {
+  const w = boot();
+
+  assert.strictEqual(
+    w.Mopapa.askParts.dateIntent.isGeneralNextAppointmentQuestion(
+      "When is my next doctor's appointment?"
+    ),
+    false
+  );
+});
+
 test('ask: historical event questions are treated as logged questions', function () {
   const w = boot({});
 
@@ -14483,6 +14494,14 @@ test('recipient extraction handles punctuation, conjunctions and boundaries', fu
     ['The parcel is for John at 5pm', 'John'],
     ['The parcel is for Jasmine and the card is for Morgan', 'Jasmine'],
     ['The parcel is for the appointment, then for Morgan Smith', 'Morgan Smith'],
+    [
+      'The parcel for Morgan should be sent using tracked delivery',
+      'Morgan'
+    ],
+    [
+      "Jasmine's birthday present: silver star necklace",
+      'Jasmine'
+    ],    
     ['The parcel is for a delivery intended for Sam Taylor', 'Sam Taylor'],
     ['The parcel is for Jasmine and Morgan', null],
     ['The parcel is for Jasmine or Morgan', null],
@@ -18050,6 +18069,20 @@ test('question intent identifies direct memory questions', function () {
   assert.strictEqual(intent.isDirectQuestion('What do you remember about my car?'), true);
   assert.strictEqual(intent.isDirectQuestion('Where are my keys?'), false);
   assert.strictEqual(intent.isDirectQuestion('When is my appointment?'), false);
+  assert.strictEqual(
+    intent.isDirectQuestion('What cake does Mum like?'),
+    true
+  );
+
+  assert.strictEqual(
+    intent.isDirectQuestion('Which shop sells the paint?'),
+    true
+  );
+
+  assert.strictEqual(
+    intent.isDirectQuestion('What is Jasmine favourite TV show?'),
+    true
+  );  
 });
 
 
@@ -18119,8 +18152,42 @@ test('query terms remove ordinary stop words and room vocabulary', function () {
     Array.from(query.queryTerms('Show me tasks about the garden tomorrow', 'todo')),
     ['garden']
   );
+  assert.deepStrictEqual(
+    Array.from(query.queryTerms(
+      'What ideas have I saved for improving the garden?',
+      'ideas'
+    )),
+    ['garden']
+  );
+
+  assert.deepStrictEqual(
+    Array.from(query.queryTerms(
+      'What did I want to buy for the kitchen?'
+    )),
+    ['kitchen']
+  );
+
+  assert.deepStrictEqual(
+    Array.from(query.queryTerms(
+      'What were the two places I considered for the weekend trip?'
+    )),
+    ['weekend', 'trip']
+  );  
 });
 
+test('Ask normalises common memory and question vocabulary', function () {
+  const w = boot();
+  const text = w.Mopapa.askParts.text;
+  const aliases = w.Mopapa.askParts.aliases.map;
+
+  assert.strictEqual(text.stem('lent'), 'lend');
+  assert.strictEqual(text.stem('sold'), 'sell');
+  assert.strictEqual(text.stem('measuring'), 'measure');
+
+  assert.ok(aliases.like.includes('love'));
+  assert.ok(aliases.shop.includes('merchant'));
+  assert.ok(aliases.change.includes('reschedule'));
+});
 
 test('query terms preserve useful subject words', function () {
   const w = boot();
@@ -18325,8 +18392,9 @@ test('match resolution finds exact matches in the requested room', function () {
     }
   );
 
-  assert.strictEqual(result.matches.length, 1);
+  assert.strictEqual(result.matches.length, 2);
   assert.strictEqual(result.matches[0].id, 'wanted');
+  assert.strictEqual(result.matches[1].id, 'other');
   assert.strictEqual(result.response, null);
 });
 

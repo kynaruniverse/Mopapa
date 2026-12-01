@@ -26,7 +26,9 @@ Mopapa.askParts.text = (function () {
   function stem(w) {
     var irregular = Object.assign(Object.create(null), {
       paid: 'pay', spent: 'spend', spending: 'spend',
-      bought: 'buy', buying: 'buy', kept: 'keep', left: 'leave'
+      bought: 'buy', buying: 'buy', kept: 'keep', left: 'leave',
+      lent: 'lend', sold: 'sell',
+      measured: 'measure', measuring: 'measure'
     });
 
     if (irregular[w]) w = irregular[w];

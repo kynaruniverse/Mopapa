@@ -24,7 +24,12 @@ Mopapa.askParts.query = (function () {
     'add added adding create created creating get got retrieve retrieving ' +
     'leave leaving leaves park parked parking store stored storing ' +
     'hide hid hidden place placed thing things object objects stuff ' +
-    'week weeks weekend weekends month months previous previously current before earlier original originally initial initially'
+    'week weeks weekend weekends month months previous previously current before earlier original originally initial initially ' +
+    'want wants wanted wanting buy bought buying purchase purchases purchased ' +
+    'mention mentioned mentioning say says said saying consider considered considering ' +
+    'choose chooses chose chosen choosing decide decides decided deciding ' +
+    'eventually improving improve build building built planned two place places ' +
+    'kind sort colour color household job wrong'
   ).split(' ').reduce(function (o, w) {
     o[w] = true;
     return o;
