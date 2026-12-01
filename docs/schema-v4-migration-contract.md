@@ -946,6 +946,8 @@ Resolve contradictions and all implementation-critical open decisions.
 ### Gate B: Contract freeze
 Publish the final schema-v4 JSON Schema, migration state model, backup compatibility rules, and complete failure-test plan.
 
+The failure-test plan is specified in `docs/schema-v4-migration-test-matrix.md`. Gate B review must confirm that the matrix agrees with this contract and the companion semantic-validation contract.
+
 Record the exact approved contract version.
 
 ### Gate C: Implementation approval
