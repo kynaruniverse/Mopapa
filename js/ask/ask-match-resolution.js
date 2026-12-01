@@ -55,6 +55,26 @@ Mopapa.askParts.matchResolution = (function () {
       return !isExplicitlyUnrelated(entry);
     });
 
+    // When a question asks for a task or job, prefer entries
+    // that describe an action over entries that merely mention
+    // the same subject or location.
+    var isTaskQuestion =
+      /\b(?:job|jobs|task|tasks|chore|chores|todo|to do)\b/.test(
+        helpers.norm(q)
+      );
+
+    if (isTaskQuestion && matches.length > 1) {
+      var actionMatches = matches.filter(function (entry) {
+        var text = helpers.norm(String(entry.text || ''));
+
+        return /\b(?:need(?:s|ed)?|must|should|replac(?:e|es|ed|ing|ement)|repair(?:s|ed|ing)?|fix(?:es|ed|ing)?|clean(?:s|ed|ing)?|book(?:s|ed|ing)?|measur(?:e|es|ed|ing|ement)|post(?:s|ed|ing)?|send(?:s|ing)?|wash(?:es|ed|ing)?|mow(?:s|ed|ing)?|install(?:s|ed|ing)?|chang(?:e|es|ed|ing)|call(?:s|ed|ing)?|pay(?:s|ing)?|renew(?:s|ed|ing)?|arrang(?:e|es|ed|ing)|collect(?:s|ed|ing)?|paint(?:s|ed|ing)?|check(?:s|ed|ing)?|sort(?:s|ed|ing)?|organis(?:e|es|ed|ing)|organiz(?:e|es|ed|ing))\b/.test(text);
+      });
+
+      if (actionMatches.length) {
+        matches = actionMatches;
+      }
+    }
+
     // Prefer the inferred room in ordering without hiding
     // relevant matches from other rooms.
     if (room && matches.length > 1) {

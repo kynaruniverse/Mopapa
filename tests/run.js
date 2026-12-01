@@ -19187,6 +19187,55 @@ test('Ask abstains when the only matching memory explicitly says it is unrelated
   assert.ok(/could not find anything matching/i.test(result.answer));
 });
 
+test('Ask prefers an actionable memory for a household-job question', function () {
+  const result = askWith([
+    {
+      id: 'hallway-key-location',
+      text: 'Spare house key is inside the small ceramic pot in the hallway cupboard',
+      room: 'notes',
+      created: ago(2)
+    },
+    {
+      id: 'hallway-light-job',
+      text: 'The hallway light bulb needs replacing',
+      room: 'notes',
+      created: ago(1)
+    }
+  ], 'What household job did I save about the hallway?');
+
+  assert.ok(/light bulb needs replacing/i.test(result.answer), result.answer);
+  assert.deepStrictEqual(
+    Array.from(result.sources).map(function (entry) {
+      return entry.id;
+    }),
+    ['hallway-light-job']
+  );
+});
+
+test('Ask still retrieves a location memory when the question asks where something is', function () {
+  const result = askWith([
+    {
+      id: 'hallway-key-location',
+      text: 'Spare house key is inside the small ceramic pot in the hallway cupboard',
+      room: 'notes',
+      created: ago(1)
+    },
+    {
+      id: 'hallway-light-job',
+      text: 'The hallway light bulb needs replacing',
+      room: 'notes',
+      created: ago(2)
+    }
+  ], 'Where is my spare house key in the hallway cupboard?');
+
+  assert.deepStrictEqual(
+    Array.from(result.sources).map(function (entry) {
+      return entry.id;
+    }),
+    ['hallway-key-location']
+  );
+});
+
 test('Ask preserves every task in a multiline scheduled-date answer', function () {
   const previousTestNow = activeTestNow;
   activeTestNow = ASK_EVALUATION_NOW;
