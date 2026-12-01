@@ -46,6 +46,7 @@ Mopapa.askParts.dateIntent = (function () {
     }
 
     return /\b(when|whens|what time|what date|next)\b/.test(n) ||
+      /\b(?:latest|most recent)\s+(?:scheduled\s+)?(?:date|time)\b/.test(n) ||
       /\bwhats the (?:date|time)\b/.test(n) ||
       /\bwhat is due\b/.test(n) ||
       /\bwhats due\b/.test(n) ||

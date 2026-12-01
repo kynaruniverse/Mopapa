@@ -6,6 +6,39 @@ Mopapa.askParts.dateAnswer = (function () {
   function answerWhen(q, matches, sig, helpers) {
     if (!helpers.isWhenQuestion(q) || !matches.length) return null;
 
+    // A question about when a note was saved asks for its creation
+    // date, not its scheduled date.
+    if (
+      /\bwhen\b.*\b(?:last\s+)?(?:save|saved|record|recorded|add|added|write|wrote)\b/i.test(q)
+    ) {
+      var savedEntries = matches.filter(function (entry) {
+        return entry.created &&
+          !isNaN(Mopapa.rules.dateForEntry(entry.created, false).getTime());
+      }).sort(function (a, b) {
+        return Mopapa.rules.dateForEntry(b.created, false).getTime() -
+          Mopapa.rules.dateForEntry(a.created, false).getTime();
+      });
+
+      if (savedEntries.length) {
+        var savedEntry = savedEntries[0];
+        var savedDate = Mopapa.rules.dateForEntry(
+          savedEntry.created,
+          false
+        );
+
+        return {
+          answer: 'You last saved that note on ' +
+            Mopapa.rules.describe(savedDate, false) + '.',
+          sources: [savedEntry]
+        };
+      }
+
+      return {
+        answer: 'I found the matching note, but it has no readable saved date.',
+        sources: matches.slice(0, 5)
+      };
+    }
+
     if (
       helpers.isHistoricalQuestion &&
       helpers.isHistoricalQuestion(q)

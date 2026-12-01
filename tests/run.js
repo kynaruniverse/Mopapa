@@ -5834,6 +5834,12 @@ test('ask date-intent module distinguishes logged questions from scheduled quest
   assert.strictEqual(intent.isWhenQuestion('What time is the appointment?'), true);
   assert.strictEqual(intent.isWhenQuestion("When's my dentist appointment?"), true);
   assert.strictEqual(intent.isWhenQuestion("What's the date of my dentist appointment?"), true);
+  assert.strictEqual(
+    intent.isWhenQuestion(
+      'Did I change the dentist appointment? What is the latest date and time?'
+    ),
+    true
+  );  
   assert.strictEqual(intent.isWhenQuestion("What's the time of my dentist appointment?"), true);  
   assert.strictEqual(intent.isWhenQuestion('What did I save yesterday?'), false);
   assert.strictEqual(intent.isWhenQuestion('What is next on my wishlist?'), false);
@@ -18905,7 +18911,6 @@ test('date-answer module exposes its public function', function () {
   );
 });
 
-
 test('date-answer module ignores unrelated questions and empty matches', function () {
   const w = boot();
   const answerWhen = w.Mopapa.askParts.dateAnswer.answerWhen;
@@ -18927,7 +18932,6 @@ test('date-answer module ignores unrelated questions and empty matches', functio
     null
   );
 });
-
 
 test('date-answer module answers from a single readable text date', function () {
   const w = boot();
@@ -19006,6 +19010,68 @@ test('date-answer lists multiple planned items on the same date', function () {
       return entry.id;
     }),
     ['boiler-task', 'measure-task']
+  );
+});
+
+test('date-answer uses the creation date when asked when a note was saved', function () {
+  const w = boot();
+  const entry = {
+    id: 'saved-note-date',
+    text: 'Need to compare boiler service providers before booking',
+    room: 'notes',
+    created: '2026-11-16T10:00:00.000Z'
+  };
+
+  const result = w.Mopapa.askParts.dateAnswer.answerWhen(
+    'When did I last save a note about comparing boiler service providers?',
+    [entry],
+    'boiler service',
+    {
+      isWhenQuestion: function () { return true; },
+      isHistoricalQuestion: function () { return false; },
+      sortByWhen: function () { return 0; },
+      confirmedBySig: function () { return null; },
+      extractTextDate: function () { return null; }
+    }
+  );
+
+  assert.ok(/16 November/i.test(result.answer), result.answer);
+  assert.deepStrictEqual(
+    Array.from(result.sources).map(function (item) {
+      return item.id;
+    }),
+    ['saved-note-date']
+  );
+});
+
+test('date-answer uses the creation date when asked when a note was saved', function () {
+  const w = boot();
+  const entry = {
+    id: 'saved-note-date',
+    text: 'Need to compare boiler service providers before booking',
+    room: 'notes',
+    created: '2026-11-16T10:00:00.000Z'
+  };
+
+  const result = w.Mopapa.askParts.dateAnswer.answerWhen(
+    'When did I last save a note about comparing boiler service providers?',
+    [entry],
+    'boiler service',
+    {
+      isWhenQuestion: function () { return true; },
+      isHistoricalQuestion: function () { return false; },
+      sortByWhen: function () { return 0; },
+      confirmedBySig: function () { return null; },
+      extractTextDate: function () { return null; }
+    }
+  );
+
+  assert.ok(/16 November/i.test(result.answer), result.answer);
+  assert.deepStrictEqual(
+    Array.from(result.sources).map(function (item) {
+      return item.id;
+    }),
+    ['saved-note-date']
   );
 });
 
