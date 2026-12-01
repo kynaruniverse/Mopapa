@@ -132,34 +132,88 @@ There is an additional state-propagation concern: if the failed save marks the i
 
 The v4 backup restore path must use the same guarded transaction contract as migration. It must not create a separate, weaker replacement mechanism.
 
-4. Matrix-to-implementation mapping
+## 4. Matrix-to-implementation mapping
 
 The following mapping describes the current baseline, not completed v4 coverage.
 
-Matrix IDs| Existing implementation reference| Existing test coverage| Required v4 work
-M01–M03| "load()", "validSchemaV3Envelope()", candidate construction patterns| Existing schema-v3 archive and record-preservation tests| Implement v3-to-v4 candidate construction and exact record preservation
-M04–M06| "load()", "validSchemaV3Envelope()"| Existing malformed and unsupported data tests| Define v4 source validation and explicit future-version handling
-M07–M09| No dataset identity generator| No v4 identity-generation tests| Add secure UUIDv4 generation and deterministic failure injection
-M10–M11| Candidate validation and "JSON.stringify()" in migration paths| Partial v2-to-v3 validation coverage| Add v4 candidate validation and serialization-failure tests
-M12–M13| "preserveRecoveryCopy()", "preserveCurrentRecoveryCopy()"| Existing recovery-copy creation and verification tests| Add explicit failure injection for each preservation and verification boundary
-M14–M18| "lastKnownRaw", "writeMode", migration preflight and baseline checks| Existing changed-primary and read-only tests| Add deterministic conflicts after recovery preservation and before primary write
-M19–M20| "save()", "restoreFailedWrite()", "migrateSchemaV3()"| Existing general write-failure and recovery-blocked tests| Add exact v4 commit failure, verified rollback and rollback-failure cases
-M21–M22| "migrateSchemaV3()" guarded rollback; "restoreFailedWrite()" unguarded rollback| Partial migration and save failure tests| Add candidate read-back mismatch, competing-value protection and guarded validation-failure rollback
-M23–M26| No v4 transaction or loader| No v4 migration/reload tests| Implement and test complete v4 commit and reload semantics
-P01–P13| Existing schema-v3 record validator and record storage| Existing conversation, message, participant, quote and record validation tests| Add migration-wide deep-equality fixtures including unknown nested record properties
-F01–F06| Empty-store setup through "load()" and "migrateSchemaV3()"| Existing empty schema-v3 setup tests| Add v4 first-run creation, secure randomness and failed initial-write tests
-BEX01–BEX06| "exportJSON()"| Existing backup export validation and storage-conflict tests| Add v4 metadata and registry validation to backup export
-R4-01–R4-11| No v4 restore path| No v4 backup restore tests| Implement guarded v4 restore with exact registry preservation
-R3-01–R3-07| "importJSON()"| Existing schema-v3 and legacy backup restore tests| Add schema-v3-to-v4 restore with new secure dataset identity and guarded replacement
+- **Matrix IDs: M01–M03**
+  - Existing implementation: `load()`, `validSchemaV3Envelope()`, and candidate construction patterns.
+  - Existing coverage: Schema-v3 archive and record-preservation tests.
+  - Required v4 work: Implement v3-to-v4 candidate construction and exact record preservation.
+
+- **Matrix IDs: M04–M06**
+  - Existing implementation: `load()` and `validSchemaV3Envelope()`.
+  - Existing coverage: Existing malformed and unsupported data tests.
+  - Required v4 work: Define v4 source validation and explicit future-version handling.
+
+- **Matrix IDs: M07–M09**
+  - Existing implementation: No dataset identity generator.
+  - Existing coverage: No v4 identity-generation tests.
+  - Required v4 work: Add secure UUIDv4 generation and deterministic failure injection.
+
+- **Matrix IDs: M10–M11**
+  - Existing implementation: Candidate validation and `JSON.stringify()` in migration paths.
+  - Existing coverage: Partial v2-to-v3 validation coverage.
+  - Required v4 work: Add v4 candidate validation and serialization-failure tests.
+
+- **Matrix IDs: M12–M13**
+  - Existing implementation: `preserveRecoveryCopy()` and `preserveCurrentRecoveryCopy()`.
+  - Existing coverage: Recovery-copy creation and verification tests.
+  - Required v4 work: Add explicit failure injection for each preservation and verification boundary.
+
+- **Matrix IDs: M14–M18**
+  - Existing implementation: `lastKnownRaw`, `writeMode`, migration preflight and baseline checks.
+  - Existing coverage: Changed-primary and read-only tests.
+  - Required v4 work: Add deterministic conflicts after recovery preservation and before primary write.
+
+- **Matrix IDs: M19–M20**
+  - Existing implementation: `save()`, `restoreFailedWrite()`, and `migrateSchemaV3()`.
+  - Existing coverage: General write-failure and recovery-blocked tests.
+  - Required v4 work: Add exact v4 commit failure, verified rollback and rollback-failure cases.
+
+- **Matrix IDs: M21–M22**
+  - Existing implementation: Guarded rollback in `migrateSchemaV3()` and unguarded rollback in `restoreFailedWrite()`.
+  - Existing coverage: Partial migration and save-failure tests.
+  - Required v4 work: Add candidate read-back mismatch, competing-value protection and guarded validation-failure rollback.
+
+- **Matrix IDs: M23–M26**
+  - Existing implementation: No v4 transaction or loader.
+  - Existing coverage: No v4 migration or reload tests.
+  - Required v4 work: Implement and test complete v4 commit and reload semantics.
+
+- **Matrix IDs: P01–P13**
+  - Existing implementation: Schema-v3 record validator and record storage.
+  - Existing coverage: Conversation, message, participant, quote and record-validation tests.
+  - Required v4 work: Add migration-wide deep-equality fixtures, including unknown nested record properties.
+
+- **Matrix IDs: F01–F06**
+  - Existing implementation: Empty-store setup through `load()` and `migrateSchemaV3()`.
+  - Existing coverage: Empty schema-v3 setup tests.
+  - Required v4 work: Add v4 first-run creation, secure randomness and failed initial-write tests.
+
+- **Matrix IDs: BEX01–BEX06**
+  - Existing implementation: `exportJSON()`.
+  - Existing coverage: Backup export validation and storage-conflict tests.
+  - Required v4 work: Add v4 metadata and registry validation to backup export.
+
+- **Matrix IDs: R4-01–R4-11**
+  - Existing implementation: No v4 restore path.
+  - Existing coverage: No v4 backup restore tests.
+  - Required v4 work: Implement guarded v4 restore with exact registry preservation.
+
+- **Matrix IDs: R3-01–R3-07**
+  - Existing implementation: `importJSON()`.
+  - Existing coverage: Schema-v3 and legacy backup restore tests.
+  - Required v4 work: Add schema-v3-to-v4 backup restore with new secure dataset identity and guarded replacement.
 
 No row in this table should be marked passed for v4 merely because a related schema-v3 test passes.
 
-5. Test-harness fault-injection requirements
+## 5. Test-harness fault-injection requirements
 
-The current "boot()" helper in "tests/run.js" provides a localStorage test double with:
+The current `boot()` helper in `tests/run.js` provides a localStorage test double with:
 
-- General write failure through "failWrites".
-- Removal failure through "failRemovals".
+- General write failure through `failWrites`.
+- Removal failure through `failRemovals`.
 - Direct access to the backing storage object.
 - Per-test replacement of storage methods where needed.
 
@@ -167,19 +221,18 @@ This is useful but insufficiently systematic for the complete v4 transaction mat
 
 Add test-only controls for the following fault boundaries:
 
-Fault control| Required behaviour
-Read failure by key and call number| A selected "getItem()" call throws without affecting other reads
-Write failure by key and call number| A selected "setItem()" call throws
-Write-then-mismatch| A write takes effect, but a selected later read returns a different value
-Competing primary replacement| Replace "mopapa.v1" at a defined transaction boundary
-Recovery-copy write failure| Fail a selected recovery-copy write without failing unrelated operations
-Recovery-copy read-back mismatch| Allow recovery-copy write but make its verification fail
-Removal failure| Retain the existing removal-failure capability
-Secure randomness unavailable| Simulate missing secure randomness
-Secure randomness throws| Simulate an exception from the secure random source
-Invalid random bytes| Return deterministic invalid bytes for UUID validation
-Write-authority transition| Change the test write mode at a defined transaction boundary
-Candidate validation failure| Cause a controlled validator failure without modifying production rules
+- **Read failure by key and call number:** A selected `getItem()` call throws without affecting other reads.
+- **Write failure by key and call number:** A selected `setItem()` call throws.
+- **Write-then-mismatch:** A write takes effect, but a selected later read returns a different value.
+- **Competing primary replacement:** Replace `mopapa.v1` at a defined transaction boundary.
+- **Recovery-copy write failure:** Fail a selected recovery-copy write without failing unrelated operations.
+- **Recovery-copy read-back mismatch:** Allow recovery-copy write but make its verification fail.
+- **Removal failure:** Retain the existing removal-failure capability.
+- **Secure randomness unavailable:** Simulate missing secure randomness.
+- **Secure randomness throws:** Simulate an exception from the secure random source.
+- **Invalid random bytes:** Return deterministic invalid bytes for UUID validation.
+- **Write-authority transition:** Change the test write mode at a defined transaction boundary.
+- **Candidate validation failure:** Cause a controlled validator failure without modifying production rules.
 
 The test harness must make the injection point explicit. Tests must not depend on arbitrary timing or race conditions.
 
