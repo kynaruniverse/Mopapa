@@ -18187,9 +18187,15 @@ test('Ask normalises common memory and question vocabulary', function () {
     text.stem('measure')
   );
 
-  assert.ok(aliases.like.includes('love'));
-  assert.ok(aliases.shop.includes('merchant'));
-  assert.ok(aliases.change.includes('reschedule'));
+  assert.ok(
+    aliases[text.stem('like')].includes(text.stem('love'))
+  );
+  assert.ok(
+    aliases[text.stem('shop')].includes(text.stem('merchant'))
+  );
+  assert.ok(
+    aliases[text.stem('change')].includes(text.stem('reschedule'))
+  );
 });
 
 test('query terms preserve useful subject words', function () {
