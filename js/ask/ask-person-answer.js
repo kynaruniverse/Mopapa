@@ -8,6 +8,14 @@ Mopapa.askParts.personAnswer = (function () {
   function answerWhoSomethingIsFor(q, matches) {
     if (!people.asksWhoSomethingIsFor(q)) return null;
 
+    // A combined question about the item and its recipient needs
+    // the full saved entry, not a recipient-only answer.
+    if (
+      /\b(?:what|which)\b.*\b(?:gift|present|parcel|item)\b/i.test(q)
+    ) {
+      return null;
+    }
+
     var recipients = Object.create(null);
     var distinctNames = [];
 

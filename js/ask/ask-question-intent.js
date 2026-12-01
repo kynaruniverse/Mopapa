@@ -53,7 +53,7 @@ Mopapa.askParts.questionIntent = (function () {
       /\bwhat idea have i saved\b/.test(n) ||
       /\bwhat ideas have i saved\b/.test(n) ||
       /\bwhat gift ideas\b/.test(n) ||
-      /^\s*(?:what|which|who)\b/.test(n)
+      /^\s*(?:what|whats|which|who)\b/.test(n)
     );
   }
 

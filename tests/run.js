@@ -5862,7 +5862,7 @@ test('ask date-intent module distinguishes logged questions from scheduled quest
   );
 });
 
-test('date filter resolves next weekday as the next future calendar day', function () {
+test('date filter resolves next weekday in the following calendar week', function () {
   const w = boot({});
   const dateFilter = w.Mopapa.askParts.dateFilter.dateFilter;
   const norm = w.Mopapa.askParts.text.norm;
@@ -5879,11 +5879,11 @@ test('date filter resolves next weekday as the next future calendar day', functi
   assert.strictEqual(result.due, true);
   assert.strictEqual(
     result.start.getTime(),
-    new Date(2026, 10, 18).getTime()
+    new Date(2026, 10, 25).getTime()
   );
   assert.strictEqual(
     result.end.getTime(),
-    new Date(2026, 10, 19).getTime()
+    new Date(2026, 10, 26).getTime()
   );
 
   const onWednesday = dateFilter(
@@ -18102,6 +18102,10 @@ test('question intent identifies direct memory questions', function () {
   const intent = w.Mopapa.askParts.questionIntent;
 
   assert.strictEqual(intent.isDirectQuestion('What did I save?'), true);
+  assert.strictEqual(
+    intent.isDirectQuestion("What's the Wi-Fi password?"),
+    true
+  );  
   assert.strictEqual(intent.isDirectQuestion('What have I recorded?'), true);
   assert.strictEqual(intent.isDirectQuestion('What do you remember about my car?'), true);
   assert.strictEqual(intent.isDirectQuestion('Where are my keys?'), false);
@@ -19144,6 +19148,25 @@ test('person-answer module identifies one recipient without changing its source'
   assert.strictEqual(result.sources[0].id, 'recipient-test');
 });
 
+test('Ask answers both the gift and recipient in a combined question', function () {
+  const r = askWith([
+    {
+      id: 'birthday-gift',
+      text: "Jasmine's birthday present: silver star necklace",
+      room: 'wishlist',
+      created: ago(1)
+    }
+  ], 'Which birthday present did I choose, and who was it for?');
+
+  assert.ok(/silver star necklace/i.test(r.answer), r.answer);
+  assert.ok(/Jasmine/i.test(r.answer), r.answer);
+  assert.deepStrictEqual(
+    Array.from(r.sources).map(function (entry) {
+      return entry.id;
+    }),
+    ['birthday-gift']
+  );
+});
 
 test('person-answer module identifies a called name from its saved entry', function () {
   const w = boot();

@@ -189,7 +189,11 @@ Mopapa.askParts.dateFilter = (function () {
           DAY_NAMES.indexOf(m[2]) - now.getDay() + 7
         ) % 7;
 
-        if (forward === 0) forward = 7;
+        if (forward === 0) {
+          forward = 7;
+        } else {
+          forward += 7;
+        }
 
         start.setDate(start.getDate() + forward);
       }
