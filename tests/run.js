@@ -19142,6 +19142,51 @@ test('Ask preserves every matching garden idea in a multiline answer', function 
   );
 });
 
+test('Ask excludes a memory explicitly marked unrelated to the query subject', function () {
+  const entries = [
+    {
+      id: 'lighthouse-game',
+      text: 'Game idea: a one-button lighthouse keeper game. Rotate the light to guide ships through a storm.',
+      room: 'ideas',
+      created: ago(2)
+    },
+    {
+      id: 'lighthouse-reading',
+      text: 'Read about how lighthouse lenses work; this is unrelated to the saved lighthouse game idea',
+      room: 'notes',
+      created: ago(1)
+    }
+  ];
+
+  const result = askWith(
+    entries,
+    'What was the idea I had yesterday about a game I could build?'
+  );
+
+  assert.ok(/lighthouse keeper/i.test(result.answer), result.answer);
+  assert.deepStrictEqual(
+    Array.from(result.sources).map(function (entry) {
+      return entry.id;
+    }),
+    ['lighthouse-game']
+  );
+});
+
+test('Ask abstains when the only matching memory explicitly says it is unrelated', function () {
+  const result = askWith([
+    {
+      id: 'unrelated-lighthouse-reading',
+      text: 'Read about how lighthouse lenses work; this is unrelated to the saved lighthouse game idea',
+      room: 'notes',
+      created: ago(1)
+    }
+  ], 'What was the idea I had yesterday about a game I could build?');
+
+  assert.strictEqual(result.sources.length, 0);
+  assert.strictEqual(result.missed, true);
+  assert.ok(/could not find anything matching/i.test(result.answer));
+});
+
 test('Ask preserves every task in a multiline scheduled-date answer', function () {
   const previousTestNow = activeTestNow;
   activeTestNow = ASK_EVALUATION_NOW;

@@ -30,6 +30,30 @@ Mopapa.askParts.matchResolution = (function () {
       ? findMatches(null)
       : findMatches(room);
 
+    // Do not treat a phrase explicitly marked as unrelated to
+    // the query subject as evidence for that subject.
+    if (matches.length && terms.length) {
+      matches = matches.filter(function (entry) {
+        var text = helpers.norm(String(entry.text || ''));
+        var marker = 'unrelated to';
+        var markerIndex = text.lastIndexOf(marker);
+
+        if (markerIndex === -1) return true;
+
+        var unrelatedText = text.slice(
+          markerIndex + marker.length
+        ).trim();
+
+        var unrelatedTerms = unrelatedText.split(' ').map(
+          helpers.stem
+        );
+
+        return !terms.every(function (term) {
+          return unrelatedTerms.indexOf(term) !== -1;
+        });
+      });
+    }
+
     // Prefer the inferred room in ordering without hiding
     // relevant matches from other rooms.
     if (room && matches.length > 1) {
