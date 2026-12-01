@@ -30,29 +30,30 @@ Mopapa.askParts.matchResolution = (function () {
       ? findMatches(null)
       : findMatches(room);
 
-    // Do not treat a phrase explicitly marked as unrelated to
-    // the query subject as evidence for that subject.
-    if (matches.length && terms.length) {
-      matches = matches.filter(function (entry) {
-        var text = helpers.norm(String(entry.text || ''));
-        var marker = 'unrelated to';
-        var markerIndex = text.lastIndexOf(marker);
+    // Exclude entries that explicitly identify the queried subject
+    // as unrelated, in both exact matching and fallback suggestions.
+    function isExplicitlyUnrelated(entry) {
+      var text = helpers.norm(String(entry.text || ''));
+      var markerIndex = text.lastIndexOf('unrelated to');
 
-        if (markerIndex === -1) return true;
+      if (markerIndex === -1) return false;
 
-        var unrelatedText = text.slice(
-          markerIndex + marker.length
-        ).trim();
+      var unrelatedText = text.slice(
+        markerIndex + 'unrelated to'.length
+      ).trim();
 
-        var unrelatedTerms = unrelatedText.split(' ').map(
-          helpers.stem
-        );
+      var unrelatedTerms = unrelatedText.split(' ').map(
+        helpers.stem
+      );
 
-        return !terms.every(function (term) {
-          return unrelatedTerms.indexOf(term) !== -1;
-        });
+      return terms.some(function (term) {
+        return unrelatedTerms.indexOf(term) !== -1;
       });
     }
+
+    matches = matches.filter(function (entry) {
+      return !isExplicitlyUnrelated(entry);
+    });
 
     // Prefer the inferred room in ordering without hiding
     // relevant matches from other rooms.
@@ -69,6 +70,8 @@ Mopapa.askParts.matchResolution = (function () {
     if (!matches.length && terms.length && !helpers.isCostQuestion(q)) {
       var closest = helpers.rankedMatches(
         all.filter(function (e) {
+          if (isExplicitlyUnrelated(e)) return false;
+
           if (date && date.due && e.done) return false;
 
           return !date ||
