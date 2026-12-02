@@ -1781,7 +1781,12 @@ function stored(entries, learned, ask) {
 }
 
 function installSuccessfulFileReader(w) {
-  installSuccessfulFileReader(w);
+  w.FileReader = function () {
+    this.readAsText = function (file) {
+      this.result = file.content;
+      this.onload();
+    };
+  };
 }
 
 test('loading migrates legacy pound-string amounts without changing entry text', function () {
