@@ -129,6 +129,24 @@ Mopapa.askParts.people = (function () {
       };
     }
 
+    // Possessive contraction:
+    // Jasmine's into gardening.
+    match = source.match(new RegExp(
+      '^\\s*' + name +
+      "(?:'s|’s)\\s+(?:(?:really|very|quite)\\s+)?into" +
+      '\\s+(.+?)[.!?]*\\s*$',
+      'i'
+    ));
+
+    if (match) {
+      return {
+        person: match[1].trim(),
+        attribute: 'likes',
+        value: match[2].trim(),
+        kind: 'likes'
+      };
+    }
+    
     // Natural preference wording:
     // Jasmine is a fan of Friends.
     // Jasmine is really into gardening.
