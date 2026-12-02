@@ -74,6 +74,14 @@ Mopapa.askParts.personAnswer = (function () {
     var person = personMatch[1].trim();
     var escapedPerson = person.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+    /*
+     * Stop an item capture before a new coordinated action.
+     * This prevents "drill and I lent Mum my ladder" from
+     * being treated as one item belonging to Dave.
+     */
+    var clauseEnd =
+      '(?=\\s+and\\s+(?:I\\s+)?(?:lent|loaned|gave|returned|borrowed)\\b|[.!?;]|$)';
+
     var loanPatterns = [
       {
         pattern: new RegExp(
@@ -86,7 +94,7 @@ Mopapa.askParts.personAnswer = (function () {
       {
         pattern: new RegExp(
           '\\b(?:lent|loaned)\\s+' + escapedPerson +
-          '\\s+(?:my|our)\\s+(.+?)(?=[.!?;]|$)',
+          '\\s+(?:my|our)\\s+(.+?)' + clauseEnd,
           'i'
         ),
         type: 'lent'
@@ -94,7 +102,7 @@ Mopapa.askParts.personAnswer = (function () {
       {
         pattern: new RegExp(
           '\\b' + escapedPerson +
-          '\\s+borrowed\\s+(?:my|our)\\s+(.+?)(?=[.!?;]|$)',
+          '\\s+borrowed\\s+(?:my|our)\\s+(.+?)' + clauseEnd,
           'i'
         ),
         type: 'borrowed'
@@ -102,7 +110,7 @@ Mopapa.askParts.personAnswer = (function () {
       {
         pattern: new RegExp(
           '\\b(?:my|our)\\s+(.+?)\\s+(?:is|was)\\s+with\\s+' +
-          escapedPerson + '(?=[.!?;]|$)',
+          escapedPerson + clauseEnd,
           'i'
         ),
         type: 'with'
@@ -112,17 +120,19 @@ Mopapa.askParts.personAnswer = (function () {
     var returnPatterns = [
       new RegExp(
         '\\b' + escapedPerson +
-        '\\s+returned\\s+(?:my|our)\\s+(.+?)(?:\\s+to\\s+me)?(?=[.!?;]|$)',
+        '\\s+returned\\s+(?:my|our)\\s+(.+?)(?:\\s+to\\s+me)?' +
+        clauseEnd,
         'i'
       ),
       new RegExp(
         '\\b' + escapedPerson +
-        '\\s+gave\\s+(?:my|our)\\s+(.+?)\\s+back(?:\\s+to\\s+me)?(?=[.!?;]|$)',
+        '\\s+gave\\s+(?:my|our)\\s+(.+?)\\s+back(?:\\s+to\\s+me)?' +
+        clauseEnd,
         'i'
       ),
       new RegExp(
         '\\b(?:I|we)\\s+got\\s+(?:my|our)\\s+(.+?)\\s+back\\s+from\\s+' +
-        escapedPerson + '(?=[.!?;]|$)',
+        escapedPerson + clauseEnd,
         'i'
       )
     ];
@@ -135,34 +145,101 @@ Mopapa.askParts.personAnswer = (function () {
         .trim();
     }
 
-    var loans = [];
-    var returns = [];
+    /*
+     * Split simple coordinated lists into individual items.
+     * Supports:
+     *   drill and ladder
+     *   drill, ladder
+     *   drill and my ladder
+     *   drill, my ladder
+     */
+    function splitItems(value) {
+      var cleaned = String(value || '')
+        .replace(/^\s*(?:and|,)\s*/i, '')
+        .replace(/\s+$/, '')
+        .trim();
 
-    matches.forEach(function (entry) {
-      var text = String(entry.text || '');
+      if (!cleaned) return [];
 
-      loanPatterns.forEach(function (definition) {
-        var loan = text.match(definition.pattern);
+      var parts = cleaned.split(
+        /\s*,\s*(?:and\s+)?|\s+and\s+(?:(?:my|our)\s+)?/i
+      );
 
-        if (loan) {
-          loans.push({
-            entry: entry,
-            item: normalItem(loan[1]),
-            originalItem: loan[1].trim(),
-            type: definition.type
+      var items = [];
+
+      parts.forEach(function (part) {
+        var item = String(part || '')
+          .replace(/^(?:my|our)\s+/i, '')
+          .replace(/^(?:and|,)\s*/i, '')
+          .replace(/[,\s]+$/, '')
+          .trim();
+
+        var normal = normalItem(item);
+
+        if (!normal) return;
+
+        var alreadyAdded = items.some(function (existing) {
+          return existing.item === normal;
+        });
+
+        if (!alreadyAdded) {
+          items.push({
+            item: normal,
+            originalItem: item
           });
         }
       });
 
-      returnPatterns.forEach(function (pattern) {
-        var returned = text.match(pattern);
+      return items;
+    }
 
-        if (returned) {
+    var loans = [];
+    var returns = [];
+
+    matches.forEach(function (entry) {
+      var entryText = String(entry.text || '');
+
+      loanPatterns.forEach(function (definition) {
+        var loan = entryText.match(definition.pattern);
+
+        if (!loan) return;
+
+        splitItems(loan[1]).forEach(function (item) {
+          var duplicate = loans.some(function (existing) {
+            return existing.entry === entry &&
+              existing.item === item.item &&
+              existing.type === definition.type;
+          });
+
+          if (duplicate) return;
+
+          loans.push({
+            entry: entry,
+            item: item.item,
+            originalItem: item.originalItem,
+            type: definition.type
+          });
+        });
+      });
+
+      returnPatterns.forEach(function (pattern) {
+        var returned = entryText.match(pattern);
+
+        if (!returned) return;
+
+        splitItems(returned[1]).forEach(function (item) {
+          var duplicate = returns.some(function (existing) {
+            return existing.entry === entry &&
+              existing.item === item.item;
+          });
+
+          if (duplicate) return;
+
           returns.push({
             entry: entry,
-            item: normalItem(returned[1])
+            item: item.item
           });
-        }
+        });
       });
     });
 
@@ -179,6 +256,11 @@ Mopapa.askParts.personAnswer = (function () {
     var descriptions = loans.map(function (loan) {
       addSource(loan.entry);
 
+      /*
+       * Match returns by exact normalised item name.
+       * A return for one item must not close the other items
+       * recorded in the same original loan.
+       */
       var matchingReturns = returns.filter(function (record) {
         return record.item === loan.item;
       });

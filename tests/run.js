@@ -7149,6 +7149,176 @@ test('ask: person possession questions preserve lending direction and return sta
   );
 });
 
+test('ask: person possession questions separate multiple items and people', function () {
+  const multipleItems = boot(stored([
+    {
+      id: 'dave-drill-and-ladder',
+      text: 'I lent my drill and ladder to Dave',
+      room: 'notes',
+      created: new Date().toISOString()
+    }
+  ]));
+
+  multipleItems.Mopapa.store.load();
+
+  const multipleResult = multipleItems.Mopapa.ask.answer(
+    'What does Dave have of mine?'
+  );
+
+  assert.ok(
+    /lent your drill to Dave/i.test(multipleResult.answer),
+    'the drill should be retrieved as an individual item'
+  );
+
+  assert.ok(
+    /lent your ladder to Dave/i.test(multipleResult.answer),
+    'the ladder should be retrieved as an individual item'
+  );
+
+  assert.strictEqual(
+    (multipleResult.answer.match(/cannot confirm whether Dave still has it/gi) || []).length,
+    2,
+    'each item should have its own outstanding status'
+  );
+
+  assert.strictEqual(multipleResult.sources.length, 1);
+  assert.strictEqual(
+    multipleResult.sources[0].id,
+    'dave-drill-and-ladder'
+  );
+
+  const partialReturn = boot(stored([
+    {
+      id: 'dave-drill-and-ladder',
+      text: 'I lent my drill and ladder to Dave',
+      room: 'notes',
+      created: new Date().toISOString()
+    },
+    {
+      id: 'dave-returned-drill',
+      text: 'Dave returned my drill',
+      room: 'notes',
+      created: new Date().toISOString()
+    }
+  ]));
+
+  partialReturn.Mopapa.store.load();
+
+  const partialResult = partialReturn.Mopapa.ask.answer(
+    'What does Dave have of mine?'
+  );
+
+  assert.ok(
+    /lent your drill to Dave\. A saved entry records it as returned/i.test(
+      partialResult.answer
+    ),
+    'the drill should be marked returned'
+  );
+
+  assert.ok(
+    /lent your ladder to Dave\. I could not find a saved return record/i.test(
+      partialResult.answer
+    ),
+    'the ladder should remain outstanding when only the drill was returned'
+  );
+
+  assert.strictEqual(partialResult.sources.length, 2);
+
+  assert.strictEqual(
+    partialResult.sources.map(function (entry) {
+      return entry.id;
+    }).sort().join(','),
+    'dave-drill-and-ladder,dave-returned-drill'
+  );
+
+  const multipleReturns = boot(stored([
+    {
+      id: 'dave-drill-and-ladder',
+      text: 'I lent my drill and ladder to Dave',
+      room: 'notes',
+      created: new Date().toISOString()
+    },
+    {
+      id: 'dave-returned-both',
+      text: 'Dave returned my drill and ladder',
+      room: 'notes',
+      created: new Date().toISOString()
+    }
+  ]));
+
+  multipleReturns.Mopapa.store.load();
+
+  const multipleReturnedResult = multipleReturns.Mopapa.ask.answer(
+    'What does Dave have of mine?'
+  );
+
+  assert.strictEqual(
+    (multipleReturnedResult.answer.match(/saved entry records it as returned/gi) || []).length,
+    2,
+    'a return list should close each explicitly named item'
+  );
+
+  assert.ok(
+    !/cannot confirm whether Dave still has it/i.test(
+      multipleReturnedResult.answer
+    )
+  );
+
+  assert.strictEqual(multipleReturnedResult.sources.length, 2);
+
+  const multiplePeople = boot(stored([
+    {
+      id: 'loans-to-two-people',
+      text: 'I lent Dave my drill and I lent Mum my ladder',
+      room: 'notes',
+      created: new Date().toISOString()
+    }
+  ]));
+
+  multiplePeople.Mopapa.store.load();
+
+  const daveResult = multiplePeople.Mopapa.ask.answer(
+    'What does Dave have of mine?'
+  );
+
+  assert.ok(/your drill to Dave/i.test(daveResult.answer));
+  assert.ok(!/ladder/i.test(daveResult.answer));
+  assert.strictEqual(daveResult.sources.length, 1);
+  assert.strictEqual(daveResult.sources[0].id, 'loans-to-two-people');
+
+  const mumResult = multiplePeople.Mopapa.ask.answer(
+    'What does Mum have of mine?'
+  );
+
+  assert.ok(/your ladder to Mum/i.test(mumResult.answer));
+  assert.ok(!/drill/i.test(mumResult.answer));
+  assert.strictEqual(mumResult.sources.length, 1);
+  assert.strictEqual(mumResult.sources[0].id, 'loans-to-two-people');
+
+  const borrowedList = boot(stored([
+    {
+      id: 'dave-borrowed-tools',
+      text: 'Dave borrowed my drill and my ladder',
+      room: 'notes',
+      created: new Date().toISOString()
+    }
+  ]));
+
+  borrowedList.Mopapa.store.load();
+
+  const borrowedResult = borrowedList.Mopapa.ask.answer(
+    'What does Dave have of mine?'
+  );
+
+  assert.ok(/borrowed your drill/i.test(borrowedResult.answer));
+  assert.ok(/borrowed your ladder/i.test(borrowedResult.answer));
+  assert.strictEqual(
+    (borrowedResult.answer.match(/cannot confirm whether Dave still has it/gi) || []).length,
+    2
+  );
+  assert.strictEqual(borrowedResult.sources.length, 1);
+});
+
 test('ask: no search words does not dump entries', function () {
   const w = boot(stored([{ id: 'a', text: 'Call mum', room: 'todo', created: new Date().toISOString() }]));
   w.Mopapa.store.load();
