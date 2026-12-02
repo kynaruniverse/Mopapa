@@ -7068,9 +7068,9 @@ test('ask: person possession questions preserve lending direction and return sta
   assert.ok(/saved entry records it as returned/i.test(returnedResult.answer));
   assert.ok(!/cannot confirm whether Dave still has it/i.test(returnedResult.answer));
   assert.strictEqual(returnedResult.sources.length, 2);
-  assert.deepStrictEqual(
-    returnedResult.sources.map(function (entry) { return entry.id; }).sort(),
-    ['dave-returned-drill', 'lent-drill-to-dave']
+  assert.strictEqual(
+    returnedResult.sources.map(function (entry) { return entry.id; }).sort().join(','),
+    'dave-returned-drill,lent-drill-to-dave'
   );
 });
 
