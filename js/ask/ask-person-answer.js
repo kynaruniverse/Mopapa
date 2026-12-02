@@ -304,6 +304,46 @@ Mopapa.askParts.personAnswer = (function () {
 
     var requested = null;
     var match;
+    var requestedMode = 'current';
+
+    match = question.match(new RegExp(
+      '^\\s*what\\s+did\\s+' +
+      namePattern +
+      '\\s+(?:used\\s+to\\s+(?:like|love|enjoy|prefer)|(?:like|love|enjoy|prefer)\\s+before)' +
+      '\\s*[?!.]*\\s*$',
+      'i'
+    ));
+
+    if (match) {
+      requested = {
+        person: match[1],
+        attribute: 'likes',
+        kind: 'likes'
+      };
+      requestedMode = 'previous';
+    }
+
+    if (!requested) {
+      match = question.match(new RegExp(
+        '^\\s*has\\s+' +
+        namePattern +
+        "(?:'s|’s)\\s+(.+?)\\s+changed\\s*[?!.]*\\s*$",
+        'i'
+      ));
+
+      if (match) {
+        requested = {
+          person: match[1],
+          attribute: /^preference$/i.test(match[2])
+            ? 'likes'
+            : match[2],
+          kind: /^preference$/i.test(match[2])
+            ? 'likes'
+            : 'attribute'
+        };
+        requestedMode = 'changed';
+      }
+    }
 
     match = question.match(new RegExp(
       '^\\s*what\\s+(?:is|was)\\s+' +
@@ -315,9 +355,16 @@ Mopapa.askParts.personAnswer = (function () {
     if (match) {
       requested = {
         person: match[1],
-        attribute: match[2],
+        attribute: match[2].replace(
+          /^(?:previous|earlier|former)\s+/i,
+          ''
+        ),
         kind: 'attribute'
       };
+
+      if (/^(?:previous|earlier|former)\s+/i.test(match[2])) {
+        requestedMode = 'previous';
+      }
     }
 
     if (!requested) {
@@ -451,6 +498,52 @@ Mopapa.askParts.personAnswer = (function () {
     }
 
     var answer;
+
+    if (requestedMode === 'previous') {
+      if (!previous) {
+        return {
+          answer: 'I could not find an earlier different saved value for ' +
+            requested.person + "'s " +
+            (requested.kind === 'likes' ? 'preferences' : requested.attribute) +
+            '. I will not guess.',
+          sources: [latest.entry]
+        };
+      }
+
+      if (requested.kind === 'likes') {
+        answer = 'An earlier saved entry says ' +
+          requested.person + ' liked ' + previous.fact.value + '.';
+      } else {
+        answer = 'An earlier saved entry says ' +
+          requested.person + "'s " +
+          previous.fact.attribute + ' was ' +
+          previous.fact.value + '.';
+      }
+
+      return {
+        answer: answer,
+        sources: [previous.entry]
+      };
+    }
+
+    if (requestedMode === 'changed') {
+      if (!previous) {
+        return {
+          answer: 'I found only one distinct saved value for ' +
+            requested.person +
+            '. I cannot establish whether the preference changed.',
+          sources: [latest.entry]
+        };
+      }
+
+      return {
+        answer: requested.person +
+          "'s recorded preference changed from " +
+          previous.fact.value + ' to ' +
+          latest.fact.value + ' in the saved entries.',
+        sources: [latest.entry, previous.entry]
+      };
+    }
 
     if (requested.kind === 'relationship') {
       answer = 'The latest saved entry describes ' +

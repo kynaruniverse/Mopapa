@@ -20146,6 +20146,115 @@ test('Ask retrieves a persons preference across different wording and unrelated 
   );
 });
 
+test('Ask retrieves an earlier person preference when asked what they used to like', function () {
+  const r = askWith([
+    {
+      id: 'jasmine-gardening',
+      text: 'Jasmine loves gardening',
+      room: 'notes',
+      created: '2026-11-30T12:00:00.000Z'
+    },
+    {
+      id: 'jasmine-painting',
+      text: 'Jasmine enjoys painting',
+      room: 'notes',
+      created: '2026-11-20T12:00:00.000Z'
+    }
+  ], 'What did Jasmine used to like?');
+
+  assert.ok(/earlier saved entry says Jasmine liked painting/i.test(r.answer), r.answer);
+  assert.deepStrictEqual(
+    Array.prototype.map.call(r.sources, function (entry) {
+      return entry.id;
+    }),
+    ['jasmine-painting']
+  );
+});
+
+test('Ask retrieves the previous value of a named person attribute', function () {
+  const r = askWith([
+    {
+      id: 'jasmine-tv-current',
+      text: "Jasmine's favourite TV show is Friends",
+      room: 'notes',
+      created: '2026-11-30T12:00:00.000Z'
+    },
+    {
+      id: 'jasmine-tv-previous',
+      text: "Jasmine's favourite TV show is The Office",
+      room: 'notes',
+      created: '2026-11-20T12:00:00.000Z'
+    }
+  ], "What was Jasmine's previous favourite TV show?");
+
+  assert.ok(/Jasmine's favourite TV show was The Office/i.test(r.answer), r.answer);
+  assert.deepStrictEqual(
+    Array.prototype.map.call(r.sources, function (entry) {
+      return entry.id;
+    }),
+    ['jasmine-tv-previous']
+  );
+});
+
+test('Ask compares dated person preferences when asked whether they changed', function () {
+  const r = askWith([
+    {
+      id: 'jasmine-gardening-current',
+      text: 'Jasmine loves gardening',
+      room: 'notes',
+      created: '2026-11-30T12:00:00.000Z'
+    },
+    {
+      id: 'jasmine-painting-previous',
+      text: 'Jasmine enjoys painting',
+      room: 'notes',
+      created: '2026-11-20T12:00:00.000Z'
+    }
+  ], "Has Jasmine's preference changed?");
+
+  assert.ok(/changed from painting to gardening/i.test(r.answer), r.answer);
+  assert.deepStrictEqual(
+    Array.prototype.map.call(r.sources, function (entry) {
+      return entry.id;
+    }),
+    ['jasmine-gardening-current', 'jasmine-painting-previous']
+  );
+});
+
+test('Ask does not claim a person preference changed when only one value is saved', function () {
+  const r = askWith([
+    {
+      id: 'jasmine-gardening-only',
+      text: 'Jasmine loves gardening',
+      room: 'notes',
+      created: '2026-11-30T12:00:00.000Z'
+    }
+  ], "Has Jasmine's preference changed?");
+
+  assert.ok(/cannot establish whether the preference changed/i.test(r.answer), r.answer);
+  assert.deepStrictEqual(
+    Array.prototype.map.call(r.sources, function (entry) {
+      return entry.id;
+    }),
+    ['jasmine-gardening-only']
+  );
+});
+
+test('Ask does not invent an earlier person preference when no earlier value exists', function () {
+  const r = askWith([
+    {
+      id: 'jasmine-gardening-only',
+      text: 'Jasmine loves gardening',
+      room: 'notes',
+      created: '2026-11-30T12:00:00.000Z'
+    }
+  ], 'What did Jasmine used to like?');
+
+  assert.ok(/could not find an earlier different saved value/i.test(r.answer), r.answer);
+  assert.strictEqual(r.sources.length, 1);
+  assert.strictEqual(r.sources[0].id, 'jasmine-gardening-only');
+});
+
 test('Ask retrieves a saved relationship about a named person', function () {
   const r = askWith([
     {
