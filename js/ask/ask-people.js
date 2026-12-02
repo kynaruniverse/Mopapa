@@ -96,6 +96,24 @@ Mopapa.askParts.people = (function () {
       };
     }
 
+    // Compact notes such as:
+    // Jasmine's favourite TV show: Friends
+    match = source.match(new RegExp(
+      '^\\s*' + name +
+      "(?:'s|’s)\\s+([a-z][a-z0-9'’ -]{1,59}?)\\s*:\\s*" +
+      '(.+?)[.!?]*\\s*$',
+      'i'
+    ));
+
+    if (match) {
+      return {
+        person: match[1].trim(),
+        attribute: match[2].trim(),
+        value: match[3].trim(),
+        kind: 'attribute'
+      };
+    }
+    
     match = source.match(new RegExp(
       '^\\s*' + name +
       '\\s+(?:is|was)\\s+(my|our)\\s+(.+?)[.!?]*\\s*$',
@@ -108,6 +126,30 @@ Mopapa.askParts.people = (function () {
         attribute: 'relationship',
         value: match[2].trim() + ' ' + match[3].trim(),
         kind: 'relationship'
+      };
+    }
+
+    // Natural preference wording:
+    // Jasmine is a fan of Friends.
+    // Jasmine is really into gardening.
+    // Jasmine is keen on painting.
+    // Jasmine is fond of baking.
+    // Jasmine's into gardening.
+    match = source.match(new RegExp(
+      '^\\s*' + name +
+      "\\s+(?:(?:is\\s+(?:(?:really|very|quite)\\s+)?" +
+      '(?:a\\s+fan\\s+of|into|keen\\s+on|passionate\\s+about|fond\\s+of))' +
+      "|(?:'s|’s)\\s+(?:(?:really|very|quite)\\s+)?into)" +
+      '\\s+(.+?)[.!?]*\\s*$',
+      'i'
+    ));
+
+    if (match) {
+      return {
+        person: match[1].trim(),
+        attribute: 'likes',
+        value: match[2].trim(),
+        kind: 'likes'
       };
     }
 

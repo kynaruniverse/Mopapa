@@ -20291,6 +20291,108 @@ test('Ask refuses to choose between conflicting person facts saved at the same t
   assert.strictEqual(r.sources.length, 2);
 });
 
+test('person fact extraction recognises natural preference wording', function () {
+  const w = boot({});
+  const people = w.Mopapa.askParts.people;
+
+  const fan = people.extractPersonFact(
+    'Jasmine is a fan of Friends'
+  );
+
+  const into = people.extractPersonFact(
+    'Jasmine is really into gardening'
+  );
+
+  const keen = people.extractPersonFact(
+    'Jasmine is keen on painting'
+  );
+
+  const fond = people.extractPersonFact(
+    'Jasmine is fond of baking'
+  );
+
+  const contraction = people.extractPersonFact(
+    "Jasmine's into gardening"
+  );
+
+  [fan, into, keen, fond, contraction].forEach(function (fact) {
+    assert.ok(fact, 'Expected a preference fact to be extracted');
+    assert.strictEqual(fact.person, 'Jasmine');
+    assert.strictEqual(fact.attribute, 'likes');
+    assert.strictEqual(fact.kind, 'likes');
+  });
+
+  assert.strictEqual(fan.value, 'Friends');
+  assert.strictEqual(into.value, 'gardening');
+  assert.strictEqual(keen.value, 'painting');
+  assert.strictEqual(fond.value, 'baking');
+  assert.strictEqual(contraction.value, 'gardening');
+});
+
+test('person fact extraction recognises compact possessive attribute notes', function () {
+  const w = boot({});
+  const people = w.Mopapa.askParts.people;
+
+  const fact = people.extractPersonFact(
+    "Jasmine's favourite TV show: Friends"
+  );
+
+  assert.ok(fact);
+  assert.strictEqual(fact.person, 'Jasmine');
+  assert.strictEqual(fact.attribute, 'favourite TV show');
+  assert.strictEqual(fact.value, 'Friends');
+  assert.strictEqual(fact.kind, 'attribute');
+});
+
+test('Ask retrieves a preference recorded with natural wording', function () {
+  const r = askWith([
+    {
+      id: 'jasmine-fan-friends',
+      text: 'Jasmine is a fan of Friends',
+      room: 'notes',
+      created: '2026-11-30T12:00:00.000Z'
+    }
+  ], 'What does Jasmine like?');
+
+  assert.ok(/Jasmine likes Friends/i.test(r.answer), r.answer);
+  assert.deepStrictEqual(
+    Array.prototype.map.call(r.sources, function (entry) {
+      return entry.id;
+    }),
+    ['jasmine-fan-friends']
+  );
+});
+
+test('Ask retrieves a compact person attribute note', function () {
+  const r = askWith([
+    {
+      id: 'jasmine-tv-compact',
+      text: "Jasmine's favourite TV show: Friends",
+      room: 'notes',
+      created: '2026-11-30T12:00:00.000Z'
+    }
+  ], "What is Jasmine's favourite TV show?");
+
+  assert.ok(/favourite TV show is Friends/i.test(r.answer), r.answer);
+  assert.strictEqual(r.sources.length, 1);
+  assert.strictEqual(r.sources[0].id, 'jasmine-tv-compact');
+});
+
+test('person fact extraction rejects unrelated descriptive wording', function () {
+  const w = boot({});
+  const people = w.Mopapa.askParts.people;
+
+  assert.strictEqual(
+    people.extractPersonFact('Jasmine is in the garden'),
+    null
+  );
+
+  assert.strictEqual(
+    people.extractPersonFact('Jasmine does not like gardening'),
+    null
+  );
+});
+
 test('person fact extraction does not confuse different people or attributes', function () {
   const w = boot({});
   const people = w.Mopapa.askParts.people;
