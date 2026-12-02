@@ -20073,7 +20073,9 @@ test('Ask retrieves a named person fact from a saved entry', function () {
 
   assert.ok(/Jasmine's favourite TV show is Friends/i.test(r.answer), r.answer);
   assert.deepStrictEqual(
-    r.sources.map(function (entry) { return entry.id; }),
+    Array.prototype.map.call(r.sources, function (entry) {
+      return entry.id;
+    }),
     ['jasmine-tv']
   );
 });
@@ -20098,7 +20100,9 @@ test('Ask reports the latest person fact and its earlier value', function () {
   assert.ok(/earlier entry recorded The Office/i.test(r.answer), r.answer);
 
   assert.deepStrictEqual(
-    r.sources.map(function (entry) { return entry.id; }),
+    Array.prototype.map.call(r.sources, function (entry) {
+      return entry.id;
+    }),
     ['jasmine-current', 'jasmine-previous']
   );
 });

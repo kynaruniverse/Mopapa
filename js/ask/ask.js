@@ -257,6 +257,13 @@ Mopapa.ask = (function () {
           );
         },
 
+        calledName: function () {
+          return Mopapa.askParts.personAnswer.answerCalledName(
+            q,
+            matches
+          );
+        },
+
         personFact: function () {
           return Mopapa.askParts.personAnswer.answerPersonFact(
             q,

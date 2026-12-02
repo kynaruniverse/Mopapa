@@ -106,7 +106,7 @@ Mopapa.askParts.people = (function () {
       return {
         person: match[1].trim(),
         attribute: 'relationship',
-        value: match[2].trim(),
+        value: match[2].trim() + ' ' + match[3].trim(),
         kind: 'relationship'
       };
     }
