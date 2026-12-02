@@ -4,13 +4,34 @@ Mopapa.askParts = Mopapa.askParts || {};
 
 Mopapa.askParts.factAnswer = (function () {
   function answerStructured(q, terms, all, date, isLocationQuestion, helpers) {
-    if (
-      date ||
-      (helpers.isHistoricalQuestion &&
-        helpers.isHistoricalQuestion(q))
-    ) return null;
+    if (date) return null;
 
     var facts = Mopapa.askParts.facts;
+
+    if (
+      isLocationQuestion &&
+      helpers.isHistoricalQuestion &&
+      helpers.isHistoricalQuestion(q)
+    ) {
+      var mode = helpers.isPreviousQuestion &&
+        helpers.isPreviousQuestion(q)
+        ? 'previous'
+        : 'original';
+
+      return facts.structuredHistory(
+        terms,
+        all,
+        {
+          aliases: helpers.aliases
+        },
+        mode
+      );
+    }
+
+    if (
+      helpers.isHistoricalQuestion &&
+      helpers.isHistoricalQuestion(q)
+    ) return null;
 
     var placeList = facts.structuredItems(
       q,

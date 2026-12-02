@@ -14677,6 +14677,272 @@ test('ask text module normalises text and matches words consistently', function 
   assert.strictEqual(text.stem('string'), 'string');
 });
 
+test('Ask retrieves previous and original distinct locations', function () {
+  const w = boot({});
+  const facts = w.Mopapa.askParts.facts;
+
+  function location(id, where, created) {
+    return {
+      id: id,
+      text: 'My keys are ' + where,
+      room: 'notes',
+      created: created,
+      fact: {
+        attr: 'location',
+        items: ['keys'],
+        value: 'in ' + where,
+        where: where,
+        prep: 'in',
+        plural: true
+      }
+    };
+  }
+
+  const entries = [
+    location('newest', 'the bedroom drawer', '2026-11-30T12:00:00.000Z'),
+    location('middle', 'the hallway cupboard', '2026-11-20T12:00:00.000Z'),
+    location('oldest', 'the kitchen tin', '2026-11-10T12:00:00.000Z')
+  ];
+
+  const previous = facts.structuredHistory(
+    ['key'],
+    entries,
+    { aliases: {} },
+    'previous'
+  );
+
+  assert.strictEqual(
+    previous.answer,
+    'They were in the hallway cupboard.'
+  );
+  assert.strictEqual(previous.sources[0].id, 'middle');
+
+  const original = facts.structuredHistory(
+    ['key'],
+    entries,
+    { aliases: {} },
+    'original'
+  );
+
+  assert.strictEqual(
+    original.answer,
+    'They were in the kitchen tin.'
+  );
+  assert.strictEqual(original.sources[0].id, 'oldest');
+});
+
+test('Ask historical locations ignore repeated copies of the same location', function () {
+  const w = boot({});
+  const facts = w.Mopapa.askParts.facts;
+
+  function location(id, where, created) {
+    return {
+      id: id,
+      text: 'My keys are ' + where,
+      room: 'notes',
+      created: created,
+      fact: {
+        attr: 'location',
+        items: ['keys'],
+        value: 'in ' + where,
+        where: where,
+        prep: 'in',
+        plural: true
+      }
+    };
+  }
+
+  const entries = [
+    location('newest', 'the bedroom drawer', '2026-11-30T12:00:00.000Z'),
+    location('repeat', 'the hallway cupboard', '2026-11-20T12:00:00.000Z'),
+    location('oldest', 'the hallway cupboard', '2026-11-10T12:00:00.000Z')
+  ];
+
+  const previous = facts.structuredHistory(
+    ['key'],
+    entries,
+    { aliases: {} },
+    'previous'
+  );
+
+  assert.strictEqual(
+    previous.answer,
+    'They were in the hallway cupboard.'
+  );
+
+  assert.strictEqual(previous.sources[0].id, 'repeat');
+
+  const original = facts.structuredHistory(
+    ['key'],
+    entries,
+    { aliases: {} },
+    'original'
+  );
+
+  assert.strictEqual(
+    original.answer,
+    'They were in the hallway cupboard.'
+  );
+
+  assert.strictEqual(original.sources[0].id, 'repeat');
+});
+
+test('Ask refuses to order historical locations with missing dates', function () {
+  const w = boot({});
+  const facts = w.Mopapa.askParts.facts;
+
+  const entries = [
+    {
+      id: 'dated',
+      text: 'My keys are in the kitchen tin',
+      room: 'notes',
+      created: '2026-11-20T12:00:00.000Z',
+      fact: {
+        attr: 'location',
+        items: ['keys'],
+        value: 'in the kitchen tin',
+        where: 'the kitchen tin',
+        prep: 'in',
+        plural: true
+      }
+    },
+    {
+      id: 'undated',
+      text: 'My keys are in the hallway cupboard',
+      room: 'notes',
+      created: 'not-a-date',
+      fact: {
+        attr: 'location',
+        items: ['keys'],
+        value: 'in the hallway cupboard',
+        where: 'the hallway cupboard',
+        prep: 'in',
+        plural: true
+      }
+    }
+  ];
+
+  const result = facts.structuredHistory(
+    ['key'],
+    entries,
+    { aliases: {} },
+    'previous'
+  );
+
+  assert.ok(/cannot safely establish their order/i.test(result.answer));
+  assert.strictEqual(result.sources.length, 2);
+});
+
+test('Ask refuses to order conflicting locations saved at the same time', function () {
+  const w = boot({});
+  const facts = w.Mopapa.askParts.facts;
+  const created = '2026-11-20T12:00:00.000Z';
+
+  function location(id, where) {
+    return {
+      id: id,
+      text: 'My keys are ' + where,
+      room: 'notes',
+      created: created,
+      fact: {
+        attr: 'location',
+        items: ['keys'],
+        value: 'in ' + where,
+        where: where,
+        prep: 'in',
+        plural: true
+      }
+    };
+  }
+
+  const result = facts.structuredHistory(
+    ['key'],
+    [
+      location('kitchen', 'the kitchen tin'),
+      location('bedroom', 'the bedroom drawer')
+    ],
+    { aliases: {} },
+    'previous'
+  );
+
+  assert.ok(/conflicting locations saved at the same time/i.test(result.answer));
+  assert.strictEqual(result.sources.length, 2);
+});
+
+test('fact-answer routes historical location questions to structured history', function () {
+  const w = boot({});
+  const facts = w.Mopapa.askParts.facts;
+  const originalHistory = facts.structuredHistory;
+  let receivedMode = null;
+
+  facts.structuredHistory = function (terms, entries, helpers, mode) {
+    receivedMode = mode;
+
+    return {
+      answer: 'Historical location test.',
+      sources: []
+    };
+  };
+
+  try {
+    const result = w.Mopapa.askParts.factAnswer.answerStructured(
+      'Where were my keys before?',
+      ['key'],
+      [],
+      null,
+      true,
+      {
+        isHistoricalQuestion: function () { return true; },
+        isPreviousQuestion: function () { return true; },
+        isOriginalQuestion: function () { return false; },
+        aliases: {}
+      }
+    );
+
+    assert.strictEqual(result.answer, 'Historical location test.');
+    assert.strictEqual(receivedMode, 'previous');
+  } finally {
+    facts.structuredHistory = originalHistory;
+  }
+});
+
+test('fact-answer routes original-location questions to the oldest distinct location', function () {
+  const w = boot({});
+  const facts = w.Mopapa.askParts.facts;
+  const originalHistory = facts.structuredHistory;
+  let receivedMode = null;
+
+  facts.structuredHistory = function (terms, entries, helpers, mode) {
+    receivedMode = mode;
+
+    return {
+      answer: 'Original location test.',
+      sources: []
+    };
+  };
+
+  try {
+    const result = w.Mopapa.askParts.factAnswer.answerStructured(
+      'Where were my keys originally?',
+      ['key'],
+      [],
+      null,
+      true,
+      {
+        isHistoricalQuestion: function () { return true; },
+        isPreviousQuestion: function () { return false; },
+        isOriginalQuestion: function () { return true; },
+        aliases: {}
+      }
+    );
+
+    assert.strictEqual(result.answer, 'Original location test.');
+    assert.strictEqual(receivedMode, 'original');
+  } finally {
+    facts.structuredHistory = originalHistory;
+  }
+});
+
 test('Ask rebuilds a malformed saved location fact from its entry text', function () {
   const w = boot({});
   w.Mopapa.store.load();

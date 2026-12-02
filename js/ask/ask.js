@@ -193,9 +193,9 @@ Mopapa.ask = (function () {
               stem: stem,
               aliases: aliasModule.map,
                 confirmedBySig: learning.confirmedBySig,
-                isHistoricalQuestion: isHistoricalQuestion,
-                isOriginalQuestion: isOriginalQuestion,
-                isPreviousQuestion: isPreviousQuestion
+              isHistoricalQuestion: isHistoricalQuestion,
+              isOriginalQuestion: isOriginalQuestion,
+              isPreviousQuestion: isPreviousQuestion
             }
           );
         },
