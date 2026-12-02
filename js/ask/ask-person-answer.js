@@ -62,6 +62,7 @@ Mopapa.askParts.personAnswer = (function () {
     };
   }
 
+
   function answerPossessionsOfPerson(q, matches) {
     var question = String(q || '').trim();
     var personMatch = question.match(
@@ -73,17 +74,58 @@ Mopapa.askParts.personAnswer = (function () {
     var person = personMatch[1].trim();
     var escapedPerson = person.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-    var loanPattern = new RegExp(
-      '\\b(?:lent|loaned)\\s+(?:my|our)\\s+(.+?)\\s+to\\s+' +
-      escapedPerson + '\\b',
-      'i'
-    );
+    var loanPatterns = [
+      {
+        pattern: new RegExp(
+          '\\b(?:lent|loaned)\\s+(?:my|our)\\s+(.+?)\\s+to\\s+' +
+          escapedPerson + '\\b',
+          'i'
+        ),
+        type: 'lent'
+      },
+      {
+        pattern: new RegExp(
+          '\\b(?:lent|loaned)\\s+' + escapedPerson +
+          '\\s+(?:my|our)\\s+(.+?)(?=[.!?;]|$)',
+          'i'
+        ),
+        type: 'lent'
+      },
+      {
+        pattern: new RegExp(
+          '\\b' + escapedPerson +
+          '\\s+borrowed\\s+(?:my|our)\\s+(.+?)(?=[.!?;]|$)',
+          'i'
+        ),
+        type: 'borrowed'
+      },
+      {
+        pattern: new RegExp(
+          '\\b(?:my|our)\\s+(.+?)\\s+(?:is|was)\\s+with\\s+' +
+          escapedPerson + '(?=[.!?;]|$)',
+          'i'
+        ),
+        type: 'with'
+      }
+    ];
 
-    var returnPattern = new RegExp(
-      '\\b(?:' + escapedPerson +
-      '\\s+)?returned\\s+(?:my|our)\\s+(.+?)(?:\\s+to\\s+me)?(?=[.!?;]|$)',
-      'i'
-    );
+    var returnPatterns = [
+      new RegExp(
+        '\\b' + escapedPerson +
+        '\\s+returned\\s+(?:my|our)\\s+(.+?)(?:\\s+to\\s+me)?(?=[.!?;]|$)',
+        'i'
+      ),
+      new RegExp(
+        '\\b' + escapedPerson +
+        '\\s+gave\\s+(?:my|our)\\s+(.+?)\\s+back(?:\\s+to\\s+me)?(?=[.!?;]|$)',
+        'i'
+      ),
+      new RegExp(
+        '\\b(?:I|we)\\s+got\\s+(?:my|our)\\s+(.+?)\\s+back\\s+from\\s+' +
+        escapedPerson + '(?=[.!?;]|$)',
+        'i'
+      )
+    ];
 
     function normalItem(value) {
       return String(value || '')
@@ -98,52 +140,72 @@ Mopapa.askParts.personAnswer = (function () {
 
     matches.forEach(function (entry) {
       var text = String(entry.text || '');
-      var loan = text.match(loanPattern);
-      var returned = text.match(returnPattern);
 
-      if (loan) {
-        loans.push({
-          entry: entry,
-          item: normalItem(loan[1])
-        });
-      }
+      loanPatterns.forEach(function (definition) {
+        var loan = text.match(definition.pattern);
 
-      if (returned) {
-        returns.push({
-          entry: entry,
-          item: normalItem(returned[1])
-        });
-      }
+        if (loan) {
+          loans.push({
+            entry: entry,
+            item: normalItem(loan[1]),
+            originalItem: loan[1].trim(),
+            type: definition.type
+          });
+        }
+      });
+
+      returnPatterns.forEach(function (pattern) {
+        var returned = text.match(pattern);
+
+        if (returned) {
+          returns.push({
+            entry: entry,
+            item: normalItem(returned[1])
+          });
+        }
+      });
     });
 
     if (!loans.length) return null;
 
     var usedSources = [];
 
-    var descriptions = loans.map(function (loan) {
-      if (usedSources.indexOf(loan.entry) === -1) {
-        usedSources.push(loan.entry);
+    function addSource(entry) {
+      if (usedSources.indexOf(entry) === -1) {
+        usedSources.push(entry);
       }
+    }
 
-      var returned = returns.filter(function (record) {
+    var descriptions = loans.map(function (loan) {
+      addSource(loan.entry);
+
+      var matchingReturns = returns.filter(function (record) {
         return record.item === loan.item;
       });
 
-      returned.forEach(function (record) {
-        if (usedSources.indexOf(record.entry) === -1) {
-          usedSources.push(record.entry);
-        }
+      matchingReturns.forEach(function (record) {
+        addSource(record.entry);
       });
 
-      var originalItem = loan.entry.text.match(loanPattern)[1].trim();
+      var description;
 
-      if (returned.length) {
-        return 'You lent your ' + originalItem + ' to ' + person +
-          ' and a saved entry records it as returned.';
+      if (loan.type === 'borrowed') {
+        description = person + ' is recorded as having borrowed your ' +
+          loan.originalItem + '.';
+      } else if (loan.type === 'with') {
+        description = 'Your ' + loan.originalItem +
+          ' is recorded as being with ' + person + '.';
+      } else {
+        description = 'You lent your ' + loan.originalItem +
+          ' to ' + person + '.';
       }
 
-      return 'You lent your ' + originalItem + ' to ' + person +
-        '. I could not find a saved return record, so I cannot confirm whether ' +
+      if (matchingReturns.length) {
+        return description + ' A saved entry records it as returned.';
+      }
+
+      return description +
+        ' I could not find a saved return record, so I cannot confirm whether ' +
         person + ' still has it.';
     });
 

@@ -7072,6 +7072,81 @@ test('ask: person possession questions preserve lending direction and return sta
     returnedResult.sources.map(function (entry) { return entry.id; }).sort().join(','),
     'dave-returned-drill,lent-drill-to-dave'
   );
+
+  const wordingCases = [
+    {
+      id: 'lent-dave-my-drill',
+      text: 'I lent Dave my drill'
+    },
+    {
+      id: 'loaned-dave-my-drill',
+      text: 'I loaned Dave my drill'
+    },
+    {
+      id: 'dave-borrowed-my-drill',
+      text: 'Dave borrowed my drill'
+    },
+    {
+      id: 'drill-with-dave',
+      text: 'My drill is with Dave'
+    }
+  ];
+
+  wordingCases.forEach(function (fixture) {
+    const w = boot(stored([
+      {
+        id: fixture.id,
+        text: fixture.text,
+        room: 'notes',
+        created: new Date().toISOString()
+      }
+    ]));
+
+    w.Mopapa.store.load();
+
+    const result = w.Mopapa.ask.answer(
+      'What does Dave have of mine?'
+    );
+
+    assert.ok(
+      /cannot confirm whether Dave still has it/i.test(result.answer),
+      fixture.text + ' should preserve uncertainty about return status'
+    );
+
+    assert.strictEqual(result.sources.length, 1);
+    assert.strictEqual(result.sources[0].id, fixture.id);
+  });
+
+  const unrelatedReturn = boot(stored([
+    {
+      id: 'lent-drill-to-dave',
+      text: 'Lent my drill to Dave',
+      room: 'notes',
+      created: new Date().toISOString()
+    },
+    {
+      id: 'mum-returned-drill',
+      text: 'Mum returned my drill',
+      room: 'notes',
+      created: new Date().toISOString()
+    }
+  ]));
+
+  unrelatedReturn.Mopapa.store.load();
+
+  const unrelatedResult = unrelatedReturn.Mopapa.ask.answer(
+    'What does Dave have of mine?'
+  );
+
+  assert.ok(
+    /cannot confirm whether Dave still has it/i.test(unrelatedResult.answer)
+  );
+
+  assert.strictEqual(unrelatedResult.sources.length, 1);
+  assert.strictEqual(
+    unrelatedResult.sources[0].id,
+    'lent-drill-to-dave'
+  );
 });
 
 test('ask: no search words does not dump entries', function () {
