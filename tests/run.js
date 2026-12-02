@@ -322,7 +322,15 @@ function bootTalk() {
 }
 
 const tests = [];
+const registeredTestNames = Object.create(null);
+
 function test(name, fn) {
+  if (registeredTestNames[name]) {
+    throw new Error('Duplicate test name: ' + name);
+  }
+
+  registeredTestNames[name] = true;
+
   if (name.indexOf('ask evaluation:') !== 0) {
     tests.push([name, fn]);
     return;
@@ -9564,41 +9572,6 @@ test('restore rejects malformed entry records without changing existing data', f
   });
 });
 
-test('restore rejects duplicate entry IDs without changing existing data', function () {
-  const w = boot(stored([
-    { id: 'keep', text: 'Keep this entry', room: 'notes' }
-  ]));
-
-  w.Mopapa.store.load();
-  const before = w.localStorage._['mopapa.v1'];
-
-  w.FileReader = function () {
-    this.readAsText = function (file) {
-      this.result = file.content;
-      this.onload();
-    };
-  };
-
-  let result = null;
-
-  w.Mopapa.store.importJSON(
-    {
-      size: 100,
-      content: JSON.stringify({
-        entries: [
-          { id: 'duplicate', text: 'First entry', room: 'notes' },
-          { id: 'duplicate', text: 'Second entry', room: 'todo' }
-        ]
-      })
-    },
-    function (ok) { result = ok; }
-  );
-
-  assert.strictEqual(result, false);
-  assert.strictEqual(w.Mopapa.store.data().entries[0].id, 'keep');
-  assert.strictEqual(w.localStorage._['mopapa.v1'], before);
-});
-
 test('restore handles prototype-like entry IDs safely', function () {
   const w = boot(stored());
 
@@ -11616,7 +11589,7 @@ const invalidRestoreEntryCases = [
 
 invalidRestoreEntryCases.forEach(function (item) {
   test(
-    'restore rejects ' + item.name + ' without changing existing data',
+    'restore rejects invalid entry: ' + item.name + ' without changing existing data',
     function () {
       const invalidEntry = Object.assign({
         id: 'invalid-entry',
@@ -11740,7 +11713,7 @@ const invalidRestoreRoomCases = [
 
 invalidRestoreRoomCases.forEach(function (item) {
   test(
-    'restore rejects ' + item.name + ' without changing existing data',
+    'restore rejects invalid custom room: ' + item.name + ' without changing existing data',
     function () {
       assertRestoreRejectsBackup({
         entries: [{
