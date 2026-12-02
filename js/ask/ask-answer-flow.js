@@ -11,7 +11,8 @@ Mopapa.askParts.answerFlow = (function () {
     'personPossessions',
     'whoFor',
     'location',
-    'calledName'
+    'calledName',
+    'personFact'
   ];
 
   function resolve(q, matches, context) {

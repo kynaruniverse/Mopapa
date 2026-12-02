@@ -20061,6 +20061,114 @@ test('location-answer module ignores unrelated questions and ambiguous matches',
   );
 });
 
+test('Ask retrieves a named person fact from a saved entry', function () {
+  const r = askWith([
+    {
+      id: 'jasmine-tv',
+      text: "Jasmine's favourite TV show is Friends",
+      room: 'notes',
+      created: '2026-11-30T12:00:00.000Z'
+    }
+  ], "What is Jasmine's favourite TV show?");
+
+  assert.ok(/Jasmine's favourite TV show is Friends/i.test(r.answer), r.answer);
+  assert.deepStrictEqual(
+    r.sources.map(function (entry) { return entry.id; }),
+    ['jasmine-tv']
+  );
+});
+
+test('Ask reports the latest person fact and its earlier value', function () {
+  const r = askWith([
+    {
+      id: 'jasmine-current',
+      text: "Jasmine's favourite TV show is Friends",
+      room: 'notes',
+      created: '2026-11-30T12:00:00.000Z'
+    },
+    {
+      id: 'jasmine-previous',
+      text: "Jasmine's favourite TV show is The Office",
+      room: 'notes',
+      created: '2026-11-20T12:00:00.000Z'
+    }
+  ], "What is Jasmine's favourite TV show?");
+
+  assert.ok(/latest saved entry says Jasmine's favourite TV show is Friends/i.test(r.answer), r.answer);
+  assert.ok(/earlier entry recorded The Office/i.test(r.answer), r.answer);
+
+  assert.deepStrictEqual(
+    r.sources.map(function (entry) { return entry.id; }),
+    ['jasmine-current', 'jasmine-previous']
+  );
+});
+
+test('Ask retrieves a saved relationship about a named person', function () {
+  const r = askWith([
+    {
+      id: 'jasmine-relationship',
+      text: 'Jasmine is my sister',
+      room: 'notes',
+      created: '2026-11-30T12:00:00.000Z'
+    }
+  ], 'Who is Jasmine to me?');
+
+  assert.ok(/describes Jasmine as "my sister"/i.test(r.answer), r.answer);
+  assert.strictEqual(r.sources[0].id, 'jasmine-relationship');
+});
+
+test('Ask refuses to choose between conflicting person facts saved at the same time', function () {
+  const created = '2026-11-30T12:00:00.000Z';
+
+  const r = askWith([
+    {
+      id: 'jasmine-friends',
+      text: "Jasmine's favourite TV show is Friends",
+      room: 'notes',
+      created: created
+    },
+    {
+      id: 'jasmine-office',
+      text: "Jasmine's favourite TV show is The Office",
+      room: 'notes',
+      created: created
+    }
+  ], "What is Jasmine's favourite TV show?");
+
+  assert.ok(/conflicting saved facts/i.test(r.answer), r.answer);
+  assert.strictEqual(r.sources.length, 2);
+});
+
+test('person fact extraction does not confuse different people or attributes', function () {
+  const w = boot({});
+  const people = w.Mopapa.askParts.people;
+
+  const jasmine = people.extractPersonFact(
+    "Jasmine's favourite TV show is Friends"
+  );
+
+  const relationship = people.extractPersonFact(
+    'Jasmine is my sister'
+  );
+
+  const preference = people.extractPersonFact(
+    'Jasmine likes gardening'
+  );
+
+  assert.strictEqual(jasmine.person, 'Jasmine');
+  assert.strictEqual(jasmine.attribute, 'favourite TV show');
+  assert.strictEqual(jasmine.value, 'Friends');
+  assert.strictEqual(jasmine.kind, 'attribute');
+
+  assert.strictEqual(relationship.attribute, 'relationship');
+  assert.strictEqual(relationship.value, 'my sister');
+  assert.strictEqual(relationship.kind, 'relationship');
+
+  assert.strictEqual(preference.attribute, 'likes');
+  assert.strictEqual(preference.value, 'gardening');
+  assert.strictEqual(preference.kind, 'likes');
+});
+
 test('person-answer module exposes both answer handlers', function () {
   const w = boot();
   const answers = w.Mopapa.askParts.personAnswer;
@@ -20154,6 +20262,7 @@ function makeAnswerFlowContext(overrides) {
     whoFor: function () { calls.push('whoFor'); return null; },
     location: function () { calls.push('location'); return null; },
     calledName: function () { calls.push('calledName'); return null; },
+    personFact: function () { calls.push('personFact'); return null; },    
     cost: function () { calls.push('cost'); return { answer: 'cost' }; },
     fallback: function (q, matches) {
       calls.push('fallback');
@@ -20223,6 +20332,7 @@ test('answer-flow preserves the complete answer-handler order', function () {
     'whoFor',
     'location',
     'calledName',
+    'personFact',
     'fallback'
   ]);
 });
@@ -20291,7 +20401,8 @@ test('answer-flow dispatches successfully through every ordered handler', functi
     'when',
     'whoFor',
     'location',
-    'calledName'
+    'calledName',
+    'personFact'
   ];
 
   order.forEach(function (name, index) {
@@ -20337,6 +20448,7 @@ test('answer-flow safely skips an unavailable optional handler', function () {
     'whoFor',
     'location',
     'calledName',
+    'personFact',
     'fallback'
   ]);
 });

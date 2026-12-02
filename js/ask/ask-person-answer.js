@@ -296,6 +296,201 @@ Mopapa.askParts.personAnswer = (function () {
       sources: usedSources.slice(0, 10)
     };
   }
+
+  function answerPersonFact(q, matches) {
+    var question = String(q || '').trim();
+    var namePattern =
+      "([a-z][a-z'’-]*(?:\\s+[a-z][a-z'’-]*)?)";
+
+    var requested = null;
+    var match;
+
+    match = question.match(new RegExp(
+      '^\\s*what\\s+(?:is|was)\\s+' +
+      namePattern +
+      "(?:'s|’s)\\s+(.+?)\\s*[?!.]*\\s*$",
+      'i'
+    ));
+
+    if (match) {
+      requested = {
+        person: match[1],
+        attribute: match[2],
+        kind: 'attribute'
+      };
+    }
+
+    if (!requested) {
+      match = question.match(new RegExp(
+        '^\\s*who\\s+(?:is|was)\\s+' +
+        namePattern +
+        '\\s+to\\s+me\\s*[?!.]*\\s*$',
+        'i'
+      ));
+
+      if (match) {
+        requested = {
+          person: match[1],
+          attribute: 'relationship',
+          kind: 'relationship'
+        };
+      }
+    }
+
+    if (!requested) {
+      match = question.match(new RegExp(
+        '^\\s*what\\s+does\\s+' +
+        namePattern +
+        '\\s+(?:like|love|enjoy|prefer)\\s*[?!.]*\\s*$',
+        'i'
+      ));
+
+      if (match) {
+        requested = {
+          person: match[1],
+          attribute: 'likes',
+          kind: 'likes'
+        };
+      }
+    }
+
+    if (!requested || !matches.length) return null;
+
+    function normal(value) {
+      return String(value || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    var personKey = normal(requested.person);
+    var attributeKey = normal(requested.attribute);
+    var records = [];
+
+    matches.forEach(function (entry) {
+      var fact = people.extractPersonFact(entry.text);
+
+      if (!fact) return;
+
+      if (normal(fact.person) !== personKey) return;
+      if (normal(fact.attribute) !== attributeKey) return;
+      if (fact.kind !== requested.kind) return;
+
+      records.push({
+        entry: entry,
+        fact: fact,
+        timestamp: new Date(entry.created).getTime()
+      });
+    });
+
+    if (!records.length) return null;
+
+    var values = [];
+
+    records.forEach(function (record) {
+      var key = normal(record.fact.value);
+
+      if (values.indexOf(key) === -1) {
+        values.push(key);
+      }
+    });
+
+    if (values.length > 1 && records.some(function (record) {
+      return !isFinite(record.timestamp);
+    })) {
+      return {
+        answer: 'I found different saved facts about ' +
+          requested.person +
+          ', but at least one has no readable saved date. I cannot safely establish which is current.',
+        sources: records.slice(0, 8).map(function (record) {
+          return record.entry;
+        })
+      };
+    }
+
+    records.sort(function (a, b) {
+      return b.timestamp - a.timestamp;
+    });
+
+    for (var i = 1; i < records.length; i++) {
+      if (
+        records[i - 1].timestamp === records[i].timestamp &&
+        normal(records[i - 1].fact.value) !==
+          normal(records[i].fact.value)
+      ) {
+        var tiedSources = [];
+
+        records.forEach(function (record) {
+          if (
+            record.timestamp === records[i].timestamp &&
+            tiedSources.indexOf(record.entry) === -1
+          ) {
+            tiedSources.push(record.entry);
+          }
+        });
+
+        return {
+          answer: 'I found conflicting saved facts about ' +
+            requested.person +
+            ' with the same saved date. I cannot safely decide which is current.',
+          sources: tiedSources.slice(0, 8)
+        };
+      }
+    }
+
+    var latest = records[0];
+    var previous = null;
+    var latestValue = normal(latest.fact.value);
+
+    for (var j = 1; j < records.length; j++) {
+      if (normal(records[j].fact.value) !== latestValue) {
+        previous = records[j];
+        break;
+      }
+    }
+
+    var answer;
+
+    if (requested.kind === 'relationship') {
+      answer = 'The latest saved entry describes ' +
+        requested.person + ' as "' + latest.fact.value + '".';
+
+      if (previous) {
+        answer += ' An earlier entry described ' +
+          requested.person + ' as "' + previous.fact.value + '".';
+      }
+    } else if (requested.kind === 'likes') {
+      answer = 'The latest saved entry says ' +
+        requested.person + ' likes ' + latest.fact.value + '.';
+
+      if (previous) {
+        answer += ' An earlier entry recorded ' +
+          previous.fact.value + '.';
+      }
+    } else {
+      answer = 'The latest saved entry says ' +
+        requested.person + "'s " +
+        latest.fact.attribute + ' is ' +
+        latest.fact.value + '.';
+
+      if (previous) {
+        answer += ' An earlier entry recorded ' +
+          previous.fact.value + '.';
+      }
+    }
+
+    var sources = [latest.entry];
+
+    if (previous && sources.indexOf(previous.entry) === -1) {
+      sources.push(previous.entry);
+    }
+
+    return {
+      answer: answer,
+      sources: sources
+    };
+  }
   
   function answerCalledName(q, matches) {
     if (!matches.length || !people.isNameQuestion(q)) return null;
@@ -344,6 +539,7 @@ Mopapa.askParts.personAnswer = (function () {
   return {
     answerWhoSomethingIsFor: answerWhoSomethingIsFor,
     answerCalledName: answerCalledName,
-    answerPossessionsOfPerson: answerPossessionsOfPerson
+    answerPossessionsOfPerson: answerPossessionsOfPerson,
+    answerPersonFact: answerPersonFact
   };
 })();

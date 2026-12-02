@@ -257,8 +257,8 @@ Mopapa.ask = (function () {
           );
         },
 
-        calledName: function () {
-          return Mopapa.askParts.personAnswer.answerCalledName(
+        personFact: function () {
+          return Mopapa.askParts.personAnswer.answerPersonFact(
             q,
             matches
           );

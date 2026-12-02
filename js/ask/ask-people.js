@@ -75,6 +75,60 @@ Mopapa.askParts.people = (function () {
     return null;
   }
 
+  function extractPersonFact(text) {
+    var source = String(text || '').replace(/\s+/g, ' ').trim();
+    var name = "([a-z][a-z'’-]*(?:\\s+[a-z][a-z'’-]*)?)";
+    var match;
+
+    match = source.match(new RegExp(
+      '^\\s*' + name +
+      "(?:'s|’s)\\s+(.+?)\\s+(?:is|are|was|were)\\s+" +
+      '(.+?)[.!?]*\\s*$',
+      'i'
+    ));
+
+    if (match) {
+      return {
+        person: match[1].trim(),
+        attribute: match[2].trim(),
+        value: match[3].trim(),
+        kind: 'attribute'
+      };
+    }
+
+    match = source.match(new RegExp(
+      '^\\s*' + name +
+      '\\s+(?:is|was)\\s+(my|our)\\s+(.+?)[.!?]*\\s*$',
+      'i'
+    ));
+
+    if (match) {
+      return {
+        person: match[1].trim(),
+        attribute: 'relationship',
+        value: match[2].trim(),
+        kind: 'relationship'
+      };
+    }
+
+    match = source.match(new RegExp(
+      '^\\s*' + name +
+      '\\s+(likes|loves|enjoys|prefers)\\s+(.+?)[.!?]*\\s*$',
+      'i'
+    ));
+
+    if (match) {
+      return {
+        person: match[1].trim(),
+        attribute: 'likes',
+        value: match[3].trim(),
+        kind: 'likes'
+      };
+    }
+
+    return null;
+  }
+  
   function extractCalledPerson(text) {
     var source = String(text || '').replace(/\s+/g, ' ').trim();
 
@@ -101,6 +155,7 @@ Mopapa.askParts.people = (function () {
     isNameQuestion: isNameQuestion,
     asksWhoSomethingIsFor: asksWhoSomethingIsFor,
     extractForPerson: extractForPerson,
-    extractCalledPerson: extractCalledPerson
+    extractCalledPerson: extractCalledPerson,
+    extractPersonFact: extractPersonFact
   };
 })();
