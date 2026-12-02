@@ -267,7 +267,7 @@ Mopapa.ask = (function () {
         personFact: function () {
           return Mopapa.askParts.personAnswer.answerPersonFact(
             q,
-            matches
+            all
           );
         },
 

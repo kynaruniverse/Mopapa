@@ -20107,6 +20107,45 @@ test('Ask reports the latest person fact and its earlier value', function () {
   );
 });
 
+test('Ask retrieves a persons preference across different wording and unrelated entries', function () {
+  const r = askWith([
+    {
+      id: 'jasmine-favourite-tv',
+      text: "Jasmine's favourite TV show is Friends",
+      room: 'notes',
+      created: '2026-11-30T12:00:00.000Z'
+    },
+    {
+      id: 'jasmine-loves-gardening',
+      text: 'Jasmine loves gardening',
+      room: 'notes',
+      created: '2026-11-29T12:00:00.000Z'
+    },
+    {
+      id: 'jasmine-enjoys-painting',
+      text: 'Jasmine enjoys painting',
+      room: 'ideas',
+      created: '2026-11-20T12:00:00.000Z'
+    },
+    {
+      id: 'noah-loves-gardening',
+      text: 'Noah loves gardening',
+      room: 'notes',
+      created: '2026-11-30T13:00:00.000Z'
+    }
+  ], 'What does Jasmine like?');
+
+  assert.ok(/Jasmine likes gardening/i.test(r.answer), r.answer);
+  assert.ok(/earlier entry recorded painting/i.test(r.answer), r.answer);
+
+  assert.deepStrictEqual(
+    Array.prototype.map.call(r.sources, function (entry) {
+      return entry.id;
+    }),
+    ['jasmine-loves-gardening', 'jasmine-enjoys-painting']
+  );
+});
+
 test('Ask retrieves a saved relationship about a named person', function () {
   const r = askWith([
     {
