@@ -19927,6 +19927,49 @@ test('Ask retrieves a named person fact from a saved entry', function () {
   );
 });
 
+test('Ask retrieves a three-part named persons exact attribute without mixing other facts', function () {
+  const r = askWith([
+    {
+      id: 'berg-food-current',
+      text: "van der Berg's favourite food is pizza",
+      room: 'notes',
+      created: '2026-11-30T12:00:00.000Z'
+    },
+    {
+      id: 'berg-food-previous',
+      text: "van der Berg's favourite food is pasta",
+      room: 'notes',
+      created: '2026-11-20T12:00:00.000Z'
+    },
+    {
+      id: 'berg-colour',
+      text: "van der Berg's favourite colour is blue",
+      room: 'notes',
+      created: '2026-11-29T12:00:00.000Z'
+    },
+    {
+      id: 'different-person-food',
+      text: "Berg's favourite food is curry",
+      room: 'notes',
+      created: '2026-12-01T12:00:00.000Z'
+    }
+  ], "What is van der Berg's favourite food?");
+
+  assert.ok(
+    /van der Berg's favourite food is pizza/i.test(r.answer),
+    r.answer
+  );
+
+  assert.ok(/earlier entry recorded pasta/i.test(r.answer), r.answer);
+
+  assert.deepStrictEqual(
+    Array.prototype.map.call(r.sources, function (entry) {
+      return entry.id;
+    }),
+    ['berg-food-current', 'berg-food-previous']
+  );
+});
+
 test('Ask reports the latest person fact and its earlier value', function () {
   const r = askWith([
     {

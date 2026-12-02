@@ -300,7 +300,7 @@ Mopapa.askParts.personAnswer = (function () {
   function answerPersonFact(q, matches) {
     var question = String(q || '').trim();
     var namePattern =
-      "([a-z][a-z'’-]*(?:\\s+[a-z][a-z'’-]*)?)";
+      "([a-z][a-z'’-]*(?:\\s+[a-z][a-z'’-]*){0,2})";
 
     var requested = null;
     var match;
