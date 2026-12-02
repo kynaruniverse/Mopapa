@@ -6,20 +6,20 @@ Mopapa.askParts = Mopapa.askParts || {};
 Mopapa.askParts.people = (function () {
   var norm = Mopapa.askParts.text.norm;
 
-  function isNameQuestion(q) {
-    var n = norm(q);
+  var NAME_QUESTION_PATTERNS = [
+    /\bwhat(?: is| was|s)\s+the\b.{1,80}\b(?:called|name)\b/,
+    /\bwhat is the name of\b/,
+    /\bwhat is\b.{1,80}\bname\b/
+  ];
 
-    return /\bwhat(?: is| was|s)\s+the .+\s+called\b/.test(n) ||
-      /\bwhat(?: is| was|s)\s+the .+\s+name\b/.test(n) ||
-      /\bwhat(?: is| was|s)\s+the .+ name\b/.test(n) ||
-      /\bwhat is the .+ called\b/.test(n) ||
-      /\bwhat is the name of\b/.test(n) ||
-      /\bwhat is .+ name\b/.test(n);
-  }
+  var WHO_FOR_PATTERN =
+    /\bwho\b[^.!?]{0,100}\b(?:is|was|will be)\b[^.!?]{0,100}\bfor\b/;
 
-  function asksWhoSomethingIsFor(q) {
-    return /\bwho\b.*\b(?:is|was|will be)\b.*\bfor\b/.test(norm(q));
-  }
+  var PERSON_MONTHS = [
+    'january', 'february', 'march', 'april', 'may',
+    'june', 'july', 'august', 'september', 'october',
+    'november', 'december'
+  ];
 
   var PERSON_STOP_WORDS = [
     'at', 'on', 'in', 'by', 'from', 'until',
@@ -28,42 +28,93 @@ Mopapa.askParts.people = (function () {
     'next', 'this', 'last',
     'monday', 'tuesday', 'wednesday', 'thursday',
     'friday', 'saturday', 'sunday',
+    'should', 'could', 'would', 'will', 'must',
+    'needs', 'need', 'sent', 'using', 'be'
+  ].concat(PERSON_MONTHS).join('|');
+
+  var NON_PERSON_START_WORDS = [
+    'a', 'an', 'the', 'my', 'your', 'our', 'their',
+    'his', 'her', 'this', 'that', 'these', 'those',
+    'someone', 'anyone', 'everyone', 'nobody',
+    'something', 'anything', 'everything',
+    'today', 'tomorrow', 'tonight', 'yesterday',
+    'monday', 'tuesday', 'wednesday', 'thursday',
+    'friday', 'saturday', 'sunday',
     'january', 'february', 'march', 'april', 'may',
     'june', 'july', 'august', 'september', 'october',
     'november', 'december',
-    'should', 'could', 'would', 'will', 'must',
-    'needs', 'need', 'sent', 'using', 'be'
-  ].join('|');
+    'weather', 'forecast', 'car', 'vehicle', 'engine',
+    'computer', 'phone', 'laptop', 'house', 'garden',
+    'kitchen', 'office', 'school', 'hospital',
+    'appointment', 'delivery', 'parcel', 'package',
+    'collection', 'pickup', 'dropoff', 'work', 'home',
+    'meeting', 'event', 'trip', 'holiday',
+    'appointment', 'dentist', 'doctor'
+  ];
 
+  // Supports one to three name parts, including apostrophes and hyphens.
+  var PERSON_NAME_PATTERN =
+    "([a-z][a-z'’-]*(?:-[a-z][a-z'’-]*)?" +
+    "(?:\\s+[a-z][a-z'’-]*(?:-[a-z][a-z'’-]*)?){0,2})";
+
+  function isLikelyPersonName(value) {
+    var name = String(value || '').trim();
+    var first = name.split(/\s+/)[0]
+      .replace(/^['’]+|['’]+$/g, '')
+      .toLowerCase();
+
+    if (!name || !first) return false;
+
+    return NON_PERSON_START_WORDS.indexOf(first) === -1;
+  }
+
+  function isNameQuestion(q) {
+    var n = norm(q);
+
+    return NAME_QUESTION_PATTERNS.some(function (pattern) {
+      return pattern.test(n);
+    });
+  }
+
+  function asksWhoSomethingIsFor(q) {
+    return WHO_FOR_PATTERN.test(norm(q));
+  }
+
+  var FOR_PERSON_PATTERN = new RegExp(
+    "\\bfor\\s+([a-z][a-z'’-]*(?:-[a-z][a-z'’-]*)?" +
+    "(?:\\s+(?!(?:" + PERSON_STOP_WORDS +
+    ")\\b)[a-z][a-z'’-]*(?:-[a-z][a-z'’-]*)?)?)",
+    'gi'
+  );
+
+  var FOR_PERSON_NON_NAMES =
+    /^(a|an|the|my|your|our|their|his|her|this|that|these|those|someone|anyone|everyone|nobody|something|anything|everything|appointment|delivery|parcel|package|collection|pickup|dropoff|work|home|office|school|hospital|doctor|dentist|meeting|event|trip|holiday|tomorrow|today)$/i;
+
+  var POSSESSIVE_GIFT_PATTERN =
+    /\b([A-Z][a-z'’-]*(?:-[A-Z][a-z'’-]*)?(?:\s+[A-Z][a-z'’-]*(?:-[A-Z][a-z'’-]*)?)?)['’]s\s+(?:birthday\s+)?(?:present|gift)\b/;
 
   function extractForPerson(text) {
-    var pattern = new RegExp(
-      "\\bfor\\s+([a-z][a-z'’-]*(?:\\s+(?!(?:" +
-      PERSON_STOP_WORDS +
-      ")\\b)[a-z][a-z'-]*)?)",
-      'gi'
-    );
-
     var source = String(text || '').replace(/\s+/g, ' ');
     var match;
 
-    var possessiveMatch = source.match(
-      /\b([A-Z][a-z'’-]*(?:\s+[A-Z][a-z'’-]*)?)['’]s\s+(?:birthday\s+)?(?:present|gift)\b/
-    );
+    match = source.match(POSSESSIVE_GIFT_PATTERN);
 
-    if (possessiveMatch) {
-      return possessiveMatch[1];
+    if (match && isLikelyPersonName(match[1])) {
+      return match[1];
     }
 
-    var nonNames = /^(a|an|the|my|your|our|their|his|her|this|that|these|those|someone|anyone|everyone|nobody|something|anything|everything|appointment|delivery|parcel|package|collection|pickup|dropoff|work|home|office|school|hospital|doctor|dentist|meeting|event|trip|holiday|tomorrow|today)$/i;
+    FOR_PERSON_PATTERN.lastIndex = 0;
 
-    while ((match = pattern.exec(source)) !== null) {
+    while ((match = FOR_PERSON_PATTERN.exec(source)) !== null) {
       var name = match[1].trim();
       var first = name.split(/\s+/)[0];
 
-      if (nonNames.test(first)) continue;
+      if (FOR_PERSON_NON_NAMES.test(first) ||
+          !isLikelyPersonName(name)) {
+        continue;
+      }
 
-      var remainder = source.slice(pattern.lastIndex);
+      var remainder = source.slice(FOR_PERSON_PATTERN.lastIndex);
 
       if (/^\s+(?:and|or)\s+(?!(?:the|a|an|my|your|our|their|his|her|this|that|these|those)\b)[a-z]/i.test(remainder)) {
         return null;
@@ -77,9 +128,11 @@ Mopapa.askParts.people = (function () {
 
   function extractPersonFact(text) {
     var source = String(text || '').replace(/\s+/g, ' ').trim();
-    var name = "([a-z][a-z'’-]*(?:\\s+[a-z][a-z'’-]*)?)";
+    var name = PERSON_NAME_PATTERN;
     var match;
 
+    // Possessive attribute:
+    // Jasmine's favourite TV show is Friends.
     match = source.match(new RegExp(
       '^\\s*' + name +
       "(?:'s|’s)\\s+(.+?)\\s+(?:is|are|was|were)\\s+" +
@@ -87,7 +140,7 @@ Mopapa.askParts.people = (function () {
       'i'
     ));
 
-    if (match) {
+    if (match && isLikelyPersonName(match[1])) {
       return {
         person: match[1].trim(),
         attribute: match[2].trim(),
@@ -96,7 +149,7 @@ Mopapa.askParts.people = (function () {
       };
     }
 
-    // Compact notes such as:
+    // Compact possessive note:
     // Jasmine's favourite TV show: Friends
     match = source.match(new RegExp(
       '^\\s*' + name +
@@ -105,7 +158,7 @@ Mopapa.askParts.people = (function () {
       'i'
     ));
 
-    if (match) {
+    if (match && isLikelyPersonName(match[1])) {
       return {
         person: match[1].trim(),
         attribute: match[2].trim(),
@@ -113,14 +166,16 @@ Mopapa.askParts.people = (function () {
         kind: 'attribute'
       };
     }
-    
+
+    // Relationship:
+    // Jasmine is my sister.
     match = source.match(new RegExp(
       '^\\s*' + name +
       '\\s+(?:is|was)\\s+(my|our)\\s+(.+?)[.!?]*\\s*$',
       'i'
     ));
 
-    if (match) {
+    if (match && isLikelyPersonName(match[1])) {
       return {
         person: match[1].trim(),
         attribute: 'relationship',
@@ -138,7 +193,7 @@ Mopapa.askParts.people = (function () {
       'i'
     ));
 
-    if (match) {
+    if (match && isLikelyPersonName(match[1])) {
       return {
         person: match[1].trim(),
         attribute: 'likes',
@@ -146,23 +201,22 @@ Mopapa.askParts.people = (function () {
         kind: 'likes'
       };
     }
-    
-    // Natural preference wording:
+
+    // Natural preference:
     // Jasmine is a fan of Friends.
     // Jasmine is really into gardening.
     // Jasmine is keen on painting.
     // Jasmine is fond of baking.
-    // Jasmine's into gardening.
     match = source.match(new RegExp(
       '^\\s*' + name +
-      "\\s+(?:(?:is\\s+(?:(?:really|very|quite)\\s+)?" +
-      '(?:a\\s+fan\\s+of|into|keen\\s+on|passionate\\s+about|fond\\s+of))' +
-      "|(?:'s|’s)\\s+(?:(?:really|very|quite)\\s+)?into)" +
+      '\\s+is\\s+(?:(?:really|very|quite)\\s+)?' +
+      '(?:a\\s+fan\\s+of|into|keen\\s+on|' +
+      'passionate\\s+about|fond\\s+of)' +
       '\\s+(.+?)[.!?]*\\s*$',
       'i'
     ));
 
-    if (match) {
+    if (match && isLikelyPersonName(match[1])) {
       return {
         person: match[1].trim(),
         attribute: 'likes',
@@ -171,13 +225,16 @@ Mopapa.askParts.people = (function () {
       };
     }
 
+    // Direct preference:
+    // Jasmine likes gardening.
     match = source.match(new RegExp(
       '^\\s*' + name +
-      '\\s+(likes|loves|enjoys|prefers)\\s+(.+?)[.!?]*\\s*$',
+      '\\s+(likes|loves|enjoys|prefers)\\s+' +
+      '(.+?)[.!?]*\\s*$',
       'i'
     ));
 
-    if (match) {
+    if (match && isLikelyPersonName(match[1])) {
       return {
         person: match[1].trim(),
         attribute: 'likes',
@@ -188,22 +245,23 @@ Mopapa.askParts.people = (function () {
 
     return null;
   }
-  
+
+  var CALLED_PERSON_PATTERN =
+    /\bthe\s+([a-z][a-z-]{0,20})\s+(?:is|was)\s+called\s+([a-z][a-z'’-]*(?:-[a-z][a-z'’-]*)?(?:\s+[a-z][a-z'’-]*(?:-[a-z][a-z'’-]*)?){0,2})(?=[.,!?;]|$)/i;
+
   function extractCalledPerson(text) {
     var source = String(text || '').replace(/\s+/g, ' ').trim();
-
-    var match = source.match(
-      /\bthe\s+([a-z][a-z-]{0,20})\s+(?:is|was)\s+called\s+([a-z][a-z'’-]*(?:\s+[a-z][a-z'’-]*){0,2})(?=[.,!?;]|$)/i
-    );
+    var match = source.match(CALLED_PERSON_PATTERN);
 
     if (!match) return null;
 
     var role = match[1].trim();
     var name = match[2].trim();
 
-    var monthPattern = /^(january|february|march|april|may|june|july|august|september|october|november|december)$/i;
-
-    if (!role || !name || monthPattern.test(name)) return null;
+    if (!role || !name ||
+        PERSON_MONTHS.indexOf(name.toLowerCase()) !== -1) {
+      return null;
+    }
 
     return {
       role: role,

@@ -20393,6 +20393,125 @@ test('person fact extraction rejects unrelated descriptive wording', function ()
   );
 });
 
+test('person fact extraction supports compound and multi-part names', function () {
+  const w = boot({});
+  const people = w.Mopapa.askParts.people;
+
+  const cases = [
+    {
+      text: "Jean-Luc's favourite food is pizza",
+      person: 'Jean-Luc',
+      value: 'pizza'
+    },
+    {
+      text: "O'Brien likes gardening",
+      person: "O'Brien",
+      value: 'gardening'
+    },
+    {
+      text: 'van der Berg is my neighbour',
+      person: 'van der Berg',
+      value: 'my neighbour'
+    }
+  ];
+
+  cases.forEach(function (item) {
+    const fact = people.extractPersonFact(item.text);
+
+    assert.ok(fact, item.text);
+    assert.strictEqual(fact.person, item.person);
+    assert.strictEqual(fact.value, item.value);
+  });
+});
+
+test('person fact extraction rejects common non-person subjects', function () {
+  const w = boot({});
+  const people = w.Mopapa.askParts.people;
+
+  const cases = [
+    "Today's weather is sunny",
+    "The car's engine is noisy",
+    "The house's garden is large",
+    "Tomorrow's appointment is at noon",
+    "The computer's screen is broken"
+  ];
+
+  cases.forEach(function (text) {
+    assert.strictEqual(
+      people.extractPersonFact(text),
+      null,
+      'Should not extract a person fact from: ' + text
+    );
+  });
+});
+
+test('person fact extraction handles straight and curly apostrophes', function () {
+  const w = boot({});
+  const people = w.Mopapa.askParts.people;
+
+  const straight = people.extractPersonFact(
+    "Jasmine's favourite TV show is Friends"
+  );
+
+  const curly = people.extractPersonFact(
+    'Jasmine’s favourite TV show is Friends'
+  );
+
+  assert.ok(straight);
+  assert.ok(curly);
+  assert.strictEqual(straight.person, 'Jasmine');
+  assert.strictEqual(curly.person, 'Jasmine');
+  assert.strictEqual(straight.value, 'Friends');
+  assert.strictEqual(curly.value, 'Friends');
+});
+
+test('person extraction handles curly apostrophes in second name parts', function () {
+  const w = boot({});
+  const people = w.Mopapa.askParts.people;
+
+  assert.strictEqual(
+    people.extractForPerson('The parcel is for Jean O’Neil tomorrow'),
+    'Jean O’Neil'
+  );
+});
+
+test('person name question matching retains supported question forms', function () {
+  const w = boot({});
+  const people = w.Mopapa.askParts.people;
+
+  [
+    'What is the dentist called?',
+    'What was the person called?',
+    'What is the dentist name?',
+    'What is the name of the dentist?',
+    'What is Jasmine name?'
+  ].forEach(function (question) {
+    assert.strictEqual(
+      people.isNameQuestion(question),
+      true,
+      question
+    );
+  });
+});
+
+test('person name question matching rejects unrelated questions', function () {
+  const w = boot({});
+  const people = w.Mopapa.askParts.people;
+
+  [
+    'Who is waiting for the train?',
+    'Where is the dentist?',
+    'What time is the appointment?',
+    'Who is going to the shop?'
+  ].forEach(function (question) {
+    assert.strictEqual(
+      people.isNameQuestion(question),
+      false,
+      question
+    );
+  });
+});
+
 test('person fact extraction does not confuse different people or attributes', function () {
   const w = boot({});
   const people = w.Mopapa.askParts.people;
