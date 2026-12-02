@@ -1780,6 +1780,10 @@ function stored(entries, learned, ask) {
   };
 }
 
+function installSuccessfulFileReader(w) {
+  installSuccessfulFileReader(w);
+}
+
 test('loading migrates legacy pound-string amounts without changing entry text', function () {
   const w = boot({
     'mopapa.v1': JSON.stringify({
@@ -8497,12 +8501,7 @@ test('restore imports entries, room-learning data and Ask learning data', functi
     }
   };
 
-  w.FileReader = function () {
-    this.readAsText = function (file) {
-      this.result = file.content;
-      this.onload();
-    };
-  };
+  installSuccessfulFileReader(w);
 
   let result = null;
 
@@ -8536,12 +8535,7 @@ test('restore preserves the exact existing record before replacing it', function
 
   const before = w.localStorage.getItem('mopapa.v1');
 
-  w.FileReader = function () {
-    this.readAsText = function (file) {
-      this.result = file.content;
-      this.onload();
-    };
-  };
+  installSuccessfulFileReader(w);
 
   let result = null;
 
@@ -8631,12 +8625,7 @@ test('restore is cancelled when the existing record cannot be preserved', functi
 
   const before = w.localStorage.getItem('mopapa.v1');
 
-  w.FileReader = function () {
-    this.readAsText = function (file) {
-      this.result = file.content;
-      this.onload();
-    };
-  };
+  installSuccessfulFileReader(w);
 
   w.localStorage.failWrites = true;
 
@@ -8682,12 +8671,7 @@ test('restore is rejected when existing storage cannot be read', function () {
     return originalGetItem.call(this, key);
   };
 
-  w.FileReader = function () {
-    this.readAsText = function (file) {
-      this.result = file.content;
-      this.onload();
-    };
-  };
+  installSuccessfulFileReader(w);
 
   let result = null;
 
@@ -8716,12 +8700,7 @@ test('restore succeeds when no existing primary record is present', function () 
 
   w.Mopapa.store.load();
 
-  w.FileReader = function () {
-    this.readAsText = function (file) {
-      this.result = file.content;
-      this.onload();
-    };
-  };
+  installSuccessfulFileReader(w);
 
   let result = null;
 
@@ -8937,12 +8916,7 @@ test('restore rejects malformed optional entry fields without changing existing 
     w.Mopapa.store.load();
     const before = w.localStorage._['mopapa.v1'];
 
-    w.FileReader = function () {
-      this.readAsText = function (file) {
-        this.result = file.content;
-        this.onload();
-      };
-    };
+    installSuccessfulFileReader(w);
 
     let result = null;
 
@@ -8975,12 +8949,7 @@ test('restore continues to accept older entries without optional fields', functi
 
   w.Mopapa.store.load();
 
-  w.FileReader = function () {
-    this.readAsText = function (file) {
-      this.result = file.content;
-      this.onload();
-    };
-  };
+  installSuccessfulFileReader(w);
 
   let result = null;
 
@@ -9014,12 +8983,7 @@ test('restore migrates legacy pound-string amounts before validation', function 
 
   w.Mopapa.store.load();
 
-  w.FileReader = function () {
-    this.readAsText = function (file) {
-      this.result = file.content;
-      this.onload();
-    };
-  };
+  installSuccessfulFileReader(w);
 
   let result = null;
 
@@ -9066,12 +9030,7 @@ test('restore accepts every supported entry field with valid values', function (
 
   w.Mopapa.store.load();
 
-  w.FileReader = function () {
-    this.readAsText = function (file) {
-      this.result = file.content;
-      this.onload();
-    };
-  };
+  installSuccessfulFileReader(w);
 
   let result = null;
 
@@ -9187,12 +9146,7 @@ test('restore rejects malformed custom rooms without changing existing data', fu
 
     const before = w.localStorage.getItem('mopapa.v1');
 
-    w.FileReader = function () {
-      this.readAsText = function (file) {
-        this.result = file.content;
-        this.onload();
-      };
-    };
+    installSuccessfulFileReader(w);
 
     let result = null;
 
@@ -9252,12 +9206,7 @@ test('restore rejects more than ten custom rooms without changing existing data'
 
   const before = w.localStorage.getItem('mopapa.v1');
 
-  w.FileReader = function () {
-    this.readAsText = function (file) {
-      this.result = file.content;
-      this.onload();
-    };
-  };
+  installSuccessfulFileReader(w);
 
   let result = null;
 
@@ -9292,12 +9241,7 @@ test('restore normalises legacy custom-room icons', function () {
 
   w.Mopapa.store.load();
 
-  w.FileReader = function () {
-    this.readAsText = function (file) {
-      this.result = file.content;
-      this.onload();
-    };
-  };
+  installSuccessfulFileReader(w);
 
   let result = null;
 
@@ -9334,12 +9278,7 @@ test('restore accepts older backups without a customRooms field', function () {
 
   w.Mopapa.store.load();
 
-  w.FileReader = function () {
-    this.readAsText = function (file) {
-      this.result = file.content;
-      this.onload();
-    };
-  };
+  installSuccessfulFileReader(w);
 
   let result = null;
 
@@ -9379,12 +9318,7 @@ test('restore rejects custom rooms that duplicate after whitespace normalisation
 
   w.Mopapa.store.load();
 
-  w.FileReader = function () {
-    this.readAsText = function (file) {
-      this.result = file.content;
-      this.onload();
-    };
-  };
+  installSuccessfulFileReader(w);
 
   let result = null;
 
@@ -9497,12 +9431,7 @@ test('restore rejects malformed top-level data without changing existing data', 
     const w = boot(initial);
     w.Mopapa.store.load();
 
-    w.FileReader = function () {
-      this.readAsText = function (file) {
-        this.result = file.content;
-        this.onload();
-      };
-    };
+    installSuccessfulFileReader(w);
 
     const before = w.localStorage.getItem('mopapa.v1');
     let result = null;
@@ -9552,12 +9481,7 @@ test('restore rejects malformed entry records without changing existing data', f
     w.Mopapa.store.load();
     const before = w.localStorage._['mopapa.v1'];
 
-    w.FileReader = function () {
-      this.readAsText = function (file) {
-        this.result = file.content;
-        this.onload();
-      };
-    };
+    installSuccessfulFileReader(w);
 
     let result = null;
 
@@ -9577,12 +9501,7 @@ test('restore handles prototype-like entry IDs safely', function () {
 
   w.Mopapa.store.load();
 
-  w.FileReader = function () {
-    this.readAsText = function (file) {
-      this.result = file.content;
-      this.onload();
-    };
-  };
+  installSuccessfulFileReader(w);
 
   let result = null;
 
@@ -9611,12 +9530,7 @@ test('restore rejects entries exceeding the 1000-character text limit', function
   w.Mopapa.store.load();
   const before = w.localStorage._['mopapa.v1'];
 
-  w.FileReader = function () {
-    this.readAsText = function (file) {
-      this.result = file.content;
-      this.onload();
-    };
-  };
+  installSuccessfulFileReader(w);
 
   let result = null;
 
@@ -9642,12 +9556,7 @@ test('restore accepts an entry containing exactly 1000 characters', function () 
 
   w.Mopapa.store.load();
 
-  w.FileReader = function () {
-    this.readAsText = function (file) {
-      this.result = file.content;
-      this.onload();
-    };
-  };
+  installSuccessfulFileReader(w);
 
   const text = 'x'.repeat(1000);
   let result = null;
@@ -9849,12 +9758,7 @@ test('restore accepts a valid empty backup', function () {
 
   w.Mopapa.store.load();
 
-  w.FileReader = function () {
-    this.readAsText = function (file) {
-      this.result = file.content;
-      this.onload();
-    };
-  };
+  installSuccessfulFileReader(w);
 
   let result = null;
 
@@ -9883,12 +9787,7 @@ test('restore reloads valid custom rooms into the active room list', function ()
 
   w.Mopapa.store.load();
 
-  w.FileReader = function () {
-    this.readAsText = function (file) {
-      this.result = file.content;
-      this.onload();
-    };
-  };
+  installSuccessfulFileReader(w);
 
   let result = null;
 
@@ -10274,12 +10173,7 @@ test('valid backup restore can replace corrupt saved data', function () {
 
   w.Mopapa.store.load();
 
-  w.FileReader = function () {
-    this.readAsText = function (file) {
-      this.result = file.content;
-      this.onload();
-    };
-  };
+  installSuccessfulFileReader(w);
 
   let result = null;
 
@@ -11283,12 +11177,7 @@ function assertRestoreRejectsBackup(backup) {
   const beforeData = w.Mopapa.store.data();
   const beforeRaw = w.localStorage.getItem('mopapa.v1');
 
-  w.FileReader = function () {
-    this.readAsText = function (file) {
-      this.result = file.content;
-      this.onload();
-    };
-  };
+  installSuccessfulFileReader(w);
 
   let result = null;
 
@@ -11736,12 +11625,7 @@ test('restore rejects a future schema version without replacing current data', f
 
   const before = w.localStorage.getItem('mopapa.v1');
 
-  w.FileReader = function () {
-    this.readAsText = function (file) {
-      this.result = file.content;
-      this.onload();
-    };
-  };
+  installSuccessfulFileReader(w);
 
   let result = null;
 
@@ -11772,12 +11656,7 @@ test('restore upgrades a valid unversioned backup to schema version 3', function
 
   w.Mopapa.store.load();
 
-  w.FileReader = function () {
-    this.readAsText = function (file) {
-      this.result = file.content;
-      this.onload();
-    };
-  };
+  installSuccessfulFileReader(w);
 
   let result = null;
 
@@ -13109,12 +12988,7 @@ test('restore rejects JSON without an entries array', function () {
 
   const before = w.localStorage._['mopapa.v1'];
 
-  w.FileReader = function () {
-    this.readAsText = function (file) {
-      this.result = file.content;
-      this.onload();
-    };
-  };
+  installSuccessfulFileReader(w);
 
   let result = null;
 
@@ -13183,12 +13057,7 @@ test('restore rolls back every in-memory data domain when the primary storage wr
     return originalSetItem.call(this, key, value);
   };
 
-  w.FileReader = function () {
-    this.readAsText = function (file) {
-      this.result = file.content;
-      this.onload();
-    };
-  };
+  installSuccessfulFileReader(w);
 
   let result = null;
 
