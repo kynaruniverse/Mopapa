@@ -1974,6 +1974,10 @@ function load() {
           data.messages = JSON.parse(
             JSON.stringify(p.messages)
           );
+
+          if (Object.prototype.hasOwnProperty.call(p, 'datasetId')) {
+            data.datasetId = p.datasetId;
+          }
         }
 
         data.schemaVersion = storedVersion >= 2
@@ -2364,19 +2368,6 @@ function migrate() {
         'Mopapa could not safely complete its data migration. Resolve the migration problem before creating a backup.'
       );
     }
-
-    if (data.schemaVersion === 3) {
-      var identityResult = ensureDatasetId();
-
-      if (!identityResult.ok) {
-        saveError = identityResult.reason;
-
-        throw new Error(
-          'Mopapa could not safely establish the archive dataset identity. ' +
-          'No backup was created (' + identityResult.reason + ').'
-        );
-      }
-    }
     
     if (data.storageUnavailable) {
       saveError = 'storage';
@@ -2400,6 +2391,19 @@ function migrate() {
       throw new Error('Saved data changed in another tab. Reload Mopapa before creating a backup.');
     }
 
+    if (data.schemaVersion === 3) {
+      var identityResult = ensureDatasetId();
+
+      if (!identityResult.ok) {
+        saveError = identityResult.reason;
+
+        throw new Error(
+          'Mopapa could not safely establish the archive dataset identity. ' +
+          'No backup was created (' + identityResult.reason + ').'
+        );
+      }
+    }
+    
     var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
