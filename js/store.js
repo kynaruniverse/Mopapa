@@ -1008,6 +1008,51 @@ function validArchiveTimestamp(value, requireUtc) {
   return !requireUtc || /Z$/.test(value);
 }
 
+function validDatasetId(value) {
+  return (
+    typeof value === 'string' &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(value)
+  );
+}
+
+function createDatasetId() {
+  var cryptoApi = window.crypto;
+
+  if (
+    !cryptoApi ||
+    typeof cryptoApi.getRandomValues !== 'function' ||
+    typeof Uint8Array !== 'function'
+  ) {
+    return null;
+  }
+
+  try {
+    var bytes = new Uint8Array(16);
+    cryptoApi.getRandomValues(bytes);
+
+    bytes[6] = (bytes[6] & 15) | 64;
+    bytes[8] = (bytes[8] & 63) | 128;
+
+    var hex = [];
+
+    for (var i = 0; i < bytes.length; i++) {
+      hex.push(('0' + bytes[i].toString(16)).slice(-2));
+    }
+
+    var value = hex.join('');
+
+    return (
+      value.slice(0, 8) + '-' +
+      value.slice(8, 12) + '-' +
+      value.slice(12, 16) + '-' +
+      value.slice(16, 20) + '-' +
+      value.slice(20)
+    );
+  } catch (e) {
+    return null;
+  }
+}
+
 function validArchiveNullableString(value) {
   return value === null || typeof value === 'string';
 }
@@ -1412,6 +1457,10 @@ function validSchemaV3Envelope(value) {
     typeof value !== 'object' ||
     Array.isArray(value) ||
     value.schemaVersion !== 3 ||
+    (
+      Object.prototype.hasOwnProperty.call(value, 'datasetId') &&
+      !validDatasetId(value.datasetId)
+    ) ||    
     !Array.isArray(value.entries) ||
     !validImportedEntries(value.entries) ||
     !value.learned ||
@@ -1460,6 +1509,7 @@ function schemaV3MigrationCandidate(currentRaw) {
   if (currentRaw === null) {
     candidate = {
       schemaVersion: 3,
+      datasetId: createDatasetId(),      
       entries: [],
       learned: {},
       customRooms: [],
@@ -1491,6 +1541,10 @@ function schemaV3MigrationCandidate(currentRaw) {
 
     candidate = JSON.parse(JSON.stringify(candidate));
     candidate.schemaVersion = 3;
+
+    if (!Object.prototype.hasOwnProperty.call(candidate, 'datasetId')) {
+      candidate.datasetId = createDatasetId();
+    }
 
     if (!Object.prototype.hasOwnProperty.call(candidate, 'learned')) {
       candidate.learned = {};
@@ -2196,6 +2250,104 @@ function migrate() {
     }
   }
 
+  function ensureDatasetId() {
+    var candidate;
+    var previousData;
+    var reason;
+    var recoveryBlocked;
+    var recoveryCopySaved;
+
+    if (data.schemaVersion !== 3) {
+      return {
+        ok: false,
+        reason: 'schema'
+      };
+    }
+
+    if (Object.prototype.hasOwnProperty.call(data, 'datasetId')) {
+      if (!validDatasetId(data.datasetId)) {
+        return {
+          ok: false,
+          reason: 'invalid-identity'
+        };
+      }
+
+      return {
+        ok: true,
+        datasetId: data.datasetId
+      };
+    }
+
+    if (writeMode === 'readonly') {
+      return {
+        ok: false,
+        reason: 'readonly'
+      };
+    }
+
+    if (migrationPending || migrationBlocked) {
+      return {
+        ok: false,
+        reason: 'migration'
+      };
+    }
+
+    var datasetId = createDatasetId();
+
+    if (!datasetId) {
+      return {
+        ok: false,
+        reason: 'secure-random-unavailable'
+      };
+    }
+
+    try {
+      candidate = JSON.parse(JSON.stringify(data));
+      candidate.datasetId = datasetId;
+    } catch (e) {
+      return {
+        ok: false,
+        reason: 'serialisation'
+      };
+    }
+
+    if (!validSchemaV3Envelope(candidate)) {
+      return {
+        ok: false,
+        reason: 'validation'
+      };
+    }
+
+    previousData = data;
+    data = candidate;
+
+    if (!save()) {
+      reason = saveError || 'storage';
+      recoveryBlocked = !!data.recoveryBlocked;
+      recoveryCopySaved = data.recoveryCopySaved;
+
+      data = previousData;
+
+      if (recoveryBlocked) {
+        data.recoveryBlocked = true;
+      }
+
+      if (recoveryCopySaved !== undefined) {
+        data.recoveryCopySaved = recoveryCopySaved;
+      }
+
+      return {
+        ok: false,
+        reason: reason
+      };
+    }
+
+    return {
+      ok: true,
+      datasetId: datasetId
+    };
+  }
+  
   function exportJSON() {
     var currentRaw;
 
@@ -2213,6 +2365,19 @@ function migrate() {
       );
     }
 
+    if (data.schemaVersion === 3) {
+      var identityResult = ensureDatasetId();
+
+      if (!identityResult.ok) {
+        saveError = identityResult.reason;
+
+        throw new Error(
+          'Mopapa could not safely establish the archive dataset identity. ' +
+          'No backup was created (' + identityResult.reason + ').'
+        );
+      }
+    }
+    
     if (data.storageUnavailable) {
       saveError = 'storage';
       throw new Error('Storage is unavailable. Reload Mopapa before creating a backup.');
@@ -2607,6 +2772,18 @@ function migrate() {
           throw new Error('bad file');
         }
 
+        var importedDatasetId =
+          importedVersion >= 3 &&
+          validDatasetId(p.datasetId)
+            ? p.datasetId
+            : createDatasetId();
+
+        if (!validDatasetId(importedDatasetId)) {
+          saveError = 'secure-random-unavailable';
+          finish(false);
+          return;
+        }
+        
         var currentRaw;
 
         try {
@@ -2641,6 +2818,7 @@ function migrate() {
 
         data = {
           schemaVersion: SCHEMA_VERSION,
+          datasetId: importedDatasetId,          
           entries: cleanEntries(normaliseLegacyAmounts(p.entries)),
           learned: cleanLegacyLearned(p.learned),
           customRooms: importedCustomRooms,
@@ -2922,6 +3100,7 @@ function migrate() {
   return {
     data: function () { return data; },
     load: load,
+    ensureDatasetId: ensureDatasetId,
     createConversation: createConversation,
     addMessage: addMessage,
     updateConversation: updateConversation,

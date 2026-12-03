@@ -105,6 +105,22 @@ Mopapa.archiveUI = (function () {
       data.schemaVersion === 3 &&
       !(preflight.ok && preflight.emptyStore)
     ) {
+      if (isWritable()) {
+        var identityResult = Mopapa.store.ensureDatasetId();
+
+        if (!identityResult.ok) {
+          showBlocked(
+            'The archive could not establish its persistent dataset identity. ' +
+            'No archive changes were made (' +
+            identityResult.reason +
+            ').'
+          );
+          return;
+        }
+
+        data = Mopapa.store.data();
+      }
+
       showReady();
       renderConversations();
       renderDetail();

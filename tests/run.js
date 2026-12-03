@@ -30,6 +30,7 @@ function boot(storage, storageApi) {
   const win = {
     localStorage: ls,
     console,
+    crypto: crypto.webcrypto,
     navigator: {
       storage: storageApi
     }
@@ -11802,6 +11803,220 @@ test('schema version 3 reload preserves populated conversations and exact messag
     0
   );
 });
+
+
+test('archive dataset identity is generated during schema-v3 migration and survives reload', function () {
+  const w = boot({});
+  w.Mopapa.store.load();
+
+  const migrated = w.Mopapa.store.migrateSchemaV3();
+
+  assert.strictEqual(migrated.ok, true);
+
+  const datasetId = w.Mopapa.store.data().datasetId;
+
+  assert.strictEqual(
+    /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(datasetId),
+    true
+  );
+
+  const stored = JSON.parse(
+    w.localStorage.getItem('mopapa.v1')
+  );
+
+  assert.strictEqual(stored.datasetId, datasetId);
+
+  const reloaded = boot({
+    'mopapa.v1': JSON.stringify(stored)
+  });
+
+  reloaded.Mopapa.store.load();
+
+  assert.strictEqual(
+    reloaded.Mopapa.store.data().datasetId,
+    datasetId
+  );
+});
+
+
+test('existing schema-v3 archive receives one persistent dataset identity', function () {
+  const saved = {
+    schemaVersion: 3,
+    entries: [],
+    learned: {},
+    customRooms: [],
+    ask: {
+      aliases: [],
+      boosts: {},
+      unanswered: []
+    },
+    conversations: [],
+    messages: [],
+    memories: [],
+    memorySources: [],
+    memoryRelations: []
+  };
+
+  const w = boot({
+    'mopapa.v1': JSON.stringify(saved)
+  });
+
+  w.Mopapa.store.load();
+
+  assert.strictEqual(
+    w.Mopapa.store.data().datasetId,
+    undefined
+  );
+
+  const first = w.Mopapa.store.ensureDatasetId();
+
+  assert.strictEqual(first.ok, true);
+  assert.strictEqual(
+    w.Mopapa.store.data().datasetId,
+    first.datasetId
+  );
+
+  const savedRaw = w.localStorage.getItem('mopapa.v1');
+
+  assert.strictEqual(
+    JSON.parse(savedRaw).datasetId,
+    first.datasetId
+  );
+
+  const reloaded = boot({
+    'mopapa.v1': savedRaw
+  });
+
+  reloaded.Mopapa.store.load();
+
+  const second = reloaded.Mopapa.store.ensureDatasetId();
+
+  assert.strictEqual(second.ok, true);
+  assert.strictEqual(second.datasetId, first.datasetId);
+});
+
+
+test('full-app backup and restore preserve the archive dataset identity', function () {
+  const w = boot({});
+  w.Mopapa.store.load();
+
+  assert.strictEqual(
+    w.Mopapa.store.migrateSchemaV3().ok,
+    true
+  );
+
+  const datasetId = w.Mopapa.store.data().datasetId;
+  let backupText = '';
+
+  w.Blob = function (parts) {
+    backupText = parts.join('');
+  };
+
+  w.URL = {
+    createObjectURL: function () {
+      return 'blob:test';
+    },
+    revokeObjectURL: function () {}
+  };
+
+  w.document = {
+    body: {
+      appendChild: function () {}
+    },
+    createElement: function () {
+      return {
+        click: function () {},
+        remove: function () {}
+      };
+    }
+  };
+
+  w.setTimeout = function () {};
+
+  w.Mopapa.store.exportJSON();
+
+  assert.ok(backupText.length > 0);
+  assert.strictEqual(
+    JSON.parse(backupText).datasetId,
+    datasetId
+  );
+
+  const restored = boot({});
+
+  restored.FileReader = function () {
+    this.readAsText = function (file) {
+      this.result = file.text;
+      this.onload();
+    };
+  };
+
+  restored.Mopapa.store.load();
+
+  let importResult = null;
+
+  restored.Mopapa.store.importJSON(
+    {
+      size: backupText.length,
+      text: backupText
+    },
+    function (ok) {
+      importResult = ok;
+    }
+  );
+
+  assert.strictEqual(importResult, true);
+  assert.strictEqual(
+    restored.Mopapa.store.data().datasetId,
+    datasetId
+  );
+
+  assert.strictEqual(
+    JSON.parse(
+      restored.localStorage.getItem('mopapa.v1')
+    ).datasetId,
+    datasetId
+  );
+});
+
+
+test('schema-v3 archive with an invalid dataset identity is rejected without replacing saved data', function () {
+  const saved = {
+    schemaVersion: 3,
+    datasetId: 'not-a-valid-dataset-id',
+    entries: [],
+    learned: {},
+    customRooms: [],
+    ask: {
+      aliases: [],
+      boosts: {},
+      unanswered: []
+    },
+    conversations: [],
+    messages: [],
+    memories: [],
+    memorySources: [],
+    memoryRelations: []
+  };
+
+  const originalRaw = JSON.stringify(saved);
+
+  const w = boot({
+    'mopapa.v1': originalRaw
+  });
+
+  w.Mopapa.store.load();
+
+  assert.strictEqual(
+    w.Mopapa.store.data().corrupt,
+    true
+  );
+
+  assert.strictEqual(
+    w.localStorage.getItem('mopapa.v1'),
+    originalRaw
+  );
+});
+
 
 test('schema version 3 rejects an archive message with a missing conversation without replacing saved data', function () {
   const saved = {
