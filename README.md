@@ -41,7 +41,23 @@ There is no application build step or package installation requirement.
 
 The application uses browser `localStorage` for its current primary persistence.
 
-**Important:** Browser-local data belongs to that browser environment. Keep appropriate backups of information you want to preserve.
+### Backups and recovery
+
+Use **Back up data** regularly and before changing devices or making major edits.
+
+Keep exported backup files somewhere safe because they may contain personal information.
+
+Use **Restore backup** to restore a supported backup. Restoring replaces the data currently saved in that browser and requires confirmation.
+
+### Privacy and storage
+
+Data is stored locally in the browser. It is not automatically synchronised between devices.
+
+Anyone with access to the same browser profile may potentially access its stored data.
+
+Exported backups are files you control. Mopapa cannot remotely erase copies you have exported or stored elsewhere.
+
+Browser-local storage is not a substitute for a secure, synchronised account system.
 
 ## Development
 
@@ -70,6 +86,15 @@ There is no Node.js build pipeline required for the application itself.
 | `tests/run.js` | Unit and functional tests |
 | `tests/browser.js` | Browser tests |
 | `.github/workflows/` | Automated checks |
+
+## Tests
+
+The automated unit and functional test suite can be run from the repository root with:
+
+```sh
+node tests/run.js
+
+Browser smoke tests and additional validation are run through the GitHub Actions workflows.
 
 ## Project documentation
 
