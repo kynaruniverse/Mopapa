@@ -592,7 +592,7 @@ M50| notes| 2026-11-16| —| Read about how lighthouse lenses work; this is unre
 43| When is the car tyre inspection?| Answer| M33
 44| What was wrong with the car tyre?| Answer| M44
 45| Where are the spare batteries?| Answer| M45
-46| What did I want to measure before buying a desk?| Answer| M40
+46| What did I want to measure before buying a desk?| Answer| M40, M46
 47| What kind of coffee did I want to buy?| Answer| M47
 48| What size walking shoes do I need?| Answer| M48
 49| What household job did I save about the hallway?| Answer| M49

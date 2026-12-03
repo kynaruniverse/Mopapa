@@ -55,6 +55,24 @@ Mopapa.askParts.matchResolution = (function () {
       return !isExplicitlyUnrelated(entry);
     });
 
+    // A question asking what was wrong with something needs
+    // evidence describing a fault, not merely mentioning the subject.
+    var asksWhatWasWrong =
+      /\bwhat\s+(?:was|is)\s+wrong\s+with\b/.test(helpers.norm(q));
+
+    if (asksWhatWasWrong && matches.length > 1) {
+      var faultMatches = matches.filter(function (entry) {
+        var text = helpers.norm(String(entry.text || ''));
+
+        return /\b(?:losing|leaking|leaked|broken|faulty|damaged|cracked|worn|flat|punctured|puncture|defective|fault|malfunctioning|failed|overheating)\b/.test(text) ||
+          /\bnot working\b|\bmaking (?:a )?(?:noise|sound)\b/.test(text);
+      });
+
+      if (faultMatches.length) {
+        matches = faultMatches;
+      }
+    }
+
     // When a question asks for a task or job, prefer entries
     // that describe an action over entries that merely mention
     // the same subject or location.

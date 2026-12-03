@@ -13751,6 +13751,54 @@ test('diagnostic: 50-note Ask benchmark baseline', function () {
       );
     });
 
+    // Run the complete corpus again against the same fixture and
+    // fixed clock. Answers and source sets must be identical.
+    const repeatedResults = corpus.questions.map(function (item) {
+      const result = w.Mopapa.ask.answer(item.question);
+
+      return {
+        number: item.number,
+        answer: String(result.answer || ''),
+        sources: Array.from(result.sources).map(function (entry) {
+          return entry.id;
+        }).sort(),
+        missed: result.missed === true
+      };
+    });
+
+    const firstRunResults = results.map(function (item) {
+      return {
+        number: item.number,
+        answer: item.answer,
+        sources: item.actualSources,
+        missed: item.missed
+      };
+    });
+
+    assert.deepStrictEqual(
+      repeatedResults,
+      firstRunResults,
+      'The 50-question Ask benchmark must produce identical answers and sources on repeat'
+    );
+
+    const tyreQuestion = results.find(function (item) {
+      return item.number === 44;
+    });
+
+    assert.deepStrictEqual(
+      tyreQuestion.actualSources,
+      ['M44'],
+      'Question 44 must use the tyre fault entry, not the inspection appointment'
+    );
+
+    console.log(
+      'Benchmark repeatability: 50/50 questions produced identical answers and sources.'
+    );
+
+    console.log(
+      'Question 44 source precision: M44 only.'
+    );
+
     console.log(
       'Persistent data and Ask learning remained unchanged across all 50 questions.'
     );
