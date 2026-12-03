@@ -3664,6 +3664,10 @@ await check('populated conversation archive survives a real backup download and 
 
     await page.reload({ waitUntil: 'load' });
 
+    await page.locator('.app-dialog').waitFor({
+      state: 'visible'
+    });
+
     assert.strictEqual(
       await page.locator('.app-dialog').isVisible(),
       true
