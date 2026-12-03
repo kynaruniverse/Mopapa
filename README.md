@@ -1,46 +1,127 @@
-
 # Mopapa
 
-Mopapa is a local-first Personal Memory Companion. It combines the existing Keep and deterministic Ask experience with a native conversation archive that preserves original messages, authorship information and timestamps.
+**A Personal Memory Companion.**
 
-The conversation archive is separate from Keep. Messages are stored as original evidence and are not automatically converted into personal memories. External platform imports, automatic memory extraction and cloud synchronisation are not currently available.
+Mopapa is a local-first application for preserving personal information, organising memories and retrieving saved information with supporting evidence.
 
-## Run
+The long-term goal is a user-owned, verifiable memory layer that people can inspect, correct and eventually use with other AI tools.
 
-Open `index.html` in a modern browser or use SPCK's preview. Mopapa stores its application data locally in that browser.
+Mopapa prioritises evidence, user control, privacy and reliable retrieval over opaque automation.
 
-Use **Back up data** regularly and before changing devices or making major edits. The existing JSON backup contains the complete supported Mopapa dataset, including conversations and messages. Use **Restore backup** to replace the data currently saved in that browser. Restoring requires confirmation. Keep exported files somewhere safe because they may contain personal information.
+## Current functionality
 
-## Asking questions
+The application currently includes:
 
-Ask questions in ordinary language about entries saved in Mopapa. Answers are based on saved entries, and matching entries can be shown as sources so you can check what the answer came from.
+- Keep and Ask modes.
+- Built-in rooms and custom rooms.
+- Memory entries and tags.
+- Dated entries and tasks.
+- Task completion.
+- Pinned items and keepsakes.
+- Resurfacing of saved information.
+- Deterministic Ask retrieval.
+- Source-backed answers and abstention.
+- Ask aliases and learning support.
+- A native conversation archive foundation.
+- Local persistence and backup/recovery functionality.
 
-When several saved entries could match a question, select the entry you meant if Mopapa offers that choice. Mopapa can learn supported aliases and confirmed source choices on the device. You can review and clear the available Ask learning data in the learning interface.
+Not all planned memory capabilities are implemented.
 
-The conversation archive preserves original messages. It does not currently make those messages available to the existing deterministic Ask system as extracted personal memories.
+Automatic candidate memory extraction, approved memory lifecycle management, advanced evidence relationships, temporal memory reasoning and portable archive import/export remain future implementation work.
 
-## Privacy and data
+## Running Mopapa
 
-Mopapa uses browser-local storage. Data is not synchronised between devices by this storage mechanism. Anyone with access to the same browser profile may be able to access the stored data.
+Mopapa is a vanilla JavaScript application.
 
-Exported backups are files you control. Store them securely because they may contain personal information. Mopapa cannot remotely erase files you have exported or copied elsewhere.
+There is no application build step or package installation requirement.
 
-## Status and limitations
+1. Open the repository.
+2. Open `index.html` in a compatible browser or use the Spck preview.
+3. Use the application locally.
 
-Mopapa is a prototype. The native conversation archive is implemented, but automatic memory extraction, external platform imports, deletion-aware archive management, cross-device synchronisation and external AI integrations are not available.
+The application uses browser `localStorage` for its current primary persistence.
 
-Browser storage is local and is not a substitute for a secure, synchronised account system. Do not assume that reminders or notifications will be delivered. Keep regular backups.
+**Important:** Browser-local data belongs to that browser environment. Keep appropriate backups of information you want to preserve.
 
-## Storage architecture
+## Development
 
-Mopapa currently uses browser localStorage as its primary storage mechanism. The reasons for retaining it, its limitations, benchmark evidence and the conditions for reconsidering IndexedDB are documented in [Storage Architecture Decision](docs/storage-architecture.md).
+The project uses:
 
-## Tests
+- HTML
+- CSS
+- Vanilla JavaScript
+- Browser localStorage
+- GitHub Actions for automated validation
 
-Run the automated test suite from the repository root:
+JavaScript modules use the project's existing IIFE conventions and expose functionality through `window.Mopapa`.
 
-```sh
-node tests/run.js
-```
+There is no Node.js build pipeline required for the application itself.
 
-The repository's CI workflow is intended to run tests on pushes. A successful local test run does not, by itself, establish that a deployment is working.
+### Main code locations
+
+| Location | Purpose |
+|---|---|
+| `index.html` | Application entry point and script loading order |
+| `js/store.js` | Persistence and store operations |
+| `js/memory/` | Memory-entry functionality |
+| `js/ask/` | Deterministic Ask functionality |
+| `js/ui/` | User interface |
+| `js/main.js` | Application initialisation |
+| `tests/run.js` | Unit and functional tests |
+| `tests/browser.js` | Browser tests |
+| `.github/workflows/` | Automated checks |
+
+## Project documentation
+
+Mopapa maintains four authoritative documentation files.
+
+| File | Purpose |
+|---|---|
+| `PRODUCT.md` | Product purpose, principles, intended behaviour and constraints |
+| `ENGINEERING.md` | Architecture, technical decisions, data integrity and engineering constraints |
+| `ROADMAP.md` | Completed work, verification status, outstanding implementation and priorities |
+| `README.md` | Project overview and starting point |
+
+The code and passing tests determine what is actually implemented. A documented proposal is not an implemented feature.
+
+## Product principles
+
+- User-owned information.
+- Local-first operation.
+- Original evidence must be preserved.
+- Answers should identify their supporting sources.
+- Uncertainty and conflicting information must be handled honestly.
+- Users must be able to inspect and govern their memories.
+- Core functionality must not depend on paid APIs or hosted inference.
+- Deterministic retrieval must remain testable and reproducible.
+
+## Current limitations
+
+Mopapa is still under active development.
+
+The existing application is not yet a complete automatic personal memory system.
+
+In particular:
+
+- Candidate memory extraction is not implemented as a complete user-governed workflow.
+- The proposed memory lifecycle is not complete.
+- Advanced temporal and relational memory reasoning is not complete.
+- Portable archive import/export is not implemented in the application.
+- Schema-v4 production migration has not been approved or completed.
+- External AI integrations are not implemented.
+
+See `ROADMAP.md` for the current delivery priorities.
+
+## Development direction
+
+The immediate priority is to strengthen the existing conversation archive and source-preservation foundation.
+
+The next stages are candidate extraction, memory governance, evidence relationships, temporal reasoning and improved Ask integration.
+
+The objective is to turn the proposed capabilities into functioning, tested product features rather than continue expanding the documentation.
+
+## Repository
+
+Source code and development history:
+
+https://github.com/kynaruniverse/Mopapa
