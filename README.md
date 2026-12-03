@@ -93,6 +93,7 @@ The automated unit and functional test suite can be run from the repository root
 
 ```sh
 node tests/run.js
+```
 
 Browser smoke tests and additional validation are run through the GitHub Actions workflows.
 
