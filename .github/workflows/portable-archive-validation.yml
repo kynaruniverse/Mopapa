@@ -36,10 +36,10 @@ jobs:
           import zipfile
           from pathlib import Path, PurePosixPath
 
-        archive = Path(
-            "tests/fixtures/portable-archive/"
-            "mopapa-portable-archive-spec-0.2.zip"
-        )
+          archive = Path(
+              "tests/fixtures/portable-archive/"
+              "mopapa-portable-archive-spec-0.2.zip"
+          )
 
           if not archive.is_file():
               raise SystemExit("Specification ZIP is missing")
