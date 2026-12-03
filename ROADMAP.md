@@ -129,8 +129,11 @@ The next work should turn the existing product direction into functioning user c
 - Complete the required storage and recovery failure tests.
 - Define deletion behaviour for local records and derived memories.
 - Prevent imports from silently restoring deleted information.
-- Transfer portable archive schemas and test fixtures into the repository's technical test structure.
-- Validate portable archives independently of application import compatibility.
+- Keep the frozen portable archive v0.2 package under `tests/fixtures/portable-archive/`.
+- Use the independent validation workflow to extract and validate its schemas, vectors and BagIt fixture.
+- Avoid maintaining duplicate unpacked copies unless application code or direct tests need them.
+- Resolve the stale vector digest in the packaged conformance document.
+- Keep format validity separate from application import compatibility.
 - Implement import/export only after the format and application compatibility requirements are resolved.
 
 **Completion condition:** Backup, recovery, deletion and portable transfer have explicit and tested behaviour.
@@ -171,7 +174,8 @@ After transfer:
 - Preserve executable schemas, tests and fixtures.
 - Preserve useful benchmark evidence where it supports a real decision.
 - Retire duplicate or obsolete narrative documents.
-- Remove the portable archive ZIP only after its required assets have been transferred and independently validated.
+- Retain the versioned portable archive package as a technical test fixture, not as a maintained narrative document.
+- Do not remove it until its technical contents have been preserved and its validation requirements remain independently reproducible.
 - Remove stale references to retired files.
 - Keep no more than four maintained narrative documentation files unless an exceptional technical need is justified.
 

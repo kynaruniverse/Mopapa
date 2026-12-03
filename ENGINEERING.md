@@ -186,13 +186,17 @@ Independent canonicalisation and SHA-512 reproduction supported the value in the
 
 `8d0f37d03476e75653cd5ef586397a8258e62b7c9a22b66bc307eafb5d644243679f07ab15863dcfe608951f3cd96e288c9882baad58a7de78621f4760a2ac40`
 
-The conformance document must be corrected and the transferred vector must be tested before the original package is retired.
+The expected vector file contains the independently reproduced digest, but section 12 of the packaged `CONFORMANCE.md` still contains the obsolete digest `d0310e2b49751a4ba47b7def7f0d4c197fd8bd1b7640de246fca6f8f16bc76f4c82c85ab9ef3fc457b3383a80f4c6231642e03eb597847648a7d46c3b16fc395` and outdated candidate-vector wording.
+
+The correct digest is recorded in `vectors/vector-001.expected.txt` and independently reproduced by the validation workflow. The workflow does not currently compare the digest printed in `CONFORMANCE.md` against that expected value.
+
+The packaged conformance text therefore remains an identified inconsistency. Do not describe the entire package as internally reconciled until it is corrected and checked.
 
 The package checksum previously recorded for the uploaded archive was:
 
 `9c99eb70adb58955bddc7b49ba9881788418b6be30cee40e78859ebad19c1b42`
 
-A matching workflow checksum does not, by itself, establish that the exact package has passed the final workflow.
+The current uploaded package SHA-256 matches the workflow's expected checksum. The independent validation workflow must still be run against this exact package after its repository move. A successful vector check does not resolve the separate stale digest printed in `CONFORMANCE.md`.
 
 ## 8. Schema v4
 
