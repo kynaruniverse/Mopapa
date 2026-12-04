@@ -677,11 +677,11 @@ test('ChatGPT importer retains every message when conversations contain branches
 
   const messages = result.conversations[0].messages;
 
-  assert.deepStrictEqual(
+  assert.strictEqual(
     messages.map(function (message) {
       return message.text;
-    }),
-    ['Branch A', 'Branch B']
+    }).join('|'),
+    'Branch A|Branch B'
   );
 });
 
@@ -722,7 +722,7 @@ test('ChatGPT importer preserves non-text source payloads without silently dropp
 
   const message = result.conversations[0].messages[0];
 
-  assert.ok(message.text.indexOf('Original message contains no plain text') === 0);
+  assert.ok(message.text.indexOf('[Original message contains no plain text') === 0);
 
   assert.strictEqual(
     message.origin.sourcePayload.message.content.parts[0].asset_pointer,
