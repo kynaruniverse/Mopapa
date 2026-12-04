@@ -11804,6 +11804,385 @@ test('schema version 3 reload preserves populated conversations and exact messag
   );
 });
 
+test('schema-v3 unknown fields survive load, update, backup and restore', function () {
+  const conversation = {
+    id: 'con_unknown_fields',
+    title: 'Unknown field preservation',
+    origin: {
+      type: 'mopapa_native',
+      sourceId: null,
+      label: 'Created in Mopapa',
+      futureOriginField: {
+        sourceRevision: 4
+      }
+    },
+    status: 'active',
+    participants: [
+      {
+        id: 'par_unknown_fields',
+        sourceParticipantId: null,
+        kind: 'user',
+        displayName: 'Alex',
+        identityStatus: 'unresolved',
+        identityKey: null,
+        identityHistory: [],
+        futureParticipantField: {
+          externalId: 'participant-123'
+        }
+      }
+    ],
+    createdAt: null,
+    updatedAt: null,
+    receivedAt: '2026-11-28T12:00:00.000Z',
+    governance: {
+      futureGovernanceField: {
+        policyRevision: 3
+      }
+    },
+    futureConversationField: {
+      revision: 7,
+      nullable: null
+    }
+  };
+
+  const message = {
+    id: 'msg_unknown_fields',
+    conversationId: conversation.id,
+    sequence: 0,
+    role: null,
+    author: {
+      kind: 'participant',
+      participantId: 'par_unknown_fields',
+      attribution: 'user',
+      futureAuthorField: {
+        confidence: 'unverified'
+      }
+    },
+    text: 'Hello',
+    originalTimestamp: null,
+    timestamp: null,
+    timestampPrecision: 'unknown',
+    sourceTimezone: null,
+    timestampStatus: 'unknown',
+    receivedAt: '2026-11-28T12:00:00.000Z',
+    origin: {
+      type: 'mopapa_native',
+      sourceConversationId: null,
+      sourceMessageId: null,
+      futureMessageOriginField: {
+        sourceRevision: 9
+      }
+    },
+    quotedSpeakers: [
+      {
+        id: 'quote_unknown_fields',
+        participantId: 'par_unknown_fields',
+        speakerLabel: 'Alex',
+        attribution: 'user',
+        status: 'resolved',
+        quotationType: 'direct_quote',
+        parentQuoteId: null,
+        textStart: 0,
+        textEnd: 5,
+        futureQuoteField: {
+          interpretation: 'unverified'
+        }
+      }
+    ],
+    governance: {
+      futureMessageGovernanceField: {
+        retentionRevision: 2
+      }
+    },
+    futureMessageField: {
+      sourceFormat: 'future-format'
+    }
+  };
+
+  const saved = {
+    schemaVersion: 3,
+    datasetId: '123e4567-e89b-42d3-a456-426614174000',
+    entries: [],
+    learned: {},
+    customRooms: [],
+    ask: {
+      aliases: [],
+      boosts: {},
+      unanswered: []
+    },
+    conversations: [conversation],
+    messages: [message],
+    memories: [],
+    memorySources: [],
+    memoryRelations: [],
+    archiveExtension: {
+      version: 7,
+      nullable: null,
+      nested: {
+        enabled: true
+      }
+    },
+    explicitNullExtension: null
+  };
+
+  const w = boot({
+    'mopapa.v1': JSON.stringify(saved)
+  });
+
+  w.Mopapa.store.load();
+
+  assert.strictEqual(
+    w.Mopapa.store.data().corrupt,
+    undefined
+  );
+
+  const loaded = w.Mopapa.store.data();
+
+  assert.strictEqual(
+    JSON.stringify(loaded.archiveExtension),
+    JSON.stringify(saved.archiveExtension)
+  );
+
+  assert.strictEqual(
+    Object.prototype.hasOwnProperty.call(
+      loaded,
+      'explicitNullExtension'
+    ),
+    true
+  );
+
+  assert.strictEqual(
+    loaded.explicitNullExtension,
+    null
+  );
+
+  assert.strictEqual(
+    Object.prototype.hasOwnProperty.call(
+      loaded,
+      'absentExtension'
+    ),
+    false
+  );
+
+  const updatedConversation = JSON.parse(
+    JSON.stringify(loaded.conversations[0])
+  );
+
+  updatedConversation.title = 'Updated without losing extensions';
+
+  const updateResult =
+    w.Mopapa.store.updateConversation(updatedConversation);
+
+  assert.strictEqual(updateResult.ok, true);
+
+  assert.strictEqual(
+    JSON.stringify(
+      w.Mopapa.store.data().conversations[0].futureConversationField
+    ),
+    JSON.stringify(conversation.futureConversationField)
+  );
+
+  const persisted = JSON.parse(
+    w.localStorage.getItem('mopapa.v1')
+  );
+
+  assert.strictEqual(
+    JSON.stringify(persisted.archiveExtension),
+    JSON.stringify(saved.archiveExtension)
+  );
+
+  assert.strictEqual(
+    JSON.stringify(persisted.conversations[0]),
+    JSON.stringify(w.Mopapa.store.data().conversations[0])
+  );
+
+  assert.strictEqual(
+    JSON.stringify(persisted.messages[0]),
+    JSON.stringify(message)
+  );
+
+  const reloaded = boot({
+    'mopapa.v1': JSON.stringify(persisted)
+  });
+
+  reloaded.Mopapa.store.load();
+
+  const reloadedData = reloaded.Mopapa.store.data();
+
+  assert.strictEqual(
+    JSON.stringify(reloadedData.conversations[0].participants[0].futureParticipantField),
+    JSON.stringify(
+      conversation.participants[0].futureParticipantField
+    )
+  );
+
+  assert.strictEqual(
+    JSON.stringify(reloadedData.conversations[0].origin.futureOriginField),
+    JSON.stringify(conversation.origin.futureOriginField)
+  );
+
+  assert.strictEqual(
+    JSON.stringify(reloadedData.conversations[0].governance.futureGovernanceField),
+    JSON.stringify(
+      conversation.governance.futureGovernanceField
+    )
+  );
+
+  assert.strictEqual(
+    JSON.stringify(reloadedData.messages[0].author.futureAuthorField),
+    JSON.stringify(message.author.futureAuthorField)
+  );
+
+  assert.strictEqual(
+    JSON.stringify(reloadedData.messages[0].origin.futureMessageOriginField),
+    JSON.stringify(message.origin.futureMessageOriginField)
+  );
+
+  assert.strictEqual(
+    JSON.stringify(reloadedData.messages[0].quotedSpeakers[0].futureQuoteField),
+    JSON.stringify(
+      message.quotedSpeakers[0].futureQuoteField
+    )
+  );
+
+  assert.strictEqual(
+    JSON.stringify(reloadedData.messages[0].governance.futureMessageGovernanceField),
+    JSON.stringify(
+      message.governance.futureMessageGovernanceField
+    )
+  );
+
+  assert.strictEqual(
+    JSON.stringify(reloadedData.messages[0].futureMessageField),
+    JSON.stringify(message.futureMessageField)
+  );
+
+  let backupText = '';
+
+  w.Blob = function (parts) {
+    backupText = parts.join('');
+  };
+
+  w.URL = {
+    createObjectURL: function () {
+      return 'blob:test';
+    },
+    revokeObjectURL: function () {}
+  };
+
+  w.document = {
+    body: {
+      appendChild: function () {}
+    },
+    createElement: function () {
+      return {
+        click: function () {},
+        remove: function () {}
+      };
+    }
+  };
+
+  w.setTimeout = function () {};
+
+  w.Mopapa.store.exportJSON();
+
+  assert.ok(backupText.length > 0);
+
+  const backup = JSON.parse(backupText);
+
+  assert.strictEqual(
+    JSON.stringify(backup.archiveExtension),
+    JSON.stringify(saved.archiveExtension)
+  );
+
+  assert.strictEqual(
+    JSON.stringify(backup.messages[0]),
+    JSON.stringify(message)
+  );
+
+  const restored = boot({});
+
+  restored.FileReader = function () {
+    this.readAsText = function (file) {
+      this.result = file.text;
+      this.onload();
+    };
+  };
+
+  restored.Mopapa.store.load();
+
+  let importResult = null;
+
+  restored.Mopapa.store.importJSON(
+    {
+      size: backupText.length,
+      text: backupText
+    },
+    function (ok) {
+      importResult = ok;
+    }
+  );
+
+  assert.strictEqual(importResult, true);
+
+  const restoredData = restored.Mopapa.store.data();
+
+  assert.strictEqual(
+    JSON.stringify(restoredData.archiveExtension),
+    JSON.stringify(saved.archiveExtension)
+  );
+
+  assert.strictEqual(
+    Object.prototype.hasOwnProperty.call(
+      restoredData,
+      'explicitNullExtension'
+    ),
+    true
+  );
+
+  assert.strictEqual(
+    restoredData.explicitNullExtension,
+    null
+  );
+
+  assert.strictEqual(
+    Object.prototype.hasOwnProperty.call(
+      restoredData,
+      'absentExtension'
+    ),
+    false
+  );
+
+  assert.strictEqual(
+    JSON.stringify(restoredData.conversations[0].futureConversationField),
+    JSON.stringify(conversation.futureConversationField)
+  );
+
+  assert.strictEqual(
+    JSON.stringify(restoredData.messages[0]),
+    JSON.stringify(message)
+  );
+
+  const finalReload = boot({
+    'mopapa.v1': restored.localStorage.getItem('mopapa.v1')
+  });
+
+  finalReload.Mopapa.store.load();
+
+  assert.strictEqual(
+    JSON.stringify(
+      finalReload.Mopapa.store.data().archiveExtension
+    ),
+    JSON.stringify(saved.archiveExtension)
+  );
+
+  assert.strictEqual(
+    JSON.stringify(
+      finalReload.Mopapa.store.data().messages[0]
+    ),
+    JSON.stringify(message)
+  );
+});
 
 test('archive dataset identity is generated during schema-v3 migration and survives reload', function () {
   const w = boot({});

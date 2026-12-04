@@ -1451,6 +1451,61 @@ function validSchemaV3ArchiveCollections(value) {
   return true;
 }
 
+function copyUnknownSchemaV3Fields(source, target) {
+  var known = Object.create(null);
+
+  [
+    'schemaVersion',
+    'datasetId',
+    'entries',
+    'learned',
+    'customRooms',
+    'ask',
+    'conversations',
+    'messages',
+    'memories',
+    'memorySources',
+    'memoryRelations',
+    'storageUnavailable',
+    'corrupt',
+    'corruptCopySaved',
+    'recoveryCopySaved',
+    'recoveryBlocked',
+    'rejectedEntries',
+    'rejectedCustomRooms',
+    'rejectedAsk',
+    'rejectedLearned'
+  ].forEach(function (name) {
+    known[name] = true;
+  });
+
+  Object.keys(source).forEach(function (key) {
+    if (
+      Object.prototype.hasOwnProperty.call(known, key) ||
+      Object.prototype.hasOwnProperty.call(target, key)
+    ) {
+      return;
+    }
+
+    var copiedValue;
+
+    try {
+      copiedValue = JSON.parse(
+        JSON.stringify(source[key])
+      );
+    } catch (e) {
+      return;
+    }
+
+    Object.defineProperty(target, key, {
+      value: copiedValue,
+      enumerable: true,
+      writable: true,
+      configurable: true
+    });
+  });
+}
+
 function validSchemaV3Envelope(value) {
   if (
     !value ||
@@ -1978,6 +2033,8 @@ function load() {
           if (Object.prototype.hasOwnProperty.call(p, 'datasetId')) {
             data.datasetId = p.datasetId;
           }
+
+          copyUnknownSchemaV3Fields(p, data);
         }
 
         data.schemaVersion = storedVersion >= 2
@@ -2837,6 +2894,10 @@ function migrate() {
           memorySources: [],
           memoryRelations: []
         };
+
+        if (importedVersion >= 3) {
+          copyUnknownSchemaV3Fields(p, data);
+        }
 
         if (!save()) {
           data = previous;
