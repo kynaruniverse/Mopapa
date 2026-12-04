@@ -932,6 +932,154 @@ async function run() {
     assert.strictEqual(after.memorySources.length, 0);
     assert.strictEqual(after.memoryRelations.length, 0);
   });
+
+  await check('ChatGPT import previews locally, preserves source data and skips duplicates', async function (page) {
+    await page.locator('#archive-enable').click();
+
+    await page.waitForFunction(function () {
+      var element = document.getElementById('archive-ready');
+      return element && !element.hidden;
+    });
+
+    var source = [{
+      id: 'browser-chatgpt-import',
+      title: 'Browser import verification',
+      create_time: 1760000000,
+      update_time: 1760000100,
+      mapping: {
+        node_user: {
+          id: 'node_user',
+          parent: null,
+          children: ['node_assistant'],
+          message: {
+            id: 'message-user',
+            author: {
+              role: 'user'
+            },
+            create_time: 1760000001,
+            content: {
+              content_type: 'text',
+              parts: ['Original imported user message']
+            }
+          }
+        },
+        node_assistant: {
+          id: 'node_assistant',
+          parent: 'node_user',
+          children: [],
+          message: {
+            id: 'message-assistant',
+            author: {
+              role: 'assistant'
+            },
+            create_time: 1760000002,
+            content: {
+              content_type: 'multimodal',
+              parts: [{
+                content_type: 'image',
+                asset_pointer: 'original-image-reference'
+              }]
+            }
+          }
+        }
+      }
+    }];
+
+    var file = {
+      name: 'conversations.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(source))
+    };
+
+    var fileInput = page.locator('#archive-import-file');
+
+    await fileInput.setInputFiles(file);
+
+    await page.locator('#archive-import-confirm').waitFor({
+      state: 'visible'
+    });
+
+    var preview = await page.locator(
+      '#archive-import-summary'
+    ).textContent();
+
+    assert.ok(preview.includes('1 new conversation'));
+    assert.ok(preview.includes('2 messages'));
+
+    var warning = await page.locator(
+      '#archive-import-warning'
+    ).textContent();
+
+    assert.ok(
+      warning.includes('1 message contains no extractable plain text.')
+    );
+
+    var beforeConfirmation = await savedData(page);
+
+    assert.strictEqual(beforeConfirmation.conversations.length, 0);
+    assert.strictEqual(beforeConfirmation.messages.length, 0);
+
+    await page.locator('#archive-import-confirm').click();
+
+    await page.waitForFunction(function () {
+      return document.getElementById('archive-status')
+        .textContent.includes('Import complete.');
+    });
+
+    var imported = await savedData(page);
+
+    assert.strictEqual(imported.conversations.length, 1);
+    assert.strictEqual(imported.messages.length, 2);
+
+    assert.strictEqual(
+      imported.conversations[0].origin.sourceId,
+      'browser-chatgpt-import'
+    );
+
+    assert.strictEqual(
+      imported.messages[0].text,
+      'Original imported user message'
+    );
+
+    assert.ok(
+      imported.messages.some(function (message) {
+        return (
+          message.origin.sourcePayload.message.content.parts[0]
+            .asset_pointer === 'original-image-reference'
+        );
+      })
+    );
+
+    assert.strictEqual(imported.memories.length, 0);
+    assert.strictEqual(imported.memorySources.length, 0);
+    assert.strictEqual(imported.memoryRelations.length, 0);
+
+    var savedRaw = JSON.stringify(imported);
+
+    await fileInput.setInputFiles(file);
+
+    await page.locator('#archive-import-preview').waitFor({
+      state: 'visible'
+    });
+
+    var duplicateSummary = await page.locator(
+      '#archive-import-summary'
+    ).textContent();
+
+    assert.ok(
+      duplicateSummary.includes('all of them have already been imported')
+    );
+
+    assert.strictEqual(
+      await page.locator('#archive-import-confirm').isHidden(),
+      true
+    );
+
+    assert.strictEqual(
+      JSON.stringify(await savedData(page)),
+      savedRaw
+    );
+  });
   
   await check('failed recovery preservation locks writes and permits exact original download', async function (page) {
     var originalRaw = JSON.stringify({
@@ -981,6 +1129,10 @@ async function run() {
     var originalButton = page.locator(
       '#btn-original-recovery-export'
     );
+
+    await originalButton.waitFor({
+      state: 'visible'
+    });
 
     assert.strictEqual(
       await originalButton.isVisible(),

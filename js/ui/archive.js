@@ -849,9 +849,10 @@ Mopapa.archiveUI = (function () {
         if (newNonTextCount) {
           warnings.push(
             newNonTextCount +
-            ' message' +
-            (parsed.stats.messagesWithoutPlainText === 1 ? '' : 's') +
-            ' contain no extractable plain text. Their original source payloads will be preserved.'
+            (newNonTextCount === 1
+              ? ' message contains'
+              : ' messages contain') +
+            ' no extractable plain text. Their original source payloads will be preserved.'
           );
         }
 
