@@ -13720,6 +13720,266 @@ test('failed message persistence restores the archive and permits retry with the
   );
 });
 
+test('ChatGPT conversation import saves the complete archive in one transaction', function () {
+  const w = boot({});
+  w.Mopapa.store.load();
+
+  assert.strictEqual(
+    w.Mopapa.store.migrateSchemaV3().ok,
+    true
+  );
+
+  const parsed = w.Mopapa.chatgptImport.parse(
+    [{
+      id: 'atomic-import-conversation',
+      title: 'Atomic import',
+      mapping: {
+        first: {
+          id: 'first',
+          message: {
+            id: 'atomic-message-1',
+            author: { role: 'user' },
+            create_time: 100,
+            content: { parts: ['Original user message'] }
+          }
+        },
+        second: {
+          id: 'second',
+          message: {
+            id: 'atomic-message-2',
+            author: { role: 'assistant' },
+            create_time: 101,
+            content: { parts: ['Original assistant response'] }
+          }
+        }
+      }
+    }],
+    '2026-12-04T12:00:00.000Z'
+  );
+
+  assert.strictEqual(parsed.ok, true);
+
+  const preview =
+    w.Mopapa.store.inspectConversationImport(parsed);
+
+  assert.strictEqual(preview.ok, true);
+  assert.strictEqual(preview.stats.conversations, 1);
+  assert.strictEqual(preview.stats.messages, 2);
+
+  const result =
+    w.Mopapa.store.importConversations(parsed);
+
+  assert.strictEqual(result.ok, true);
+  assert.strictEqual(result.stats.conversations, 1);
+  assert.strictEqual(result.stats.messages, 2);
+
+  assert.strictEqual(
+    w.Mopapa.store.data().conversations.length,
+    1
+  );
+
+  assert.strictEqual(
+    w.Mopapa.store.data().messages.length,
+    2
+  );
+
+  assert.strictEqual(
+    w.Mopapa.store.data().messages[0].text,
+    'Original user message'
+  );
+
+  assert.strictEqual(
+    w.Mopapa.store.data().messages[1].text,
+    'Original assistant response'
+  );
+
+  assert.strictEqual(
+    w.Mopapa.store.data().memories.length,
+    0
+  );
+
+  assert.strictEqual(
+    w.Mopapa.store.data().memorySources.length,
+    0
+  );
+
+  assert.strictEqual(
+    w.Mopapa.store.data().memoryRelations.length,
+    0
+  );
+
+  const reloaded = boot({
+    'mopapa.v1': w.localStorage.getItem('mopapa.v1')
+  });
+
+  reloaded.Mopapa.store.load();
+
+  assert.strictEqual(
+    reloaded.Mopapa.store.data().conversations.length,
+    1
+  );
+
+  assert.strictEqual(
+    reloaded.Mopapa.store.data().messages.length,
+    2
+  );
+});
+
+test('ChatGPT conversation import rejects an already imported source without changing data', function () {
+  const w = boot({});
+  w.Mopapa.store.load();
+
+  assert.strictEqual(
+    w.Mopapa.store.migrateSchemaV3().ok,
+    true
+  );
+
+  const parsed = w.Mopapa.chatgptImport.parse(
+    [{
+      id: 'duplicate-import-source',
+      title: 'Duplicate source',
+      mapping: {
+        node: {
+          id: 'node',
+          message: {
+            id: 'duplicate-import-message',
+            author: { role: 'user' },
+            content: { parts: ['Original message'] }
+          }
+        }
+      }
+    }],
+    '2026-12-04T12:00:00.000Z'
+  );
+
+  assert.strictEqual(parsed.ok, true);
+  assert.strictEqual(
+    w.Mopapa.store.importConversations(parsed).ok,
+    true
+  );
+
+  const before = JSON.stringify(w.Mopapa.store.data());
+
+  const preview =
+    w.Mopapa.store.inspectConversationImport(parsed);
+
+  assert.strictEqual(preview.ok, false);
+  assert.strictEqual(
+    preview.reason,
+    'duplicate-source-conversation'
+  );
+
+  const result =
+    w.Mopapa.store.importConversations(parsed);
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(
+    result.reason,
+    'duplicate-source-conversation'
+  );
+
+  assert.strictEqual(
+    JSON.stringify(w.Mopapa.store.data()),
+    before
+  );
+});
+
+test('ChatGPT conversation import rejects an invalid batch without partially saving it', function () {
+  const w = boot({});
+  w.Mopapa.store.load();
+
+  assert.strictEqual(
+    w.Mopapa.store.migrateSchemaV3().ok,
+    true
+  );
+
+  const parsed = w.Mopapa.chatgptImport.parse(
+    [{
+      id: 'valid-first-conversation',
+      title: 'Valid conversation',
+      mapping: {
+        node: {
+          id: 'node',
+          message: {
+            id: 'valid-first-message',
+            author: { role: 'user' },
+            content: { parts: ['Valid message'] }
+          }
+        }
+      }
+    }],
+    '2026-12-04T12:00:00.000Z'
+  );
+
+  assert.strictEqual(parsed.ok, true);
+
+  parsed.conversations.push({
+    conversation: {
+      id: 'invalid-second-conversation',
+      title: 'Invalid conversation',
+      origin: {
+        type: 'user_supplied',
+        sourceId: 'invalid-second-source',
+        label: 'ChatGPT conversation export'
+      },
+      status: 'active',
+      participants: [],
+      createdAt: null,
+      updatedAt: null,
+      receivedAt: '2026-12-04T12:00:00.000Z',
+      governance: {}
+    },
+    messages: [{
+      id: 'invalid-second-message',
+      conversationId: 'wrong-parent',
+      sequence: 0,
+      role: null,
+      author: {
+        kind: 'unknown',
+        participantId: null,
+        attribution: 'unknown'
+      },
+      text: 'This message has the wrong parent',
+      originalTimestamp: null,
+      timestamp: null,
+      timestampPrecision: 'unknown',
+      sourceTimezone: null,
+      timestampStatus: 'unknown',
+      receivedAt: '2026-12-04T12:00:00.000Z',
+      origin: {
+        type: 'user_supplied',
+        sourceConversationId: 'invalid-second-source',
+        sourceMessageId: 'invalid-second-message'
+      },
+      quotedSpeakers: [],
+      governance: {}
+    }]
+  });
+
+  const before = JSON.stringify(w.Mopapa.store.data());
+
+  const result =
+    w.Mopapa.store.importConversations(parsed);
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(result.reason, 'validation');
+
+  assert.strictEqual(
+    JSON.stringify(w.Mopapa.store.data()),
+    before
+  );
+
+  assert.strictEqual(
+    w.Mopapa.store.data().conversations.length,
+    0
+  );
+
+  assert.strictEqual(
+    w.Mopapa.store.data().messages.length,
+    0
+  );
+});
+
 test('archive creation refuses to overwrite newer data from another tab', function () {
   const w = boot({});
   w.Mopapa.store.load();

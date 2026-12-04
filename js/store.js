@@ -3161,6 +3161,223 @@ function migrate() {
       id: recordCopy.id
     };
   }
+
+  function prepareConversationImport(batch) {
+    if (
+      !batch ||
+      typeof batch !== 'object' ||
+      batch.source !== 'chatgpt' ||
+      !Array.isArray(batch.conversations) ||
+      !batch.conversations.length
+    ) {
+      return { ok: false, reason: 'invalid-import' };
+    }
+
+    if (
+      data.schemaVersion !== 3 ||
+      migrationPending ||
+      migrationBlocked
+    ) {
+      return { ok: false, reason: 'schema' };
+    }
+
+    if (writeMode === 'readonly') {
+      return { ok: false, reason: 'readonly' };
+    }
+
+    var sourceIds = Object.create(null);
+    var conversationIds = Object.create(null);
+    var messageIds = Object.create(null);
+    var candidate;
+
+    data.conversations.forEach(function (conversation) {
+      if (
+        conversation.origin &&
+        conversation.origin.type === 'user_supplied' &&
+        typeof conversation.origin.sourceId === 'string'
+      ) {
+        sourceIds[conversation.origin.sourceId] = true;
+      }
+
+      conversationIds[conversation.id] = true;
+    });
+
+    data.messages.forEach(function (message) {
+      messageIds[message.id] = true;
+    });
+
+    try {
+      candidate = JSON.parse(JSON.stringify(data));
+    } catch (e) {
+      return { ok: false, reason: 'serialisation' };
+    }
+
+    var importedConversations = 0;
+    var importedMessages = 0;
+
+    for (var i = 0; i < batch.conversations.length; i++) {
+      var item = batch.conversations[i];
+
+      if (
+        !item ||
+        typeof item !== 'object' ||
+        !item.conversation ||
+        !Array.isArray(item.messages)
+      ) {
+        return {
+          ok: false,
+          reason: 'invalid-conversation',
+          index: i
+        };
+      }
+
+      var conversation = item.conversation;
+      var sourceId = conversation.origin &&
+        conversation.origin.sourceId;
+
+      if (
+        conversation.origin.type !== 'user_supplied' ||
+        typeof sourceId !== 'string' ||
+        !sourceId.trim()
+      ) {
+        return {
+          ok: false,
+          reason: 'invalid-source-identity',
+          index: i
+        };
+      }
+
+      if (sourceIds[sourceId]) {
+        return {
+          ok: false,
+          reason: 'duplicate-source-conversation',
+          sourceId: sourceId
+        };
+      }
+
+      if (
+        typeof conversation.id !== 'string' ||
+        conversationIds[conversation.id]
+      ) {
+        return {
+          ok: false,
+          reason: 'duplicate-conversation-id',
+          id: conversation.id || null
+        };
+      }
+
+      sourceIds[sourceId] = true;
+      conversationIds[conversation.id] = true;
+
+      candidate.conversations.push(conversation);
+      importedConversations++;
+
+      for (var j = 0; j < item.messages.length; j++) {
+        var message = item.messages[j];
+
+        if (
+          !message ||
+          typeof message !== 'object' ||
+          typeof message.id !== 'string' ||
+          messageIds[message.id]
+        ) {
+          return {
+            ok: false,
+            reason: 'duplicate-message-id',
+            id: message && message.id || null
+          };
+        }
+
+        messageIds[message.id] = true;
+        candidate.messages.push(message);
+        importedMessages++;
+      }
+    }
+
+    if (!validSchemaV3Envelope(candidate)) {
+      return {
+        ok: false,
+        reason: 'validation'
+      };
+    }
+
+    return {
+      ok: true,
+      candidate: candidate,
+      stats: {
+        conversations: importedConversations,
+        messages: importedMessages,
+        totalConversations: candidate.conversations.length,
+        totalMessages: candidate.messages.length
+      }
+    };
+  }
+
+  function inspectConversationImport(batch) {
+    var prepared = prepareConversationImport(batch);
+
+    if (!prepared.ok) {
+      return {
+        ok: false,
+        reason: prepared.reason,
+        sourceId: prepared.sourceId || null,
+        id: prepared.id || null,
+        index: prepared.index
+      };
+    }
+
+    return {
+      ok: true,
+      stats: prepared.stats
+    };
+  }
+
+  function importConversations(batch) {
+    var prepared = prepareConversationImport(batch);
+
+    if (!prepared.ok) {
+      return {
+        ok: false,
+        reason: prepared.reason,
+        sourceId: prepared.sourceId || null,
+        id: prepared.id || null,
+        index: prepared.index
+      };
+    }
+
+    var previousData = data;
+    var reason;
+    var recoveryBlocked;
+    var recoveryCopySaved;
+
+    data = prepared.candidate;
+
+    if (!save()) {
+      reason = saveError || 'storage';
+      recoveryBlocked = !!data.recoveryBlocked;
+      recoveryCopySaved = data.recoveryCopySaved;
+
+      data = previousData;
+
+      if (recoveryBlocked) {
+        data.recoveryBlocked = true;
+      }
+
+      if (recoveryCopySaved !== undefined) {
+        data.recoveryCopySaved = recoveryCopySaved;
+      }
+
+      return {
+        ok: false,
+        reason: reason
+      };
+    }
+
+    return {
+      ok: true,
+      stats: prepared.stats
+    };
+  }  
   
   return {
     data: function () { return data; },
@@ -3169,6 +3386,8 @@ function migrate() {
     createConversation: createConversation,
     addMessage: addMessage,
     updateConversation: updateConversation,
+    inspectConversationImport: inspectConversationImport,
+    importConversations: importConversations,
     migrate: migrate,
     schemaV3MigrationPreflight: schemaV3MigrationPreflight,
     migrateSchemaV3: migrateSchemaV3,
