@@ -68,6 +68,7 @@ function boot(storage, storageApi) {
   [
     'understand/rooms',
     'store',
+    'archive/integrity',
     'understand/rules',
     'understand/custom-rooms',
     'understand/sorter',
@@ -385,6 +386,159 @@ test('registry benchmark empty workload has no records or identities', function 
   assert.deepStrictEqual(data.memories, []);
   assert.deepStrictEqual(data.memorySources, []);
   assert.deepStrictEqual(data.memoryRelations, []);
+});
+
+test('production archive canonicalisation follows RFC 8785 ordering and number serialisation', function () {
+  const w = boot({});
+  const integrity = w.Mopapa.archiveIntegrity;
+
+  assert.ok(integrity);
+
+  assert.strictEqual(
+    integrity.canonicalize({
+      z: 3,
+      nested: {
+        b: 2,
+        a: 1
+      },
+      a: 1
+    }),
+    '{"a":1,"nested":{"a":1,"b":2},"z":3}'
+  );
+
+  assert.strictEqual(
+    integrity.canonicalize({
+      value: 333333333.33333329
+    }),
+    '{"value":333333333.3333333}'
+  );
+
+  assert.strictEqual(
+    integrity.canonicalize({
+      value: -0
+    }),
+    '{"value":0}'
+  );
+
+  assert.strictEqual(
+    integrity.canonicalize({
+      value: 1e30
+    }),
+    '{"value":1e+30}'
+  );
+
+  assert.strictEqual(
+    integrity.canonicalize({
+      '\uE000': 1,
+      '\uD800\uDC00': 2
+    }),
+    '{"\uD800\uDC00":2,"\uE000":1}'
+  );
+});
+
+
+test('production archive canonicalisation rejects invalid JSON values', function () {
+  const w = boot({});
+  const integrity = w.Mopapa.archiveIntegrity;
+
+  [
+    undefined,
+    Infinity,
+    NaN,
+    function () {},
+    new Date(),
+    '\uD800',
+    '\uDC00'
+  ].forEach(function (value) {
+    assert.throws(function () {
+      integrity.canonicalize({
+        invalid: value
+      });
+    });
+  });
+
+  assert.throws(function () {
+    integrity.canonicalize({
+      invalid: undefined
+    });
+  });
+
+  assert.throws(function () {
+    integrity.canonicalize([, 1]);
+  });
+
+  const circular = {};
+  circular.self = circular;
+
+  assert.throws(function () {
+    integrity.canonicalize(circular);
+  });
+});
+
+
+test('production archive digest creates and verifies SHA-512 and SHA-256', async function () {
+  const w = boot({});
+  const integrity = w.Mopapa.archiveIntegrity;
+
+  const value = 'abc';
+
+  const sha512 = await integrity.digest(value, 'sha512');
+  const sha256 = await integrity.digest(value, 'sha256');
+
+  assert.strictEqual(
+    sha512,
+    '60b7e079eb5dbdb674156850d75d3eae2dc16e08a70aeeb9a658fa5a7546fbc8c5f14328cf5d5321451fec7deba5258a56d81c1ac70b064facba8127da5c18e8'
+  );
+
+  assert.strictEqual(
+    sha256,
+    '6cc43f858fbb763301637b5af970e2a46b46f461f27e5a0f41e009c59b827b25'
+  );
+
+  assert.strictEqual(
+    await integrity.verify(value, 'sha512', sha512),
+    true
+  );
+
+  assert.strictEqual(
+    await integrity.verify(value, 'sha256', sha256),
+    true
+  );
+
+  assert.strictEqual(
+    await integrity.verify(value + ' altered', 'sha512', sha512),
+    false
+  );
+
+  assert.strictEqual(
+    await integrity.verify(value, 'sha512', '0'.repeat(128)),
+    false
+  );
+});
+
+
+test('production archive digest rejects unsupported algorithms and malformed digests', async function () {
+  const w = boot({});
+  const integrity = w.Mopapa.archiveIntegrity;
+
+  await assert.rejects(function () {
+    return integrity.digest('abc', 'md5');
+  });
+
+  assert.strictEqual(
+    await integrity.verify('abc', 'md5', '0'.repeat(32)),
+    false
+  );
+
+  assert.strictEqual(
+    await integrity.verify('abc', 'sha512', 'not-a-digest'),
+    false
+  );
+
+  assert.strictEqual(
+    await integrity.verify('abc', 'sha256', '0'.repeat(128)),
+    false
+  );
 });
 
 test('registry benchmark canonicalisation sorts object keys recursively', function () {
