@@ -89,8 +89,11 @@ Mopapa.archiveIntegrity = (function () {
       var prototype = Object.getPrototypeOf(value);
 
       if (
-        prototype !== Object.prototype &&
-        prototype !== null
+        prototype !== null &&
+        (
+          Object.prototype.toString.call(value) !== '[object Object]' ||
+          Object.getPrototypeOf(prototype) !== null
+        )
       ) {
         fail('Canonical JSON objects must be plain objects.');
       }
