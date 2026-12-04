@@ -69,6 +69,7 @@ function boot(storage, storageApi) {
     'understand/rooms',
     'store',
     'archive/integrity',
+    'archive/chatgpt-import',
     'understand/rules',
     'understand/custom-rooms',
     'understand/sorter',
@@ -538,6 +539,327 @@ test('production archive digest rejects unsupported algorithms and malformed dig
   assert.strictEqual(
     await integrity.verify('abc', 'sha256', '0'.repeat(128)),
     false
+  );
+});
+
+test('ChatGPT importer parses conversations and preserves source message payloads', function () {
+  const w = boot({});
+
+  const source = [{
+    id: 'conversation-1',
+    title: 'Test conversation',
+    create_time: 1760000000,
+    update_time: 1760000100,
+    mapping: {
+      node_user: {
+        id: 'node_user',
+        parent: null,
+        children: ['node_assistant'],
+        message: {
+          id: 'message-user',
+          author: {
+            role: 'user'
+          },
+          create_time: 1760000001,
+          content: {
+            content_type: 'text',
+            parts: ['Original user message']
+          }
+        }
+      },
+      node_assistant: {
+        id: 'node_assistant',
+        parent: 'node_user',
+        children: [],
+        message: {
+          id: 'message-assistant',
+          author: {
+            role: 'assistant'
+          },
+          create_time: 1760000002,
+          content: {
+            content_type: 'text',
+            parts: ['Original assistant response']
+          }
+        }
+      }
+    }
+  }];
+
+  const result = w.Mopapa.chatgptImport.parse(
+    source,
+    '2026-12-04T12:00:00.000Z'
+  );
+
+  assert.strictEqual(result.ok, true);
+  assert.strictEqual(result.stats.conversations, 1);
+  assert.strictEqual(result.stats.messages, 2);
+  assert.strictEqual(result.stats.participants, 2);
+
+  const imported = result.conversations[0];
+
+  assert.strictEqual(
+    imported.conversation.origin.sourceId,
+    'conversation-1'
+  );
+
+  assert.strictEqual(
+    imported.messages[0].text,
+    'Original user message'
+  );
+
+  assert.strictEqual(
+    imported.messages[1].text,
+    'Original assistant response'
+  );
+
+  assert.strictEqual(
+    imported.messages[0].origin.sourceMessageId,
+    'message-user'
+  );
+
+  assert.strictEqual(
+    imported.messages[0].origin.sourcePayload.message.id,
+    'message-user'
+  );
+
+  assert.strictEqual(
+    imported.messages[0].timestampStatus,
+    'normalised'
+  );
+});
+
+test('ChatGPT importer retains every message when conversations contain branches', function () {
+  const w = boot({});
+
+  const source = [{
+    id: 'branch-conversation',
+    title: 'Branch test',
+    mapping: {
+      root: {
+        id: 'root',
+        message: null,
+        parent: null,
+        children: ['branch-a', 'branch-b']
+      },
+      branch_a: {
+        id: 'branch-a',
+        parent: 'root',
+        children: [],
+        message: {
+          id: 'branch-message-a',
+          author: { role: 'user' },
+          create_time: 100,
+          content: { parts: ['Branch A'] }
+        }
+      },
+      branch_b: {
+        id: 'branch-b',
+        parent: 'root',
+        children: [],
+        message: {
+          id: 'branch-message-b',
+          author: { role: 'assistant' },
+          create_time: 101,
+          content: { parts: ['Branch B'] }
+        }
+      }
+    }
+  }];
+
+  const result = w.Mopapa.chatgptImport.parse(
+    source,
+    '2026-12-04T12:00:00.000Z'
+  );
+
+  assert.strictEqual(result.ok, true);
+  assert.strictEqual(result.stats.messages, 2);
+
+  const messages = result.conversations[0].messages;
+
+  assert.deepStrictEqual(
+    messages.map(function (message) {
+      return message.text;
+    }),
+    ['Branch A', 'Branch B']
+  );
+});
+
+test('ChatGPT importer preserves non-text source payloads without silently dropping messages', function () {
+  const w = boot({});
+
+  const source = [{
+    id: 'multimodal-conversation',
+    title: 'Multimodal test',
+    mapping: {
+      node: {
+        id: 'node',
+        parent: null,
+        children: [],
+        message: {
+          id: 'image-message',
+          author: { role: 'user' },
+          content: {
+            content_type: 'multimodal',
+            parts: [{
+              content_type: 'image',
+              asset_pointer: 'original-image-reference'
+            }]
+          }
+        }
+      }
+    }
+  }];
+
+  const result = w.Mopapa.chatgptImport.parse(
+    source,
+    '2026-12-04T12:00:00.000Z'
+  );
+
+  assert.strictEqual(result.ok, true);
+  assert.strictEqual(result.stats.messages, 1);
+  assert.strictEqual(result.stats.messagesWithoutPlainText, 1);
+
+  const message = result.conversations[0].messages[0];
+
+  assert.ok(message.text.indexOf('Original message contains no plain text') === 0);
+
+  assert.strictEqual(
+    message.origin.sourcePayload.message.content.parts[0].asset_pointer,
+    'original-image-reference'
+  );
+
+  assert.strictEqual(
+    message.origin.containsNonTextContent,
+    true
+  );
+});
+
+test('ChatGPT importer rejects malformed and non-array exports', function () {
+  const w = boot({});
+
+  assert.strictEqual(
+    w.Mopapa.chatgptImport.parse('{broken').reason,
+    'invalid-json'
+  );
+
+  assert.strictEqual(
+    w.Mopapa.chatgptImport.parse({
+      id: 'not-an-array'
+    }).reason,
+    'expected-conversation-array'
+  );
+
+  assert.strictEqual(
+    w.Mopapa.chatgptImport.parse([{
+      title: 'Missing ID',
+      mapping: {}
+    }]).reason,
+    'invalid-conversation'
+  );
+});
+
+test('ChatGPT importer rejects duplicate conversation and message identities', function () {
+  const w = boot({});
+
+  const duplicateConversation = [
+    {
+      id: 'same-id',
+      mapping: {}
+    },
+    {
+      id: 'same-id',
+      mapping: {}
+    }
+  ];
+
+  assert.strictEqual(
+    w.Mopapa.chatgptImport.parse(
+      duplicateConversation
+    ).reason,
+    'duplicate-conversation-id'
+  );
+
+  const duplicateMessage = [{
+    id: 'conversation-duplicate-message',
+    mapping: {
+      first: {
+        id: 'first',
+        message: {
+          id: 'duplicate',
+          author: { role: 'user' },
+          content: { parts: ['First'] }
+        }
+      },
+      second: {
+        id: 'second',
+        message: {
+          id: 'duplicate',
+          author: { role: 'user' },
+          content: { parts: ['Second'] }
+        }
+      }
+    }
+  }];
+
+  assert.strictEqual(
+    w.Mopapa.chatgptImport.parse(
+      duplicateMessage
+    ).reason,
+    'duplicate-message-id'
+  );
+});
+
+test('ChatGPT importer produces stable source identities and timestamp uncertainty', function () {
+  const w = boot({});
+
+  const source = [{
+    id: 'stable-source',
+    title: 'Stable test',
+    mapping: {
+      node: {
+        id: 'node',
+        message: {
+          id: 'stable-message',
+          author: { role: 'user' },
+          create_time: 'unknown-time',
+          content: { parts: ['Preserve this'] }
+        }
+      }
+    }
+  }];
+
+  const first = w.Mopapa.chatgptImport.parse(
+    source,
+    '2026-12-04T12:00:00.000Z'
+  );
+
+  const second = w.Mopapa.chatgptImport.parse(
+    source,
+    '2026-12-04T12:00:00.000Z'
+  );
+
+  assert.strictEqual(first.ok, true);
+  assert.strictEqual(second.ok, true);
+
+  assert.strictEqual(
+    first.conversations[0].conversation.id,
+    second.conversations[0].conversation.id
+  );
+
+  assert.strictEqual(
+    first.conversations[0].messages[0].id,
+    second.conversations[0].messages[0].id
+  );
+
+  assert.strictEqual(
+    first.conversations[0].messages[0].timestampStatus,
+    'invalid'
+  );
+
+  assert.strictEqual(
+    first.conversations[0].messages[0].timestamp,
+    null
   );
 });
 

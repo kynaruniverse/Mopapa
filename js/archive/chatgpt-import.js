@@ -1,0 +1,451 @@
+'use strict';
+
+var Mopapa = window.Mopapa = window.Mopapa || {};
+
+Mopapa.chatgptImport = (function () {
+  var EMPTY_TEXT =
+    '[Original message contains no plain text. ' +
+    'The original source payload is preserved.]';
+
+  function fail(reason, detail) {
+    return {
+      ok: false,
+      reason: reason,
+      detail: detail || null
+    };
+  }
+
+  function isObject(value) {
+    return !!value &&
+      typeof value === 'object' &&
+      !Array.isArray(value);
+  }
+
+  function clone(value) {
+    return JSON.parse(JSON.stringify(value));
+  }
+
+  function validId(value) {
+    return typeof value === 'string' &&
+      value.trim().length > 0;
+  }
+
+  function validTime(value) {
+    return typeof value === 'number' &&
+      isFinite(value) &&
+      isFinite(new Date(value * 1000).getTime());
+  }
+
+  function isoTime(value) {
+    if (!validTime(value)) return null;
+
+    try {
+      return new Date(value * 1000).toISOString();
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function timestampFields(value) {
+    if (value === null || value === undefined) {
+      return {
+        originalTimestamp: null,
+        timestamp: null,
+        timestampPrecision: 'unknown',
+        timestampStatus: 'unknown'
+      };
+    }
+
+    if (!validTime(value)) {
+      return {
+        originalTimestamp:
+          typeof value === 'string' ||
+          typeof value === 'number'
+            ? value
+            : null,
+        timestamp: null,
+        timestampPrecision: 'unknown',
+        timestampStatus: 'invalid'
+      };
+    }
+
+    return {
+      originalTimestamp: value,
+      timestamp: isoTime(value),
+      timestampPrecision:
+        value % 1 === 0 ? 'second' : 'millisecond',
+      timestampStatus: 'normalised'
+    };
+  }
+
+  function extractText(content) {
+    if (!isObject(content)) return '';
+
+    if (typeof content.text === 'string') {
+      return content.text;
+    }
+
+    if (!Array.isArray(content.parts)) {
+      return '';
+    }
+
+    var parts = [];
+
+    content.parts.forEach(function (part) {
+      if (typeof part === 'string') {
+        parts.push(part);
+      } else if (
+        isObject(part) &&
+        typeof part.text === 'string'
+      ) {
+        parts.push(part.text);
+      }
+    });
+
+    return parts.join('\n');
+  }
+
+  function sourceConversationMetadata(source) {
+    var metadata = {};
+
+    Object.keys(source).forEach(function (key) {
+      if (key !== 'mapping') {
+        metadata[key] = source[key];
+      }
+    });
+
+    return clone(metadata);
+  }
+
+  function compareNodes(a, b) {
+    var aTime = validTime(a.message.create_time)
+      ? a.message.create_time
+      : null;
+
+    var bTime = validTime(b.message.create_time)
+      ? b.message.create_time
+      : null;
+
+    if (aTime !== null && bTime === null) return -1;
+    if (aTime === null && bTime !== null) return 1;
+
+    if (aTime !== null && bTime !== null) {
+      if (aTime < bTime) return -1;
+      if (aTime > bTime) return 1;
+    }
+
+    if (a.nodeId < b.nodeId) return -1;
+    if (a.nodeId > b.nodeId) return 1;
+
+    return 0;
+  }
+
+  function authorFor(message, participants) {
+    var author = isObject(message.author)
+      ? message.author
+      : {};
+
+    var role = typeof author.role === 'string'
+      ? author.role
+      : null;
+
+    var name = typeof author.name === 'string'
+      ? author.name
+      : null;
+
+    if (role === 'system' || role === 'developer') {
+      return {
+        kind: 'system',
+        participantId: null,
+        attribution: 'assistant'
+      };
+    }
+
+    if (role !== 'user' && role !== 'assistant' && !role) {
+      return {
+        kind: 'unknown',
+        participantId: null,
+        attribution: 'unknown'
+      };
+    }
+
+    var kind = role === 'user'
+      ? 'user'
+      : role === 'assistant'
+        ? 'assistant'
+        : 'third_party';
+
+    var sourceParticipantId =
+      role + ':' + (name || '');
+
+    var existing = participants.filter(
+      function (participant) {
+        return participant.sourceParticipantId ===
+          sourceParticipantId;
+      }
+    )[0];
+
+    if (existing) {
+      return {
+        kind: 'participant',
+        participantId: existing.id,
+        attribution: existing.kind
+      };
+    }
+
+    var participant = {
+      id: 'chatgpt:participant:' +
+        participants.length + ':' +
+        sourceParticipantId,
+      sourceParticipantId: sourceParticipantId,
+      kind: kind,
+      displayName: (name || role).slice(0, 200),
+      identityStatus: 'unresolved',
+      identityKey: null,
+      identityHistory: []
+    };
+
+    participants.push(participant);
+
+    return {
+      kind: 'participant',
+      participantId: participant.id,
+      attribution: participant.kind
+    };
+  }
+
+  function parseConversation(source, receivedAt) {
+    if (
+      !isObject(source) ||
+      !validId(source.id) ||
+      !isObject(source.mapping)
+    ) {
+      return fail('invalid-conversation');
+    }
+
+    var nodes = [];
+    var seenMessageIds = Object.create(null);
+
+    Object.keys(source.mapping).forEach(function (nodeId) {
+      var node = source.mapping[nodeId];
+
+      if (!isObject(node)) {
+        throw new TypeError('invalid-node');
+      }
+
+      if (node.message === null ||
+          node.message === undefined) {
+        return;
+      }
+
+      if (!isObject(node.message)) {
+        throw new TypeError('invalid-message');
+      }
+
+      var sourceMessageId = validId(node.message.id)
+        ? node.message.id
+        : null;
+
+      var identity = sourceMessageId || nodeId;
+
+      if (!validId(identity)) {
+        throw new TypeError('invalid-message-id');
+      }
+
+      if (seenMessageIds[identity]) {
+        throw new TypeError('duplicate-message-id');
+      }
+
+      seenMessageIds[identity] = true;
+
+      nodes.push({
+        nodeId: nodeId,
+        node: node,
+        message: node.message,
+        sourceMessageId: sourceMessageId
+      });
+    });
+
+    nodes.sort(compareNodes);
+
+    var participants = [];
+    var conversationId =
+      'chatgpt:conversation:' + source.id;
+
+    var conversation = {
+      id: conversationId,
+      title: typeof source.title === 'string'
+        ? source.title.slice(0, 200)
+        : 'Imported ChatGPT conversation',
+      origin: {
+        type: 'user_supplied',
+        sourceId: source.id,
+        label: 'ChatGPT conversation export',
+        sourceConversationMetadata:
+          sourceConversationMetadata(source)
+      },
+      status: 'active',
+      participants: participants,
+      createdAt: isoTime(source.create_time),
+      updatedAt: isoTime(source.update_time),
+      receivedAt: receivedAt,
+      governance: {}
+    };
+
+    var messages = [];
+
+    nodes.forEach(function (item, index) {
+      var sourceMessage = item.message;
+      var content = extractText(sourceMessage.content);
+      var hasPlainText = content.trim().length > 0;
+      var text = hasPlainText ? content : EMPTY_TEXT;
+      var timestamp = timestampFields(
+        sourceMessage.create_time
+      );
+
+      var author = authorFor(
+        sourceMessage,
+        participants
+      );
+
+      messages.push({
+        id: 'chatgpt:message:' +
+          source.id + ':' +
+          (item.sourceMessageId || item.nodeId),
+        conversationId: conversationId,
+        sequence: index,
+        role: typeof sourceMessage.author === 'object' &&
+          sourceMessage.author &&
+          typeof sourceMessage.author.role === 'string'
+            ? sourceMessage.author.role
+            : null,
+        author: author,
+        text: text,
+        originalTimestamp: timestamp.originalTimestamp,
+        timestamp: timestamp.timestamp,
+        timestampPrecision: timestamp.timestampPrecision,
+        sourceTimezone: null,
+        timestampStatus: timestamp.timestampStatus,
+        receivedAt: receivedAt,
+        origin: {
+          type: 'user_supplied',
+          sourceConversationId: source.id,
+          sourceMessageId: item.sourceMessageId,
+          sourceNodeId: item.nodeId,
+          sourcePayload: clone(item.node),
+          containsNonTextContent: !hasPlainText
+        },
+        quotedSpeakers: [],
+        governance: {}
+      });
+    });
+
+    conversation.participants = participants;
+
+    return {
+      ok: true,
+      conversation: conversation,
+      messages: messages
+    };
+  }
+
+  function parse(input, receivedAt) {
+    var source;
+
+    try {
+      source = typeof input === 'string'
+        ? JSON.parse(input)
+        : clone(input);
+    } catch (error) {
+      return fail('invalid-json');
+    }
+
+    if (!Array.isArray(source)) {
+      return fail('expected-conversation-array');
+    }
+
+    var received = receivedAt || new Date().toISOString();
+
+    if (
+      typeof received !== 'string' ||
+      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/.test(received) ||
+      isNaN(Date.parse(received))
+    ) {
+      return fail('invalid-received-time');
+    }
+
+    var conversations = [];
+    var seenConversationIds = Object.create(null);
+    var totalMessages = 0;
+
+    try {
+      for (var i = 0; i < source.length; i++) {
+        var item = source[i];
+
+        if (!isObject(item) || !validId(item.id)) {
+          return fail('invalid-conversation', {
+            index: i
+          });
+        }
+
+        if (seenConversationIds[item.id]) {
+          return fail('duplicate-conversation-id', {
+            sourceId: item.id
+          });
+        }
+
+        seenConversationIds[item.id] = true;
+
+        var result = parseConversation(item, received);
+
+        if (!result.ok) {
+          return result;
+        }
+
+        conversations.push({
+          conversation: result.conversation,
+          messages: result.messages
+        });
+
+        totalMessages += result.messages.length;
+      }
+    } catch (error) {
+      return fail(
+        error.message === 'duplicate-message-id'
+          ? 'duplicate-message-id'
+          : 'invalid-conversation-content'
+      );
+    }
+
+    return {
+      ok: true,
+      source: 'chatgpt',
+      conversations: conversations,
+      stats: {
+        conversations: conversations.length,
+        messages: totalMessages,
+        participants: conversations.reduce(
+          function (total, item) {
+            return total +
+              item.conversation.participants.length;
+          },
+          0
+        ),
+        messagesWithoutPlainText: conversations.reduce(
+          function (total, item) {
+            return total + item.messages.filter(
+              function (message) {
+                return message.origin.containsNonTextContent;
+              }
+            ).length;
+          },
+          0
+        )
+      }
+    };
+  }
+
+  return {
+    parse: parse
+  };
+}());
