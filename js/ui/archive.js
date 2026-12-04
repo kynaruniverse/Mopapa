@@ -852,7 +852,7 @@ Mopapa.archiveUI = (function () {
             (newNonTextCount === 1
               ? ' message contains'
               : ' messages contain') +
-            ' no extractable plain text. Their original source payloads will be preserved.'
+            ' non-text content. Original source payloads will be preserved.'
           );
         }
 

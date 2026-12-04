@@ -105,6 +105,20 @@ Mopapa.chatgptImport = (function () {
     return parts.join('\n');
   }
 
+  function hasNonTextContent(content) {
+    if (!isObject(content) || !Array.isArray(content.parts)) {
+      return false;
+    }
+
+    return content.parts.some(function (part) {
+      return typeof part !== 'string' &&
+        !(
+          isObject(part) &&
+          typeof part.text === 'string'
+        );
+    });
+  }
+
   function sourceConversationMetadata(source) {
     var metadata = {};
 
@@ -333,7 +347,9 @@ Mopapa.chatgptImport = (function () {
           sourceMessageId: item.sourceMessageId,
           sourceNodeId: item.nodeId,
           sourcePayload: clone(item.node),
-          containsNonTextContent: !hasPlainText
+          containsNonTextContent: hasNonTextContent(
+            sourceMessage.content
+          )
         },
         quotedSpeakers: [],
         governance: {}
@@ -432,6 +448,16 @@ Mopapa.chatgptImport = (function () {
           0
         ),
         messagesWithoutPlainText: conversations.reduce(
+          function (total, item) {
+            return total + item.messages.filter(
+              function (message) {
+                return message.text === EMPTY_TEXT;
+              }
+            ).length;
+          },
+          0
+        ),
+        messagesWithNonTextContent: conversations.reduce(
           function (total, item) {
             return total + item.messages.filter(
               function (message) {

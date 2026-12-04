@@ -735,6 +735,115 @@ test('ChatGPT importer preserves non-text source payloads without silently dropp
   );
 });
 
+test('ChatGPT importer distinguishes mixed content from messages without text', function () {
+  const w = boot({});
+
+  const source = [{
+    id: 'mixed-content-conversation',
+    title: 'Mixed content test',
+    mapping: {
+      mixed: {
+        id: 'mixed',
+        message: {
+          id: 'mixed-message',
+          author: { role: 'user' },
+          content: {
+            content_type: 'multimodal',
+            parts: [
+              'This text must be retained.',
+              {
+                content_type: 'image',
+                asset_pointer: 'image-reference'
+              }
+            ]
+          }
+        }
+      },
+      empty: {
+        id: 'empty',
+        message: {
+          id: 'empty-message',
+          author: { role: 'assistant' },
+          content: {
+            content_type: 'text',
+            parts: []
+          }
+        }
+      },
+      text: {
+        id: 'text',
+        message: {
+          id: 'text-message',
+          author: { role: 'assistant' },
+          content: {
+            content_type: 'text',
+            parts: ['Plain text only.']
+          }
+        }
+      }
+    }
+  }];
+
+  const result = w.Mopapa.chatgptImport.parse(
+    source,
+    '2026-12-04T12:00:00.000Z'
+  );
+
+  assert.strictEqual(result.ok, true);
+  assert.strictEqual(result.stats.messages, 3);
+  assert.strictEqual(result.stats.messagesWithoutPlainText, 1);
+  assert.strictEqual(result.stats.messagesWithNonTextContent, 1);
+
+  const messages = result.conversations[0].messages;
+
+  const mixed = messages.find(function (message) {
+    return message.id.indexOf('mixed-message') !== -1;
+  });
+
+  const empty = messages.find(function (message) {
+    return message.id.indexOf('empty-message') !== -1;
+  });
+
+  const plain = messages.find(function (message) {
+    return message.id.indexOf('text-message') !== -1;
+  });
+
+  assert.strictEqual(
+    mixed.text,
+    'This text must be retained.'
+  );
+
+  assert.strictEqual(
+    mixed.origin.containsNonTextContent,
+    true
+  );
+
+  assert.strictEqual(
+    mixed.origin.sourcePayload.message.content.parts[1].asset_pointer,
+    'image-reference'
+  );
+
+  assert.strictEqual(
+    empty.origin.containsNonTextContent,
+    false
+  );
+
+  assert.strictEqual(
+    empty.text.indexOf('[Original message contains no plain text.') === 0,
+    true
+  );
+
+  assert.strictEqual(
+    plain.origin.containsNonTextContent,
+    false
+  );
+
+  assert.strictEqual(
+    plain.text,
+    'Plain text only.'
+  );
+});
+
 test('ChatGPT importer rejects malformed and non-array exports', function () {
   const w = boot({});
 
