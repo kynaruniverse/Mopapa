@@ -1011,7 +1011,7 @@ async function run() {
     ).textContent();
 
     assert.ok(
-      warning.includes('1 message contains no extractable plain text.')
+      warning.includes('1 message contains non-text content.')
     );
 
     var beforeConfirmation = await savedData(page);
