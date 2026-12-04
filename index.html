@@ -206,6 +206,21 @@
       </div>
 
       <div id="archive-ready" hidden>
+        <section id="archive-import" class="archive-import" aria-labelledby="archive-import-heading">
+          <h3 id="archive-import-heading" class="archive-subheading">Import ChatGPT conversations</h3>
+          <p>Choose the conversations.json file from a ChatGPT export. The file is read locally in this browser and is not uploaded.</p>
+          <input id="archive-import-file" type="file" accept=".json,application/json" hidden>
+          <button type="button" id="archive-import-select" class="memory-button">Choose conversations.json</button>
+          <div id="archive-import-preview" class="archive-import-preview" hidden>
+            <p id="archive-import-summary" role="status" aria-live="polite"></p>
+            <p id="archive-import-warning" class="archive-import-warning" hidden></p>
+            <div class="archive-import-actions">
+              <button type="button" id="archive-import-confirm" class="memory-button primary">Import new conversations</button>
+              <button type="button" id="archive-import-cancel" class="memory-button">Cancel</button>
+            </div>
+          </div>
+        </section>
+
         <form id="archive-new-conversation" class="archive-form">
           <label for="archive-new-title">New conversation name</label>
           <input
