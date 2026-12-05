@@ -542,6 +542,26 @@ test('archive validation utilities validate conversation and message origins', f
   );
 });
 
+test('archive validation utilities generate valid dataset identities', function () {
+  const w = boot({});
+  const validation = w.Mopapa.archiveValidation;
+
+  const first = validation.createDatasetId();
+  const second = validation.createDatasetId();
+
+  assert.strictEqual(
+    validation.validDatasetId(first),
+    true
+  );
+
+  assert.strictEqual(
+    validation.validDatasetId(second),
+    true
+  );
+
+  assert.notStrictEqual(first, second);
+});
+
 test('registry benchmark generator exposes the agreed workload sizes', function () {
   assert.deepStrictEqual(
     registryWorkload.WORKLOAD_SIZES,

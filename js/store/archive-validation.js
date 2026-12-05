@@ -63,10 +63,49 @@ Mopapa.archiveValidation = (function () {
     );
   }
 
+  function createDatasetId() {
+    var cryptoApi = window.crypto;
+
+    if (
+      !cryptoApi ||
+      typeof cryptoApi.getRandomValues !== 'function' ||
+      typeof Uint8Array !== 'function'
+    ) {
+      return null;
+    }
+
+    try {
+      var bytes = new Uint8Array(16);
+      cryptoApi.getRandomValues(bytes);
+
+      bytes[6] = (bytes[6] & 15) | 64;
+      bytes[8] = (bytes[8] & 63) | 128;
+
+      var hex = [];
+
+      for (var i = 0; i < bytes.length; i++) {
+        hex.push(('0' + bytes[i].toString(16)).slice(-2));
+      }
+
+      var value = hex.join('');
+
+      return (
+        value.slice(0, 8) + '-' +
+        value.slice(8, 12) + '-' +
+        value.slice(12, 16) + '-' +
+        value.slice(16, 20) + '-' +
+        value.slice(20)
+      );
+    } catch (e) {
+      return null;
+    }
+  }
+  
   return {
     validArchiveTimestamp: validArchiveTimestamp,
     validDatasetId: validDatasetId,
     validArchiveNullableString: validArchiveNullableString,
-    validArchiveOrigin: validArchiveOrigin
+    validArchiveOrigin: validArchiveOrigin,
+    createDatasetId: createDatasetId    
   };
 })();
