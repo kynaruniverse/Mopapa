@@ -67,6 +67,7 @@ function boot(storage, storageApi) {
 
   [
     'understand/rooms',
+    'store/utilities',
     'store',
     'archive/integrity',
     'archive/chatgpt-import',
@@ -360,6 +361,83 @@ tests.push([name, async function () {
 }]);
 }
 
+test('store utilities clean Ask learning data independently', function () {
+  const w = boot({});
+
+  const result = w.Mopapa.storeUtilities.cleanAsk({
+    aliases: [
+      ['Mum', 'Mother'],
+      ['Mother', 'Mum'],
+      ['Invalid Alias', 'Other'],
+      ['Dad', 'Father']
+    ],
+    boosts: {
+      question: {
+        entry_one: 3,
+        entry_two: 0,
+        entry_three: 2.8
+      }
+    },
+    unanswered: [
+      { q: 'Where is my notebook?', at: '2026-12-04' },
+      { q: 'where is my notebook?', at: '2026-12-05' },
+      { q: 'What did I decide?', at: '2026-12-04' }
+    ]
+  });
+
+  const clean = JSON.parse(JSON.stringify(result));
+
+  assert.deepStrictEqual(clean.aliases, [
+    ['Mum', 'Mother'],
+    ['Dad', 'Father']
+  ]);
+
+  assert.strictEqual(clean.boosts.question.entry_one, 3);
+  assert.strictEqual(clean.boosts.question.entry_three, 2);
+
+  assert.deepStrictEqual(clean.unanswered, [
+    {
+      q: 'Where is my notebook?',
+      at: '2026-12-04'
+    },
+    {
+      q: 'What did I decide?',
+      at: '2026-12-04'
+    }
+  ]);
+});
+
+test('store utilities produce deterministic JSON independently', function () {
+  const w = boot({});
+
+  const first = {
+    z: 1,
+    nested: {
+      y: 2,
+      a: 3
+    },
+    a: true
+  };
+
+  const second = {
+    a: true,
+    nested: {
+      a: 3,
+      y: 2
+    },
+    z: 1
+  };
+
+  const firstJSON = w.Mopapa.storeUtilities.stableJSON(first);
+  const secondJSON = w.Mopapa.storeUtilities.stableJSON(second);
+
+  assert.strictEqual(firstJSON, secondJSON);
+
+  assert.strictEqual(
+    firstJSON,
+    '{"a":true,"nested":{"a":3,"y":2},"z":1}'
+  );
+});
 
 test('registry benchmark generator exposes the agreed workload sizes', function () {
   assert.deepStrictEqual(
