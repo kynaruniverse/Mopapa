@@ -825,13 +825,19 @@ Mopapa.archiveUI = (function () {
 
       pendingImport = batch;
 
+      var estimatedStorageKB = Math.ceil(
+        inspection.stats.estimatedStorageBytes / 1024
+      );
+
       $('archive-import-summary').textContent =
         'File: ' + file.name + '. ' +
         'Ready to import ' + newConversations.length +
         ' new conversation' + (newConversations.length === 1 ? '' : 's') +
         ', ' + newMessageCount +
         ' messages and ' + newParticipantCount +
-        ' participants.';
+        ' participants. ' +
+        'Estimated saved-data size after import: approximately ' +
+        estimatedStorageKB + ' KB.';
 
       var warning = $('archive-import-warning');
 

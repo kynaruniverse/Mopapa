@@ -3301,6 +3301,18 @@ function migrate() {
       };
     }
 
+    var estimatedStorageBytes;
+
+    try {
+      estimatedStorageBytes =
+        JSON.stringify(candidate).length * 2;
+    } catch (e) {
+      return {
+        ok: false,
+        reason: 'serialisation'
+      };
+    }
+
     return {
       ok: true,
       candidate: candidate,
@@ -3308,7 +3320,8 @@ function migrate() {
         conversations: importedConversations,
         messages: importedMessages,
         totalConversations: candidate.conversations.length,
-        totalMessages: candidate.messages.length
+        totalMessages: candidate.messages.length,
+        estimatedStorageBytes: estimatedStorageBytes
       }
     };
   }

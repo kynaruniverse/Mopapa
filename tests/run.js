@@ -13905,6 +13905,11 @@ test('ChatGPT conversation import saves the complete archive in one transaction'
   assert.strictEqual(preview.ok, true);
   assert.strictEqual(preview.stats.conversations, 1);
   assert.strictEqual(preview.stats.messages, 2);
+  assert.strictEqual(
+    typeof preview.stats.estimatedStorageBytes,
+    'number'
+  );
+  assert.ok(preview.stats.estimatedStorageBytes > 0);
 
   const result =
     w.Mopapa.store.importConversations(parsed);
@@ -13921,6 +13926,11 @@ test('ChatGPT conversation import saves the complete archive in one transaction'
   assert.strictEqual(
     w.Mopapa.store.data().messages.length,
     2
+  );
+
+  assert.strictEqual(
+    preview.stats.estimatedStorageBytes,
+    JSON.stringify(w.Mopapa.store.data()).length * 2
   );
 
   assert.strictEqual(
