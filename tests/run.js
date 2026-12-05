@@ -68,6 +68,7 @@ function boot(storage, storageApi) {
   [
     'understand/rooms',
     'store/utilities',
+    'store/archive-validation',
     'store',
     'archive/integrity',
     'archive/chatgpt-import',
@@ -436,6 +437,108 @@ test('store utilities produce deterministic JSON independently', function () {
   assert.strictEqual(
     firstJSON,
     '{"a":true,"nested":{"a":3,"y":2},"z":1}'
+  );
+});
+
+
+test('archive validation utilities validate timestamps and dataset identities', function () {
+  const w = boot({});
+  const validation = w.Mopapa.archiveValidation;
+
+  assert.strictEqual(
+    validation.validArchiveTimestamp(
+      '2026-12-04T12:30:00Z',
+      true
+    ),
+    true
+  );
+
+  assert.strictEqual(
+    validation.validArchiveTimestamp(
+      '2026-12-04T12:30:00+01:00',
+      true
+    ),
+    false
+  );
+
+  assert.strictEqual(
+    validation.validArchiveTimestamp(
+      '2026-12-04T12:30:00+01:00',
+      false
+    ),
+    true
+  );
+
+  assert.strictEqual(
+    validation.validArchiveTimestamp('not-a-date', false),
+    false
+  );
+
+  assert.strictEqual(
+    validation.validDatasetId(
+      '123e4567-e89b-42d3-a456-426614174000'
+    ),
+    true
+  );
+
+  assert.strictEqual(
+    validation.validDatasetId(
+      '123e4567-e89b-12d3-a456-426614174000'
+    ),
+    false
+  );
+});
+
+test('archive validation utilities validate conversation and message origins', function () {
+  const w = boot({});
+  const validation = w.Mopapa.archiveValidation;
+
+  assert.strictEqual(
+    validation.validArchiveNullableString(null),
+    true
+  );
+
+  assert.strictEqual(
+    validation.validArchiveNullableString('source'),
+    true
+  );
+
+  assert.strictEqual(
+    validation.validArchiveNullableString(42),
+    false
+  );
+
+  assert.strictEqual(
+    validation.validArchiveOrigin({
+      type: 'user_supplied',
+      sourceId: 'source-1',
+      label: 'Imported conversation'
+    }, true),
+    true
+  );
+
+  assert.strictEqual(
+    validation.validArchiveOrigin({
+      type: 'user_supplied',
+      sourceConversationId: 'conversation-1',
+      sourceMessageId: 'message-1'
+    }, false),
+    true
+  );
+
+  assert.strictEqual(
+    validation.validArchiveOrigin({
+      type: 'unknown'
+    }, true),
+    false
+  );
+
+  assert.strictEqual(
+    validation.validArchiveOrigin({
+      type: 'user_supplied',
+      sourceConversationId: 'conversation-1'
+    }, false),
+    false
   );
 });
 
