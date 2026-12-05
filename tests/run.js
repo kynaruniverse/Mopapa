@@ -629,6 +629,37 @@ test('ChatGPT importer parses conversations and preserves source message payload
   );
 });
 
+test('ChatGPT importer preserves special property names in conversation metadata', function () {
+  const w = boot({});
+
+  const source = JSON.parse(
+    '[{"id":"metadata-prototype-test",' +
+    '"title":"Metadata preservation",' +
+    '"__proto__":{"preserved":"yes"},' +
+    '"mapping":{}}]'
+  );
+
+  const result = w.Mopapa.chatgptImport.parse(
+    source,
+    '2026-12-04T12:00:00.000Z'
+  );
+
+  assert.strictEqual(result.ok, true);
+
+  const metadata =
+    result.conversations[0].conversation.origin.sourceConversationMetadata;
+
+  assert.strictEqual(
+    Object.prototype.hasOwnProperty.call(metadata, '__proto__'),
+    true
+  );
+
+  assert.strictEqual(
+    metadata.__proto__.preserved,
+    'yes'
+  );
+});
+
 test('ChatGPT importer retains every message when conversations contain branches', function () {
   const w = boot({});
 

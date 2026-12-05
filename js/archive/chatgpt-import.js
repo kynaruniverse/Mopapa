@@ -120,7 +120,7 @@ Mopapa.chatgptImport = (function () {
   }
 
   function sourceConversationMetadata(source) {
-    var metadata = {};
+    var metadata = Object.create(null);
 
     Object.keys(source).forEach(function (key) {
       if (key !== 'mapping') {
