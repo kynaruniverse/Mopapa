@@ -562,6 +562,55 @@ test('archive validation utilities generate valid dataset identities', function 
   assert.notStrictEqual(first, second);
 });
 
+test('archive validation utilities validate memory collections', function () {
+  const w = boot({});
+  const validation = w.Mopapa.archiveValidation;
+
+  const complete = {
+    conversations: [],
+    messages: [],
+    memories: [],
+    memorySources: [],
+    memoryRelations: []
+  };
+
+  assert.strictEqual(
+    validation.validMemoryCollections(complete, true),
+    true
+  );
+
+  assert.strictEqual(
+    validation.validMemoryCollections({
+      conversations: [],
+      messages: []
+    }, false),
+    true
+  );
+
+  assert.strictEqual(
+    validation.validMemoryCollections({
+      conversations: [],
+      messages: [{ id: 'not-empty' }]
+    }, false),
+    false
+  );
+
+  assert.strictEqual(
+    validation.validMemoryCollections({
+      conversations: [],
+      messages: [],
+      memories: [],
+      memorySources: []
+    }, true),
+    false
+  );
+
+  assert.strictEqual(
+    validation.validMemoryCollections([], false),
+    false
+  );
+});
+
 test('registry benchmark generator exposes the agreed workload sizes', function () {
   assert.deepStrictEqual(
     registryWorkload.WORKLOAD_SIZES,

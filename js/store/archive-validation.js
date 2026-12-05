@@ -2,6 +2,36 @@
 var Mopapa = window.Mopapa = window.Mopapa || {};
 
 Mopapa.archiveValidation = (function () {
+  function validMemoryCollections(value, requireAll) {
+    var names = [
+      'conversations',
+      'messages',
+      'memories',
+      'memorySources',
+      'memoryRelations'
+    ];
+
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+      return false;
+    }
+
+    for (var i = 0; i < names.length; i++) {
+      var name = names[i];
+      var present = Object.prototype.hasOwnProperty.call(value, name);
+
+      if (!present) {
+        if (requireAll) return false;
+        continue;
+      }
+
+      if (!Array.isArray(value[name]) || value[name].length !== 0) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+  
   function validArchiveTimestamp(value, requireUtc) {
     if (typeof value !== 'string' || !value) return false;
 
@@ -102,10 +132,11 @@ Mopapa.archiveValidation = (function () {
   }
   
   return {
+    validMemoryCollections: validMemoryCollections,
     validArchiveTimestamp: validArchiveTimestamp,
     validDatasetId: validDatasetId,
     validArchiveNullableString: validArchiveNullableString,
     validArchiveOrigin: validArchiveOrigin,
-    createDatasetId: createDatasetId    
+    createDatasetId: createDatasetId
   };
 })();

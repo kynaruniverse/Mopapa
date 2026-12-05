@@ -814,35 +814,8 @@ function preserveRecoveryCopy(rawData) {
   return true;
 }
 
-function validMemoryCollections(value, requireAll) {
-  var names = [
-    'conversations',
-    'messages',
-    'memories',
-    'memorySources',
-    'memoryRelations'
-  ];
-
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    return false;
-  }
-
-  for (var i = 0; i < names.length; i++) {
-    var name = names[i];
-    var present = Object.prototype.hasOwnProperty.call(value, name);
-
-    if (!present) {
-      if (requireAll) return false;
-      continue;
-    }
-
-    if (!Array.isArray(value[name]) || value[name].length !== 0) {
-      return false;
-    }
-  }
-
-  return true;
-}
+var validMemoryCollections =
+  Mopapa.archiveValidation.validMemoryCollections;
 
 var validArchiveTimestamp =
   Mopapa.archiveValidation.validArchiveTimestamp;
