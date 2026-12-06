@@ -1,76 +1,258 @@
-# Mopapa Engineering
+GREGOIR Engineering
 
-**Status:** Active engineering reference  
-**Purpose:** Record the current architecture, technical decisions, constraints and implementation requirements.
+Version: 2.0
+Status: Authoritative engineering reference
+Purpose: Records the current architecture, technical decisions, constraints, security requirements and implementation boundaries.
 
-## 1. Current architecture
+---
 
-Mopapa is a client-side application built with vanilla JavaScript, HTML and CSS.
+1. Engineering Authority
 
-Current architectural characteristics:
+GREGOIR's engineering must implement the governing product definition in "PRODUCT.md" and follow the delivery sequence in "ROADMAP.md".
+
+The four maintained root documents have distinct responsibilities:
+
+- "README.md": project overview and entry point.
+- "PRODUCT.md": product purpose, principles and intended behaviour.
+- "ENGINEERING.md": actual architecture, technical decisions and engineering constraints.
+- "ROADMAP.md": implementation status, verification and delivery priorities.
+
+The repository's code and passing tests determine what is implemented.
+
+A documented proposal is not an implemented capability.
+
+A successful test suite does not establish guarantees beyond the behaviour it actually tests.
+
+2. Current Application Architecture
+
+The existing application is a client-side application built with vanilla JavaScript, HTML and CSS.
+
+Current characteristics:
 
 - No application bundler.
-- No package manager or production build step.
-- JavaScript is organised into ordered script files.
-- Modules use IIFEs and expose functionality through `window.Mopapa`.
-- Script loading order is controlled by `index.html`.
-- Primary persistence uses browser `localStorage`.
-- Current storage key: `mopapa.v1`.
-- The application is designed to run locally in a browser.
+- No production package installation requirement.
+- JavaScript organised into ordered script files.
+- IIFE-based modules.
+- Existing functionality exposed through "window.Mopapa".
+- Script loading order controlled by "index.html".
+- Primary persistence still uses browser "localStorage".
+- Existing primary storage key: "mopapa.v1".
+- Current application data model: schema version 3.
+
+The product name is GREGOIR. The existing namespace and storage key remain unchanged for compatibility.
+
+Do not rename them as part of documentation or branding work.
 
 Do not introduce a framework, build system or dependency merely to reorganise existing code.
 
-## 2. Main code areas
+Any architectural replacement must be justified by a demonstrated requirement and a safe migration plan.
 
-The following are the principal areas of the current application. Consult the actual script loading order in `index.html` before changing dependencies.
+3. Main Code Areas
 
-| Area | Responsibility |
-|---|---|
-| `index.html` | Application entry point and script loading order |
-| `js/store.js` | Core persistence and store operations |
-| `js/memory/` | Memory-entry functionality |
-| `js/ask/` | Deterministic Ask retrieval and answer support |
-| `js/ui/` | User interface functionality |
-| `js/main.js` | Application initialisation |
-| `tests/run.js` | Unit and functional test runner |
-| `tests/browser.js` | Browser smoke and interaction tests |
-| `.github/workflows/` | Automated validation |
+Consult the actual script loading order in "index.html" before changing dependencies.
 
-The code is authoritative for actual behaviour. Documentation must not override implementation evidence.
+Area| Responsibility
+"index.html"| Application entry point and script loading order
+"js/store.js"| Existing core persistence and store operations
+"js/store/"| Storage adapters and related storage responsibilities
+"js/memory/"| Memory-entry functionality
+"js/ask/"| Deterministic Ask retrieval and answer support
+"js/ui/"| User interface functionality
+"js/main.js"| Application initialisation
+"tests/run.js"| Unit and functional test runner
+"tests/browser.js"| Browser smoke and interaction tests
+".github/workflows/"| Automated validation
 
-## 3. Persistence and data model
+The table is an architectural guide, not a replacement for inspecting the actual repository.
 
-### Current storage
+Before modifying a shared function, identify its callers and existing tests.
 
-The application currently uses `localStorage` under the existing key `mopapa.v1`.
+4. Current Persistence Architecture
 
-The current application data model is schema version 3.
+4.1 Live storage
 
-The application has a native conversation archive foundation with `conversations` and `messages` collections.
+The current live application continues to use browser "localStorage" through the synchronous storage adapter.
 
-The proposed memory collections `memories`, `memorySources` and `memoryRelations` are not yet populated as a functioning memory-management system.
+The primary data key remains:
 
-Other existing application data includes entries, learned information, custom rooms and Ask-related state.
+"mopapa.v1"
 
-Do not assume that the presence of a field or collection means its intended future functionality is implemented.
+The current application data model remains schema version 3.
 
-### Storage constraints
+The store still exposes synchronous operations to existing callers.
 
-Browser `localStorage` is synchronous, quota-limited and not a transactional database.
+This is important because startup, loading, saving, error handling, recovery and archive operations currently depend on synchronous behaviour.
+
+4.2 Synchronous storage adapter
+
+"js/store/storage-adapter.js" provides the application's synchronous storage boundary.
+
+Its API includes:
+
+- "getItem(key)"
+- "setItem(key, value)"
+- "removeItem(key)"
+- "key(index)"
+- "length()"
+
+It wraps the existing browser storage behaviour.
+
+It does not itself make the application asynchronous or migrate the live store to IndexedDB.
+
+4.3 Asynchronous storage adapter
+
+"js/store/async-storage-adapter.js" provides a Promise-based storage interface.
+
+Its API includes:
+
+- "getItem(key)"
+- "setItem(key, value)"
+- "removeItem(key)"
+- "keys()"
+
+It validates the backend contract and normalises synchronous exceptions and asynchronous rejections into Promise failures.
+
+A legacy synchronous-storage bridge exists.
+
+This foundation does not mean the live store has completed its transition to asynchronous persistence.
+
+4.4 IndexedDB backend
+
+"js/store/indexeddb-storage-adapter.js" provides an isolated IndexedDB backend.
+
+Its current responsibilities include:
+
+- Validating the IndexedDB host and configuration.
+- Lazy database opening.
+- Handling database upgrades.
+- Handling blocked and failed opens.
+- Managing cached database-open promises.
+- Closing connections on version changes.
+- Executing read and write transactions.
+- Enumerating keys.
+- Propagating transaction failures.
+- Supporting recovery after a failed open.
+- Supporting multiple adapter instances against the same database.
+
+The backend is not yet connected to the live store.
+
+It has not migrated existing "mopapa.v1" data.
+
+It must not be described as the production persistence system.
+
+4.5 Why a direct replacement is unsafe
+
+The existing store is synchronous.
+
+IndexedDB is asynchronous.
+
+The existing application depends on immediate results from operations including:
+
+- "load()".
+- "save()".
+- "saveError()".
+- Archive creation and update operations.
+- Import and restore operations.
+- Recovery and rollback operations.
+
+A direct replacement would change the timing and error semantics of these operations.
+
+The transition must include a deliberate redesign of:
+
+- Application startup.
+- Initial data loading.
+- Save lifecycle.
+- Error propagation.
+- Save rollback.
+- Recovery copies.
+- Concurrent writes.
+- Multi-tab behaviour.
+- Archive operations.
+- Import and restore.
+- User-visible recovery status.
+
+Do not introduce a hybrid architecture in which some operations await persistence while other callers assume it has already completed.
+
+4.6 Storage constraints
+
+Browser "localStorage" is synchronous and quota-limited. It is not a transactional database.
+
+The application currently serialises and stores its main dataset as a single record. This creates scaling and quota concerns as conversation archives grow.
 
 Existing conflict handling, validation, recovery and rollback functionality must be assessed from the implementation and tests before being extended.
 
 Rollback and recovery must not be described as universally guaranteed or atomic unless the implementation proves that guarantee.
 
-### IndexedDB
+5. Storage Direction and Migration Requirements
 
-IndexedDB is not currently approved as a replacement for the existing persistence architecture.
+IndexedDB is the leading browser-storage candidate because an isolated implementation and failure tests now exist.
 
-Reconsider it only when measured storage requirements or a specific capability demonstrate that the current approach is inadequate.
+It is not yet approved as a live replacement.
 
-Do not migrate storage speculatively.
+Other platform candidates include:
 
-## 4. Ask architecture
+- SQLite for native or desktop environments.
+- SQLite-backed native Android storage.
+- OPFS.
+- SQLite WASM where appropriate.
+
+Evaluate storage against:
+
+- Transactional behaviour.
+- Data integrity.
+- Recovery.
+- Large archive imports.
+- Attachments.
+- Query performance.
+- Storage limits.
+- Migration.
+- Portability.
+- Offline operation.
+- Device security.
+
+A production migration must include:
+
+1. A defined source and destination data model.
+2. Pre-migration validation.
+3. A preserved recovery copy.
+4. A controlled migration process.
+5. Verification of record counts and identities.
+6. Verification of content and relationships.
+7. Defined handling of interrupted migration.
+8. Defined rollback behaviour.
+9. Tests for quota, corruption and transaction failures.
+10. Clear user-visible success and failure states.
+
+Do not delete the original data until the new store has been independently verified and the recovery requirements are satisfied.
+
+6. Current Data Model and Archive
+
+The current application has a native conversation archive foundation with "conversations" and "messages" collections.
+
+Other existing application data includes entries, learned information, custom rooms and Ask-related state.
+
+The proposed collections:
+
+- "memories"
+- "memorySources"
+- "memoryRelations"
+
+must not be treated as a complete, functioning memory-governance system merely because they appear in design work or validation code.
+
+Distinguish between:
+
+- Existing production data.
+- Proposed schema.
+- Reserved archive collections.
+- Test fixtures.
+- Imported source records.
+- Approved personal knowledge.
+
+The current application data model is schema version 3.
+
+Schema v4 remains a proposed migration and validation direction, not the production data model.
+
+7. Ask Architecture
 
 Ask is intended to be deterministic and evidence-based.
 
@@ -84,127 +266,83 @@ Its responsibilities include:
 - Abstaining or requesting clarification when evidence is inadequate.
 - Maintaining repeatable behaviour.
 
-The original source entries must remain authoritative.
+Original source entries remain authoritative.
 
 Aliases and learning support may improve retrieval, but must not manufacture evidence or turn an unsupported answer into a supported one.
 
 Extracted candidate information must not silently enter Ask learning or be treated as confirmed memory.
 
-Changes to matching or source selection must be evaluated against the existing benchmark and regression tests.
+Changes to matching or source selection must be evaluated against existing benchmarks and regression tests.
 
-## 5. Testing and verification
+Future retrieval may use additional methods where justified, but evidence selection and permission enforcement must remain governed by deterministic, testable rules.
 
-The project uses automated unit, structured-scenario and browser tests.
+8. Portable Archive Format
 
-The last verified baseline recorded for this documentation consolidation was commit:
+A portable archive specification exists separately from the current application implementation.
 
-`c2622b0796bafee95a820ed99eded9cfbfdae0ac`
-
-At that commit, the reported results were:
-
-| Test category | Result |
-|---|---:|
-| Ask answer criteria | 42/42 |
-| Ask clarification | 1/1 |
-| Ask abstention | 7/7 |
-| Exact source sets | 50/50 |
-| Required sources retrieved | 50/50 |
-| Repeatability | 50/50 |
-| Unit tests | 675/675 |
-| Structured scenarios | 16/16 |
-| Browser tests | 110/110 |
-
-These are historical results for that verified commit, not a claim about any later unverified changes.
-
-Every meaningful implementation batch should:
-
-1. Add or update regression tests.
-2. Run the relevant local or browser checks available to the project.
-3. Be pushed to GitHub.
-4. Be checked against the resulting Actions run.
-5. Be marked verified only after the relevant checks pass.
-
-A passing test suite does not prove that untested security, privacy or recovery properties are guaranteed.
-
-## 6. Security and data integrity
-
-Security decisions must be explicit and testable.
-
-Important requirements include:
-
-- Validate data before accepting it into the store.
-- Preserve original source content.
-- Detect malformed and conflicting records.
-- Avoid treating identifiers as proof of authorship.
-- Use secure randomness where identifiers require unpredictability.
-- Ensure failed operations do not silently corrupt existing user data.
-- Test failure paths, not only successful operations.
-- Make recovery outcomes visible to the user.
-- Do not claim deletion from external copies that Mopapa cannot control.
-
-The schema-v4 fault-injection and migration work is not complete. Its outstanding requirements must remain visible in the roadmap.
-
-## 7. Portable archive format
-
-A portable archive specification has been developed separately from the current application implementation.
-
-The following decisions were recorded in the version 0.2 specification:
+Recorded format decisions include:
 
 - BagIt 1.0 package structure.
 - ZIP may contain the BagIt package.
-- SHA-512 is the default file and record integrity algorithm.
-- RFC 8785 JSON Canonicalization Scheme is used for canonical JSON.
-- Record digest input uses the specified envelope and digest-input version 1.
-- Five record collections are defined.
-- Format version 1.0.0 populates conversations and messages; the other three collections are reserved.
-- Record identity is the tuple `(datasetId, recordId)`.
+- SHA-512 as the default file and record integrity algorithm.
+- RFC 8785 JSON Canonicalization Scheme for canonical JSON.
+- The specified envelope and digest-input version 1.
+- Five record collections defined by the format.
+- Format version 1.0.0 populates conversations and messages; other collections are reserved.
+- Record identity is the tuple "(datasetId, recordId)".
 - Messages use fully qualified conversation references.
 - Integrity uses record digests and BagIt manifests.
-- A hash chain or Merkle tree is not required.
+- A hash chain or Merkle tree is not required by the current format.
 - Signatures are optional and are not required for archive validity.
 - An import with the same identity and same digest is idempotent.
 - An import with the same identity and a different digest is a conflict.
 - Absence from an archive does not authorise deletion.
-- An external copy cannot be remotely erased by deleting a local record.
+- Deleting a local record cannot remotely erase an external copy.
 - Verification reports separate result dimensions rather than collapsing all checks into one generic valid/invalid result.
 
-These are format-level design decisions. They do not mean that Mopapa currently implements portable archive import or export.
+These are format-level decisions.
 
-### Compatibility issue to resolve
+They do not mean that the application currently implements complete portable archive import and export.
+
+8.1 Compatibility issue
 
 The portable archive descriptor permits a non-empty string dataset ID.
 
 The schema-v4 application metadata design requires a UUIDv4 dataset ID.
 
-Portable format validity and compatibility with a particular Mopapa application schema must be treated as separate checks until this difference is resolved.
+Portable format validity and compatibility with a particular application schema must remain separate checks until this difference is resolved.
 
-### Package validation issue
+8.2 Conformance documentation issue
 
-The portable archive package contained a discrepancy between the digest printed in `CONFORMANCE.md` for vector 001 and the digest in `vectors/vector-001.expected.txt`.
+The portable archive package previously contained a discrepancy between the digest printed in "CONFORMANCE.md" for vector 001 and the digest in "vectors/vector-001.expected.txt".
 
-Independent canonicalisation and SHA-512 reproduction supported the value in the expected vector file:
+Independent canonicalisation and SHA-512 reproduction supported the expected vector file's value:
 
-`8d0f37d03476e75653cd5ef586397a8258e62b7c9a22b66bc307eafb5d644243679f07ab15863dcfe608951f3cd96e288c9882baad58a7de78621f4760a2ac40`
+"8d0f37d03476e75653cd5ef586397a8258e62b7c9a22b66bc307eafb5d644243679f07ab15863dcfe608951f3cd96e288c9882baad58a7de78621f4760a2ac40"
 
-The expected vector file contains the independently reproduced digest, but section 12 of the packaged `CONFORMANCE.md` still contains the obsolete digest `d0310e2b49751a4ba47b7def7f0d4c197fd8bd1b7640de246fca6f8f16bc76f4c82c85ab9ef3fc457b3383a80f4c6231642e03eb597847648a7d46c3b16fc395` and outdated candidate-vector wording.
+The packaged conformance text was identified as containing the obsolete digest:
 
-The correct digest is recorded in `vectors/vector-001.expected.txt` and independently reproduced by the validation workflow. The workflow does not currently compare the digest printed in `CONFORMANCE.md` against that expected value.
+"d0310e2b49751a4ba47b7def7f0d4c197fd8bd1b7640de246fca6f8f16bc76f4c82c85ab9ef3fc457b3383a80f4c6231642e03eb597847648a7d46c3b16fc395"
 
-The packaged conformance text therefore remains an identified inconsistency. Do not describe the entire package as internally reconciled until it is corrected and checked.
+The validation workflow does not automatically reconcile every statement in the conformance document against the expected vector.
+
+Do not describe the entire package as internally reconciled until the discrepancy is corrected and checked.
 
 The package checksum previously recorded for the uploaded archive was:
 
-`9c99eb70adb58955bddc7b49ba9881788418b6be30cee40e78859ebad19c1b42`
+"9c99eb70adb58955bddc7b49ba9881788418b6be30cee40e78859ebad19c1b42"
 
-The current uploaded package SHA-256 matches the workflow's expected checksum. The independent validation workflow must still be run against this exact package after its repository move. A successful vector check does not resolve the separate stale digest printed in `CONFORMANCE.md`.
+The exact package must be independently validated after any repository change affecting it.
 
-## 8. Schema v4
+A successful vector check does not resolve a separate stale digest in the conformance documentation.
 
-Schema v4 remains a proposed migration and validation direction, not the current production data model.
+9. Schema v4
 
-The existing schema-v4 work includes contracts, schemas, test matrices, benchmark protocols and reports.
+Schema v4 remains a proposed migration and validation direction.
 
-Outstanding work includes:
+Existing schema-v4 work includes contracts, schemas, test matrices, benchmark protocols and reports.
+
+Outstanding requirements include:
 
 - Fault injection for storage conflicts.
 - Recovery-copy failure handling.
@@ -218,50 +356,290 @@ Outstanding work includes:
 - A justified registry size limit.
 - A safe and tested migration path.
 
-The existing benchmark results are not sufficient to establish a production registry limit.
+Existing benchmark results are not sufficient to establish a production registry limit.
 
-The benchmark used synthetic fixtures and different browser/device environments. It did not establish the performance of a complete production schema-v4 validator and recovery process.
+Synthetic fixtures and CI browser environments do not establish performance on the user's physical Android device.
 
 Do not implement or migrate to schema v4 solely because its design documents exist.
 
-## 9. Data governance requirements
+10. GREGOIR Domain and Governance Architecture
 
-Future memory functionality must provide explicit handling for:
+The long-term product has four connected foundations.
 
-- Source attribution.
-- User-supplied versus imported information.
-- Candidate versus approved memories.
-- Conflicting statements.
-- Changes over time.
-- Superseded information.
-- Expiry and retention.
-- Correction and deletion.
-- Relationships between memories and sources.
-- Auditability of important changes.
+10.1 Personal Memory Vault
 
-Origin labels must not be treated as proof of authorship.
+Responsible for original personal records, imported conversations, documents, attachments, events and other supported information.
 
-A memory derived from a conversation must retain a traceable relationship to the relevant source material.
+Original information must remain distinguishable from summaries and derived knowledge.
 
-## 10. Implementation rules
+10.2 Evidence-Backed Knowledge Ledger
 
-- Preserve the existing coding conventions unless a change is justified.
+Responsible for candidate and approved memories, provenance, evidence relationships, temporal validity, contradictions, correction, supersession and deletion.
+
+Approved memories must retain meaningful relationships to their supporting records.
+
+10.3 Context Governance
+
+Responsible for controlling information disclosed to connected AI systems.
+
+It requires identity, scoped permissions, purpose limitations, minimum disclosure, Context Contracts, policy evaluation, disclosure records and revocation.
+
+10.4 Action Governance
+
+Responsible for delegated agent authority.
+
+It requires Action Contracts, operation limits, approval workflows, enforcement boundaries, safe execution, revocation and execution records.
+
+Access to information does not grant authority to act.
+
+10.5 Shared policy principles
+
+Context and action governance must share consistent principles for:
+
+- Identity.
+- Permission.
+- Purpose.
+- Scope.
+- Expiry.
+- Approval.
+- Audit.
+- Revocation.
+
+The two governance domains must remain distinct in what they authorise.
+
+11. Security and Data Integrity
+
+Security decisions must be explicit and testable.
+
+Important requirements include:
+
+- Validate data before accepting it into the store.
+- Preserve original source content.
+- Detect malformed and conflicting records.
+- Avoid treating identifiers as proof of authorship.
+- Use secure randomness where identifiers require unpredictability.
+- Ensure failed operations do not silently corrupt existing user data.
+- Test failure paths, not only successful operations.
+- Make recovery outcomes visible to the user.
+- Do not claim deletion from external copies GREGOIR cannot control.
+- Keep untrusted imported content separate from executable instructions.
+- Apply least privilege to every external connection.
+- Deny requests when identity or permission cannot be established.
+- Do not expose unrestricted credentials to agents.
+- Treat approval, execution and successful completion as separate events.
+
+11.1 Enforcement limitations
+
+GREGOIR can only enforce or verify activity that passes through a boundary it controls or can reliably inspect.
+
+An external agent with independent credentials may bypass GREGOIR.
+
+The product must not claim universal prevention of unauthorised actions.
+
+Revocation prevents future supported activity where enforcement is available. It cannot undo completed external actions or erase information already disclosed.
+
+11.2 Cryptographic integrity
+
+Cryptographic mechanisms may support:
+
+- Record integrity.
+- Signed audit records.
+- Append-only event sequences.
+- Hash-linked records.
+- Integrity checkpoints.
+- Verifiable exports.
+- Deletion and supersession receipts.
+
+Cryptography does not make a compromised device or stolen signing key trustworthy.
+
+Signing-key generation, protection, recovery and rotation must be designed and tested.
+
+Do not describe an audit ledger as absolutely tamper-proof.
+
+12. Protocol and Interoperability Direction
+
+12.1 MCP
+
+MCP is the primary initial interoperability target.
+
+Begin with read-only retrieval of approved memories and supporting evidence.
+
+Use explicit scopes and deny unrestricted vault access.
+
+Implement against the current official specification at the time of development.
+
+12.2 HCP
+
+Monitor Human Context Protocol work.
+
+Adopt useful principles such as person-governed context, explicit authorisation, purpose limitation, time-limited access, revocation, disclosure transparency and portability.
+
+Do not make a changing draft wire format a production dependency.
+
+12.3 A2A
+
+A2A may be useful for coordination between independent agents.
+
+It is not required for the first context provider or action governance implementation.
+
+12.4 MCP Apps
+
+Interactive embedded interfaces may improve memory review, permission management and approvals.
+
+GREGOIR must not depend on one provider's embedded application framework.
+
+12.5 Other standards to evaluate
+
+Use established standards where appropriate for:
+
+- OAuth 2.1 and OpenID Connect.
+- WebAuthn and passkeys.
+- JSON Schema.
+- RFC 8785 canonical JSON.
+- Ed25519 signatures.
+- BagIt RFC 8493.
+- OpenTelemetry.
+- W3C Verifiable Credentials where suitable for claims and receipts.
+
+These are evaluation targets, not a requirement to introduce every standard immediately.
+
+Do not use a verifiable credential system as a replacement for the main personal memory database.
+
+13. Platform Architecture
+
+GREGOIR is intended to support web, desktop and Android surfaces.
+
+The core domain and governance logic must not be tied to one user interface.
+
+Web/PWA
+
+Retain the existing web application as the initial surface.
+
+A browser page must not be assumed to provide persistent local server functionality or capabilities unavailable to browser environments.
+
+Desktop
+
+A desktop companion may provide:
+
+- Local AI integrations.
+- Local MCP hosting.
+- Vault management.
+- Agent supervision.
+- Controlled local execution boundaries.
+- Portable archive operations.
+
+Tauri is a candidate, not an automatic decision.
+
+Android
+
+Android must eventually provide dependable local storage, device security, backup, restore and access to the governed personal context.
+
+Capacitor and native Kotlin remain candidates until a technical assessment supports a decision.
+
+Do not rewrite the application in Kotlin or Rust before the portable core and storage boundaries are established.
+
+14. Privacy and External Services
+
+The core product must remain useful without paid APIs, hosted inference or mandatory cloud services.
+
+No hidden paid fallback is permitted.
+
+External connections must be explicit, scoped and inspectable.
+
+The product must distinguish:
+
+- Data stored locally.
+- Data transmitted to another service.
+- Data disclosed to an AI provider.
+- Authority delegated to an agent.
+- Operations executed by an external service.
+
+Remove unnecessary third-party network requests where practical.
+
+Self-host required static assets where practical.
+
+Do not introduce mandatory cloud synchronisation without a complete security, encryption, key-recovery and conflict-resolution design.
+
+15. Testing and Verification
+
+The project uses automated unit, structured-scenario and browser tests.
+
+15.1 Latest verified implementation baseline
+
+At commit:
+
+"242c187f92009582c48e4bcc52f78966b9179419"
+
+The recorded results were:
+
+Test category| Result
+Unit tests| 715/715
+Browser tests| 113/113
+Syntax checks| Passed
+Chromium browser checks| Passed
+Firefox browser checks| Passed
+Firefox disposable storage benchmark| Completed
+
+GitHub Actions run "47660958324" completed successfully.
+
+The later documentation-only commit "8f145ea6d2dd0f8e25155102b436471aefedc053" passed Actions run #643.
+
+The 715/113 figures are the verified implementation baseline at the stated implementation checkpoint. They must not be represented as a new test execution unless the corresponding workflow logs establish that.
+
+15.2 Verification rules
+
+Every meaningful implementation batch should:
+
+1. Add or update regression tests.
+2. Run relevant local or browser checks available to the project.
+3. Be pushed to GitHub.
+4. Be checked against the resulting Actions run.
+5. Be inspected for unintended changes.
+6. Be marked verified only after the relevant checks pass.
+
+A passing test suite does not prove untested security, privacy or recovery properties.
+
+15.3 Test preservation
+
+Do not weaken existing tests to make a change pass.
+
+Do not remove tests merely to reduce test counts.
+
+Consolidation is permitted only when duplication or obsolete behaviour is demonstrated and equivalent or stronger coverage is retained.
+
+16. Implementation Rules
+
+- Preserve existing coding conventions unless a change is justified.
 - Inspect callers and script load order before changing shared functions.
 - Prefer focused modules over duplicated logic.
-- Do not create a second test for behaviour already covered adequately.
-- Do not weaken existing tests to make a change pass.
-- Add tests for negative and failure paths.
-- Avoid speculative schema changes.
+- Preserve source text and provenance.
+- Keep storage migration separate from unrelated product changes.
+- Do not introduce speculative schema changes.
 - Do not add paid services or hosted inference.
-- Keep source text and provenance intact.
-- Update this file only when an engineering decision or constraint materially changes.
+- Keep failure and recovery paths visible.
+- Treat imported content as untrusted data.
+- Distinguish a proposed feature from an implemented capability.
+- Update this document only when an engineering decision or constraint materially changes.
 
-## 11. Documentation authority
+17. Repository Identity and Documentation
 
-This is the authoritative engineering reference.
+The product name is GREGOIR.
 
-`PRODUCT.md` defines what the product should do.
+The repository currently remains "kynaruniverse/Mopapa".
 
-`ROADMAP.md` records what is implemented, verified, outstanding or deferred.
+The existing implementation namespace remains "window.Mopapa".
 
-`README.md` provides the project overview and entry point.
+The existing local storage key remains "mopapa.v1".
+
+These identifiers must not be changed as part of a documentation-only rebrand.
+
+Any future code-level rename or storage-key migration requires a separate compatibility assessment, tests, recovery plan and explicit implementation batch.
+
+The root documentation is authoritative:
+
+- "PRODUCT.md" defines what the product should do.
+- "ENGINEERING.md" defines actual architecture and technical constraints.
+- "ROADMAP.md" records implementation status and delivery priorities.
+- "README.md" provides the project overview and entry point.
+
+Supporting documents under "docs/" preserve technical evidence, specifications and historical decisions. They must not become competing product or engineering authorities.
