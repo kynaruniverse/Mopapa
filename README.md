@@ -17,7 +17,7 @@ GREGOIR's governing principle is:
 
 «GREGOIR exists to ensure that people remain in control of what AI knows, what AI can do, and what evidence exists of what AI has done.»
 
-Current development position
+## Current development position
 
 GREGOIR is being developed by transforming an existing local-first JavaScript application.
 
@@ -50,7 +50,7 @@ The following capabilities remain development objectives rather than completed p
 
 See "ROADMAP.md" for verified progress and implementation sequencing.
 
-Product boundaries
+## Product boundaries
 
 GREGOIR is intended to remain:
 
@@ -66,7 +66,7 @@ GREGOIR must not claim to control actions that bypass its enforcement boundary. 
 
 Access to information does not automatically grant authority to perform actions.
 
-Running the existing application
+## Running the existing application
 
 The current application is a vanilla JavaScript project.
 
@@ -78,7 +78,7 @@ There is no application build step or package installation requirement.
 
 The current primary persistence uses browser "localStorage".
 
-Backups and recovery
+## Backups and recovery
 
 Use the application's backup functionality regularly and before making major changes.
 
@@ -86,7 +86,7 @@ Exported backups may contain personal information. Store them somewhere safe.
 
 Restoring a supported backup replaces the data currently saved in that browser and requires confirmation.
 
-Privacy and storage
+## Privacy and storage
 
 The existing application stores data locally in the browser. It does not automatically synchronise data between devices.
 
@@ -96,7 +96,7 @@ GREGOIR cannot remotely erase copies that have already been exported or stored e
 
 The existing browser storage implementation is not yet the final multi-platform storage architecture.
 
-Engineering
+## Engineering
 
 The project currently uses:
 
@@ -108,36 +108,38 @@ The project currently uses:
 
 The existing application retains its historical "window.Mopapa" namespace and "mopapa.v1" storage key. These are implementation identifiers, not the current product name.
 
-Main code locations
+## Main code locations
 
-Location| Purpose
-"index.html"| Application entry point and script loading order
-"js/store.js"| Existing persistence and store operations
-"js/memory/"| Memory-entry functionality
-"js/ask/"| Deterministic Ask functionality
-"js/ui/"| User interface
-"js/main.js"| Application initialisation
-"tests/run.js"| Unit and functional tests
-"tests/browser.js"| Browser tests
-".github/workflows/"| Automated validation
+| Location | Purpose |
+|---|---|
+| `index.html` | Application entry point and script loading order |
+| `js/store.js` | Existing persistence and store operations |
+| `js/memory/` | Memory-entry functionality |
+| `js/ask/` | Deterministic Ask functionality |
+| `js/ui/` | User interface |
+| `js/main.js` | Application initialisation |
+| `tests/run.js` | Unit and functional tests |
+| `tests/browser.js` | Browser tests |
+| `.github/workflows/` | Automated validation |
 
 The existing JavaScript architecture is being evolved incrementally. A wholesale rewrite or storage migration must not be undertaken without evidence, an approved design and migration safeguards.
 
-Project documentation
+## Project documentation
 
 The four maintained root documents govern the current project:
 
-File| Authority
-"PRODUCT.md"| GREGOIR's product definition, purpose, principles and boundaries
-"ENGINEERING.md"| Current architecture, technical decisions, security and engineering standards
-"ROADMAP.md"| Implementation stages, verified progress and outstanding work
-"README.md"| Project overview and navigation
+| File | Authority |
+|---|---|
+| `PRODUCT.md` | GREGOIR's product definition, purpose, principles and boundaries |
+| `ENGINEERING.md` | Current architecture, technical decisions, security and engineering standards |
+| `ROADMAP.md` | Implementation stages, verified progress and outstanding work |
+| `README.md` | Project overview and navigation |
 
 Supporting technical records are retained under "docs/". They provide historical evidence, research and technical material but do not override the current root documents.
 
 The implementation and its tests determine what is actually working. A documented proposal is not an implemented feature.
 
-Development principles
+## Development principles
 
 - Preserve original evidence.
 - Make provenance and uncertainty visible.
@@ -150,7 +152,7 @@ Development principles
 - Avoid paid APIs, subscriptions and hosted inference as mandatory dependencies.
 - Prefer measurable implementation progress over speculative features.
 
-Repository
+## Repository
 
 Source code and development history:
 

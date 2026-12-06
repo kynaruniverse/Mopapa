@@ -1,33 +1,18 @@
+# Historical Storage Architecture and Benchmark Record
 
-# Mopapa Storage Architecture Decision
+**Status:** Supporting historical engineering record. This document preserves storage decisions, implementation observations and benchmark evidence from earlier development stages. It is not the current GREGOIR engineering authority.
 
-**Status:** Current decision: retain browser `localStorage` as Mopapa's primary persistence mechanism. Stage 2 schema-v3 conversation and message archive is implemented. IndexedDB remains a candidate for a separate evidence-based storage review, not an approved migration.
+**Historical scope:** The document records the earlier localStorage implementation, schema-v2 and schema-v3 behaviour, archive benchmarks and storage decisions made during November 2026.
 
-**Current schema:** Version 3 under the existing `mopapa.v1` storage key. Only `conversations` and `messages` may contain records during Stage 2. The other three personal-memory collections remain empty.
+**Current authority:** `ENGINEERING.md` governs the current storage architecture and technical decisions. `ROADMAP.md` governs outstanding implementation work and sequencing. This document must not override either.
 
-**Historical note:** This document retains earlier schema-v2 implementation evidence for audit purposes. Historical descriptions of schema version 2 and the pre-Stage-2 implementation must not be treated as current application behaviour. The archive benchmark and current storage decision are recorded in the final section of this document.
+**Compatibility identifiers:** The existing application historically uses the `mopapa.v1` storage key and `window.Mopapa` namespace. These remain implementation identifiers and must not be changed without an approved, tested migration.
 
-**Decision date:** 5 November 2026  
-**Scope:** Existing localStorage implementation and its measured behaviour  
-**Current authority:** `docs/personal-memory-architecture.md`, `docs/personal-memory-record-specification.md` and `docs/personal-memory-build-plan.md`
+**Important distinction:** The historical decision to retain localStorage was made before the subsequent asynchronous storage foundation and isolated IndexedDB backend were implemented. The IndexedDB backend is not connected to the live store, and no production migration has been approved.
 
-## Decision
+The benchmark results and failure-handling evidence below remain useful historical evidence. They must be interpreted according to their recorded dates, commits, environments and test conditions.
 
-Retain browser `localStorage` as Mopapa's primary persistence mechanism for the current development phase.
-
-Do not migrate to IndexedDB simply because it is a more capable browser database. Reconsider the decision when measured performance, reliability requirements, or product capabilities provide a concrete reason to do so.
-
-This is a deliberate decision to avoid introducing migration complexity without a demonstrated benefit.
-
-This decision remains applicable to the existing production application and its current storage key.
-
-It does not establish that localStorage is suitable for every future conversation-archive workload. The existing benchmarks measure the entry-based application model and must not be presented as proof of archive-scale capacity or real-device Android performance.
-
-The canonical record specification defines future storage, compatibility, recovery and validation requirements. The build plan defines when representative archive measurements and any storage reconsideration are required.
-
-This document preserves detailed evidence about the existing storage implementation. It is a supporting engineering reference, not a separate product roadmap or authority to introduce a new storage mechanism.
-
-## Current implementation
+## Implementation at the historical review baseline
 
 Mopapa stores its main application state under:
 
@@ -722,7 +707,7 @@ This decision does not authorise:
 - A database migration without a demonstrated need.
 
 
-## Final evidence-based storage decision
+## Historical storage decision (16 November 2026)
 
 **Review date:** 16 November 2026
 
@@ -782,7 +767,7 @@ Until the decision changes:
 
 ---
 
-## Personal-memory archive benchmark and storage review
+## Historical personal-memory archive benchmark and storage review (29 November 2026)
 
 **Review date:** 29 November 2026
 
@@ -844,7 +829,7 @@ The completed measurements establish that:
 
 The 10,000-message failure is a genuine reason to investigate the storage boundary. It is not sufficient evidence to conclude that IndexedDB is necessarily the correct replacement.
 
-### Current storage decision
+### Storage position recorded at 29 November 2026 (superseded)
 
 Retain localStorage as the current primary persistence mechanism.
 
@@ -877,4 +862,8 @@ BagIt RFC 8493, JCS RFC 8785 and ITU-T X.590 are candidates for the portable-for
 
 The canonical technical requirements and unresolved design decisions are recorded in Section 22 of `personal-memory-record-specification.md`.
 
-**Current outcome:** Retain localStorage. Stage 2 archive implementation and functional verification are complete. Investigate the portable format as a separate design activity. Reconsider IndexedDB only through a separate evidence-based storage review.
+**Historical outcome (29 November 2026):** The review retained localStorage and recommended further evidence before considering a migration. This was the position at that review date, not a permanent or current architectural decision.
+
+**Subsequent development:** An asynchronous storage adapter foundation and an isolated IndexedDB backend have since been implemented and verified. The live store remains synchronous and continues to use localStorage. The IndexedDB backend is not connected to production persistence.
+
+For the current position, migration constraints and next implementation steps, consult `ENGINEERING.md` and `ROADMAP.md`.
