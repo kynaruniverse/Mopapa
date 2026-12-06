@@ -1197,6 +1197,119 @@ async function run() {
     );
   });
 
+  await check('archive replacement rolls back all stores when the final metadata write fails', async function (page) {
+    var result = await page.evaluate(async function () {
+      var repository = window.Mopapa.archiveRepository.create(
+        window,
+        {
+          databaseName:
+            'mopapa-archive-final-write-atomicity-test-' +
+            Date.now() +
+            '-' +
+            Math.floor(Math.random() * 1000000)
+        }
+      );
+
+      await repository.replaceAll(
+        [
+          {
+            id: 'atomic-original-conversation',
+            title: 'Original conversation'
+          }
+        ],
+        [
+          {
+            id: 'atomic-original-message',
+            conversationId: 'atomic-original-conversation',
+            text: 'Original committed message'
+          }
+        ],
+        {
+          version: 1,
+          source: 'original-archive'
+        }
+      );
+
+      var replacementRejected = false;
+
+      try {
+        await repository.replaceAll(
+          [
+            {
+              id: 'atomic-replacement-conversation',
+              title: 'Replacement conversation'
+            }
+          ],
+          [
+            {
+              id: 'atomic-replacement-message',
+              conversationId: 'atomic-replacement-conversation',
+              text: 'Replacement message'
+            }
+          ],
+          {
+            version: 2,
+            source: 'failed-replacement',
+            unsupported: function () {}
+          }
+        );
+      } catch (error) {
+        replacementRejected = true;
+      }
+
+      var archiveAfterFailure = await repository.loadAll();
+      var metadataAfterFailure = await repository.getMetadata();
+
+      return {
+        replacementRejected: replacementRejected,
+        conversationIds: archiveAfterFailure.conversations.map(
+          function (record) {
+            return record.id;
+          }
+        ),
+        messageIds: archiveAfterFailure.messages.map(
+          function (record) {
+            return record.id;
+          }
+        ),
+        messageTexts: archiveAfterFailure.messages.map(
+          function (record) {
+            return record.text;
+          }
+        ),
+        metadata: metadataAfterFailure
+      };
+    });
+
+    assert.strictEqual(
+      result.replacementRejected,
+      true
+    );
+
+    assert.deepStrictEqual(
+      result.conversationIds,
+      ['atomic-original-conversation']
+    );
+
+    assert.deepStrictEqual(
+      result.messageIds,
+      ['atomic-original-message']
+    );
+
+    assert.deepStrictEqual(
+      result.messageTexts,
+      ['Original committed message']
+    );
+
+    assert.deepStrictEqual(
+      result.metadata,
+      {
+        version: 1,
+        source: 'original-archive'
+      }
+    );
+  });
+
   await check('archive repository validates identifiers consistently and preserves records after failed individual writes', async function (page) {
     var result = await page.evaluate(async function () {
       var repository = window.Mopapa.archiveRepository.create(
