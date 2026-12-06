@@ -1,6 +1,7 @@
 var Mopapa = window.Mopapa = window.Mopapa || {};
 
 Mopapa.store = (function () {
+  var storage = Mopapa.storeStorage.create(window);
   var KEY = 'mopapa.v1';
   var SCHEMA_VERSION = 3;
   
@@ -553,13 +554,13 @@ function cleanSavedCustomRooms(list) {
 
 function hasStoredCopy(prefix, rawData) {
   try {
-    for (var i = 0; i < localStorage.length; i++) {
-      var key = localStorage.key(i);
+    for (var i = 0; i < storage.length(); i++) {
+      var key = storage.key(i);
 
       if (
         key &&
         key.indexOf(prefix) === 0 &&
-        localStorage.getItem(key) === rawData
+        storage.getItem(key) === rawData
       ) {
         return true;
       }
@@ -582,8 +583,8 @@ function protectedRecoveryUsage() {
   };
 
   try {
-    for (var i = 0; i < localStorage.length; i++) {
-      var key = localStorage.key(i);
+    for (var i = 0; i < storage.length(); i++) {
+      var key = storage.key(i);
 
       if (!key) continue;
 
@@ -605,7 +606,7 @@ function protectedRecoveryUsage() {
 
       if (!protectedCopy) continue;
 
-      var raw = localStorage.getItem(key);
+      var raw = storage.getItem(key);
 
       if (raw === null) return null;
 
@@ -654,14 +655,14 @@ function preserveCorruptCopy(rawData) {
   var suffix = 1;
 
   try {
-    while (localStorage.getItem(key) !== null) {
+    while (storage.getItem(key) !== null) {
       key = base + '.' + suffix;
       suffix++;
     }
 
-    localStorage.setItem(key, rawData);
+    storage.setItem(key, rawData);
 
-    if (localStorage.getItem(key) !== rawData) {
+    if (storage.getItem(key) !== rawData) {
       return false;
     }
 
@@ -690,13 +691,13 @@ function recoveryCopyKey(rawData) {
   var prefix = KEY + '.recovery.';
 
   try {
-    for (var i = 0; i < localStorage.length; i++) {
-      var key = localStorage.key(i);
+    for (var i = 0; i < storage.length(); i++) {
+      var key = storage.key(i);
 
       if (
         key &&
         key.indexOf(prefix) === 0 &&
-        localStorage.getItem(key) === rawData
+        storage.getItem(key) === rawData
       ) {
         return key;
       }
@@ -713,8 +714,8 @@ function pruneRecoveryCopies(protectedKey) {
   var copies = [];
 
   try {
-    for (var i = 0; i < localStorage.length; i++) {
-      var key = localStorage.key(i);
+    for (var i = 0; i < storage.length(); i++) {
+      var key = storage.key(i);
 
       if (!key || key.indexOf(prefix) !== 0) continue;
 
@@ -759,9 +760,9 @@ function pruneRecoveryCopies(protectedKey) {
     if (keep[candidate.key]) continue;
 
     try {
-      localStorage.removeItem(candidate.key);
+      storage.removeItem(candidate.key);
 
-      if (localStorage.getItem(candidate.key) !== null) {
+      if (storage.getItem(candidate.key) !== null) {
         return false;
       }
     } catch (e) {
@@ -784,14 +785,14 @@ function preserveRecoveryCopy(rawData) {
     var suffix = 1;
 
     try {
-      while (localStorage.getItem(recoveryKey) !== null) {
+      while (storage.getItem(recoveryKey) !== null) {
         recoveryKey = base + '.' + suffix;
         suffix++;
       }
 
-      localStorage.setItem(recoveryKey, rawData);
+      storage.setItem(recoveryKey, rawData);
 
-      if (localStorage.getItem(recoveryKey) !== rawData) {
+      if (storage.getItem(recoveryKey) !== rawData) {
         return false;
       }
     } catch (e) {
@@ -799,7 +800,7 @@ function preserveRecoveryCopy(rawData) {
     }
   } else {
     try {
-      if (localStorage.getItem(recoveryKey) !== rawData) {
+      if (storage.getItem(recoveryKey) !== rawData) {
         return false;
       }
     } catch (e) {
@@ -1396,7 +1397,7 @@ function schemaV3MigrationPreflight() {
   var currentRaw;
 
   try {
-    currentRaw = localStorage.getItem(KEY);
+    currentRaw = storage.getItem(KEY);
   } catch (e) {
     return blocked('storage');
   }
@@ -1498,7 +1499,7 @@ function migrateSchemaV3() {
   var nextRaw;
 
   try {
-    currentRaw = localStorage.getItem(KEY);
+    currentRaw = storage.getItem(KEY);
   } catch (e) {
     return {
       ok: false,
@@ -1540,7 +1541,7 @@ function migrateSchemaV3() {
     }
 
     try {
-      if (localStorage.getItem(KEY) !== currentRaw) {
+      if (storage.getItem(KEY) !== currentRaw) {
         return {
           ok: false,
           reason: 'conflict'
@@ -1555,9 +1556,9 @@ function migrateSchemaV3() {
   }
 
   try {
-    localStorage.setItem(KEY, nextRaw);
+    storage.setItem(KEY, nextRaw);
 
-    if (localStorage.getItem(KEY) !== nextRaw) {
+    if (storage.getItem(KEY) !== nextRaw) {
       throw new Error('schema-v3 read-back mismatch');
     }
 
@@ -1584,7 +1585,7 @@ function migrateSchemaV3() {
     var observedSuccessfully = false;
 
     try {
-      observedRaw = localStorage.getItem(KEY);
+      observedRaw = storage.getItem(KEY);
       observedSuccessfully = true;
     } catch (readError) {}
 
@@ -1596,12 +1597,12 @@ function migrateSchemaV3() {
     if (observedSuccessfully && observedRaw === nextRaw) {
       try {
         if (currentRaw === null) {
-          localStorage.removeItem(KEY);
+          storage.removeItem(KEY);
         } else {
-          localStorage.setItem(KEY, currentRaw);
+          storage.setItem(KEY, currentRaw);
         }
 
-        if (localStorage.getItem(KEY) !== currentRaw) {
+        if (storage.getItem(KEY) !== currentRaw) {
           return {
             ok: false,
             reason: 'rollback-failed'
@@ -1645,7 +1646,7 @@ function load() {
   var storedVersion = 0;
 
   try {
-    raw = localStorage.getItem(KEY);
+    raw = storage.getItem(KEY);
   } catch (e) {
     data.storageUnavailable = true;
     saveError = 'storage';
@@ -1819,7 +1820,7 @@ function migrate() {
   var currentRaw;
 
   try {
-    currentRaw = localStorage.getItem(KEY);
+    currentRaw = storage.getItem(KEY);
   } catch (e) {
     migrationBlocked = true;
     saveError = 'storage';
@@ -1848,9 +1849,9 @@ function migrate() {
 
   try {
     nextRaw = JSON.stringify(data);
-    localStorage.setItem(KEY, nextRaw);
+    storage.setItem(KEY, nextRaw);
 
-    if (localStorage.getItem(KEY) !== nextRaw) {
+    if (storage.getItem(KEY) !== nextRaw) {
       throw new Error('migration read-back mismatch');
     }
 
@@ -1863,8 +1864,8 @@ function migrate() {
     var restored = false;
 
     try {
-      localStorage.setItem(KEY, currentRaw);
-      restored = localStorage.getItem(KEY) === currentRaw;
+      storage.setItem(KEY, currentRaw);
+      restored = storage.getItem(KEY) === currentRaw;
     } catch (restoreError) {}
 
     if (restored) {
@@ -1913,7 +1914,7 @@ function migrate() {
     }
 
     try {
-      currentRaw = localStorage.getItem(KEY);
+      currentRaw = storage.getItem(KEY);
     } catch (e) {
       saveError = 'storage';
       return false;
@@ -1942,14 +1943,14 @@ function migrate() {
 
     try {
       if (currentRaw === null) {
-        localStorage.removeItem(KEY);
+        storage.removeItem(KEY);
       } else {
-        localStorage.setItem(KEY, currentRaw);
+        storage.setItem(KEY, currentRaw);
       }
     } catch (e) {}
 
     try {
-      restored = localStorage.getItem(KEY) === currentRaw;
+      restored = storage.getItem(KEY) === currentRaw;
     } catch (readError) {
       restored = false;
     }
@@ -2007,7 +2008,7 @@ function migrate() {
     }
 
     try {
-      currentRaw = localStorage.getItem(KEY);
+      currentRaw = storage.getItem(KEY);
     } catch (e) {
       saveError = 'storage';
       return false;
@@ -2020,9 +2021,9 @@ function migrate() {
 
     try {
       nextRaw = JSON.stringify(data);
-      localStorage.setItem(KEY, nextRaw);
+      storage.setItem(KEY, nextRaw);
 
-      if (localStorage.getItem(KEY) !== nextRaw) {
+      if (storage.getItem(KEY) !== nextRaw) {
         if (!restoreFailedWrite(currentRaw)) {
           return false;
         }
@@ -2175,7 +2176,7 @@ function migrate() {
     }
 
     try {
-      currentRaw = localStorage.getItem(KEY);
+      currentRaw = storage.getItem(KEY);
     } catch (e) {
       saveError = 'storage';
       throw new Error('Mopapa could not check the saved data. No backup was created.');
@@ -2227,7 +2228,7 @@ function migrate() {
     }
 
     try {
-      if (localStorage.getItem(KEY) !== lastKnownRaw) {
+      if (storage.getItem(KEY) !== lastKnownRaw) {
         return false;
       }
     } catch (e) {
@@ -2277,8 +2278,8 @@ function migrate() {
     var corruptPrefix = KEY + '.corrupt.';
 
     try {
-      for (var i = 0; i < localStorage.length; i++) {
-        var key = localStorage.key(i);
+      for (var i = 0; i < storage.length(); i++) {
+        var key = storage.key(i);
         if (!key) continue;
 
         var kind = null;
@@ -2294,7 +2295,7 @@ function migrate() {
 
         if (!kind) continue;
 
-        var raw = localStorage.getItem(key);
+        var raw = storage.getItem(key);
         var match = suffix.match(/^(\d+)(?:\.(\d+))?$/);
         var timestamp = match ? Number(match[1]) : null;
         var sequence = match && match[2]
@@ -2357,13 +2358,13 @@ function migrate() {
     if (!found) return false;
 
     try {
-      if (localStorage.getItem(key) === null) {
+      if (storage.getItem(key) === null) {
         return false;
       }
 
-      localStorage.removeItem(key);
+      storage.removeItem(key);
 
-      return localStorage.getItem(key) === null;
+      return storage.getItem(key) === null;
     } catch (e) {
       return false;
     }
@@ -2408,7 +2409,7 @@ function migrate() {
     var raw;
 
     try {
-      raw = localStorage.getItem(key);
+      raw = storage.getItem(key);
     } catch (e) {
       return false;
     }
@@ -2586,7 +2587,7 @@ function migrate() {
         var currentRaw;
 
         try {
-          currentRaw = localStorage.getItem(KEY);
+          currentRaw = storage.getItem(KEY);
         } catch (e) {
           saveError = 'storage';
           finish(false);

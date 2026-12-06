@@ -69,6 +69,7 @@ function boot(storage, storageApi) {
     'understand/rooms',
     'store/utilities',
     'store/archive-validation',
+    'store/storage-adapter',
     'store',
     'archive/integrity',
     'archive/chatgpt-import',
@@ -19292,6 +19293,7 @@ test('all local scripts exist and load in dependency order', function () {
   });
 
   const requiredOrder = [
+    'js/store/storage-adapter.js',
     'js/store.js',
     'js/understand/rooms.js',
     'js/understand/rules.js',
@@ -22662,6 +22664,70 @@ test('answer-flow passes the original question to general fallback', function ()
 
   assert.strictEqual(result.answer, 'fallback');
 });
+
+
+test('storage adapter delegates browser storage operations', function () {
+  const w = boot({
+    primary: 'original'
+  });
+
+  const storage = w.Mopapa.storeStorage.create(w);
+
+  assert.strictEqual(storage.getItem('primary'), 'original');
+
+  storage.setItem('secondary', 'saved');
+
+  assert.strictEqual(storage.getItem('secondary'), 'saved');
+  assert.strictEqual(storage.length(), 2);
+  assert.strictEqual(storage.key(0), 'primary');
+  assert.strictEqual(storage.key(1), 'secondary');
+
+  storage.removeItem('primary');
+
+  assert.strictEqual(storage.getItem('primary'), null);
+  assert.strictEqual(storage.length(), 1);
+});
+
+test('storage adapter defers browser storage access until an operation', function () {
+  const w = boot();
+  let accessCount = 0;
+
+  const host = {};
+
+  Object.defineProperty(host, 'localStorage', {
+    get: function () {
+      accessCount++;
+      throw new Error('storage access denied');
+    }
+  });
+
+  const storage = w.Mopapa.storeStorage.create(host);
+
+  assert.strictEqual(accessCount, 0);
+
+  assert.throws(function () {
+    storage.getItem('primary');
+  }, /storage access denied/);
+
+  assert.strictEqual(accessCount, 1);
+});
+
+test('store accesses browser data through the storage adapter', function () {
+  const store = fs.readFileSync(
+    __dirname + '/../js/store.js',
+    'utf8'
+  );
+
+  assert.ok(
+    store.includes('Mopapa.storeStorage.create(window)')
+  );
+
+  assert.ok(
+    !store.includes('localStorage.'),
+    'The store must not access browser localStorage directly'
+  );
+});
+
 
 test('storage persistence reports unsupported browsers', async function () {
   const w = boot();
