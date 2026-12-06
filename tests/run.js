@@ -71,6 +71,8 @@ function boot(storage, storageApi) {
     'store/archive-validation',
     'store/storage-adapter',
     'store/async-storage-adapter',
+    'store/indexeddb-storage-adapter',
+    'store',
     'store',
     'archive/integrity',
     'archive/chatgpt-import',
@@ -23041,6 +23043,67 @@ test('async storage adapter rejects an incompatible legacy adapter', function ()
       w.Mopapa.asyncStoreStorage.createLegacy(storage);
     }, /compatible synchronous storage adapter is required/);
   });
+});
+
+
+test('IndexedDB storage adapter validates its host and configuration', function () {
+  const w = boot();
+
+  [
+    null,
+    undefined,
+    false,
+    {},
+    {
+      indexedDB: {}
+    }
+  ].forEach(function (host) {
+    assert.throws(function () {
+      w.Mopapa.indexedDBStorage.create(host);
+    }, /compatible IndexedDB host is required/);
+  });
+
+  const host = {
+    indexedDB: {
+      open: function () {
+        throw new Error('open should not be called during creation');
+      }
+    }
+  };
+
+  [
+    { databaseName: '' },
+    { storeName: '' },
+    { version: 0 },
+    { version: -1 },
+    { version: 1.5 },
+    { version: '1' }
+  ].forEach(function (options) {
+    assert.throws(function () {
+      w.Mopapa.indexedDBStorage.create(host, options);
+    });
+  });
+});
+
+test('IndexedDB storage adapter exposes the asynchronous storage contract without opening the database', function () {
+  const w = boot();
+  let openCount = 0;
+
+  const adapter = w.Mopapa.indexedDBStorage.create({
+    indexedDB: {
+      open: function () {
+        openCount++;
+        throw new Error('Database should remain unopened');
+      }
+    }
+  });
+
+  assert.deepStrictEqual(
+    Object.keys(adapter).sort(),
+    ['getItem', 'keys', 'removeItem', 'setItem']
+  );
+
+  assert.strictEqual(openCount, 0);
 });
 
 test('store accesses browser data through the storage adapter', function () {

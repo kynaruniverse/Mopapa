@@ -811,6 +811,79 @@ async function run() {
     );
   });
 
+  await check('IndexedDB backend commits, reads, enumerates and removes records safely', async function (page) {
+    var result = await page.evaluate(async function () {
+      var storage = window.Mopapa.indexedDBStorage.create(
+        window,
+        {
+          databaseName: 'mopapa-indexeddb-backend-smoke-v1',
+          storeName: 'records',
+          version: 1
+        }
+      );
+
+      await storage.setItem('roundtrip', 'original value');
+
+      var saved = await storage.getItem('roundtrip');
+
+      var keysAfterSave = await storage.keys();
+
+      var invalidKeyRejected = false;
+
+      try {
+        await storage.getItem(42);
+      } catch (error) {
+        invalidKeyRejected =
+          error instanceof TypeError &&
+          /Storage keys must be strings/.test(error.message);
+      }
+
+      var abortedWriteRejected = false;
+
+      try {
+        await storage.setItem('abort-case', function () {});
+      } catch (error) {
+        abortedWriteRejected = true;
+      }
+
+      var abortedValue = await storage.getItem('abort-case');
+
+      await storage.removeItem('roundtrip');
+
+      var removedValue = await storage.getItem('roundtrip');
+      var finalKeys = await storage.keys();
+
+      return {
+        saved: saved,
+        keysAfterSave: keysAfterSave,
+        invalidKeyRejected: invalidKeyRejected,
+        abortedWriteRejected: abortedWriteRejected,
+        abortedValue: abortedValue,
+        removedValue: removedValue,
+        finalKeys: finalKeys
+      };
+    });
+
+    assert.strictEqual(result.saved, 'original value');
+
+    assert.ok(
+      result.keysAfterSave.includes('roundtrip')
+    );
+
+    assert.strictEqual(result.invalidKeyRejected, true);
+    assert.strictEqual(result.abortedWriteRejected, true);
+    assert.strictEqual(result.abortedValue, null);
+    assert.strictEqual(result.removedValue, null);
+
+    assert.ok(
+      !result.finalKeys.includes('roundtrip')
+    );
+
+    assert.ok(
+      !result.finalKeys.includes('abort-case')
+    );
+  });
+
   await check('conversation archive remains opt-in and supports exact-text conversations', async function (page) {
     var enable = page.locator('#archive-enable');
 
