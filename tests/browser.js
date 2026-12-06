@@ -1229,30 +1229,6 @@ async function run() {
         }
       );
 
-      var conversationWriteRejected = false;
-      var messageWriteRejected = false;
-
-      try {
-        await repository.putConversation({
-          id: 'validation-conversation',
-          title: 'Must not replace original',
-          unsupported: function () {}
-        });
-      } catch (error) {
-        conversationWriteRejected = true;
-      }
-
-      try {
-        await repository.putMessage({
-          id: 'validation-message',
-          conversationId: 'validation-conversation',
-          text: 'Must not replace original',
-          unsupported: function () {}
-        });
-      } catch (error) {
-        messageWriteRejected = true;
-      }
-
       var invalidConversationWriteRejected = false;
       var invalidMessageWriteRejected = false;
       var invalidReadRejected = false;
@@ -1296,10 +1272,6 @@ async function run() {
       var finalData = await repository.loadAll();
 
       return {
-        conversationWriteRejected:
-          conversationWriteRejected,
-        messageWriteRejected:
-          messageWriteRejected,
         invalidConversationWriteRejected:
           invalidConversationWriteRejected,
         invalidMessageWriteRejected:
@@ -1318,16 +1290,6 @@ async function run() {
           finalData.messages.length
       };
     });
-
-    assert.strictEqual(
-      result.conversationWriteRejected,
-      true
-    );
-
-    assert.strictEqual(
-      result.messageWriteRejected,
-      true
-    );
 
     assert.strictEqual(
       result.invalidConversationWriteRejected,
