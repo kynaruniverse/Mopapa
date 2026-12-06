@@ -72,6 +72,7 @@ function boot(storage, storageApi) {
     'store/storage-adapter',
     'store/async-storage-adapter',
     'store/indexeddb-storage-adapter',
+    'store/archive-repository',
     'store',
     'archive/integrity',
     'archive/chatgpt-import',

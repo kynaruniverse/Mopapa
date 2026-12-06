@@ -811,6 +811,153 @@ async function run() {
     );
   });
 
+  await check('archive repository atomically replaces, reloads and deletes archive records', async function (page) {
+    var result = await page.evaluate(async function () {
+      var repository = window.Mopapa.archiveRepository.create(
+        window,
+        {
+          databaseName:
+            'mopapa-archive-repository-test-' +
+            Date.now() +
+            '-' +
+            Math.floor(Math.random() * 1000000)
+        }
+      );
+
+      var conversations = [
+        {
+          id: 'conversation-one',
+          title: 'First conversation'
+        },
+        {
+          id: 'conversation-two',
+          title: 'Second conversation'
+        }
+      ];
+
+      var messages = [
+        {
+          id: 'message-one',
+          conversationId: 'conversation-one',
+          text: 'Exact original message text'
+        },
+        {
+          id: 'message-two',
+          conversationId: 'conversation-two',
+          text: 'Second exact message'
+        }
+      ];
+
+      var replaced = await repository.replaceAll(
+        conversations,
+        messages,
+        {
+          migrationVersion: 1,
+          source: 'repository-test'
+        }
+      );
+
+      var loaded = await repository.loadAll();
+      var metadata = await repository.getMetadata();
+
+      await repository.putMessage({
+        id: 'message-three',
+        conversationId: 'conversation-one',
+        text: 'Additional message'
+      });
+
+      var afterAdd = await repository.loadAll();
+
+      await repository.deleteConversation('conversation-one');
+
+      var afterDelete = await repository.loadAll();
+
+      var invalidRejected = false;
+
+      try {
+        await repository.replaceAll(
+          [{ id: 'duplicate' }, { id: 'duplicate' }],
+          [],
+          null
+        );
+      } catch (error) {
+        invalidRejected =
+          error instanceof TypeError;
+      }
+
+      var afterInvalid = await repository.loadAll();
+
+      return {
+        replaced: replaced,
+        loadedConversationIds: loaded.conversations.map(function (item) {
+          return item.id;
+        }),
+        loadedMessageText: loaded.messages[0].text,
+        metadata: metadata,
+        addedMessageCount: afterAdd.messages.length,
+        remainingConversationIds: afterDelete.conversations.map(function (item) {
+          return item.id;
+        }),
+        remainingMessageIds: afterDelete.messages.map(function (item) {
+          return item.id;
+        }),
+        invalidRejected: invalidRejected,
+        retainedConversationCount: afterInvalid.conversations.length,
+        retainedMessageCount: afterInvalid.messages.length
+      };
+    });
+
+    assert.deepStrictEqual(
+      result.replaced,
+      {
+        conversations: 2,
+        messages: 2
+      }
+    );
+
+    assert.deepStrictEqual(
+      result.loadedConversationIds,
+      ['conversation-one', 'conversation-two']
+    );
+
+    assert.strictEqual(
+      result.loadedMessageText,
+      'Exact original message text'
+    );
+
+    assert.deepStrictEqual(
+      result.metadata,
+      {
+        migrationVersion: 1,
+        source: 'repository-test'
+      }
+    );
+
+    assert.strictEqual(result.addedMessageCount, 3);
+
+    assert.deepStrictEqual(
+      result.remainingConversationIds,
+      ['conversation-two']
+    );
+
+    assert.deepStrictEqual(
+      result.remainingMessageIds,
+      ['message-two']
+    );
+
+    assert.strictEqual(result.invalidRejected, true);
+
+    assert.strictEqual(
+      result.retainedConversationCount,
+      1
+    );
+
+    assert.strictEqual(
+      result.retainedMessageCount,
+      1
+    );
+  });
+  
   await check('IndexedDB backend commits, reads, enumerates and removes records safely', async function (page) {
     var result = await page.evaluate(async function () {
       var storage = window.Mopapa.indexedDBStorage.create(

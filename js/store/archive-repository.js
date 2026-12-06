@@ -1,0 +1,466 @@
+var Mopapa = window.Mopapa = window.Mopapa || {};
+
+Mopapa.archiveRepository = (function () {
+  var DATABASE_NAME = 'mopapa-archive-v1';
+  var DATABASE_VERSION = 1;
+
+  function validRecord(record) {
+    return !!record &&
+      typeof record === 'object' &&
+      !Array.isArray(record) &&
+      typeof record.id === 'string' &&
+      record.id.trim().length > 0;
+  }
+
+  function validCollections(conversations, messages) {
+    if (
+      !Array.isArray(conversations) ||
+      !Array.isArray(messages)
+    ) {
+      return false;
+    }
+
+    var conversationIds = Object.create(null);
+    var messageIds = Object.create(null);
+
+    for (var i = 0; i < conversations.length; i++) {
+      var conversation = conversations[i];
+
+      if (
+        !validRecord(conversation) ||
+        conversationIds[conversation.id]
+      ) {
+        return false;
+      }
+
+      conversationIds[conversation.id] = true;
+    }
+
+    for (var j = 0; j < messages.length; j++) {
+      var message = messages[j];
+
+      if (
+        !validRecord(message) ||
+        messageIds[message.id] ||
+        typeof message.conversationId !== 'string' ||
+        !conversationIds[message.conversationId]
+      ) {
+        return false;
+      }
+
+      messageIds[message.id] = true;
+    }
+
+    return true;
+  }
+
+  function create(host, options) {
+    options = options || {};
+
+    if (
+      !host ||
+      !host.indexedDB ||
+      typeof host.indexedDB.open !== 'function'
+    ) {
+      throw new TypeError('A compatible IndexedDB host is required');
+    }
+
+    var databaseName = options.databaseName || DATABASE_NAME;
+    var databaseVersion = options.version || DATABASE_VERSION;
+    var databasePromise = null;
+
+    if (
+      typeof databaseName !== 'string' ||
+      !databaseName.trim() ||
+      typeof databaseVersion !== 'number' ||
+      !isFinite(databaseVersion) ||
+      Math.floor(databaseVersion) !== databaseVersion ||
+      databaseVersion < 1
+    ) {
+      throw new TypeError('Invalid archive database configuration');
+    }
+
+    function openDatabase() {
+      if (databasePromise) return databasePromise;
+
+      databasePromise = new Promise(function (resolve, reject) {
+        var request;
+
+        try {
+          request = host.indexedDB.open(
+            databaseName,
+            databaseVersion
+          );
+        } catch (error) {
+          reject(error);
+          return;
+        }
+
+        var settled = false;
+
+        request.onupgradeneeded = function () {
+          var database = request.result;
+
+          if (!database.objectStoreNames.contains('conversations')) {
+            database.createObjectStore('conversations', {
+              keyPath: 'id'
+            });
+          }
+
+          if (!database.objectStoreNames.contains('messages')) {
+            var messages = database.createObjectStore('messages', {
+              keyPath: 'id'
+            });
+
+            messages.createIndex(
+              'conversationId',
+              'conversationId',
+              { unique: false }
+            );
+          }
+
+          if (!database.objectStoreNames.contains('metadata')) {
+            database.createObjectStore('metadata', {
+              keyPath: 'key'
+            });
+          }
+        };
+
+        request.onblocked = function () {
+          if (settled) return;
+
+          settled = true;
+          reject(new Error('Archive database opening was blocked'));
+        };
+
+        request.onerror = function () {
+          if (settled) return;
+
+          settled = true;
+          reject(
+            request.error ||
+            new Error('Archive database could not be opened')
+          );
+        };
+
+        request.onsuccess = function () {
+          var database = request.result;
+
+          if (settled) {
+            database.close();
+            return;
+          }
+
+          settled = true;
+
+          database.onversionchange = function () {
+            database.close();
+            databasePromise = null;
+          };
+
+          resolve(database);
+        };
+      });
+
+      databasePromise = databasePromise.catch(function (error) {
+        databasePromise = null;
+        throw error;
+      });
+
+      return databasePromise;
+    }
+
+    function transact(storeNames, mode, operation) {
+      return openDatabase().then(function (database) {
+        return new Promise(function (resolve, reject) {
+          var transaction;
+          var result;
+          var failure = null;
+          var settled = false;
+
+          function fail(error) {
+            if (settled) return;
+
+            failure = error ||
+              new Error('Archive transaction failed');
+
+            try {
+              transaction.abort();
+            } catch (abortError) {
+              if (!settled) {
+                settled = true;
+                reject(failure);
+              }
+            }
+          }
+
+          try {
+            transaction = database.transaction(storeNames, mode);
+
+            transaction.oncomplete = function () {
+              if (settled) return;
+
+              settled = true;
+              resolve(result);
+            };
+
+            transaction.onabort = function () {
+              if (settled) return;
+
+              settled = true;
+              reject(
+                failure ||
+                transaction.error ||
+                new Error('Archive transaction was aborted')
+              );
+            };
+
+            transaction.onerror = function () {
+              if (!failure) {
+                failure = transaction.error ||
+                  new Error('Archive transaction failed');
+              }
+            };
+
+            operation(
+              transaction,
+              function (value) {
+                result = value;
+              },
+              fail
+            );
+          } catch (error) {
+            fail(error);
+          }
+        });
+      });
+    }
+
+    function requestResult(request, callback, fail) {
+      request.onsuccess = function () {
+        callback(request.result);
+      };
+
+      request.onerror = function () {
+        fail(
+          request.error ||
+          new Error('Archive database request failed')
+        );
+      };
+    }
+
+    function loadAll() {
+      return transact(
+        ['conversations', 'messages'],
+        'readonly',
+        function (transaction, setResult, fail) {
+          var conversations = null;
+          var messages = null;
+
+          function finishIfReady() {
+            if (conversations === null || messages === null) return;
+
+            setResult({
+              conversations: conversations,
+              messages: messages
+            });
+          }
+
+          requestResult(
+            transaction.objectStore('conversations').getAll(),
+            function (records) {
+              conversations = records;
+              finishIfReady();
+            },
+            fail
+          );
+
+          requestResult(
+            transaction.objectStore('messages').getAll(),
+            function (records) {
+              messages = records;
+              finishIfReady();
+            },
+            fail
+          );
+        }
+      );
+    }
+
+    function replaceAll(conversations, messages, metadata) {
+      if (!validCollections(conversations, messages)) {
+        return Promise.reject(
+          new TypeError('Invalid archive collections')
+        );
+      }
+
+      var safeMetadata = metadata === undefined
+        ? null
+        : metadata;
+
+      if (
+        safeMetadata !== null &&
+        (
+          !safeMetadata ||
+          typeof safeMetadata !== 'object' ||
+          Array.isArray(safeMetadata)
+        )
+      ) {
+        return Promise.reject(
+          new TypeError('Invalid archive metadata')
+        );
+      }
+
+      return transact(
+        ['conversations', 'messages', 'metadata'],
+        'readwrite',
+        function (transaction, setResult, fail) {
+          var conversationStore =
+            transaction.objectStore('conversations');
+
+          var messageStore =
+            transaction.objectStore('messages');
+
+          var metadataStore =
+            transaction.objectStore('metadata');
+
+          conversationStore.clear();
+          messageStore.clear();
+
+          conversations.forEach(function (record) {
+            conversationStore.put(record);
+          });
+
+          messages.forEach(function (record) {
+            messageStore.put(record);
+          });
+
+          if (safeMetadata !== null) {
+            metadataStore.put({
+              key: 'archive',
+              value: safeMetadata
+            });
+          }
+
+          setResult({
+            conversations: conversations.length,
+            messages: messages.length
+          });
+        }
+      );
+    }
+
+    function putConversation(record) {
+      if (!validRecord(record)) {
+        return Promise.reject(
+          new TypeError('Invalid conversation record')
+        );
+      }
+
+      return transact(
+        ['conversations'],
+        'readwrite',
+        function (transaction, setResult) {
+          transaction.objectStore('conversations').put(record);
+          setResult({ ok: true, id: record.id });
+        }
+      );
+    }
+
+    function putMessage(record) {
+      if (
+        !validRecord(record) ||
+        typeof record.conversationId !== 'string' ||
+        !record.conversationId.trim()
+      ) {
+        return Promise.reject(
+          new TypeError('Invalid message record')
+        );
+      }
+
+      return transact(
+        ['messages'],
+        'readwrite',
+        function (transaction, setResult) {
+          transaction.objectStore('messages').put(record);
+          setResult({ ok: true, id: record.id });
+        }
+      );
+    }
+
+    function getMetadata() {
+      return transact(
+        ['metadata'],
+        'readonly',
+        function (transaction, setResult, fail) {
+          requestResult(
+            transaction.objectStore('metadata').get('archive'),
+            function (record) {
+              setResult(record ? record.value : null);
+            },
+            fail
+          );
+        }
+      );
+    }
+
+    function deleteConversation(conversationId) {
+      if (
+        typeof conversationId !== 'string' ||
+        !conversationId.trim()
+      ) {
+        return Promise.reject(
+          new TypeError('A conversation ID is required')
+        );
+      }
+
+      return transact(
+        ['conversations', 'messages'],
+        'readwrite',
+        function (transaction, setResult, fail) {
+          var conversations =
+            transaction.objectStore('conversations');
+
+          var messages = transaction.objectStore('messages');
+
+          conversations.delete(conversationId);
+
+          var request = messages.index('conversationId').openCursor(
+            host.IDBKeyRange.only(conversationId)
+          );
+
+          request.onsuccess = function () {
+            var cursor = request.result;
+
+            if (!cursor) return;
+
+            cursor.delete();
+            cursor.continue();
+          };
+
+          request.onerror = function () {
+            fail(
+              request.error ||
+              new Error('Conversation messages could not be deleted')
+            );
+          };
+
+          setResult({ ok: true, id: conversationId });
+        }
+      );
+    }
+
+    return {
+      loadAll: loadAll,
+      replaceAll: replaceAll,
+      putConversation: putConversation,
+      putMessage: putMessage,
+      getMetadata: getMetadata,
+      deleteConversation: deleteConversation
+    };
+  }
+
+  return {
+    create: create
+  };
+})();
