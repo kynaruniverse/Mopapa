@@ -4,12 +4,16 @@ Mopapa.archiveRepository = (function () {
   var DATABASE_NAME = 'mopapa-archive-v1';
   var DATABASE_VERSION = 1;
 
+  function validIdentifier(value) {
+    return typeof value === 'string' &&
+      value.trim().length > 0;
+  }
+
   function validRecord(record) {
     return !!record &&
       typeof record === 'object' &&
       !Array.isArray(record) &&
-      typeof record.id === 'string' &&
-      record.id.trim().length > 0;
+      validIdentifier(record.id);
   }
 
   function validCollections(conversations, messages) {
@@ -42,7 +46,7 @@ Mopapa.archiveRepository = (function () {
       if (
         !validRecord(message) ||
         messageIds[message.id] ||
-        typeof message.conversationId !== 'string' ||
+        !validIdentifier(message.conversationId) ||
         !conversationIds[message.conversationId]
       ) {
         return false;
@@ -288,10 +292,7 @@ Mopapa.archiveRepository = (function () {
     }
 
     function loadConversation(conversationId) {
-      if (
-        typeof conversationId !== 'string' ||
-        !conversationId.trim()
-      ) {
+      if (!validIdentifier(conversationId)) {
         return Promise.reject(
           new TypeError('A conversation ID is required')
         );
@@ -466,8 +467,7 @@ Mopapa.archiveRepository = (function () {
     function putMessage(record) {
       if (
         !validRecord(record) ||
-        typeof record.conversationId !== 'string' ||
-        !record.conversationId.trim()
+        !validIdentifier(record.conversationId)
       ) {
         return Promise.reject(
           new TypeError('Invalid message record')
@@ -531,10 +531,7 @@ Mopapa.archiveRepository = (function () {
     }
 
     function deleteConversation(conversationId) {
-      if (
-        typeof conversationId !== 'string' ||
-        !conversationId.trim()
-      ) {
+      if (!validIdentifier(conversationId)) {
         return Promise.reject(
           new TypeError('A conversation ID is required')
         );

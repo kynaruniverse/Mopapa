@@ -1197,6 +1197,179 @@ async function run() {
     );
   });
 
+  await check('archive repository validates identifiers consistently and preserves records after failed individual writes', async function (page) {
+    var result = await page.evaluate(async function () {
+      var repository = window.Mopapa.archiveRepository.create(
+        window,
+        {
+          databaseName:
+            'mopapa-archive-write-validation-test-' +
+            Date.now() +
+            '-' +
+            Math.floor(Math.random() * 1000000)
+        }
+      );
+
+      await repository.replaceAll(
+        [
+          {
+            id: 'validation-conversation',
+            title: 'Original conversation'
+          }
+        ],
+        [
+          {
+            id: 'validation-message',
+            conversationId: 'validation-conversation',
+            text: 'Original message'
+          }
+        ],
+        {
+          version: 1
+        }
+      );
+
+      var conversationWriteRejected = false;
+      var messageWriteRejected = false;
+
+      try {
+        await repository.putConversation({
+          id: 'validation-conversation',
+          title: 'Must not replace original',
+          unsupported: function () {}
+        });
+      } catch (error) {
+        conversationWriteRejected = true;
+      }
+
+      try {
+        await repository.putMessage({
+          id: 'validation-message',
+          conversationId: 'validation-conversation',
+          text: 'Must not replace original',
+          unsupported: function () {}
+        });
+      } catch (error) {
+        messageWriteRejected = true;
+      }
+
+      var invalidConversationWriteRejected = false;
+      var invalidMessageWriteRejected = false;
+      var invalidReadRejected = false;
+      var invalidDeleteRejected = false;
+
+      try {
+        await repository.putConversation({
+          id: '   ',
+          title: 'Invalid ID'
+        });
+      } catch (error) {
+        invalidConversationWriteRejected =
+          error instanceof TypeError;
+      }
+
+      try {
+        await repository.putMessage({
+          id: 'invalid-parent-message',
+          conversationId: '   ',
+          text: 'Invalid parent ID'
+        });
+      } catch (error) {
+        invalidMessageWriteRejected =
+          error instanceof TypeError;
+      }
+
+      try {
+        await repository.loadConversation('   ');
+      } catch (error) {
+        invalidReadRejected =
+          error instanceof TypeError;
+      }
+
+      try {
+        await repository.deleteConversation('   ');
+      } catch (error) {
+        invalidDeleteRejected =
+          error instanceof TypeError;
+      }
+
+      var finalData = await repository.loadAll();
+
+      return {
+        conversationWriteRejected:
+          conversationWriteRejected,
+        messageWriteRejected:
+          messageWriteRejected,
+        invalidConversationWriteRejected:
+          invalidConversationWriteRejected,
+        invalidMessageWriteRejected:
+          invalidMessageWriteRejected,
+        invalidReadRejected:
+          invalidReadRejected,
+        invalidDeleteRejected:
+          invalidDeleteRejected,
+        conversationTitle:
+          finalData.conversations[0].title,
+        messageText:
+          finalData.messages[0].text,
+        conversationCount:
+          finalData.conversations.length,
+        messageCount:
+          finalData.messages.length
+      };
+    });
+
+    assert.strictEqual(
+      result.conversationWriteRejected,
+      true
+    );
+
+    assert.strictEqual(
+      result.messageWriteRejected,
+      true
+    );
+
+    assert.strictEqual(
+      result.invalidConversationWriteRejected,
+      true
+    );
+
+    assert.strictEqual(
+      result.invalidMessageWriteRejected,
+      true
+    );
+
+    assert.strictEqual(
+      result.invalidReadRejected,
+      true
+    );
+
+    assert.strictEqual(
+      result.invalidDeleteRejected,
+      true
+    );
+
+    assert.strictEqual(
+      result.conversationTitle,
+      'Original conversation'
+    );
+
+    assert.strictEqual(
+      result.messageText,
+      'Original message'
+    );
+
+    assert.strictEqual(
+      result.conversationCount,
+      1
+    );
+
+    assert.strictEqual(
+      result.messageCount,
+      1
+    );
+  });
+  
   await check('archive repository loads one conversation with correctly ordered messages', async function (page) {
     var result = await page.evaluate(async function () {
       var repository = window.Mopapa.archiveRepository.create(
