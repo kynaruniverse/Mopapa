@@ -812,6 +812,227 @@ async function run() {
   });
 
 
+  await check('archive repository shares changes across instances and handles database version upgrades safely', async function (page) {
+    var result = await page.evaluate(async function () {
+      var databaseName =
+        'mopapa-archive-lifecycle-test-' +
+        Date.now() +
+        '-' +
+        Math.floor(Math.random() * 1000000);
+
+      var firstRepository =
+        window.Mopapa.archiveRepository.create(
+          window,
+          {
+            databaseName: databaseName,
+            version: 1
+          }
+        );
+
+      var secondRepository =
+        window.Mopapa.archiveRepository.create(
+          window,
+          {
+            databaseName: databaseName,
+            version: 1
+          }
+        );
+
+      await firstRepository.replaceAll(
+        [
+          {
+            id: 'lifecycle-conversation-one',
+            title: 'First conversation'
+          },
+          {
+            id: 'lifecycle-conversation-two',
+            title: 'Second conversation'
+          }
+        ],
+        [
+          {
+            id: 'lifecycle-message-one',
+            conversationId: 'lifecycle-conversation-one',
+            text: 'First original message'
+          },
+          {
+            id: 'lifecycle-message-two',
+            conversationId: 'lifecycle-conversation-one',
+            text: 'Second original message'
+          },
+          {
+            id: 'lifecycle-message-three',
+            conversationId: 'lifecycle-conversation-two',
+            text: 'Message to preserve'
+          }
+        ],
+        {
+          version: 1,
+          source: 'lifecycle-test'
+        }
+      );
+
+      var secondInstanceInitial =
+        await secondRepository.loadAll();
+
+      await secondRepository.putMessage({
+        id: 'lifecycle-message-four',
+        conversationId: 'lifecycle-conversation-two',
+        text: 'Written by second instance'
+      });
+
+      var firstInstanceAfterWrite =
+        await firstRepository.loadAll();
+
+      await secondRepository.deleteConversation(
+        'lifecycle-conversation-one'
+      );
+
+      var firstInstanceAfterDelete =
+        await firstRepository.loadAll();
+
+      var upgradedRepository =
+        window.Mopapa.archiveRepository.create(
+          window,
+          {
+            databaseName: databaseName,
+            version: 2
+          }
+        );
+
+      var upgradedData =
+        await upgradedRepository.loadAll();
+
+      var oldVersionRejected = false;
+      var oldVersionErrorName = '';
+
+      try {
+        await firstRepository.loadAll();
+      } catch (error) {
+        oldVersionRejected = true;
+        oldVersionErrorName = error.name;
+      }
+
+      var currentVersionRepository =
+        window.Mopapa.archiveRepository.create(
+          window,
+          {
+            databaseName: databaseName,
+            version: 2
+          }
+        );
+
+      var currentVersionData =
+        await currentVersionRepository.loadAll();
+
+      return {
+        initialConversationIds:
+          secondInstanceInitial.conversations.map(function (item) {
+            return item.id;
+          }),
+
+        initialMessageCount:
+          secondInstanceInitial.messages.length,
+
+        messageCountAfterSecondInstanceWrite:
+          firstInstanceAfterWrite.messages.length,
+
+        messageIdsAfterDelete:
+          firstInstanceAfterDelete.messages.map(function (item) {
+            return item.id;
+          }),
+
+        conversationIdsAfterDelete:
+          firstInstanceAfterDelete.conversations.map(function (item) {
+            return item.id;
+          }),
+
+        upgradedConversationIds:
+          upgradedData.conversations.map(function (item) {
+            return item.id;
+          }),
+
+        upgradedMessageCount:
+          upgradedData.messages.length,
+
+        oldVersionRejected:
+          oldVersionRejected,
+
+        oldVersionErrorName:
+          oldVersionErrorName,
+
+        currentVersionConversationIds:
+          currentVersionData.conversations.map(function (item) {
+            return item.id;
+          }),
+
+        currentVersionMessageCount:
+          currentVersionData.messages.length
+      };
+    });
+
+    assert.deepStrictEqual(
+      result.initialConversationIds,
+      [
+        'lifecycle-conversation-one',
+        'lifecycle-conversation-two'
+      ]
+    );
+
+    assert.strictEqual(
+      result.initialMessageCount,
+      3
+    );
+
+    assert.strictEqual(
+      result.messageCountAfterSecondInstanceWrite,
+      4
+    );
+
+    assert.deepStrictEqual(
+      result.conversationIdsAfterDelete,
+      ['lifecycle-conversation-two']
+    );
+
+    assert.deepStrictEqual(
+      result.messageIdsAfterDelete,
+      [
+        'lifecycle-message-three',
+        'lifecycle-message-four'
+      ]
+    );
+
+    assert.deepStrictEqual(
+      result.upgradedConversationIds,
+      ['lifecycle-conversation-two']
+    );
+
+    assert.strictEqual(
+      result.upgradedMessageCount,
+      2
+    );
+
+    assert.strictEqual(
+      result.oldVersionRejected,
+      true
+    );
+
+    assert.strictEqual(
+      result.oldVersionErrorName,
+      'VersionError'
+    );
+
+    assert.deepStrictEqual(
+      result.currentVersionConversationIds,
+      ['lifecycle-conversation-two']
+    );
+
+    assert.strictEqual(
+      result.currentVersionMessageCount,
+      2
+    );
+  });
+
   await check('archive repository prevents orphan messages and preserves committed data after failed replacement', async function (page) {
     var result = await page.evaluate(async function () {
       var repository = window.Mopapa.archiveRepository.create(
