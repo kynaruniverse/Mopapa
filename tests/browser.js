@@ -1483,6 +1483,195 @@ async function run() {
     );
   });
 
+  await check('concurrent archive deletion and replacement preserve transaction consistency', async function (page) {
+    var result = await page.evaluate(async function () {
+      var databaseName =
+        'mopapa-archive-delete-replace-test-' +
+        Date.now() +
+        '-' +
+        Math.floor(Math.random() * 1000000);
+
+      var firstRepository =
+        window.Mopapa.archiveRepository.create(
+          window,
+          { databaseName: databaseName }
+        );
+
+      var secondRepository =
+        window.Mopapa.archiveRepository.create(
+          window,
+          { databaseName: databaseName }
+        );
+
+      await firstRepository.replaceAll(
+        [
+          {
+            id: 'delete-target-conversation',
+            title: 'Conversation to delete'
+          },
+          {
+            id: 'delete-preserved-conversation',
+            title: 'Conversation to preserve'
+          }
+        ],
+        [
+          {
+            id: 'delete-target-message-one',
+            conversationId: 'delete-target-conversation',
+            text: 'Target message one'
+          },
+          {
+            id: 'delete-target-message-two',
+            conversationId: 'delete-target-conversation',
+            text: 'Target message two'
+          },
+          {
+            id: 'delete-preserved-message',
+            conversationId: 'delete-preserved-conversation',
+            text: 'Preserved message'
+          }
+        ],
+        {
+          version: 1,
+          source: 'original-archive'
+        }
+      );
+
+      await secondRepository.loadAll();
+
+      var deletion = firstRepository.deleteConversation(
+        'delete-target-conversation'
+      );
+
+      var intermediateRead = secondRepository.loadAll();
+      var intermediateMetadata = secondRepository.getMetadata();
+
+      var replacement = secondRepository.replaceAll(
+        [
+          {
+            id: 'delete-replacement-conversation-one',
+            title: 'Replacement conversation one'
+          },
+          {
+            id: 'delete-replacement-conversation-two',
+            title: 'Replacement conversation two'
+          }
+        ],
+        [
+          {
+            id: 'delete-replacement-message-one',
+            conversationId: 'delete-replacement-conversation-one',
+            text: 'Replacement message one'
+          },
+          {
+            id: 'delete-replacement-message-two',
+            conversationId: 'delete-replacement-conversation-two',
+            text: 'Replacement message two'
+          }
+        ],
+        {
+          version: 2,
+          source: 'replacement-archive'
+        }
+      );
+
+      var deletionResult = await deletion;
+
+      await replacement;
+
+      var intermediate = await intermediateRead;
+      var intermediateMeta = await intermediateMetadata;
+      var finalArchive = await firstRepository.loadAll();
+      var finalMetadata = await firstRepository.getMetadata();
+
+      return {
+        deletionResult: deletionResult,
+        intermediateConversationIds:
+          intermediate.conversations.map(function (record) {
+            return record.id;
+          }).sort(),
+        intermediateMessageIds:
+          intermediate.messages.map(function (record) {
+            return record.id;
+          }).sort(),
+        intermediateMetadata: intermediateMeta,
+        finalConversationIds:
+          finalArchive.conversations.map(function (record) {
+            return record.id;
+          }).sort(),
+        finalMessageIds:
+          finalArchive.messages.map(function (record) {
+            return record.id;
+          }).sort(),
+        finalMessageConversationIds:
+          finalArchive.messages.map(function (record) {
+            return record.conversationId;
+          }).sort(),
+        finalMetadata: finalMetadata
+      };
+    });
+
+    assert.deepStrictEqual(
+      result.deletionResult,
+      {
+        ok: true,
+        id: 'delete-target-conversation',
+        conversationDeleted: true,
+        messagesDeleted: 2
+      }
+    );
+
+    assert.deepStrictEqual(
+      result.intermediateConversationIds,
+      ['delete-preserved-conversation']
+    );
+
+    assert.deepStrictEqual(
+      result.intermediateMessageIds,
+      ['delete-preserved-message']
+    );
+
+    assert.deepStrictEqual(
+      result.intermediateMetadata,
+      {
+        version: 1,
+        source: 'original-archive'
+      }
+    );
+
+    assert.deepStrictEqual(
+      result.finalConversationIds,
+      [
+        'delete-replacement-conversation-one',
+        'delete-replacement-conversation-two'
+      ]
+    );
+
+    assert.deepStrictEqual(
+      result.finalMessageIds,
+      [
+        'delete-replacement-message-one',
+        'delete-replacement-message-two'
+      ]
+    );
+
+    assert.deepStrictEqual(
+      result.finalMessageConversationIds,
+      [
+        'delete-replacement-conversation-one',
+        'delete-replacement-conversation-two'
+      ]
+    );
+
+    assert.deepStrictEqual(
+      result.finalMetadata,
+      {
+        version: 2,
+        source: 'replacement-archive'
+      }
+    );
+  });
+
   await check('archive repository validates identifiers consistently and preserves records after failed individual writes', async function (page) {
     var result = await page.evaluate(async function () {
       var repository = window.Mopapa.archiveRepository.create(
