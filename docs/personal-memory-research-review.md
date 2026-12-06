@@ -1,9 +1,16 @@
-Mopapa Personal Memory Research Review
+# Legacy Personal Memory Research Review
 
-Review date: 19 November 2026
-Status: Research review completed; target architecture direction approved on 19 November 2026; Stage 1 storage foundation implemented and verified on 26 November 2026; Stage 2 native conversation and message archive implementation explicitly approved on 27 November 2026; subsequent production stages remain subject to their own explicit approval.
-Product: Mopapa Personal Memory Companion
-Repository: https://github.com/kynaruniverse/Mopapa
+**Status:** Historical research review from the predecessor Mopapa Personal Memory Companion project.
+
+**Original review date:** 19 November 2026.
+
+**Repository of origin:** https://github.com/kynaruniverse/Mopapa
+
+**Current relevance:** Retained research concerning long-term conversational memory, evidence preservation, retrieval, provenance, temporal reasoning, memory governance and evaluation. Findings may inform GREGOIR where they support the current product direction.
+
+**Authority:** This document is supporting research, not the current GREGOIR product definition, engineering specification or implementation roadmap. Research recommendations and historical approval statements do not authorise implementation.
+
+**Review requirement:** Benchmark availability, published findings, dataset licences, external links and technical recommendations must be rechecked before being relied upon for new work.
 
 ---
 

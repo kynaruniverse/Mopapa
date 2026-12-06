@@ -1,8 +1,12 @@
-# Mopapa Evaluation Specification
+# Legacy Personal Memory Evaluation Specification
 
-Purpose: Define how Mopapa's existing deterministic Ask system and future Personal Memory Companion capabilities are evaluated.
+**Status:** Historical evaluation specification from the predecessor Mopapa Personal Memory Companion project.
 
-Status: Consolidated evaluation specification. Existing Ask regression coverage and the 50-question diagnostic corpus are documented separately. Future personal-memory evaluation remains to be implemented.
+**Purpose:** Preserve the earlier evaluation design for deterministic Ask, source-grounded answers, original conversation preservation and future personal-memory capabilities.
+
+**Current relevance:** Existing regression tests and useful evaluation methods may remain relevant to GREGOIR. Proposed future benchmark requirements must be reviewed against the current product and engineering roadmap before implementation.
+
+**Authority:** This document does not define the complete current GREGOIR evaluation strategy. Current requirements and verification priorities are governed by `ENGINEERING.md` and `ROADMAP.md`.
 
 ## 1. Evaluation boundaries
 

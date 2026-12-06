@@ -1,67 +1,104 @@
-# Mopapa
+GREGOIR
 
-**A Personal Memory Companion.**
+A Personal AI Control Plane.
 
-Mopapa is a local-first application for preserving personal information, organising memories and retrieving saved information with supporting evidence.
+GREGOIR is a user-owned system designed to give people control over what AI systems know, what AI systems are authorised to do, and what evidence exists of what they have done.
 
-The long-term goal is a user-owned, verifiable memory layer that people can inspect, correct and eventually use with other AI tools.
+Its purpose is to provide a dependable control layer between people and the growing range of AI assistants, tools and agents they use.
 
-Mopapa prioritises evidence, user control, privacy and reliable retrieval over opaque automation.
+GREGOIR is being developed around four foundations:
 
-## Current functionality
+1. Personal Memory Vault: preserve original information, conversations, documents, events and decisions.
+2. Evidence-Backed Knowledge Ledger: maintain structured knowledge with provenance, temporal validity, relationships and a traceable history.
+3. Context Governance: control what information AI systems may access, for what purpose, within what scope and for how long.
+4. Action Governance: control what AI agents may do, under what authority, with what approval requirements and what accountability.
 
-The application currently includes:
+GREGOIR's governing principle is:
 
-- Keep and Ask modes.
-- Built-in rooms and custom rooms.
-- Memory entries and tags.
-- Dated entries and tasks.
-- Task completion.
-- Pinned items and keepsakes.
-- Resurfacing of saved information.
-- Deterministic Ask retrieval.
-- Source-backed answers and abstention.
+«GREGOIR exists to ensure that people remain in control of what AI knows, what AI can do, and what evidence exists of what AI has done.»
+
+Current development position
+
+GREGOIR is being developed by transforming an existing local-first JavaScript application.
+
+The existing application provides a foundation that includes:
+
+- Manual information capture and memory entries.
+- Keep and Ask workflows.
+- Built-in and custom rooms.
+- Tags, dated entries and tasks.
+- Pins, keepsakes and resurfacing.
+- Deterministic Ask retrieval, source-backed answers and abstention.
 - Ask aliases and learning support.
-- A native conversation archive foundation.
-- Local persistence and backup/recovery functionality.
+- Native conversation and message preservation.
+- Local persistence, backup, restore and recovery safeguards.
+- Automated unit and browser testing.
 
-Not all planned memory capabilities are implemented.
+These are existing application capabilities. They must not be confused with the complete GREGOIR product vision.
 
-Automatic candidate memory extraction, approved memory lifecycle management, advanced evidence relationships, temporal memory reasoning and portable archive import/export remain future implementation work.
+The following capabilities remain development objectives rather than completed product functionality:
 
-## Running Mopapa
+- A complete portable personal memory vault.
+- Governed candidate memory extraction and lifecycle management.
+- Comprehensive evidence provenance and temporal knowledge handling.
+- Reliable cross-source retrieval and context assembly.
+- Context Contracts and controlled disclosure to external AI systems.
+- Action Contracts and governed agent execution.
+- Agent trust assessment and accountable action records.
+- Emergency revocation and enforcement controls.
+- Production-ready integrations across web, desktop and Android.
 
-Mopapa is a vanilla JavaScript application.
+See "ROADMAP.md" for verified progress and implementation sequencing.
+
+Product boundaries
+
+GREGOIR is intended to remain:
+
+- User-owned and privacy-first.
+- Local-first by default.
+- Evidence-led and transparent.
+- Deterministic wherever permissions, persistence and enforcement require dependable behaviour.
+- Independent of mandatory paid APIs or hosted inference.
+- Interoperable rather than dependent on one AI provider.
+- Governed by explicit user authority.
+
+GREGOIR must not claim to control actions that bypass its enforcement boundary. An agent with direct external credentials may act outside GREGOIR unless those operations are routed through a trusted control point.
+
+Access to information does not automatically grant authority to perform actions.
+
+Running the existing application
+
+The current application is a vanilla JavaScript project.
 
 There is no application build step or package installation requirement.
 
 1. Open the repository.
-2. Open `index.html` in a compatible browser or use the Spck preview.
+2. Open "index.html" in a compatible browser or use the Spck preview.
 3. Use the application locally.
 
-The application uses browser `localStorage` for its current primary persistence.
+The current primary persistence uses browser "localStorage".
 
-### Backups and recovery
+Backups and recovery
 
-Use **Back up data** regularly and before changing devices or making major edits.
+Use the application's backup functionality regularly and before making major changes.
 
-Keep exported backup files somewhere safe because they may contain personal information.
+Exported backups may contain personal information. Store them somewhere safe.
 
-Use **Restore backup** to restore a supported backup. Restoring replaces the data currently saved in that browser and requires confirmation.
+Restoring a supported backup replaces the data currently saved in that browser and requires confirmation.
 
-### Privacy and storage
+Privacy and storage
 
-Data is stored locally in the browser. It is not automatically synchronised between devices.
+The existing application stores data locally in the browser. It does not automatically synchronise data between devices.
 
 Anyone with access to the same browser profile may potentially access its stored data.
 
-Exported backups are files you control. Mopapa cannot remotely erase copies you have exported or stored elsewhere.
+GREGOIR cannot remotely erase copies that have already been exported or stored elsewhere.
 
-Browser-local storage is not a substitute for a secure, synchronised account system.
+The existing browser storage implementation is not yet the final multi-platform storage architecture.
 
-## Development
+Engineering
 
-The project uses:
+The project currently uses:
 
 - HTML
 - CSS
@@ -69,84 +106,51 @@ The project uses:
 - Browser localStorage
 - GitHub Actions for automated validation
 
-JavaScript modules use the project's existing IIFE conventions and expose functionality through `window.Mopapa`.
+The existing application retains its historical "window.Mopapa" namespace and "mopapa.v1" storage key. These are implementation identifiers, not the current product name.
 
-There is no Node.js build pipeline required for the application itself.
+Main code locations
 
-### Main code locations
+Location| Purpose
+"index.html"| Application entry point and script loading order
+"js/store.js"| Existing persistence and store operations
+"js/memory/"| Memory-entry functionality
+"js/ask/"| Deterministic Ask functionality
+"js/ui/"| User interface
+"js/main.js"| Application initialisation
+"tests/run.js"| Unit and functional tests
+"tests/browser.js"| Browser tests
+".github/workflows/"| Automated validation
 
-| Location | Purpose |
-|---|---|
-| `index.html` | Application entry point and script loading order |
-| `js/store.js` | Persistence and store operations |
-| `js/memory/` | Memory-entry functionality |
-| `js/ask/` | Deterministic Ask functionality |
-| `js/ui/` | User interface |
-| `js/main.js` | Application initialisation |
-| `tests/run.js` | Unit and functional tests |
-| `tests/browser.js` | Browser tests |
-| `.github/workflows/` | Automated checks |
+The existing JavaScript architecture is being evolved incrementally. A wholesale rewrite or storage migration must not be undertaken without evidence, an approved design and migration safeguards.
 
-## Tests
+Project documentation
 
-The automated unit and functional test suite can be run from the repository root with:
+The four maintained root documents govern the current project:
 
-```sh
-node tests/run.js
-```
+File| Authority
+"PRODUCT.md"| GREGOIR's product definition, purpose, principles and boundaries
+"ENGINEERING.md"| Current architecture, technical decisions, security and engineering standards
+"ROADMAP.md"| Implementation stages, verified progress and outstanding work
+"README.md"| Project overview and navigation
 
-Browser smoke tests and additional validation are run through the GitHub Actions workflows.
+Supporting technical records are retained under "docs/". They provide historical evidence, research and technical material but do not override the current root documents.
 
-## Project documentation
+The implementation and its tests determine what is actually working. A documented proposal is not an implemented feature.
 
-Mopapa maintains four authoritative documentation files.
+Development principles
 
-| File | Purpose |
-|---|---|
-| `PRODUCT.md` | Product purpose, principles, intended behaviour and constraints |
-| `ENGINEERING.md` | Architecture, technical decisions, data integrity and engineering constraints |
-| `ROADMAP.md` | Completed work, verification status, outstanding implementation and priorities |
-| `README.md` | Project overview and starting point |
+- Preserve original evidence.
+- Make provenance and uncertainty visible.
+- Keep the user in control of permissions and decisions.
+- Apply least-privilege access.
+- Separate information access from action authority.
+- Make revocation and failure behaviour explicit.
+- Preserve existing data and functionality during migration.
+- Test security, integrity and failure cases, not just successful workflows.
+- Avoid paid APIs, subscriptions and hosted inference as mandatory dependencies.
+- Prefer measurable implementation progress over speculative features.
 
-The code and passing tests determine what is actually implemented. A documented proposal is not an implemented feature.
-
-## Product principles
-
-- User-owned information.
-- Local-first operation.
-- Original evidence must be preserved.
-- Answers should identify their supporting sources.
-- Uncertainty and conflicting information must be handled honestly.
-- Users must be able to inspect and govern their memories.
-- Core functionality must not depend on paid APIs or hosted inference.
-- Deterministic retrieval must remain testable and reproducible.
-
-## Current limitations
-
-Mopapa is still under active development.
-
-The existing application is not yet a complete automatic personal memory system.
-
-In particular:
-
-- Candidate memory extraction is not implemented as a complete user-governed workflow.
-- The proposed memory lifecycle is not complete.
-- Advanced temporal and relational memory reasoning is not complete.
-- Portable archive import/export is not implemented in the application.
-- Schema-v4 production migration has not been approved or completed.
-- External AI integrations are not implemented.
-
-See `ROADMAP.md` for the current delivery priorities.
-
-## Development direction
-
-The immediate priority is to strengthen the existing conversation archive and source-preservation foundation.
-
-The next stages are candidate extraction, memory governance, evidence relationships, temporal reasoning and improved Ask integration.
-
-The objective is to turn the proposed capabilities into functioning, tested product features rather than continue expanding the documentation.
-
-## Repository
+Repository
 
 Source code and development history:
 

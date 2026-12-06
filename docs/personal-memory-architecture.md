@@ -1,6 +1,10 @@
-Mopapa Personal Memory Architecture
+# Legacy Personal Memory Architecture Reference
 
-Status: Approved target architecture direction. Implementation remains subject to the approval gates in "personal-memory-build-plan.md".
+**Status:** Historical supporting design from the predecessor Mopapa Personal Memory Companion project. It is not the current GREGOIR product definition or architecture authority.
+
+**Current relevance:** Selected principles concerning original evidence, provenance, memory lifecycle, temporal information and user governance may inform GREGOIR's Personal Memory Vault and Evidence-Backed Knowledge Ledger. Any reuse requires review against the current root documentation.
+
+**Authority:** Superseded for current product direction and implementation decisions by `PRODUCT.md`, `ENGINEERING.md` and `ROADMAP.md`. Historical approval statements in this document do not authorise current work.
 
 Purpose: Define what Mopapa is intended to become, how its major components relate, and the principles that govern its development.
 

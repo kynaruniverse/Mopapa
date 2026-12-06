@@ -1,11 +1,18 @@
-Mopapa Personal Memory Companion
+# Legacy Personal Memory Build Plan and Verification History
 
-Build Roadmap and Verification Log
+**Status:** Historical implementation roadmap and verification record from the predecessor Mopapa project. Its stage sequence, approval gates, test counts and priorities are historical, not the current GREGOIR roadmap.
 
-Repository: https://github.com/kynaruniverse/Mopapa
-Branch: "main"
-Document date: 23 November 2026
-Status: Stage 1 storage and schema foundation implemented and verified. Stage 2 native conversation and message archive implemented and verified. The Stage 2 implementation is recorded at commit `8abf8389b36edd6bde89a6710f3943d87e19f5b3`, with 615/615 unit tests and 109/109 browser tests passing, successful GitHub Actions and Vercel status, representative CI Chromium archive benchmarks, and successful Android functional verification. The next work is a design-only portable memory archive specification. No portable-format production implementation is authorised.
+**Current relevance:** Retained as evidence of previous engineering decisions, implementation requirements and verification work. Individual technical requirements may be reused only after review against the current GREGOIR architecture.
+
+**Authority:** This document is not the current implementation roadmap. `ROADMAP.md` governs current delivery sequencing and verified progress. `ENGINEERING.md` governs current technical decisions.
+
+---
+
+## Historical document purpose
+
+This document records the predecessor project's personal-memory implementation sequence, acceptance criteria, approval gates and engineering history.
+
+Its original product descriptions, document hierarchy and authority statements are retained as historical context only.
 
 1. Purpose and authority
 

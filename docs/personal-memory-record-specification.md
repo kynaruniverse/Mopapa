@@ -1,10 +1,18 @@
-Mopapa: Personal Memory Record Specification
+# Legacy Personal Memory Record Specification
 
-Status: Consolidated canonical technical specification
-Date: 23 November 2026
-Repository: https://github.com/kynaruniverse/Mopapa
-Authority: This document is the technical authority for the proposed personal-memory record model.
-Implementation status: The Stage 1 schema-version-2 storage foundation and Stage 2 schema-version-3 native conversation and message archive are implemented and verified. The live application uses schema version 3 under the existing `mopapa.v1` storage key. Only `conversations` and `messages` may contain records during Stage 2. The `memories`, `memorySources` and `memoryRelations` collections remain empty. Stage 2 backup, restore, migration, archive operations and evaluation requirements have been implemented and verified. The portable memory archive described in Section 22 is a design-only proposal and is not an implemented backup or export format. All later production capabilities remain subject to their respective implementation stages and approval gates.
+**Status:** Historical technical specification from the predecessor Mopapa project.
+
+**Date of original specification:** 23 November 2026.
+
+**Repository of origin:** https://github.com/kynaruniverse/Mopapa
+
+**Authority:** This document is no longer the current technical authority. Its record structures, field definitions, collection assumptions and migration rules are retained as historical design material.
+
+**Current relevance:** Conversation preservation, evidence provenance, temporal validity, identity attribution, memory relationships, lifecycle governance and deletion requirements may inform GREGOIR's Personal Memory Vault and Evidence-Backed Knowledge Ledger. Each proposed reuse must be checked against the current `ENGINEERING.md` and `ROADMAP.md`.
+
+**Implementation status:** The implementation details and schema status described below are historical snapshots. They must be reverified against the current application before being used to make engineering decisions.
+
+**Important:** Nothing in this document authorises production schema changes, new persistent collections, storage migration or implementation work.
 
 ---
 
