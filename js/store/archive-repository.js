@@ -547,21 +547,75 @@ Mopapa.archiveRepository = (function () {
           var conversations =
             transaction.objectStore('conversations');
 
-          var messages = transaction.objectStore('messages');
+          var messages =
+            transaction.objectStore('messages');
 
-          conversations.delete(conversationId);
+          var conversationChecked = false;
+          var conversationDeleted = false;
+          var messagesDeleted = 0;
+          var messageScanComplete = false;
+          var resultSet = false;
 
-          var request = messages.index('conversationId').openCursor(
-            host.IDBKeyRange.only(conversationId)
+          function finishIfReady() {
+            if (
+              resultSet ||
+              !conversationChecked ||
+              !messageScanComplete
+            ) {
+              return;
+            }
+
+            resultSet = true;
+
+            setResult({
+              ok: true,
+              id: conversationId,
+              conversationDeleted: conversationDeleted,
+              messagesDeleted: messagesDeleted
+            });
+          }
+
+          requestResult(
+            conversations.get(conversationId),
+            function (record) {
+              conversationDeleted = !!record;
+
+              conversations.delete(conversationId);
+
+              conversationChecked = true;
+              finishIfReady();
+            },
+            fail
           );
+
+          var request = messages
+            .index('conversationId')
+            .openCursor(
+              host.IDBKeyRange.only(conversationId)
+            );
 
           request.onsuccess = function () {
             var cursor = request.result;
 
-            if (!cursor) return;
+            if (!cursor) {
+              messageScanComplete = true;
+              finishIfReady();
+              return;
+            }
 
-            cursor.delete();
-            cursor.continue();
+            var deleteRequest = cursor.delete();
+
+            deleteRequest.onsuccess = function () {
+              messagesDeleted++;
+              cursor.continue();
+            };
+
+            deleteRequest.onerror = function () {
+              fail(
+                deleteRequest.error ||
+                new Error('Archive message could not be deleted')
+              );
+            };
           };
 
           request.onerror = function () {
@@ -570,8 +624,6 @@ Mopapa.archiveRepository = (function () {
               new Error('Conversation messages could not be deleted')
             );
           };
-
-          setResult({ ok: true, id: conversationId });
         }
       );
     }

@@ -1308,6 +1308,133 @@ async function run() {
       0
     );
   });
+
+  await check('archive repository reports transactional conversation deletion and supports safe repetition', async function (page) {
+    var result = await page.evaluate(async function () {
+      var repository = window.Mopapa.archiveRepository.create(
+        window,
+        {
+          databaseName:
+            'mopapa-archive-delete-contract-test-' +
+            Date.now() +
+            '-' +
+            Math.floor(Math.random() * 1000000)
+        }
+      );
+
+      await repository.replaceAll(
+        [
+          {
+            id: 'delete-conversation-one',
+            title: 'Conversation to delete'
+          },
+          {
+            id: 'delete-conversation-two',
+            title: 'Conversation to preserve'
+          }
+        ],
+        [
+          {
+            id: 'delete-message-one',
+            conversationId: 'delete-conversation-one',
+            text: 'First message to delete'
+          },
+          {
+            id: 'delete-message-two',
+            conversationId: 'delete-conversation-one',
+            text: 'Second message to delete'
+          },
+          {
+            id: 'delete-message-three',
+            conversationId: 'delete-conversation-one',
+            text: 'Third message to delete'
+          },
+          {
+            id: 'preserved-message',
+            conversationId: 'delete-conversation-two',
+            text: 'This message must remain'
+          }
+        ]
+      );
+
+      var firstDeletion =
+        await repository.deleteConversation(
+          'delete-conversation-one'
+        );
+
+      var afterFirstDeletion =
+        await repository.loadAll();
+
+      var secondDeletion =
+        await repository.deleteConversation(
+          'delete-conversation-one'
+        );
+
+      var afterSecondDeletion =
+        await repository.loadAll();
+
+      return {
+        firstDeletion: firstDeletion,
+        firstConversationIds:
+          afterFirstDeletion.conversations.map(function (item) {
+            return item.id;
+          }),
+        firstMessageIds:
+          afterFirstDeletion.messages.map(function (item) {
+            return item.id;
+          }),
+        secondDeletion: secondDeletion,
+        finalConversationIds:
+          afterSecondDeletion.conversations.map(function (item) {
+            return item.id;
+          }),
+        finalMessageIds:
+          afterSecondDeletion.messages.map(function (item) {
+            return item.id;
+          })
+      };
+    });
+
+    assert.deepStrictEqual(
+      result.firstDeletion,
+      {
+        ok: true,
+        id: 'delete-conversation-one',
+        conversationDeleted: true,
+        messagesDeleted: 3
+      }
+    );
+
+    assert.deepStrictEqual(
+      result.firstConversationIds,
+      ['delete-conversation-two']
+    );
+
+    assert.deepStrictEqual(
+      result.firstMessageIds,
+      ['preserved-message']
+    );
+
+    assert.deepStrictEqual(
+      result.secondDeletion,
+      {
+        ok: true,
+        id: 'delete-conversation-one',
+        conversationDeleted: false,
+        messagesDeleted: 0
+      }
+    );
+
+    assert.deepStrictEqual(
+      result.finalConversationIds,
+      ['delete-conversation-two']
+    );
+
+    assert.deepStrictEqual(
+      result.finalMessageIds,
+      ['preserved-message']
+    );
+  });
   
   await check('archive repository atomically replaces, reloads and deletes archive records', async function (page) {
     var result = await page.evaluate(async function () {
