@@ -22712,6 +22712,126 @@ test('storage adapter defers browser storage access until an operation', functio
   assert.strictEqual(accessCount, 1);
 });
 
+
+test('storage adapter rejects invalid hosts', function () {
+  const w = boot();
+
+  [
+    null,
+    undefined,
+    false,
+    0,
+    '',
+    'invalid-host'
+  ].forEach(function (host) {
+    assert.throws(function () {
+      w.Mopapa.storeStorage.create(host);
+    }, /A storage host is required/);
+  });
+});
+
+test('storage adapter preserves the native storage contract', function () {
+  const w = boot();
+  const calls = [];
+  const payload = {
+    value: 'unchanged'
+  };
+
+  const native = {
+    length: 7,
+
+    getItem: function (key) {
+      assert.strictEqual(this, native);
+      calls.push(['getItem', key]);
+      return 'stored-value';
+    },
+
+    setItem: function (key, value) {
+      assert.strictEqual(this, native);
+      calls.push(['setItem', key, value]);
+      return 'write-result';
+    },
+
+    removeItem: function (key) {
+      assert.strictEqual(this, native);
+      calls.push(['removeItem', key]);
+      return 'remove-result';
+    },
+
+    key: function (index) {
+      assert.strictEqual(this, native);
+      calls.push(['key', index]);
+      return 'stored-key';
+    }
+  };
+
+  const host = {
+    localStorage: native
+  };
+
+  const adapter = w.Mopapa.storeStorage.create(host);
+
+  assert.deepStrictEqual(
+    Object.keys(adapter).sort(),
+    [
+      'getItem',
+      'key',
+      'length',
+      'removeItem',
+      'setItem'
+    ]
+  );
+
+  assert.strictEqual(
+    adapter.getItem('alpha'),
+    'stored-value'
+  );
+
+  assert.strictEqual(
+    adapter.setItem('beta', payload),
+    'write-result'
+  );
+
+  assert.strictEqual(
+    adapter.removeItem('gamma'),
+    'remove-result'
+  );
+
+  assert.strictEqual(
+    adapter.key(2),
+    'stored-key'
+  );
+
+  assert.strictEqual(
+    adapter.length(),
+    7
+  );
+
+  assert.deepStrictEqual(calls, [
+    ['getItem', 'alpha'],
+    ['setItem', 'beta', payload],
+    ['removeItem', 'gamma'],
+    ['key', 2]
+  ]);
+
+  const failure = new Error('native storage failure');
+
+  const failingAdapter = w.Mopapa.storeStorage.create({
+    localStorage: {
+      getItem: function () {
+        throw failure;
+      }
+    }
+  });
+
+  assert.throws(function () {
+    failingAdapter.getItem('alpha');
+  }, function (error) {
+    return error === failure;
+  });
+});
+
+
 test('store accesses browser data through the storage adapter', function () {
   const store = fs.readFileSync(
     __dirname + '/../js/store.js',
