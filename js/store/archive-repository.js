@@ -287,7 +287,100 @@ Mopapa.archiveRepository = (function () {
       );
     }
 
+    function loadConversation(conversationId) {
+      if (
+        typeof conversationId !== 'string' ||
+        !conversationId.trim()
+      ) {
+        return Promise.reject(
+          new TypeError('A conversation ID is required')
+        );
+      }
 
+      return transact(
+        ['conversations', 'messages'],
+        'readonly',
+        function (transaction, setResult, fail) {
+          var conversation = undefined;
+          var messages = null;
+
+          function finishIfReady() {
+            if (
+              conversation === undefined ||
+              messages === null
+            ) {
+              return;
+            }
+
+            messages.sort(function (a, b) {
+              var aSequence =
+                typeof a.sequence === 'number' &&
+                isFinite(a.sequence)
+                  ? a.sequence
+                  : null;
+
+              var bSequence =
+                typeof b.sequence === 'number' &&
+                isFinite(b.sequence)
+                  ? b.sequence
+                  : null;
+
+              if (
+                aSequence !== null &&
+                bSequence !== null &&
+                aSequence !== bSequence
+              ) {
+                return aSequence - bSequence;
+              }
+
+              if (aSequence !== null && bSequence === null) {
+                return -1;
+              }
+
+              if (aSequence === null && bSequence !== null) {
+                return 1;
+              }
+
+              if (a.id < b.id) return -1;
+              if (a.id > b.id) return 1;
+
+              return 0;
+            });
+
+            setResult({
+              conversation: conversation,
+              messages: messages
+            });
+          }
+
+          requestResult(
+            transaction.objectStore('conversations').get(
+              conversationId
+            ),
+            function (record) {
+              conversation = record || null;
+              finishIfReady();
+            },
+            fail
+          );
+
+          requestResult(
+            transaction
+              .objectStore('messages')
+              .index('conversationId')
+              .getAll(
+                host.IDBKeyRange.only(conversationId)
+              ),
+            function (records) {
+              messages = records;
+              finishIfReady();
+            },
+            fail
+          );
+        }
+      );
+    }
+    
     function replaceAll(conversations, messages, metadata) {
       if (!validCollections(conversations, messages)) {
         return Promise.reject(
@@ -485,6 +578,7 @@ Mopapa.archiveRepository = (function () {
 
     return {
       loadAll: loadAll,
+      loadConversation: loadConversation,
       replaceAll: replaceAll,
       putConversation: putConversation,
       putMessage: putMessage,

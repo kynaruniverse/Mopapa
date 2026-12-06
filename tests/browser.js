@@ -1197,6 +1197,118 @@ async function run() {
     );
   });
 
+  await check('archive repository loads one conversation with correctly ordered messages', async function (page) {
+    var result = await page.evaluate(async function () {
+      var repository = window.Mopapa.archiveRepository.create(
+        window,
+        {
+          databaseName:
+            'mopapa-archive-conversation-read-test-' +
+            Date.now() +
+            '-' +
+            Math.floor(Math.random() * 1000000)
+        }
+      );
+
+      await repository.replaceAll(
+        [
+          {
+            id: 'read-conversation-one',
+            title: 'First conversation'
+          },
+          {
+            id: 'read-conversation-two',
+            title: 'Second conversation'
+          }
+        ],
+        [
+          {
+            id: 'read-message-three',
+            conversationId: 'read-conversation-one',
+            sequence: 3,
+            text: 'Third message'
+          },
+          {
+            id: 'read-message-one',
+            conversationId: 'read-conversation-one',
+            sequence: 1,
+            text: 'First message'
+          },
+          {
+            id: 'read-message-two',
+            conversationId: 'read-conversation-one',
+            sequence: 2,
+            text: 'Second message'
+          },
+          {
+            id: 'read-other-message',
+            conversationId: 'read-conversation-two',
+            sequence: 1,
+            text: 'Other conversation message'
+          }
+        ]
+      );
+
+      var loaded = await repository.loadConversation(
+        'read-conversation-one'
+      );
+
+      var missing = await repository.loadConversation(
+        'missing-conversation'
+      );
+
+      return {
+        conversation: loaded.conversation,
+        messageIds: loaded.messages.map(function (message) {
+          return message.id;
+        }),
+        messageTexts: loaded.messages.map(function (message) {
+          return message.text;
+        }),
+        missingConversation: missing.conversation,
+        missingMessageCount: missing.messages.length
+      };
+    });
+
+    assert.strictEqual(
+      result.conversation.id,
+      'read-conversation-one'
+    );
+
+    assert.deepStrictEqual(
+      result.messageIds,
+      [
+        'read-message-one',
+        'read-message-two',
+        'read-message-three'
+      ]
+    );
+
+    assert.deepStrictEqual(
+      result.messageTexts,
+      [
+        'First message',
+        'Second message',
+        'Third message'
+      ]
+    );
+
+    assert.strictEqual(
+      result.messageIds.indexOf('read-other-message'),
+      -1
+    );
+
+    assert.strictEqual(
+      result.missingConversation,
+      null
+    );
+
+    assert.strictEqual(
+      result.missingMessageCount,
+      0
+    );
+  });
+  
   await check('archive repository atomically replaces, reloads and deletes archive records', async function (page) {
     var result = await page.evaluate(async function () {
       var repository = window.Mopapa.archiveRepository.create(
