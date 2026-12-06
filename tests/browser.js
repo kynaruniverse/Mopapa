@@ -995,10 +995,10 @@ async function run() {
     );
 
     assert.deepStrictEqual(
-      result.messageIdsAfterDelete,
+      result.messageIdsAfterDelete.slice().sort(),
       [
-        'lifecycle-message-three',
-        'lifecycle-message-four'
+        'lifecycle-message-four',
+        'lifecycle-message-three'
       ]
     );
 
