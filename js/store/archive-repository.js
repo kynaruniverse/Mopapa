@@ -287,6 +287,7 @@ Mopapa.archiveRepository = (function () {
       );
     }
 
+
     function replaceAll(conversations, messages, metadata) {
       if (!validCollections(conversations, messages)) {
         return Promise.reject(
@@ -314,7 +315,7 @@ Mopapa.archiveRepository = (function () {
       return transact(
         ['conversations', 'messages', 'metadata'],
         'readwrite',
-        function (transaction, setResult, fail) {
+        function (transaction, setResult) {
           var conversationStore =
             transaction.objectStore('conversations');
 
@@ -335,7 +336,9 @@ Mopapa.archiveRepository = (function () {
             messageStore.put(record);
           });
 
-          if (safeMetadata !== null) {
+          if (safeMetadata === null) {
+            metadataStore.delete('archive');
+          } else {
             metadataStore.put({
               key: 'archive',
               value: safeMetadata
@@ -379,11 +382,41 @@ Mopapa.archiveRepository = (function () {
       }
 
       return transact(
-        ['messages'],
+        ['conversations', 'messages'],
         'readwrite',
-        function (transaction, setResult) {
-          transaction.objectStore('messages').put(record);
-          setResult({ ok: true, id: record.id });
+        function (transaction, setResult, fail) {
+          var conversations =
+            transaction.objectStore('conversations');
+
+          var messages =
+            transaction.objectStore('messages');
+
+          var request = conversations.get(record.conversationId);
+
+          request.onsuccess = function () {
+            if (!request.result) {
+              fail(
+                new Error(
+                  'Message cannot be saved without an existing conversation'
+                )
+              );
+              return;
+            }
+
+            messages.put(record);
+
+            setResult({
+              ok: true,
+              id: record.id
+            });
+          };
+
+          request.onerror = function () {
+            fail(
+              request.error ||
+              new Error('Message conversation could not be checked')
+            );
+          };
         }
       );
     }

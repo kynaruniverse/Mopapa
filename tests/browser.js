@@ -811,6 +811,171 @@ async function run() {
     );
   });
 
+
+  await check('archive repository prevents orphan messages and preserves committed data after failed replacement', async function (page) {
+    var result = await page.evaluate(async function () {
+      var repository = window.Mopapa.archiveRepository.create(
+        window,
+        {
+          databaseName:
+            'mopapa-archive-integrity-test-' +
+            Date.now() +
+            '-' +
+            Math.floor(Math.random() * 1000000)
+        }
+      );
+
+      await repository.replaceAll(
+        [
+          {
+            id: 'integrity-conversation',
+            title: 'Original conversation'
+          }
+        ],
+        [
+          {
+            id: 'integrity-message',
+            conversationId: 'integrity-conversation',
+            text: 'Original committed message'
+          }
+        ],
+        {
+          version: 1,
+          source: 'integrity-test'
+        }
+      );
+
+      var orphanRejected = false;
+      var orphanError = '';
+
+      try {
+        await repository.putMessage({
+          id: 'orphan-message',
+          conversationId: 'missing-conversation',
+          text: 'Must not be saved'
+        });
+      } catch (error) {
+        orphanRejected = true;
+        orphanError = error.message;
+      }
+
+      var afterOrphanAttempt = await repository.loadAll();
+
+      var failedReplacementRejected = false;
+
+      try {
+        await repository.replaceAll(
+          [
+            {
+              id: 'replacement-conversation',
+              title: 'Replacement'
+            }
+          ],
+          [
+            {
+              id: 'uncloneable-message',
+              conversationId: 'replacement-conversation',
+              text: 'Cannot be cloned',
+              unsupported: function () {}
+            }
+          ],
+          {
+            version: 2
+          }
+        );
+      } catch (error) {
+        failedReplacementRejected = true;
+      }
+
+      var afterFailedReplacement = await repository.loadAll();
+      var metadataAfterFailure = await repository.getMetadata();
+
+      await repository.replaceAll(
+        [
+          {
+            id: 'clean-conversation',
+            title: 'Clean replacement'
+          }
+        ],
+        [],
+        null
+      );
+
+      var afterMetadataClear = await repository.loadAll();
+      var metadataAfterClear = await repository.getMetadata();
+
+      return {
+        orphanRejected: orphanRejected,
+        orphanError: orphanError,
+        conversationCountAfterOrphan: afterOrphanAttempt.conversations.length,
+        messageIdsAfterOrphan: afterOrphanAttempt.messages.map(function (item) {
+          return item.id;
+        }),
+        failedReplacementRejected: failedReplacementRejected,
+        conversationIdsAfterFailure: afterFailedReplacement.conversations.map(function (item) {
+          return item.id;
+        }),
+        messageTextsAfterFailure: afterFailedReplacement.messages.map(function (item) {
+          return item.text;
+        }),
+        metadataAfterFailure: metadataAfterFailure,
+        conversationIdsAfterMetadataClear: afterMetadataClear.conversations.map(function (item) {
+          return item.id;
+        }),
+        metadataAfterClear: metadataAfterClear
+      };
+    });
+
+    assert.strictEqual(result.orphanRejected, true);
+
+    assert.ok(
+      /existing conversation/.test(result.orphanError)
+    );
+
+    assert.strictEqual(
+      result.conversationCountAfterOrphan,
+      1
+    );
+
+    assert.deepStrictEqual(
+      result.messageIdsAfterOrphan,
+      ['integrity-message']
+    );
+
+    assert.strictEqual(
+      result.failedReplacementRejected,
+      true
+    );
+
+    assert.deepStrictEqual(
+      result.conversationIdsAfterFailure,
+      ['integrity-conversation']
+    );
+
+    assert.deepStrictEqual(
+      result.messageTextsAfterFailure,
+      ['Original committed message']
+    );
+
+    assert.deepStrictEqual(
+      result.metadataAfterFailure,
+      {
+        version: 1,
+        source: 'integrity-test'
+      }
+    );
+
+    assert.deepStrictEqual(
+      result.conversationIdsAfterMetadataClear,
+      ['clean-conversation']
+    );
+
+    assert.strictEqual(
+      result.metadataAfterClear,
+      null
+    );
+  });
+
   await check('archive repository atomically replaces, reloads and deletes archive records', async function (page) {
     var result = await page.evaluate(async function () {
       var repository = window.Mopapa.archiveRepository.create(
