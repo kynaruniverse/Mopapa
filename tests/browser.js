@@ -1310,6 +1310,179 @@ async function run() {
     );
   });
 
+  await check('archive replacement remains consistent across concurrent repository instances', async function (page) {
+    var result = await page.evaluate(async function () {
+      var databaseName =
+        'mopapa-archive-concurrent-replacement-test-' +
+        Date.now() +
+        '-' +
+        Math.floor(Math.random() * 1000000);
+
+      var firstRepository =
+        window.Mopapa.archiveRepository.create(
+          window,
+          { databaseName: databaseName }
+        );
+
+      var secondRepository =
+        window.Mopapa.archiveRepository.create(
+          window,
+          { databaseName: databaseName }
+        );
+
+      await Promise.all([
+        firstRepository.loadAll(),
+        secondRepository.loadAll()
+      ]);
+
+      var firstReplacement = firstRepository.replaceAll(
+        [
+          {
+            id: 'concurrent-first-conversation',
+            title: 'First complete archive'
+          }
+        ],
+        [
+          {
+            id: 'concurrent-first-message',
+            conversationId: 'concurrent-first-conversation',
+            text: 'First committed message'
+          }
+        ],
+        {
+          version: 1,
+          source: 'first-instance'
+        }
+      );
+
+      var intermediateRead = secondRepository.loadAll();
+      var intermediateMetadata = secondRepository.getMetadata();
+
+      var secondReplacement = secondRepository.replaceAll(
+        [
+          {
+            id: 'concurrent-second-conversation-one',
+            title: 'Second archive conversation one'
+          },
+          {
+            id: 'concurrent-second-conversation-two',
+            title: 'Second archive conversation two'
+          }
+        ],
+        [
+          {
+            id: 'concurrent-second-message-one',
+            conversationId: 'concurrent-second-conversation-one',
+            text: 'Second archive first message'
+          },
+          {
+            id: 'concurrent-second-message-two',
+            conversationId: 'concurrent-second-conversation-two',
+            text: 'Second archive second message'
+          }
+        ],
+        {
+          version: 2,
+          source: 'second-instance'
+        }
+      );
+
+      await Promise.all([
+        firstReplacement,
+        secondReplacement
+      ]);
+
+      var intermediate = await intermediateRead;
+      var intermediateMeta = await intermediateMetadata;
+      var finalArchive = await firstRepository.loadAll();
+      var finalMetadata = await firstRepository.getMetadata();
+
+      return {
+        intermediateConversationIds:
+          intermediate.conversations.map(function (record) {
+            return record.id;
+          }),
+        intermediateMessageIds:
+          intermediate.messages.map(function (record) {
+            return record.id;
+          }),
+        intermediateMessageTexts:
+          intermediate.messages.map(function (record) {
+            return record.text;
+          }),
+        intermediateMetadata: intermediateMeta,
+        finalConversationIds:
+          finalArchive.conversations.map(function (record) {
+            return record.id;
+          }).sort(),
+        finalMessageIds:
+          finalArchive.messages.map(function (record) {
+            return record.id;
+          }).sort(),
+        finalMessageTexts:
+          finalArchive.messages.map(function (record) {
+            return record.text;
+          }).sort(),
+        finalMetadata: finalMetadata
+      };
+    });
+
+    assert.deepStrictEqual(
+      result.intermediateConversationIds,
+      ['concurrent-first-conversation']
+    );
+
+    assert.deepStrictEqual(
+      result.intermediateMessageIds,
+      ['concurrent-first-message']
+    );
+
+    assert.deepStrictEqual(
+      result.intermediateMessageTexts,
+      ['First committed message']
+    );
+
+    assert.deepStrictEqual(
+      result.intermediateMetadata,
+      {
+        version: 1,
+        source: 'first-instance'
+      }
+    );
+
+    assert.deepStrictEqual(
+      result.finalConversationIds,
+      [
+        'concurrent-second-conversation-one',
+        'concurrent-second-conversation-two'
+      ]
+    );
+
+    assert.deepStrictEqual(
+      result.finalMessageIds,
+      [
+        'concurrent-second-message-one',
+        'concurrent-second-message-two'
+      ]
+    );
+
+    assert.deepStrictEqual(
+      result.finalMessageTexts,
+      [
+        'Second archive first message',
+        'Second archive second message'
+      ]
+    );
+
+    assert.deepStrictEqual(
+      result.finalMetadata,
+      {
+        version: 2,
+        source: 'second-instance'
+      }
+    );
+  });
+
   await check('archive repository validates identifiers consistently and preserves records after failed individual writes', async function (page) {
     var result = await page.evaluate(async function () {
       var repository = window.Mopapa.archiveRepository.create(
