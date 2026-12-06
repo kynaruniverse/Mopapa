@@ -70,6 +70,7 @@ function boot(storage, storageApi) {
     'store/utilities',
     'store/archive-validation',
     'store/storage-adapter',
+    'store/async-storage-adapter',
     'store',
     'archive/integrity',
     'archive/chatgpt-import',
@@ -22831,6 +22832,216 @@ test('storage adapter preserves the native storage contract', function () {
   });
 });
 
+test('async storage adapter exposes the required Promise contract', async function () {
+  const w = boot();
+  const calls = [];
+
+  const backend = {
+    getItem: function (key) {
+      assert.strictEqual(this, backend);
+      calls.push(['getItem', key]);
+      return 'stored-value';
+    },
+
+    setItem: function (key, value) {
+      assert.strictEqual(this, backend);
+      calls.push(['setItem', key, value]);
+      return 'write-result';
+    },
+
+    removeItem: function (key) {
+      assert.strictEqual(this, backend);
+      calls.push(['removeItem', key]);
+      return 'remove-result';
+    },
+
+    keys: function () {
+      assert.strictEqual(this, backend);
+      calls.push(['keys']);
+      return ['alpha', 'beta'];
+    }
+  };
+
+  const adapter = w.Mopapa.asyncStoreStorage.create(backend);
+
+  assert.deepStrictEqual(
+    Object.keys(adapter).sort(),
+    ['getItem', 'keys', 'removeItem', 'setItem']
+  );
+
+  const read = adapter.getItem('alpha');
+  const write = adapter.setItem('beta', 'value');
+  const remove = adapter.removeItem('gamma');
+  const keys = adapter.keys();
+
+  [read, write, remove, keys].forEach(function (operation) {
+    assert.strictEqual(
+      typeof operation.then,
+      'function'
+    );
+  });
+
+  assert.strictEqual(await read, 'stored-value');
+  assert.strictEqual(await write, 'write-result');
+  assert.strictEqual(await remove, 'remove-result');
+
+  const returnedKeys = await keys;
+
+  assert.deepStrictEqual(
+    Array.from(returnedKeys),
+    ['alpha', 'beta']
+  );
+
+  assert.deepStrictEqual(calls, [
+    ['getItem', 'alpha'],
+    ['setItem', 'beta', 'value'],
+    ['removeItem', 'gamma'],
+    ['keys']
+  ]);
+});
+
+test('async storage adapter converts synchronous backend errors into rejections', async function () {
+  const w = boot();
+  const failure = new Error('backend failure');
+
+  const adapter = w.Mopapa.asyncStoreStorage.create({
+    getItem: function () {
+      throw failure;
+    },
+
+    setItem: function () {},
+    removeItem: function () {},
+    keys: function () {
+      return [];
+    }
+  });
+
+  await assert.rejects(
+    adapter.getItem('alpha'),
+    function (error) {
+      return error === failure;
+    }
+  );
+});
+
+test('async storage adapter preserves asynchronous backend rejections', async function () {
+  const w = boot();
+  const failure = new Error('asynchronous backend failure');
+
+  const adapter = w.Mopapa.asyncStoreStorage.create({
+    getItem: function () {
+      return Promise.reject(failure);
+    },
+
+    setItem: function () {},
+    removeItem: function () {},
+    keys: function () {
+      return Promise.resolve([]);
+    }
+  });
+
+  await assert.rejects(
+    adapter.getItem('alpha'),
+    function (error) {
+      return error === failure;
+    }
+  );
+});
+
+test('async storage adapter rejects invalid backends and invalid key results', async function () {
+  const w = boot();
+
+  [
+    null,
+    undefined,
+    false,
+    {},
+    {
+      getItem: function () {},
+      setItem: function () {},
+      removeItem: function () {}
+    }
+  ].forEach(function (backend) {
+    assert.throws(function () {
+      w.Mopapa.asyncStoreStorage.create(backend);
+    }, /compatible asynchronous storage backend is required/);
+  });
+
+  const adapter = w.Mopapa.asyncStoreStorage.create({
+    getItem: function () {
+      return null;
+    },
+
+    setItem: function () {},
+    removeItem: function () {},
+
+    keys: function () {
+      return ['valid', 42];
+    }
+  });
+
+  await assert.rejects(
+    adapter.keys(),
+    /Storage keys must be an array of strings/
+  );
+});
+
+test('async storage adapter bridges the existing synchronous storage adapter', async function () {
+  const w = boot({
+    primary: 'original'
+  });
+
+  const synchronous = w.Mopapa.storeStorage.create(w);
+  const asynchronous =
+    w.Mopapa.asyncStoreStorage.createLegacy(synchronous);
+
+  assert.strictEqual(
+    await asynchronous.getItem('primary'),
+    'original'
+  );
+
+  await asynchronous.setItem('secondary', 'saved');
+
+  assert.strictEqual(
+    await asynchronous.getItem('secondary'),
+    'saved'
+  );
+
+  assert.deepStrictEqual(
+    Array.from(await asynchronous.keys()).sort(),
+    ['primary', 'secondary']
+  );
+
+  await asynchronous.removeItem('primary');
+
+  assert.strictEqual(
+    await asynchronous.getItem('primary'),
+    null
+  );
+
+  assert.deepStrictEqual(
+    Array.from(await asynchronous.keys()),
+    ['secondary']
+  );
+});
+
+test('async storage adapter rejects an incompatible legacy adapter', function () {
+  const w = boot();
+
+  [
+    null,
+    {},
+    {
+      getItem: function () {},
+      setItem: function () {},
+      removeItem: function () {}
+    }
+  ].forEach(function (storage) {
+    assert.throws(function () {
+      w.Mopapa.asyncStoreStorage.createLegacy(storage);
+    }, /compatible synchronous storage adapter is required/);
+  });
+});
 
 test('store accesses browser data through the storage adapter', function () {
   const store = fs.readFileSync(
