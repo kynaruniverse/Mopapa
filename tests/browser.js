@@ -1233,7 +1233,30 @@ async function run() {
       var invalidMessageWriteRejected = false;
       var invalidReadRejected = false;
       var invalidDeleteRejected = false;
+      var invalidRecordContainerRejected = false;
+      var invalidMetadataContainerRejected = false;
 
+      var dateRecord = new Date();
+      dateRecord.id = 'invalid-date-record';
+
+      try {
+        await repository.putConversation(dateRecord);
+      } catch (error) {
+        invalidRecordContainerRejected =
+          error instanceof TypeError;
+      }
+
+      try {
+        await repository.replaceAll(
+          [],
+          [],
+          new Date()
+        );
+      } catch (error) {
+        invalidMetadataContainerRejected =
+          error instanceof TypeError;
+      }
+      
       try {
         await repository.putConversation({
           id: '   ',
@@ -1274,6 +1297,10 @@ async function run() {
       return {
         invalidConversationWriteRejected:
           invalidConversationWriteRejected,
+        invalidRecordContainerRejected:
+          invalidRecordContainerRejected,
+        invalidMetadataContainerRejected:
+          invalidMetadataContainerRejected,          
         invalidMessageWriteRejected:
           invalidMessageWriteRejected,
         invalidReadRejected:
@@ -1291,6 +1318,16 @@ async function run() {
       };
     });
 
+    assert.strictEqual(
+      result.invalidRecordContainerRejected,
+      true
+    );
+
+    assert.strictEqual(
+      result.invalidMetadataContainerRejected,
+      true
+    );
+    
     assert.strictEqual(
       result.invalidConversationWriteRejected,
       true

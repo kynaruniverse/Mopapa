@@ -9,10 +9,23 @@ Mopapa.archiveRepository = (function () {
       value.trim().length > 0;
   }
 
+  function isPlainObject(value) {
+    if (
+      !value ||
+      typeof value !== 'object' ||
+      Array.isArray(value)
+    ) {
+      return false;
+    }
+
+    var prototype = Object.getPrototypeOf(value);
+
+    return prototype === Object.prototype ||
+      prototype === null;
+  }
+
   function validRecord(record) {
-    return !!record &&
-      typeof record === 'object' &&
-      !Array.isArray(record) &&
+    return isPlainObject(record) &&
       validIdentifier(record.id);
   }
 
@@ -394,12 +407,8 @@ Mopapa.archiveRepository = (function () {
         : metadata;
 
       if (
-        safeMetadata !== null &&
-        (
-          !safeMetadata ||
-          typeof safeMetadata !== 'object' ||
-          Array.isArray(safeMetadata)
-        )
+      safeMetadata !== null &&
+      !isPlainObject(safeMetadata)
       ) {
         return Promise.reject(
           new TypeError('Invalid archive metadata')
