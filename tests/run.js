@@ -23121,6 +23121,49 @@ test('store accesses browser data through the storage adapter', function () {
   );
 });
 
+test('IndexedDB storage adapter retries after a synchronous database-open failure', async function () {
+  const w = boot();
+  let attempts = 0;
+
+  const adapter = w.Mopapa.indexedDBStorage.create({
+    indexedDB: {
+      open: function () {
+        attempts++;
+        throw new Error('database open attempt ' + attempts);
+      }
+    }
+  });
+
+  let firstError = null;
+  let secondError = null;
+
+  try {
+    await adapter.getItem('retry-test');
+  } catch (error) {
+    firstError = error;
+  }
+
+  try {
+    await adapter.getItem('retry-test');
+  } catch (error) {
+    secondError = error;
+  }
+
+  assert.ok(firstError);
+  assert.ok(secondError);
+
+  assert.strictEqual(
+    firstError.message,
+    'database open attempt 1'
+  );
+
+  assert.strictEqual(
+    secondError.message,
+    'database open attempt 2'
+  );
+
+  assert.strictEqual(attempts, 2);
+});
 
 test('storage persistence reports unsupported browsers', async function () {
   const w = boot();

@@ -884,6 +884,129 @@ async function run() {
     );
   });
 
+  await check('IndexedDB backend recovers after a blocked upgrade and shares records across instances', async function (page) {
+    var result = await page.evaluate(async function () {
+      var databaseName =
+        'mopapa-indexeddb-upgrade-' +
+        Date.now() +
+        '-' +
+        Math.floor(Math.random() * 1000000);
+
+      var heldDatabase = await new Promise(function (resolve, reject) {
+        var request = window.indexedDB.open(databaseName, 1);
+
+        request.onupgradeneeded = function () {
+          request.result.createObjectStore('records');
+        };
+
+        request.onsuccess = function () {
+          resolve(request.result);
+        };
+
+        request.onerror = function () {
+          reject(
+            request.error ||
+            new Error('Initial database could not be opened')
+          );
+        };
+      });
+
+      await new Promise(function (resolve, reject) {
+        var transaction = heldDatabase.transaction(
+          ['records'],
+          'readwrite'
+        );
+
+        transaction.objectStore('records').put(
+          'preserved value',
+          'seed'
+        );
+
+        transaction.oncomplete = resolve;
+
+        transaction.onabort = function () {
+          reject(
+            transaction.error ||
+            new Error('Initial database write was aborted')
+          );
+        };
+      });
+
+      var firstStorage = window.Mopapa.indexedDBStorage.create(
+        window,
+        {
+          databaseName: databaseName,
+          storeName: 'records',
+          version: 2
+        }
+      );
+
+      var blockedRejected = false;
+
+      try {
+        await firstStorage.getItem('seed');
+      } catch (error) {
+        blockedRejected =
+          /opening was blocked/.test(error.message);
+      }
+
+      heldDatabase.close();
+
+      var recoveredValue = await firstStorage.getItem('seed');
+
+      var secondStorage = window.Mopapa.indexedDBStorage.create(
+        window,
+        {
+          databaseName: databaseName,
+          storeName: 'records',
+          version: 2
+        }
+      );
+
+      await firstStorage.setItem(
+        'shared-record',
+        'written by first instance'
+      );
+
+      var readBySecondInstance = await secondStorage.getItem(
+        'shared-record'
+      );
+
+      await secondStorage.setItem(
+        'second-record',
+        'written by second instance'
+      );
+
+      var readByFirstInstance = await firstStorage.getItem(
+        'second-record'
+      );
+
+      return {
+        blockedRejected: blockedRejected,
+        recoveredValue: recoveredValue,
+        readBySecondInstance: readBySecondInstance,
+        readByFirstInstance: readByFirstInstance
+      };
+    });
+
+    assert.strictEqual(result.blockedRejected, true);
+
+    assert.strictEqual(
+      result.recoveredValue,
+      'preserved value'
+    );
+
+    assert.strictEqual(
+      result.readBySecondInstance,
+      'written by first instance'
+    );
+
+    assert.strictEqual(
+      result.readByFirstInstance,
+      'written by second instance'
+    );
+  });
+  
   await check('conversation archive remains opt-in and supports exact-text conversations', async function (page) {
     var enable = page.locator('#archive-enable');
 
