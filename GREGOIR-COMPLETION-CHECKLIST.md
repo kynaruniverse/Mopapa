@@ -3,8 +3,8 @@
 **Version:** 1.0  
 **Created:** 7 December 2026  
 **Governing product definition:** `PRODUCT.md` v2.0  
-**Governing roadmap:** `ROADMAP.md` v2.0  
-**Engineering authority:** `ENGINEERING.md` v2.0  
+**Governing roadmap:** `ROADMAP.md` v2.1
+**Engineering authority:** `ENGINEERING.md` v2.1  
 **Purpose:** The working, evidence-based checklist for taking the existing application to the completed GREGOIR Personal AI Control Plane.
 
 ---
@@ -76,11 +76,11 @@ These are foundations. They do not establish the full portable vault, approved k
 - [x] Confirm that repository `PRODUCT.md` is the current v2.0 product authority.
 - [x] Identify the uploaded roadmap v1.0 as superseded by repository `ROADMAP.md` v2.0.
 - [x] Identify historical and proposal documents that must remain supporting references rather than current authorities.
-- [ ] Update `ROADMAP.md` with verified progress through Batch 27 and current test evidence.
-- [ ] Update `ENGINEERING.md` with the archive repository, strict schema-v3 mode and current verification baseline.
-- [ ] Update `README.md` and `docs/README.md` to point to the execution checklist.
-- [ ] Add this `GREGOIR-COMPLETION-CHECKLIST.md` file to the repository root.
-- [ ] Push the documentation-alignment batch and verify the exact commit and Actions run.
+- [x] Update `ROADMAP.md` with verified progress through Batch 27 and current test evidence.
+- [x] Update `ENGINEERING.md` with the archive repository, strict schema-v3 mode and current verification baseline.
+- [x] Update `README.md` and `docs/README.md` to point to the execution checklist.
+- [x] Add this `GREGOIR-COMPLETION-CHECKLIST.md` file to the repository root.
+- [x] Push the documentation-alignment batch and verify the exact commit and Actions run.
 - [ ] Verify the portable archive independent-validation workflow and package state before claiming format reconciliation.
 - [ ] Verify the Vercel deployment status when relevant. Do not imply that the deployment has users or is a public beta.
 - [ ] Inspect the user's actual ChatGPT export when it is supplied. Do not infer its contents from the reported file count.
