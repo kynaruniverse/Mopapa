@@ -1766,12 +1766,12 @@ async function run() {
       result.conversations,
       [
         {
-          id: 'replace-unrelated',
-          title: 'Unrelated conversation'
-        },
-        {
           id: 'replace-target',
           title: 'Updated title'
+        },
+        {
+          id: 'replace-unrelated',
+          title: 'Unrelated conversation'
         }
       ]
     );
