@@ -539,6 +539,146 @@ Mopapa.archiveRepository = (function () {
       );
     }
 
+
+    function replaceConversation(conversation, replacementMessages) {
+      if (
+        !validRecord(conversation) ||
+        !validCollections([conversation], replacementMessages)
+      ) {
+        return Promise.reject(
+          new TypeError('Invalid conversation replacement')
+        );
+      }
+
+      return transact(
+        ['conversations', 'messages'],
+        'readwrite',
+        function (transaction, setResult, fail) {
+          var conversationStore =
+            transaction.objectStore('conversations');
+
+          var messageStore =
+            transaction.objectStore('messages');
+
+          var existingConversation = false;
+          var conversationChecked = false;
+          var oldMessageIds = [];
+          var messageScanComplete = false;
+          var checksRemaining = replacementMessages.length;
+          var conflict = false;
+          var replacementStarted = false;
+
+          function commitReplacement() {
+            if (replacementStarted) return;
+            replacementStarted = true;
+
+            if (conflict) {
+              fail(
+                new Error(
+                  'A replacement message ID already belongs to another conversation'
+                )
+              );
+              return;
+            }
+
+            try {
+              oldMessageIds.forEach(function (id) {
+                messageStore.delete(id);
+              });
+
+              conversationStore.put(conversation);
+
+              replacementMessages.forEach(function (record) {
+                messageStore.put(record);
+              });
+
+              setResult({
+                ok: true,
+                id: conversation.id,
+                conversationCreated: !existingConversation,
+                messagesReplaced: oldMessageIds.length,
+                messagesSaved: replacementMessages.length
+              });
+            } catch (error) {
+              fail(error);
+            }
+          }
+
+          function checkReady() {
+            if (
+              !conversationChecked ||
+              !messageScanComplete
+            ) {
+              return;
+            }
+
+            if (checksRemaining === 0) {
+              commitReplacement();
+            }
+          }
+
+          requestResult(
+            conversationStore.get(conversation.id),
+            function (record) {
+              existingConversation = !!record;
+              conversationChecked = true;
+              checkReady();
+            },
+            fail
+          );
+
+          var cursorRequest = messageStore
+            .index('conversationId')
+            .openCursor(
+              host.IDBKeyRange.only(conversation.id)
+            );
+
+          cursorRequest.onsuccess = function () {
+            var cursor = cursorRequest.result;
+
+            if (!cursor) {
+              messageScanComplete = true;
+              checkReady();
+              return;
+            }
+
+            oldMessageIds.push(cursor.primaryKey);
+            cursor.continue();
+          };
+
+          cursorRequest.onerror = function () {
+            fail(
+              cursorRequest.error ||
+              new Error('Existing conversation messages could not be read')
+            );
+          };
+
+          replacementMessages.forEach(function (record) {
+            var request = messageStore.get(record.id);
+
+            request.onsuccess = function () {
+              if (
+                request.result &&
+                request.result.conversationId !== conversation.id
+              ) {
+                conflict = true;
+              }
+
+              checksRemaining--;
+              checkReady();
+            };
+
+            request.onerror = function () {
+              fail(
+                request.error ||
+                new Error('Replacement message identity could not be checked')
+              );
+            };
+          });
+        }
+      );
+    }
+
     function deleteConversation(conversationId) {
       if (!validIdentifier(conversationId)) {
         return Promise.reject(
@@ -640,6 +780,7 @@ Mopapa.archiveRepository = (function () {
       replaceAll: replaceAll,
       putConversation: putConversation,
       putMessage: putMessage,
+      replaceConversation: replaceConversation,
       getMetadata: getMetadata,
       deleteConversation: deleteConversation
     };

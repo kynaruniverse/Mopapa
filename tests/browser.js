@@ -1672,6 +1672,454 @@ async function run() {
     );
   });
 
+  await check('conversation replacement atomically updates one conversation and preserves unrelated archive records', async function (page) {
+    var result = await page.evaluate(async function () {
+      var databaseName =
+        'mopapa-archive-conversation-replace-test-' +
+        Date.now() + '-' + Math.floor(Math.random() * 1000000);
+
+      var repository =
+        window.Mopapa.archiveRepository.create(
+          window,
+          { databaseName: databaseName }
+        );
+
+      await repository.replaceAll(
+        [
+          {
+            id: 'replace-target',
+            title: 'Original title'
+          },
+          {
+            id: 'replace-unrelated',
+            title: 'Unrelated conversation'
+          }
+        ],
+        [
+          {
+            id: 'replace-old-one',
+            conversationId: 'replace-target',
+            text: 'Old message one'
+          },
+          {
+            id: 'replace-old-two',
+            conversationId: 'replace-target',
+            text: 'Old message two'
+          },
+          {
+            id: 'replace-unrelated-message',
+            conversationId: 'replace-unrelated',
+            text: 'Unrelated message'
+          }
+        ],
+        {
+          version: 1,
+          source: 'replacement-test'
+        }
+      );
+
+      var replacementResult =
+        await repository.replaceConversation(
+          {
+            id: 'replace-target',
+            title: 'Updated title'
+          },
+          [
+            {
+              id: 'replace-new-one',
+              conversationId: 'replace-target',
+              sequence: 0,
+              text: 'New message one'
+            },
+            {
+              id: 'replace-new-two',
+              conversationId: 'replace-target',
+              sequence: 1,
+              text: 'New message two'
+            }
+          ]
+        );
+
+      var archive = await repository.loadAll();
+      var metadata = await repository.getMetadata();
+
+      return {
+        replacementResult: replacementResult,
+        conversations: archive.conversations,
+        messages: archive.messages,
+        metadata: metadata
+      };
+    });
+
+    assert.deepStrictEqual(
+      result.replacementResult,
+      {
+        ok: true,
+        id: 'replace-target',
+        conversationCreated: false,
+        messagesReplaced: 2,
+        messagesSaved: 2
+      }
+    );
+
+    assert.deepStrictEqual(
+      result.conversations,
+      [
+        {
+          id: 'replace-unrelated',
+          title: 'Unrelated conversation'
+        },
+        {
+          id: 'replace-target',
+          title: 'Updated title'
+        }
+      ]
+    );
+
+    assert.deepStrictEqual(
+      result.messages.map(function (message) {
+        return message.id;
+      }).sort(),
+      [
+        'replace-new-one',
+        'replace-new-two',
+        'replace-unrelated-message'
+      ]
+    );
+
+    assert.deepStrictEqual(
+      result.metadata,
+      {
+        version: 1,
+        source: 'replacement-test'
+      }
+    );
+  });
+
+  await check('conversation replacement rejects message IDs owned by another conversation without changing records', async function (page) {
+    var result = await page.evaluate(async function () {
+      var databaseName =
+        'mopapa-archive-replace-conflict-test-' +
+        Date.now() + '-' + Math.floor(Math.random() * 1000000);
+
+      var repository =
+        window.Mopapa.archiveRepository.create(
+          window,
+          { databaseName: databaseName }
+        );
+
+      await repository.replaceAll(
+        [
+          {
+            id: 'conflict-target',
+            title: 'Target'
+          },
+          {
+            id: 'conflict-owner',
+            title: 'Other conversation'
+          }
+        ],
+        [
+          {
+            id: 'conflict-existing',
+            conversationId: 'conflict-target',
+            text: 'Existing target message'
+          },
+          {
+            id: 'conflict-owned-message',
+            conversationId: 'conflict-owner',
+            text: 'Message owned by another conversation'
+          }
+        ],
+        {
+          version: 1,
+          source: 'conflict-test'
+        }
+      );
+
+      var rejected = false;
+
+      try {
+        await repository.replaceConversation(
+          {
+            id: 'conflict-target',
+            title: 'Must not be saved'
+          },
+          [
+            {
+              id: 'conflict-owned-message',
+              conversationId: 'conflict-target',
+              text: 'Must not overwrite another conversation'
+            }
+          ]
+        );
+      } catch (error) {
+        rejected = true;
+      }
+
+      var archive = await repository.loadAll();
+
+      return {
+        rejected: rejected,
+        conversations: archive.conversations,
+        messages: archive.messages
+      };
+    });
+
+    assert.strictEqual(result.rejected, true);
+
+    assert.deepStrictEqual(
+      result.conversations,
+      [
+        {
+          id: 'conflict-owner',
+          title: 'Other conversation'
+        },
+        {
+          id: 'conflict-target',
+          title: 'Target'
+        }
+      ]
+    );
+
+    assert.deepStrictEqual(
+      result.messages.map(function (message) {
+        return {
+          id: message.id,
+          conversationId: message.conversationId,
+          text: message.text
+        };
+      }).sort(function (a, b) {
+        return a.id.localeCompare(b.id);
+      }),
+      [
+        {
+          id: 'conflict-existing',
+          conversationId: 'conflict-target',
+          text: 'Existing target message'
+        },
+        {
+          id: 'conflict-owned-message',
+          conversationId: 'conflict-owner',
+          text: 'Message owned by another conversation'
+        }
+      ]
+    );
+  });
+
+  await check('conversation replacement rolls back conversation and messages when a replacement record cannot be cloned', async function (page) {
+    var result = await page.evaluate(async function () {
+      var databaseName =
+        'mopapa-archive-replace-rollback-test-' +
+        Date.now() + '-' + Math.floor(Math.random() * 1000000);
+
+      var repository =
+        window.Mopapa.archiveRepository.create(
+          window,
+          { databaseName: databaseName }
+        );
+
+      await repository.replaceAll(
+        [
+          {
+            id: 'rollback-target',
+            title: 'Original conversation'
+          }
+        ],
+        [
+          {
+            id: 'rollback-original-message',
+            conversationId: 'rollback-target',
+            text: 'Original message'
+          }
+        ],
+        {
+          version: 1,
+          source: 'rollback-test'
+        }
+      );
+
+      var rejected = false;
+
+      try {
+        await repository.replaceConversation(
+          {
+            id: 'rollback-target',
+            title: 'Replacement must roll back'
+          },
+          [
+            {
+              id: 'rollback-invalid-message',
+              conversationId: 'rollback-target',
+              text: 'Cannot be cloned',
+              invalidValue: function () {}
+            }
+          ]
+        );
+      } catch (error) {
+        rejected = true;
+      }
+
+      var archive = await repository.loadAll();
+      var metadata = await repository.getMetadata();
+
+      return {
+        rejected: rejected,
+        conversations: archive.conversations,
+        messages: archive.messages,
+        metadata: metadata
+      };
+    });
+
+    assert.strictEqual(result.rejected, true);
+
+    assert.deepStrictEqual(
+      result.conversations,
+      [
+        {
+          id: 'rollback-target',
+          title: 'Original conversation'
+        }
+      ]
+    );
+
+    assert.deepStrictEqual(
+      result.messages,
+      [
+        {
+          id: 'rollback-original-message',
+          conversationId: 'rollback-target',
+          text: 'Original message'
+        }
+      ]
+    );
+
+    assert.deepStrictEqual(
+      result.metadata,
+      {
+        version: 1,
+        source: 'rollback-test'
+      }
+    );
+  });
+
+  await check('concurrent conversation replacements remain isolated and leave one complete final message set', async function (page) {
+    var result = await page.evaluate(async function () {
+      var databaseName =
+        'mopapa-archive-replace-concurrent-test-' +
+        Date.now() + '-' + Math.floor(Math.random() * 1000000);
+
+      var firstRepository =
+        window.Mopapa.archiveRepository.create(
+          window,
+          { databaseName: databaseName }
+        );
+
+      var secondRepository =
+        window.Mopapa.archiveRepository.create(
+          window,
+          { databaseName: databaseName }
+        );
+
+      await firstRepository.replaceAll(
+        [
+          {
+            id: 'concurrent-replace-target',
+            title: 'Original'
+          }
+        ],
+        [
+          {
+            id: 'concurrent-replace-original-message',
+            conversationId: 'concurrent-replace-target',
+            text: 'Original message'
+          }
+        ],
+        {
+          version: 1,
+          source: 'concurrent-replacement-test'
+        }
+      );
+
+      var firstReplacement =
+        firstRepository.replaceConversation(
+          {
+            id: 'concurrent-replace-target',
+            title: 'First replacement'
+          },
+          [
+            {
+              id: 'concurrent-replace-first-message',
+              conversationId: 'concurrent-replace-target',
+              text: 'First replacement message'
+            }
+          ]
+        );
+
+      var secondReplacement =
+        secondRepository.replaceConversation(
+          {
+            id: 'concurrent-replace-target',
+            title: 'Second replacement'
+          },
+          [
+            {
+              id: 'concurrent-replace-second-message',
+              conversationId: 'concurrent-replace-target',
+              text: 'Second replacement message'
+            }
+          ]
+        );
+
+      var results = await Promise.all([
+        firstReplacement,
+        secondReplacement
+      ]);
+
+      var archive = await firstRepository.loadAll();
+
+      return {
+        results: results,
+        conversations: archive.conversations,
+        messages: archive.messages
+      };
+    });
+
+    assert.deepStrictEqual(
+      result.results.map(function (item) {
+        return item.ok;
+      }),
+      [true, true]
+    );
+
+    assert.deepStrictEqual(
+      result.conversations.length,
+      1
+    );
+
+    assert.strictEqual(
+      result.conversations[0].id,
+      'concurrent-replace-target'
+    );
+
+    assert.ok(
+      result.conversations[0].title === 'First replacement' ||
+      result.conversations[0].title === 'Second replacement'
+    );
+
+    assert.strictEqual(result.messages.length, 1);
+
+    assert.ok(
+      result.messages[0].id === 'concurrent-replace-first-message' ||
+      result.messages[0].id === 'concurrent-replace-second-message'
+    );
+
+    assert.strictEqual(
+      result.messages[0].conversationId,
+      'concurrent-replace-target'
+    );
+  });
+
   await check('concurrent deletion from separate archive instances deletes a conversation only once', async function (page) {
     var result = await page.evaluate(async function () {
       var databaseName =
