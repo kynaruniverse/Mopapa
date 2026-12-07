@@ -1672,6 +1672,367 @@ async function run() {
     );
   });
 
+  await check('concurrent deletion from separate archive instances deletes a conversation only once', async function (page) {
+    var result = await page.evaluate(async function () {
+      var databaseName =
+        'mopapa-archive-double-delete-test-' +
+        Date.now() +
+        '-' +
+        Math.floor(Math.random() * 1000000);
+
+      var firstRepository =
+        window.Mopapa.archiveRepository.create(
+          window,
+          { databaseName: databaseName }
+        );
+
+      var secondRepository =
+        window.Mopapa.archiveRepository.create(
+          window,
+          { databaseName: databaseName }
+        );
+
+      await firstRepository.replaceAll(
+        [
+          {
+            id: 'double-delete-target',
+            title: 'Target conversation'
+          },
+          {
+            id: 'double-delete-preserved',
+            title: 'Preserved conversation'
+          }
+        ],
+        [
+          {
+            id: 'double-delete-message-one',
+            conversationId: 'double-delete-target',
+            text: 'Target message one'
+          },
+          {
+            id: 'double-delete-message-two',
+            conversationId: 'double-delete-target',
+            text: 'Target message two'
+          },
+          {
+            id: 'double-delete-preserved-message',
+            conversationId: 'double-delete-preserved',
+            text: 'Preserved message'
+          }
+        ],
+        {
+          version: 1,
+          source: 'double-delete-test'
+        }
+      );
+
+      await secondRepository.loadAll();
+
+      var firstDeletion =
+        firstRepository.deleteConversation(
+          'double-delete-target'
+        );
+
+      var secondDeletion =
+        secondRepository.deleteConversation(
+          'double-delete-target'
+        );
+
+      var deletionResults = await Promise.all([
+        firstDeletion,
+        secondDeletion
+      ]);
+
+      var archive = await firstRepository.loadAll();
+
+      return {
+        deletionResults: deletionResults,
+        conversationIds: archive.conversations.map(
+          function (record) {
+            return record.id;
+          }
+        ),
+        messageIds: archive.messages.map(
+          function (record) {
+            return record.id;
+          }
+        )
+      };
+    });
+
+    assert.deepStrictEqual(
+      result.deletionResults,
+      [
+        {
+          ok: true,
+          id: 'double-delete-target',
+          conversationDeleted: true,
+          messagesDeleted: 2
+        },
+        {
+          ok: true,
+          id: 'double-delete-target',
+          conversationDeleted: false,
+          messagesDeleted: 0
+        }
+      ]
+    );
+
+    assert.deepStrictEqual(
+      result.conversationIds,
+      ['double-delete-preserved']
+    );
+
+    assert.deepStrictEqual(
+      result.messageIds,
+      ['double-delete-preserved-message']
+    );
+  });
+
+  await check('archive deletion serialises message writes and permits deliberate conversation recreation', async function (page) {
+    var result = await page.evaluate(async function () {
+      var databaseName =
+        'mopapa-archive-delete-write-order-test-' +
+        Date.now() +
+        '-' +
+        Math.floor(Math.random() * 1000000);
+
+      var repository =
+        window.Mopapa.archiveRepository.create(
+          window,
+          { databaseName: databaseName }
+        );
+
+      await repository.replaceAll(
+        [
+          {
+            id: 'write-order-conversation',
+            title: 'Original conversation'
+          }
+        ],
+        [
+          {
+            id: 'write-order-original-message',
+            conversationId: 'write-order-conversation',
+            text: 'Original message'
+          }
+        ],
+        {
+          version: 1,
+          source: 'write-order-test'
+        }
+      );
+
+      var deletion = repository.deleteConversation(
+        'write-order-conversation'
+      );
+
+      var staleMessageWrite = repository.putMessage({
+        id: 'write-order-stale-message',
+        conversationId: 'write-order-conversation',
+        text: 'This message must not become orphaned'
+      });
+
+      var recreation = repository.putConversation({
+        id: 'write-order-conversation',
+        title: 'Deliberately recreated conversation'
+      });
+
+      var newMessageWrite = repository.putMessage({
+        id: 'write-order-new-message',
+        conversationId: 'write-order-conversation',
+        text: 'Message after deliberate recreation'
+      });
+
+      var staleWriteRejected = false;
+
+      var staleWriteOutcome = staleMessageWrite.then(
+        function () {
+          return false;
+        },
+        function () {
+          return true;
+        }
+      );
+
+      var deletionResult = await deletion;
+      var staleWriteResult = await staleWriteOutcome;
+
+      await recreation;
+      await newMessageWrite;
+
+      staleWriteRejected = staleWriteResult;
+
+      var archive = await repository.loadAll();
+
+      return {
+        deletionResult: deletionResult,
+        staleWriteRejected: staleWriteRejected,
+        conversations: archive.conversations,
+        messages: archive.messages
+      };
+    });
+
+    assert.deepStrictEqual(
+      result.deletionResult,
+      {
+        ok: true,
+        id: 'write-order-conversation',
+        conversationDeleted: true,
+        messagesDeleted: 1
+      }
+    );
+
+    assert.strictEqual(
+      result.staleWriteRejected,
+      true
+    );
+
+    assert.deepStrictEqual(
+      result.conversations,
+      [
+        {
+          id: 'write-order-conversation',
+          title: 'Deliberately recreated conversation'
+        }
+      ]
+    );
+
+    assert.deepStrictEqual(
+      result.messages,
+      [
+        {
+          id: 'write-order-new-message',
+          conversationId: 'write-order-conversation',
+          text: 'Message after deliberate recreation'
+        }
+      ]
+    );
+  });
+
+  await check('archive deletion cleans up orphan messages without claiming a conversation was deleted', async function (page) {
+    var result = await page.evaluate(async function () {
+      var databaseName =
+        'mopapa-archive-orphan-cleanup-test-' +
+        Date.now() +
+        '-' +
+        Math.floor(Math.random() * 1000000);
+
+      var repository =
+        window.Mopapa.archiveRepository.create(
+          window,
+          { databaseName: databaseName }
+        );
+
+      await repository.replaceAll(
+        [],
+        [],
+        {
+          version: 1,
+          source: 'orphan-cleanup-test'
+        }
+      );
+
+      var database = await new Promise(function (resolve, reject) {
+        var request = window.indexedDB.open(
+          databaseName,
+          1
+        );
+
+        request.onsuccess = function () {
+          resolve(request.result);
+        };
+
+        request.onerror = function () {
+          reject(
+            request.error ||
+            new Error('Test database could not be opened')
+          );
+        };
+
+        request.onblocked = function () {
+          reject(
+            new Error('Test database opening was blocked')
+          );
+        };
+      });
+
+      await new Promise(function (resolve, reject) {
+        var transaction = database.transaction(
+          ['messages'],
+          'readwrite'
+        );
+
+        transaction.objectStore('messages').put({
+          id: 'legacy-orphan-message',
+          conversationId: 'missing-legacy-conversation',
+          text: 'Legacy orphan message'
+        });
+
+        transaction.oncomplete = resolve;
+
+        transaction.onerror = function () {
+          reject(
+            transaction.error ||
+            new Error('Legacy orphan could not be seeded')
+          );
+        };
+
+        transaction.onabort = function () {
+          reject(
+            transaction.error ||
+            new Error('Legacy orphan seed transaction aborted')
+          );
+        };
+      });
+
+      database.close();
+
+      var deletionResult =
+        await repository.deleteConversation(
+          'missing-legacy-conversation'
+        );
+
+      var archive = await repository.loadAll();
+      var metadata = await repository.getMetadata();
+
+      return {
+        deletionResult: deletionResult,
+        conversationCount: archive.conversations.length,
+        messages: archive.messages,
+        metadata: metadata
+      };
+    });
+
+    assert.deepStrictEqual(
+      result.deletionResult,
+      {
+        ok: true,
+        id: 'missing-legacy-conversation',
+        conversationDeleted: false,
+        messagesDeleted: 1
+      }
+    );
+
+    assert.strictEqual(
+      result.conversationCount,
+      0
+    );
+
+    assert.deepStrictEqual(
+      result.messages,
+      []
+    );
+
+    assert.deepStrictEqual(
+      result.metadata,
+      {
+        version: 1,
+        source: 'orphan-cleanup-test'
+      }
+    );
+  });
+
   await check('archive repository validates identifiers consistently and preserves records after failed individual writes', async function (page) {
     var result = await page.evaluate(async function () {
       var repository = window.Mopapa.archiveRepository.create(
