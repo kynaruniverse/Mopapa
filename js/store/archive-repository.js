@@ -521,6 +521,113 @@ Mopapa.archiveRepository = (function () {
       );
     }
 
+    function importSnapshot(conversations, messages, metadata) {
+      if (!validCandidateCollections(conversations, messages)) {
+        return Promise.reject(
+          new TypeError('Invalid archive snapshot collections')
+        );
+      }
+
+      if (!isPlainObject(metadata)) {
+        return Promise.reject(
+          new TypeError('Archive snapshot metadata is required')
+        );
+      }
+
+      return transact(
+        ['conversations', 'messages', 'metadata'],
+        'readwrite',
+        function (transaction, setResult, fail) {
+          var existingConversations = null;
+          var existingMessages = null;
+          var existingMetadata = undefined;
+
+          function importIfEmpty() {
+            if (
+              existingConversations === null ||
+              existingMessages === null ||
+              existingMetadata === undefined
+            ) {
+              return;
+            }
+
+            if (
+              existingConversations.length !== 0 ||
+              existingMessages.length !== 0 ||
+              existingMetadata !== null
+            ) {
+              setResult({
+                ok: false,
+                imported: false,
+                reason: 'destination-not-empty'
+              });
+              return;
+            }
+
+            try {
+              var conversationStore =
+                transaction.objectStore('conversations');
+
+              var messageStore =
+                transaction.objectStore('messages');
+
+              var metadataStore =
+                transaction.objectStore('metadata');
+
+              conversations.forEach(function (record) {
+                conversationStore.add(record);
+              });
+
+              messages.forEach(function (record) {
+                messageStore.add(record);
+              });
+
+              metadataStore.add({
+                key: 'archive',
+                value: metadata
+              });
+
+              setResult({
+                ok: true,
+                imported: true,
+                conversationCount: conversations.length,
+                messageCount: messages.length
+              });
+            } catch (error) {
+              fail(error);
+            }
+          }
+
+          requestResult(
+            transaction.objectStore('conversations').getAll(),
+            function (records) {
+              existingConversations = records;
+              importIfEmpty();
+            },
+            fail
+          );
+
+          requestResult(
+            transaction.objectStore('messages').getAll(),
+            function (records) {
+              existingMessages = records;
+              importIfEmpty();
+            },
+            fail
+          );
+
+          requestResult(
+            transaction.objectStore('metadata').get('archive'),
+            function (record) {
+              existingMetadata = record || null;
+              importIfEmpty();
+            },
+            fail
+          );
+        }
+      );
+    }
+    
     function putConversation(record) {
       if (!validRecord(record)) {
         return Promise.reject(
@@ -1071,6 +1178,7 @@ Mopapa.archiveRepository = (function () {
       loadAll: loadAll,
       loadConversation: loadConversation,
       replaceAll: replaceAll,
+      importSnapshot: importSnapshot,
       putConversation: putConversation,
       putMessage: putMessage,
       replaceConversation: replaceConversation,

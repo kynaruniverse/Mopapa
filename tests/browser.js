@@ -811,7 +811,175 @@ async function run() {
     );
   });
 
+  await check('archive snapshot import is atomic and never overwrites an existing destination', async function (page) {
+    var result = await page.evaluate(async function () {
+      var databaseName =
+        'mopapa-archive-import-test-' +
+        Date.now() +
+        '-' +
+        Math.floor(Math.random() * 1000000);
 
+      var repository =
+        window.Mopapa.archiveRepository.create(
+          window,
+          {
+            databaseName: databaseName,
+            version: 1,
+            validationMode: 'schema-v3'
+          }
+        );
+
+      var conversation = {
+        id: 'import-test-conversation',
+        title: 'Imported conversation',
+        origin: {
+          type: 'mopapa_native',
+          sourceId: null,
+          label: 'Created in Mopapa'
+        },
+        status: 'active',
+        participants: [],
+        createdAt: null,
+        updatedAt: null,
+        receivedAt: '2026-11-28T12:00:00.000Z',
+        governance: {}
+      };
+
+      var metadata = {
+        migrationType: 'schema-v3-localstorage-copy',
+        formatVersion: 1,
+        datasetId: '123e4567-e89b-42d3-a456-426614174000'
+      };
+
+      var firstImport = await repository.importSnapshot(
+        [conversation],
+        [],
+        metadata
+      );
+
+      var afterFirstImport = await repository.loadAll();
+      var savedMetadata = await repository.getMetadata();
+
+      var secondImport = await repository.importSnapshot(
+        [conversation],
+        [],
+        metadata
+      );
+
+      var afterSecondImport = await repository.loadAll();
+
+      var occupiedDatabaseName = databaseName + '-occupied';
+
+      var occupiedRepository =
+        window.Mopapa.archiveRepository.create(
+          window,
+          {
+            databaseName: occupiedDatabaseName,
+            version: 1,
+            validationMode: 'schema-v3'
+          }
+        );
+
+      var existingConversation = Object.assign(
+        {},
+        conversation,
+        {
+          id: 'existing-destination-conversation',
+          title: 'Must be preserved'
+        }
+      );
+
+      await occupiedRepository.replaceAll(
+        [existingConversation],
+        [],
+        {
+          existing: true
+        }
+      );
+
+      var occupiedImport =
+        await occupiedRepository.importSnapshot(
+          [conversation],
+          [],
+          metadata
+        );
+
+      var afterOccupiedImport =
+        await occupiedRepository.loadAll();
+
+      var occupiedMetadata =
+        await occupiedRepository.getMetadata();
+
+      return {
+        firstImport: firstImport,
+        firstConversationIds:
+          afterFirstImport.conversations.map(function (item) {
+            return item.id;
+          }),
+        firstMetadata: savedMetadata,
+        secondImport: secondImport,
+        secondConversationIds:
+          afterSecondImport.conversations.map(function (item) {
+            return item.id;
+          }),
+        occupiedImport: occupiedImport,
+        occupiedConversationIds:
+          afterOccupiedImport.conversations.map(function (item) {
+            return item.id;
+          }),
+        occupiedMetadata: occupiedMetadata
+      };
+    });
+
+    assert.strictEqual(result.firstImport.ok, true);
+    assert.strictEqual(result.firstImport.imported, true);
+    assert.strictEqual(result.firstImport.conversationCount, 1);
+    assert.strictEqual(result.firstImport.messageCount, 0);
+
+    assert.deepStrictEqual(
+      result.firstConversationIds,
+      ['import-test-conversation']
+    );
+
+    assert.deepStrictEqual(
+      result.firstMetadata,
+      {
+        migrationType: 'schema-v3-localstorage-copy',
+        formatVersion: 1,
+        datasetId: '123e4567-e89b-42d3-a456-426614174000'
+      }
+    );
+
+    assert.strictEqual(result.secondImport.ok, false);
+    assert.strictEqual(
+      result.secondImport.reason,
+      'destination-not-empty'
+    );
+
+    assert.deepStrictEqual(
+      result.secondConversationIds,
+      ['import-test-conversation']
+    );
+
+    assert.strictEqual(result.occupiedImport.ok, false);
+    assert.strictEqual(
+      result.occupiedImport.reason,
+      'destination-not-empty'
+    );
+
+    assert.deepStrictEqual(
+      result.occupiedConversationIds,
+      ['existing-destination-conversation']
+    );
+
+    assert.deepStrictEqual(
+      result.occupiedMetadata,
+      {
+        existing: true
+      }
+    );
+  });
+  
   await check('archive repository shares changes across instances and handles database version upgrades safely', async function (page) {
     var result = await page.evaluate(async function () {
       var databaseName =
