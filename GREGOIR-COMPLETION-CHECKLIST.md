@@ -79,7 +79,7 @@ These are foundations. They do not establish the full portable vault, approved k
 - [ ] Update `ROADMAP.md` with verified progress through Batch 27 and current test evidence.
 - [ ] Update `ENGINEERING.md` with the archive repository, strict schema-v3 mode and current verification baseline.
 - [ ] Update `README.md` and `docs/README.md` to point to the execution checklist.
-- [ ] Add this `COMPLETION-CHECKLIST.md` file to the repository root.
+- [ ] Add this `GREGOIR-COMPLETION-CHECKLIST.md` file to the repository root.
 - [ ] Push the documentation-alignment batch and verify the exact commit and Actions run.
 - [ ] Verify the portable archive independent-validation workflow and package state before claiming format reconciliation.
 - [ ] Verify the Vercel deployment status when relevant. Do not imply that the deployment has users or is a public beta.

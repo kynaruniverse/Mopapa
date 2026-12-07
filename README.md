@@ -50,7 +50,7 @@ The following capabilities remain development objectives rather than completed p
 
 See "ROADMAP.md" for verified progress and implementation sequencing.
 
-The latest verified implementation checkpoint is Batch 27 at commit "531ec289b19c7dbb1debf25a7acc984a9f94d14b". Its GitHub Actions run #669 passed 716 unit tests and 132 browser tests. See "ROADMAP.md" for the exact verification record and "COMPLETION-CHECKLIST.md" for the live execution tracker.
+The latest verified implementation checkpoint is Batch 27 at commit "531ec289b19c7dbb1debf25a7acc984a9f94d14b". Its GitHub Actions run #669 passed 716 unit tests and 132 browser tests. See "ROADMAP.md" for the exact verification record and "GREGOIR-COMPLETION-CHECKLIST.md" for the live execution tracker.
 
 The IndexedDB archive repository is implemented and tested in isolation. The live application still uses synchronous localStorage and has not migrated its archive data.
 
@@ -140,7 +140,7 @@ The four maintained root documents govern the current project:
 | `ENGINEERING.md` | Current architecture, technical decisions, security and engineering standards |
 | `ROADMAP.md` | Implementation stages, verified progress and outstanding work |
 | `README.md` | Project overview and navigation |
-| "COMPLETION-CHECKLIST.md" | Working checklist of verified batches, outstanding implementation work and core completion criteria |
+| "GREGOIR-COMPLETION-CHECKLIST.md" | Working checklist of verified batches, outstanding implementation work and core completion criteria |
 
 The checklist tracks execution but does not override the product definition, engineering authority or roadmap.
 

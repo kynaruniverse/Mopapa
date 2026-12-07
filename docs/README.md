@@ -11,7 +11,7 @@ File| Responsibility
 "PRODUCT.md"| GREGOIR product definition and governing vision
 "ENGINEERING.md"| Current technical architecture, security model and engineering standards
 "ROADMAP.md"| Implementation stages, verified progress and outstanding work
-"COMPLETION-CHECKLIST.md"| Working execution tracker for verified batches and remaining completion criteria
+"GREGOIR-COMPLETION-CHECKLIST.md"| Working execution tracker for verified batches and remaining completion criteria
 
 The completion checklist is a tracking document, not a separate product or engineering authority. When it conflicts with the governing documents, "PRODUCT.md", "ENGINEERING.md" and "ROADMAP.md" take precedence according to their defined responsibilities.
 

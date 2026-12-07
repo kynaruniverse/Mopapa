@@ -1451,7 +1451,7 @@ Failure, denial, interruption, recovery and misuse cases must be considered wher
 
 The implementation process must remain practical and verifiable.
 
-"COMPLETION-CHECKLIST.md" is the working execution tracker. It records completed verified batches, outstanding implementation work and the 32 core product acceptance criteria. It does not override this roadmap, the product definition or the engineering authority.
+"GREGOIR-COMPLETION-CHECKLIST.md" is the working execution tracker. It records completed verified batches, outstanding implementation work and the 32 core product acceptance criteria. It does not override this roadmap, the product definition or the engineering authority.
 
 For each substantial development batch:
 
