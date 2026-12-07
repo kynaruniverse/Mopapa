@@ -75,6 +75,7 @@ function boot(storage, storageApi) {
     'store/archive-repository',
     'store',
     'archive/integrity',
+    'store/archive-migration',
     'archive/chatgpt-import',
     'understand/rules',
     'understand/custom-rooms',
@@ -13212,6 +13213,336 @@ test('archive snapshot remains available in read-only tabs', function () {
   );
 
   assert.strictEqual(w.localStorage.getItem('mopapa.v1'), beforeRaw);
+});
+
+function makeArchiveMigrationTestHarness(options) {
+  options = options || {};
+
+  const w = boot({});
+  const datasetId = '123e4567-e89b-42d3-a456-426614174000';
+
+  const payload = {
+    datasetId: datasetId,
+    conversations: [
+      {
+        id: 'con_migration_test',
+        title: 'Migration source'
+      }
+    ],
+    messages: []
+  };
+
+  const snapshot = {
+    ok: true,
+    formatVersion: 1,
+    datasetId: datasetId,
+    conversations: payload.conversations,
+    messages: payload.messages,
+    conversationCount: 1,
+    messageCount: 0,
+    sourceCanonicalJSON:
+      w.Mopapa.archiveIntegrity.canonicalize(payload)
+  };
+
+  const state = {
+    conversations: [],
+    messages: [],
+    metadata: null
+  };
+
+  let importCalls = 0;
+
+  function clone(value) {
+    return JSON.parse(JSON.stringify(value));
+  }
+
+  const repository = {
+    loadAll: function () {
+      return Promise.resolve({
+        conversations: clone(state.conversations),
+        messages: clone(state.messages)
+      });
+    },
+
+    getMetadata: function () {
+      return Promise.resolve(clone(state.metadata));
+    },
+
+    importSnapshot: function (conversations, messages, metadata) {
+      importCalls++;
+
+      if (
+        state.conversations.length ||
+        state.messages.length ||
+        state.metadata !== null
+      ) {
+        return Promise.resolve({
+          ok: false,
+          imported: false,
+          reason: 'destination-not-empty'
+        });
+      }
+
+      state.conversations = clone(conversations);
+      state.messages = clone(messages);
+      state.metadata = clone(metadata);
+
+      if (options.corruptReadback) {
+        state.conversations[0].title = 'Altered after import';
+      }
+
+      return Promise.resolve({
+        ok: true,
+        imported: true
+      });
+    }
+  };
+
+  const migration = w.Mopapa.archiveMigration.create({
+    getSnapshot: function () {
+      return snapshot;
+    },
+    repository: repository
+  });
+
+  return {
+    window: w,
+    snapshot: snapshot,
+    state: state,
+    migration: migration,
+    importCalls: function () {
+      return importCalls;
+    }
+  };
+}
+
+test('archive migration accepts the real validated store snapshot', async function () {
+  const w = boot({});
+  w.Mopapa.store.load();
+
+  assert.strictEqual(
+    w.Mopapa.store.migrateSchemaV3().ok,
+    true
+  );
+
+  assert.strictEqual(
+    w.Mopapa.store.createConversation({
+      id: 'con_real_migration_snapshot',
+      title: 'Real store snapshot',
+      origin: {
+        type: 'mopapa_native',
+        sourceId: null,
+        label: 'Created in Mopapa'
+      },
+      status: 'active',
+      participants: [],
+      createdAt: null,
+      updatedAt: null,
+      receivedAt: '2026-11-28T12:00:00.000Z',
+      governance: {}
+    }).ok,
+    true
+  );
+
+  const sourceBefore = w.localStorage.getItem('mopapa.v1');
+  const snapshot = w.Mopapa.store.getArchiveSnapshot();
+
+  assert.strictEqual(snapshot.ok, true);
+
+  const state = {
+    conversations: [],
+    messages: [],
+    metadata: null
+  };
+
+  function clone(value) {
+    return JSON.parse(JSON.stringify(value));
+  }
+
+  const repository = {
+    loadAll: function () {
+      return Promise.resolve({
+        conversations: clone(state.conversations),
+        messages: clone(state.messages)
+      });
+    },
+
+    getMetadata: function () {
+      return Promise.resolve(clone(state.metadata));
+    },
+
+    importSnapshot: function (conversations, messages, metadata) {
+      state.conversations = clone(conversations);
+      state.messages = clone(messages);
+      state.metadata = clone(metadata);
+
+      return Promise.resolve({
+        ok: true,
+        imported: true
+      });
+    }
+  };
+
+  const migration = w.Mopapa.archiveMigration.create({
+    getSnapshot: function () {
+      return snapshot;
+    },
+    repository: repository
+  });
+
+  const result = await migration.run();
+
+  assert.strictEqual(result.ok, true);
+  assert.strictEqual(result.imported, true);
+  assert.strictEqual(
+    state.conversations[0].id,
+    'con_real_migration_snapshot'
+  );
+
+  assert.strictEqual(
+    state.metadata.digest,
+    result.digest
+  );
+
+  assert.strictEqual(
+    w.localStorage.getItem('mopapa.v1'),
+    sourceBefore
+  );
+});
+
+test('archive migration copies, digests and verifies the source without changing it', async function () {
+  const harness = makeArchiveMigrationTestHarness();
+  const originalSnapshot = JSON.stringify(harness.snapshot);
+
+  const result = await harness.migration.run();
+
+  assert.strictEqual(result.ok, true);
+  assert.strictEqual(result.imported, true);
+  assert.strictEqual(result.alreadyImported, false);
+  assert.strictEqual(result.sourcePreserved, true);
+  assert.strictEqual(result.conversationCount, 1);
+  assert.strictEqual(result.messageCount, 0);
+  assert.strictEqual(result.digestAlgorithm, 'sha256');
+  assert.strictEqual(result.digest.length, 64);
+
+  assert.strictEqual(
+    harness.state.conversations[0].id,
+    'con_migration_test'
+  );
+
+  assert.strictEqual(
+    harness.state.conversations[0].title,
+    'Migration source'
+  );
+
+  assert.strictEqual(
+    harness.state.metadata.migrationType,
+    'mopapa-schema-v3-indexeddb-copy'
+  );
+
+  assert.strictEqual(
+    harness.state.metadata.datasetId,
+    harness.snapshot.datasetId
+  );
+
+  assert.strictEqual(
+    harness.state.metadata.conversationCount,
+    1
+  );
+
+  assert.strictEqual(
+    harness.state.metadata.messageCount,
+    0
+  );
+
+  assert.strictEqual(
+    harness.state.metadata.digest,
+    result.digest
+  );
+
+  assert.strictEqual(
+    JSON.stringify(harness.snapshot),
+    originalSnapshot
+  );
+
+  assert.strictEqual(harness.importCalls(), 1);
+});
+
+test('archive migration recognises an identical completed copy without importing again', async function () {
+  const harness = makeArchiveMigrationTestHarness();
+
+  const first = await harness.migration.run();
+  const second = await harness.migration.run();
+
+  assert.strictEqual(first.ok, true);
+  assert.strictEqual(first.imported, true);
+
+  assert.strictEqual(second.ok, true);
+  assert.strictEqual(second.imported, false);
+  assert.strictEqual(second.alreadyImported, true);
+  assert.strictEqual(second.digest, first.digest);
+  assert.strictEqual(harness.importCalls(), 1);
+});
+
+test('archive migration refuses an occupied destination without changing it', async function () {
+  const harness = makeArchiveMigrationTestHarness();
+
+  harness.state.conversations = [
+    {
+      id: 'con_existing_destination',
+      title: 'Existing destination'
+    }
+  ];
+
+  harness.state.metadata = {
+    migrationType: 'unrelated-existing-data'
+  };
+
+  const before = JSON.stringify(harness.state);
+  const result = await harness.migration.run();
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(result.reason, 'destination-not-empty');
+  assert.strictEqual(result.sourcePreserved, true);
+  assert.strictEqual(JSON.stringify(harness.state), before);
+  assert.strictEqual(harness.importCalls(), 0);
+});
+
+test('archive migration rejects a source snapshot whose canonical content changed', async function () {
+  const harness = makeArchiveMigrationTestHarness();
+
+  harness.snapshot.conversations[0].title =
+    'Changed after canonical snapshot creation';
+
+  const result = await harness.migration.run();
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(result.reason, 'source-canonical-mismatch');
+  assert.strictEqual(harness.importCalls(), 0);
+  assert.strictEqual(harness.state.conversations.length, 0);
+  assert.strictEqual(harness.state.metadata, null);
+});
+
+test('archive migration reports failed readback verification without deleting the source', async function () {
+  const harness = makeArchiveMigrationTestHarness({
+    corruptReadback: true
+  });
+
+  const originalSnapshot = JSON.stringify(harness.snapshot);
+  const result = await harness.migration.run();
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(
+    result.reason,
+    'readback-verification-failed'
+  );
+  assert.strictEqual(result.imported, true);
+  assert.strictEqual(result.sourcePreserved, true);
+  assert.strictEqual(
+    JSON.stringify(harness.snapshot),
+    originalSnapshot
+  );
+  assert.strictEqual(harness.importCalls(), 1);
 });
 
 test('archive snapshot refuses data changed by another tab', function () {
