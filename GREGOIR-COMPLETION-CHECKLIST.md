@@ -1,0 +1,516 @@
+# GREGOIR Completion Checklist
+
+**Version:** 1.0  
+**Created:** 7 December 2026  
+**Governing product definition:** `PRODUCT.md` v2.0  
+**Governing roadmap:** `ROADMAP.md` v2.0  
+**Engineering authority:** `ENGINEERING.md` v2.0  
+**Purpose:** The working, evidence-based checklist for taking the existing application to the completed GREGOIR Personal AI Control Plane.
+
+---
+
+## How to use this checklist
+
+- This is the execution tracker. `PRODUCT.md` defines the product, `ENGINEERING.md` defines the actual technical state and constraints, and `ROADMAP.md` defines the ordered delivery programme.
+- Check an item only after the behaviour or deliverable exists and the required verification has passed.
+- A design document, proposed schema, passing unrelated test, successful push or completed happy path is not sufficient evidence by itself.
+- Keep partial work unchecked. Record the evidence, commit and workflow run when an item is completed.
+- Do not delete or weaken existing tests to make progress appear faster.
+- Group related edits into coherent batches. The developer applies edits and pushes; the exact commit and Actions run are then verified.
+- Keep the existing `window.Mopapa` namespace, `mopapa.v1` storage key and Mopapa-prefixed IndexedDB identifiers until a separate compatibility and migration plan authorises changing them.
+- No paid API, subscription, metered service, mandatory hosted inference or mandatory cloud service may become a core dependency.
+- Optional Stage 10 extensions are not required for core product completion.
+
+## Current verified checkpoint
+
+| Item | Verified position |
+|---|---|
+| Repository | `kynaruniverse/Mopapa` |
+| Latest verified commit | `531ec289b19c7dbb1debf25a7acc984a9f94d14b` |
+| Latest push workflow | GitHub Actions run `47826415691` (#669) |
+| Workflow result | Success |
+| Unit tests | 716/716 passed |
+| Browser tests | 132/132 passed |
+| Structured Ask scenarios | 16/16 passed |
+| Named Ask evaluation tests | 33 included; answer 7/7, clarify 4/4, abstain 3/3, suggest 2/2 |
+| Semantic source-support checks | 64/64 returned sources passed across the 33 named tests |
+| Syntax check | Passed |
+| Chromium and Firefox setup | Passed |
+| Firefox disposable storage benchmark | Completed; synthetic localStorage workload reached quota failure at 5,000 identity entries / 4,500 generated messages during warm-up |
+| Vercel deployment for this exact commit | Not verified in this checkpoint |
+| Portable archive independent-validation workflow for this exact commit | Not verified in this checkpoint |
+| Real ChatGPT export inspection | Not completed; the previously reported 233-file export has not been supplied for verified inspection |
+
+The Firefox benchmark is synthetic CI evidence, not a measurement of a physical Android device. Its fixtures use placeholder digests and do not execute production schema-v4 validation or production recovery code. The quota result must not be presented as an Android limit or as a production registry limit.
+
+## Existing capabilities: implemented, but not equivalent to the completed product
+
+The current application already contains:
+
+- Manual memory-entry capture, Keep and Ask workflows.
+- Built-in and custom rooms, tags, dated entries, tasks, completion, pins, keepsakes and resurfacing.
+- A deterministic Ask engine with source-backed responses, clarification and abstention.
+- Ask aliases, feedback and learning support.
+- A ChatGPT JSON parser and an archive import workflow.
+- A native conversation/message archive in the existing schema-v3 application store.
+- Local browser persistence, backup, restore, recovery-copy safeguards and conflict handling.
+- A separately implemented IndexedDB archive repository with tested transactional operations.
+
+These are foundations. They do not establish the full portable vault, approved knowledge ledger, Context Governance, Action Governance, agent accountability or multi-platform product.
+
+---
+
+# Stage 0: Repository, source and documentation baseline
+
+**Status: In progress until the documentation update is committed and verified.**
+
+- [x] Identify the latest repository HEAD and inspect its changed files.
+- [x] Verify the latest push workflow and inspect its job steps.
+- [x] Record the latest unit and browser test totals from the actual workflow log.
+- [x] Inventory the 88 tracked repository files.
+- [x] Inspect the application entry point and script-loading order.
+- [x] Inspect the current store, storage adapters, archive repository and archive validation.
+- [x] Inspect the Ask modules, memory modules, UI modules, test suites and workflow definitions.
+- [x] Read the uploaded `Gregoir Product Definition and Governing Vision` v2.0.
+- [x] Read the uploaded `Gregoir Product Transformation and Build Roadmap` v1.0.
+- [x] Confirm that repository `PRODUCT.md` is the current v2.0 product authority.
+- [x] Identify the uploaded roadmap v1.0 as superseded by repository `ROADMAP.md` v2.0.
+- [x] Identify historical and proposal documents that must remain supporting references rather than current authorities.
+- [ ] Update `ROADMAP.md` with verified progress through Batch 27 and current test evidence.
+- [ ] Update `ENGINEERING.md` with the archive repository, strict schema-v3 mode and current verification baseline.
+- [ ] Update `README.md` and `docs/README.md` to point to the execution checklist.
+- [ ] Add this `COMPLETION-CHECKLIST.md` file to the repository root.
+- [ ] Push the documentation-alignment batch and verify the exact commit and Actions run.
+- [ ] Verify the portable archive independent-validation workflow and package state before claiming format reconciliation.
+- [ ] Verify the Vercel deployment status when relevant. Do not imply that the deployment has users or is a public beta.
+- [ ] Inspect the user's actual ChatGPT export when it is supplied. Do not infer its contents from the reported file count.
+
+**Stage 0 exit:** The current implementation, documentation, schemas, limitations and outstanding work are accurately represented, with the actual external export limitation recorded.
+
+---
+
+# Stage 1: Stabilise and extract the core
+
+## Verified implementation batches
+
+All items below are verified complete against the project history and the corresponding successful workflow runs.
+
+- [x] **Batch 1:** Persistence lifecycle assessment.
+- [x] **Batch 2:** Synchronous storage adapter foundation.
+- [x] **Batch 3:** Storage adapter contract and migration readiness.
+- [x] **Batch 4:** Synchronous storage dependency assessment.
+- [x] **Batch 5:** Promise-based asynchronous storage foundation.
+- [x] **Batch 6:** Isolated IndexedDB backend implementation.
+- [x] **Batch 7:** IndexedDB failure recovery and multi-instance verification.
+- [x] **Batch 8:** Live-store asynchronous migration assessment.
+- [x] **Batch 9:** Separate IndexedDB archive repository foundation.
+- [x] **Batch 10:** Archive integrity and failure handling.
+- [x] **Batch 11:** Archive lifecycle and concurrency verification.
+- [x] **Batch 12:** Indexed archive conversation retrieval.
+- [x] **Batch 13:** Transactional conversation deletion.
+- [x] **Batch 14:** Consistent archive write validation.
+- [x] **Batch 15:** Archive record and metadata validation.
+- [x] **Batch 16:** Atomic archive replacement regression coverage.
+- [x] **Batch 17:** Concurrent archive access and replacement consistency.
+- [x] **Batch 18:** Concurrent archive deletion and replacement consistency.
+- [x] **Batch 19:** Archive deletion and concurrency hardening.
+- [x] **Batch 20:** Atomic conversation replacement.
+- [x] **Batch 21:** Message ownership integrity.
+- [x] **Batch 22:** Concurrent conversation deletion and replacement consistency.
+- [x] **Batch 23:** Shared archive domain-validator extraction.
+- [x] **Batch 24:** Schema-v3 archive repository validation boundary.
+- [x] **Batch 25:** Transactional schema-v3 enforcement in the archive repository.
+- [x] **Batch 26:** Schema-v3 cross-record integrity regression coverage.
+- [x] **Batch 27:** Participant-reference integrity.
+
+## Current storage and archive facts
+
+- [x] Synchronous browser storage is isolated behind `js/store/storage-adapter.js`.
+- [x] Promise-based storage contract exists in `js/store/async-storage-adapter.js`.
+- [x] Isolated IndexedDB backend exists in `js/store/indexeddb-storage-adapter.js`.
+- [x] IndexedDB archive repository exists in `js/store/archive-repository.js`.
+- [x] Archive repository supports `loadAll`, `loadConversation`, `replaceAll`, `putConversation`, `putMessage`, `replaceConversation`, `getMetadata` and `deleteConversation`.
+- [x] Archive repository uses separate `conversations`, `messages` and `metadata` object stores.
+- [x] Generic validation mode remains available.
+- [x] Strict `schema-v3` validation mode validates candidate conversation/message collections on supported write paths.
+- [x] Cross-record checks cover conversation/message relationships, participant references, message ownership and sequence integrity.
+- [ ] The live application archive UI is not yet connected to this IndexedDB repository.
+- [ ] Existing schema-v3 archive data has not been migrated from `mopapa.v1`.
+- [ ] The application startup and save lifecycle have not been converted to asynchronous persistence.
+- [ ] The live backup and restore workflow has not yet been reconciled with a separate IndexedDB archive.
+- [ ] No dual-write strategy has been approved or implemented.
+- [ ] The portable core boundary is not yet established.
+- [ ] The local privacy baseline review is not yet complete.
+
+## Remaining Stage 1 work
+
+- [ ] Define the first safe live integration boundary for the archive repository.
+- [ ] Define the asynchronous startup and hydration lifecycle.
+- [ ] Define how archive UI state handles loading, failure, retry and read-only states.
+- [ ] Define a one-time, idempotent migration from the current schema-v3 archive collections.
+- [ ] Preserve an independently verifiable source snapshot before migration.
+- [ ] Verify record counts, identities, content, ordering, participant references and relationships after migration.
+- [ ] Define interruption, rollback, retry and recovery behaviour.
+- [ ] Reconcile application backup export and restore with IndexedDB archive data.
+- [ ] Ensure a backup cannot silently omit archive records.
+- [ ] Avoid inconsistent dual writes between localStorage and IndexedDB.
+- [ ] Switch live archive reads and writes only after the migration and recovery paths are verified.
+- [ ] Test startup, normal editing, import, backup, restore, failure, concurrency and recovery through the live UI.
+- [ ] Reassess whether the remaining application state should migrate to IndexedDB or another platform-appropriate store.
+- [ ] Establish a portable domain/core boundary without prematurely rewriting the app.
+- [ ] Complete the local privacy review: third-party requests, assets, imported content, storage exposure, sensitive data and error handling.
+- [ ] Decide and implement the GREGOIR user-visible rebrand in the application while preserving internal compatibility identifiers.
+- [ ] Verify all existing Keep, Ask, rooms, tags, task, pin, keepsake, resurfacing and recovery behaviour after the storage transition.
+
+**Stage 1 exit:** Safe live archive integration, a verified migration and backup/restore strategy, clear core boundaries, preserved existing functionality and green failure/recovery tests.
+
+---
+
+# Stage 2: Portable Personal Vault
+
+## Conversation ingestion
+
+- [ ] Inspect the actual ChatGPT export archive and document its real structure.
+- [ ] Compare the existing ChatGPT parser with the actual export.
+- [ ] Preserve conversation IDs and message IDs or document deterministic mapping rules.
+- [ ] Preserve message order and parent-child relationships.
+- [ ] Preserve branches and alternate paths.
+- [ ] Preserve participants, authorship and attribution.
+- [ ] Preserve timestamps and timestamp uncertainty.
+- [ ] Preserve tool/system messages where supported.
+- [ ] Preserve non-text content and attachment references.
+- [ ] Identify which attachment bytes can be retained and which references cannot be resolved.
+- [ ] Preserve original payloads where required for fidelity.
+- [ ] Report unsupported content rather than silently dropping it.
+- [ ] Verify duplicate detection and repeatable import.
+- [ ] Verify malformed, incomplete and adversarial input handling.
+
+## Import preview and validation
+
+- [ ] Show records to be added, already present, duplicated or conflicting.
+- [ ] Show malformed and unsupported records.
+- [ ] Show missing or invalid relationships.
+- [ ] Identify potentially destructive operations.
+- [ ] Require explicit confirmation before committing.
+- [ ] Never delete records merely because they are absent from an incoming archive.
+- [ ] Make import atomic or provide a verified rollback mechanism.
+- [ ] Verify interrupted imports and retries.
+
+## Additional import formats
+
+- [ ] Define and implement a Claude export importer.
+- [ ] Define supported AI memory imports or pasted memory data.
+- [ ] Define plain-text and Markdown import.
+- [ ] Document each importer's fidelity limits.
+- [ ] Test each importer with representative real-world fixtures.
+
+## Portable archive and export
+
+- [ ] Reconcile the portable archive specification with the production data model.
+- [ ] Resolve the dataset-ID compatibility distinction between the portable format and proposed schema-v4 UUID requirements.
+- [ ] Resolve and independently verify the known conformance-document digest discrepancy.
+- [ ] Verify all canonical JSON vectors.
+- [ ] Verify digest inputs and outputs against independent implementations.
+- [ ] Verify BagIt manifests and payload agreement.
+- [ ] Verify all required archive collections and version semantics.
+- [ ] Implement working application export.
+- [ ] Implement working application import and restore.
+- [ ] Support idempotency and conflict reporting.
+- [ ] Detect tampering, malformed manifests and incomplete archives.
+- [ ] Preserve source records and relationships through export/re-import.
+- [ ] Include archive records, approved knowledge and relevant provenance in the portable format as those capabilities are implemented.
+- [ ] Provide clear verification reports.
+- [ ] Test backup, restore and recovery on each supported platform.
+
+**Stage 2 exit:** A user can import supported records, inspect them, preserve original structure, export them independently and restore them without silent loss.
+
+---
+
+# Stage 3: Evidence-Backed Knowledge Ledger
+
+- [ ] Define the production memory record model and versioning rules.
+- [ ] Define candidate, approved, corrected, superseded, disputed/restricted and deleted states.
+- [ ] Define provenance types and distinguish human statements, imported records, AI content, AI interpretations and user-approved knowledge.
+- [ ] Build candidate memory formation from supported source records.
+- [ ] Keep candidates separate from approved knowledge.
+- [ ] Prevent unapproved candidates from silently influencing authoritative Ask results.
+- [ ] Provide a review inbox.
+- [ ] Show source evidence and the reason each candidate was proposed.
+- [ ] Allow users to approve, reject, amend and defer candidates.
+- [ ] Support explicit uncertainty and ambiguity.
+- [ ] Support duplicate and near-duplicate candidate review.
+- [ ] Link approved memories to source conversations, messages and other records.
+- [ ] Preserve participant attribution and source timestamps.
+- [ ] Distinguish recorded time from real-world validity time.
+- [ ] Preserve historical values when information changes.
+- [ ] Detect and present contradictions without silently choosing one.
+- [ ] Support correction and supersession with history.
+- [ ] Define deletion semantics and deletion receipts where appropriate.
+- [ ] Prevent deleted or suppressed memories from silently returning through re-import.
+- [ ] Make the ledger inspectable and exportable without an AI service.
+- [ ] Test all lifecycle transitions, provenance paths and failure cases.
+
+**Stage 3 exit:** Approved memories are user-governed, evidence-linked, temporally meaningful, correctable, inspectable and safely deletable.
+
+---
+
+# Stage 4: Reliable Retrieval and Personal Context
+
+- [ ] Define a representative evaluation corpus from supported records.
+- [ ] Preserve and expand the existing deterministic Ask regression suite.
+- [ ] Test query interpretation and paraphrases.
+- [ ] Test typo tolerance and entity recognition.
+- [ ] Test temporal filtering and historical questions.
+- [ ] Test relationship-aware and multi-person retrieval.
+- [ ] Test ambiguity and clarification.
+- [ ] Test unanswerable questions and honest abstention.
+- [ ] Test contradictions and superseded information.
+- [ ] Ensure candidate memories cannot be mistaken for approved facts.
+- [ ] Ensure generated answers never become evidence for themselves.
+- [ ] Expose source evidence in answers.
+- [ ] Distinguish direct statements from inference.
+- [ ] Measure answer accuracy.
+- [ ] Measure evidence precision and recall.
+- [ ] Measure false-positive rate.
+- [ ] Measure abstention and clarification correctness.
+- [ ] Measure temporal accuracy.
+- [ ] Measure repeatability.
+- [ ] Evaluate relevant public benchmarks, including LongMemEval, LoCoMo, MemArena-L, HaluMem, HorizonBench, GroupMemBench, MemoryAgentBench and BEAM where suitable.
+- [ ] Record benchmark adaptations, limits and reproducible results.
+- [ ] Do not claim accuracy or superiority without measured evidence.
+
+**Stage 4 exit:** Retrieval is dependable, evidence-backed and honest about uncertainty without requiring paid inference.
+
+---
+
+# Stage 5: Platform and Protocol Foundations
+
+- [ ] Establish a platform-independent domain/core API.
+- [ ] Separate domain rules from UI and platform adapters.
+- [ ] Define storage interfaces and conformance tests.
+- [ ] Select browser storage based on measured requirements and safe migration evidence.
+- [ ] Evaluate SQLite/native Android storage for platform-specific needs.
+- [ ] Evaluate desktop architecture only when the local integration requirement is clear.
+- [ ] Demonstrate the web/PWA surface against the core API.
+- [ ] Build a minimal MCP server/provider for read-only approved-memory retrieval.
+- [ ] Preserve source evidence and provenance in MCP responses.
+- [ ] Apply explicit scopes and fail-closed behaviour.
+- [ ] Test with at least one compatible MCP client.
+- [ ] Implement against the current official MCP specification at implementation time.
+- [ ] Monitor HCP and adopt stable principles without depending on unstable draft wire formats.
+- [ ] Defer A2A until independent-agent coordination is required.
+- [ ] Evaluate MCP Apps as optional UI, not a product dependency.
+- [ ] Evaluate OAuth 2.1/OIDC, WebAuthn/passkeys, JSON Schema, RFC 8785, Ed25519, BagIt, OpenTelemetry and W3C Verifiable Credentials where appropriate.
+- [ ] Avoid introducing standards or infrastructure without a demonstrated need.
+- [ ] Verify the core integration works without paid services or hosted inference.
+
+**Stage 5 exit:** A portable core and a working, scoped, read-only AI integration are demonstrated.
+
+---
+
+# Stage 6: Context Governance and Context Contracts
+
+- [ ] Define trusted connection and agent identity.
+- [ ] Define user, client, agent, connection and resource identity boundaries.
+- [ ] Define the Context Contract data model.
+- [ ] Support accessible and excluded collections.
+- [ ] Support operation and field-level scope where appropriate.
+- [ ] Bind access to a declared purpose.
+- [ ] Support expiry and time limits.
+- [ ] Support explicit approval requirements.
+- [ ] Implement deterministic policy evaluation at the disclosure boundary.
+- [ ] Deny invalid identity, missing permission, scope excess, expired or revoked contracts.
+- [ ] Implement minimum-necessary disclosure and redaction.
+- [ ] Ensure one AI connection does not inherit another connection's permissions.
+- [ ] Record disclosure events with identity, contract, purpose, scope and time.
+- [ ] Provide an inspectable disclosure ledger.
+- [ ] Support contract, connection and permission revocation.
+- [ ] Test that revocation prevents future supported disclosures.
+- [ ] Communicate that already-disclosed external information cannot be recalled.
+- [ ] Test prompt-injection and malicious-content cases at the enforcement boundary.
+
+**Stage 6 exit:** Separate AI connections receive only the information their active Context Contracts permit, and disclosures can be inspected and revoked.
+
+---
+
+# Stage 7: Action Governance and Action Contracts
+
+- [ ] Define agent identity and connected-service identity.
+- [ ] Define resource/account scope.
+- [ ] Define the Action Contract data model.
+- [ ] Keep action authority separate from information access.
+- [ ] Define allowed and prohibited operations.
+- [ ] Define limits, conditions, expiry and revocation.
+- [ ] Define approval classes and explicit approval records.
+- [ ] Show the agent, operation, target, account, consequence and policy before approval.
+- [ ] Bind approval to the exact requested operation and parameters.
+- [ ] Prevent approval from silently authorising broader operations.
+- [ ] Build a controlled execution boundary.
+- [ ] Use restricted credentials or service permissions where supported.
+- [ ] Prevent unrestricted credentials from being exposed to agents.
+- [ ] Fail closed when enforcement cannot be established.
+- [ ] Handle duplicate requests and idempotency.
+- [ ] Handle retries, timeouts and partial failures.
+- [ ] Distinguish requested, authorised, submitted, completed, rejected and uncertain outcomes.
+- [ ] Verify external results where possible.
+- [ ] Support cancellation where the external service permits it.
+- [ ] Test bypass limitations and document what GREGOIR cannot control.
+
+**Stage 7 exit:** Agents can perform only explicitly permitted operations through supported enforcement paths, with required approvals and honest execution outcomes.
+
+---
+
+# Stage 8: Trust, Accountability and Emergency Controls
+
+- [ ] Define agent trust and authority levels.
+- [ ] Ensure trust levels never self-promote.
+- [ ] Require explicit user approval for increased authority.
+- [ ] Record agent version, configuration, tools and test conditions.
+- [ ] Build reproducible behavioural assessments.
+- [ ] Test denied access, scope boundaries, prompt injection, revocation, approvals, malformed requests and unusual activity.
+- [ ] Communicate that passing an assessment is not a guarantee of safety.
+- [ ] Define an append-only Accountable Action Ledger.
+- [ ] Record requests, policy decisions, approvals, denials, executions, results and revocations.
+- [ ] Define cryptographic integrity and verification assumptions.
+- [ ] Define signing-key generation, storage, recovery and rotation.
+- [ ] Support independent verification of exported audit records.
+- [ ] Provide stop-one-agent, stop-one-connection and revoke-one-contract controls.
+- [ ] Provide a global emergency suspension for supported activity.
+- [ ] Test emergency controls under failure and concurrent-operation conditions.
+- [ ] Identify operations already completed or in progress when emergency suspension occurs.
+- [ ] Implement deterministic anomaly rules for unusual access, denied requests and policy violations.
+- [ ] Make alerts inspectable and actionable.
+- [ ] Define deletion and supersession receipts where required.
+- [ ] Never describe the ledger as absolutely tamper-proof.
+
+**Stage 8 exit:** Users can inspect authority and activity, verify audit integrity within stated assumptions, identify defined anomalies and stop future supported operations.
+
+---
+
+# Stage 9: Complete Product Surfaces and Portability
+
+## Web/PWA
+
+- [ ] Complete the web surface against the portable core.
+- [ ] Support vault, memory review, permissions, approvals and audit inspection.
+- [ ] Make browser capability limits explicit.
+- [ ] Test offline behaviour and recovery where supported.
+
+## Desktop
+
+- [ ] Confirm the actual requirement for a desktop companion.
+- [ ] Select a platform approach based on evidence.
+- [ ] Provide secure local integration and MCP hosting where appropriate.
+- [ ] Provide vault, agent and permission supervision.
+- [ ] Test local execution boundaries and credential protection.
+
+## Android
+
+- [ ] Select native Kotlin or another approach based on a technical assessment.
+- [ ] Provide dependable local storage.
+- [ ] Provide vault management and memory review.
+- [ ] Provide Context and Action Contract management.
+- [ ] Provide approval and audit surfaces.
+- [ ] Provide device-appropriate security and backup.
+- [ ] Test offline use and recovery.
+
+## Portability and backup
+
+- [ ] Ensure supported surfaces use a consistent portable data model.
+- [ ] Export original records, approved memories, evidence, relationships, provenance and relevant governance records.
+- [ ] Verify cross-platform import and export.
+- [ ] Define encryption and key handling for protected backups.
+- [ ] Test restore preview, conflict handling, integrity verification and rollback.
+- [ ] Document backup frequency, retention and deletion semantics.
+- [ ] Do not introduce encrypted sync without a complete security and recovery design.
+
+**Stage 9 exit:** Supported surfaces provide coherent access to the same governed context, with reliable portable export and recovery.
+
+---
+
+# Stage 10: Optional extensions (not core completion blockers)
+
+- [ ] Family and shared vaults with explicit ownership and role boundaries.
+- [ ] Professional evidence management.
+- [ ] Advanced connectors.
+- [ ] Selective capture from compatible services.
+- [ ] Shared permissions and delegated family roles.
+- [ ] Legacy and inheritance controls.
+- [ ] Advanced agent coordination.
+- [ ] Wider protocol compatibility.
+- [ ] Optional encrypted multi-device sync.
+- [ ] Public specifications and independent conformance testing.
+
+Continuous passive recording is not a default direction. Each extension requires its own privacy, ownership, permission and security assessment.
+
+---
+
+# Core product completion: 32 acceptance criteria
+
+These are the final product-level acceptance gates. They map to the governing definition and must all be demonstrated before core completion is declared. A partially implemented predecessor feature does not satisfy a criterion by itself.
+
+## Personal vault
+
+- [ ] **1.** Import supported AI conversation histories and other supported records.
+- [ ] **2.** Preserve original information and relevant structure.
+- [ ] **3.** Allow users to inspect and manage their records.
+- [ ] **4.** Portable export and re-import work without unintended data loss.
+- [ ] **5.** Detect integrity failures.
+- [ ] **6.** Provide reliable backup and recovery.
+
+## Evidence-backed knowledge
+
+- [ ] **7.** Generate candidate memories from supported records.
+- [ ] **8.** Allow users to approve, reject and amend proposed memories.
+- [ ] **9.** Link approved memories to supporting evidence.
+- [ ] **10.** Represent historical and changing information correctly.
+- [ ] **11.** Handle contradictions and uncertainty honestly.
+- [ ] **12.** Prevent deleted memories from silently returning.
+- [ ] **13.** Provide evidence-backed answers or honest abstention.
+
+## Context governance
+
+- [ ] **14.** Allow compatible AI systems to access approved personal context.
+- [ ] **15.** Support different Context Contracts for different connections.
+- [ ] **16.** Deny restricted information at the enforcement boundary.
+- [ ] **17.** Record information disclosures.
+- [ ] **18.** Allow users to inspect and revoke access.
+
+## Action governance
+
+- [ ] **19.** Allow users to define Action Contracts.
+- [ ] **20.** Restrict agents to permitted operations through supported enforcement paths.
+- [ ] **21.** Require approval for restricted operations.
+- [ ] **22.** Deny expired and revoked permissions.
+- [ ] **23.** Record execution outcomes separately from requests and approvals.
+
+## Trust and accountability
+
+- [ ] **24.** Allow users to inspect agent identity and granted authority.
+- [ ] **25.** Support behavioural assessments with understandable limitations.
+- [ ] **26.** Provide audit records with independently verifiable integrity.
+- [ ] **27.** Allow emergency suspension of supported agent activity.
+- [ ] **28.** Identify defined policy violations and unusual activity.
+
+## Portability and platform
+
+- [ ] **29.** Keep the core engine independent of a single user interface.
+- [ ] **30.** Allow supported platform surfaces to access the same governed personal context.
+- [ ] **31.** Export personal information and relevant governance records in portable formats.
+- [ ] **32.** Keep the core product usable without paid inference or mandatory hosted services.
+
+---
+
+## Completion sign-off
+
+Core product completion may be declared only when:
+
+- [ ] All 32 acceptance criteria are checked with linked evidence.
+- [ ] All required stage exit criteria are met.
+- [ ] No unresolved critical data-loss, permission-bypass or recovery defects remain.
+- [ ] Security limitations and enforcement boundaries are documented honestly.
+- [ ] Supported-platform backup, restore and portability tests pass.
+- [ ] The final verification run is green and its commit is recorded.
+- [ ] The product remains usable without mandatory paid services.
+
+**Governing principle:** GREGOIR must preserve personal information, show why knowledge is believed, control what AI can access, govern what AI can do and provide evidence of what happened.

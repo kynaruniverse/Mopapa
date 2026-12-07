@@ -1,6 +1,6 @@
 GREGOIR Engineering
 
-Version: 2.0
+Version: 2.1
 Status: Authoritative engineering reference
 Purpose: Records the current architecture, technical decisions, constraints, security requirements and implementation boundaries.
 
@@ -116,29 +116,56 @@ A legacy synchronous-storage bridge exists.
 
 This foundation does not mean the live store has completed its transition to asynchronous persistence.
 
-4.4 IndexedDB backend
+4.4 IndexedDB backend and archive repository
 
-"js/store/indexeddb-storage-adapter.js" provides an isolated IndexedDB backend.
+4.4.1 IndexedDB storage backend
 
-Its current responsibilities include:
+"js/store/indexeddb-storage-adapter.js" provides an isolated asynchronous IndexedDB key/value backend.
+
+Its responsibilities include:
 
 - Validating the IndexedDB host and configuration.
 - Lazy database opening.
 - Handling database upgrades.
 - Handling blocked and failed opens.
-- Managing cached database-open promises.
+- Clearing failed cached open promises so a later operation can retry.
 - Closing connections on version changes.
 - Executing read and write transactions.
 - Enumerating keys.
 - Propagating transaction failures.
-- Supporting recovery after a failed open.
-- Supporting multiple adapter instances against the same database.
 
-The backend is not yet connected to the live store.
+It is not connected as a replacement for the live application store.
 
-It has not migrated existing "mopapa.v1" data.
+4.4.2 Separate archive repository
 
-It must not be described as the production persistence system.
+"js/store/archive-repository.js" provides a separate IndexedDB repository for conversation archive records.
+
+Its database is "mopapa-archive-v1", version 1. It creates:
+
+- "conversations", keyed by record ID.
+- "messages", keyed by record ID, with an index on "conversationId".
+- "metadata", keyed by metadata key.
+
+Its public operations are:
+
+- "loadAll".
+- "loadConversation".
+- "replaceAll".
+- "putConversation".
+- "putMessage".
+- "replaceConversation".
+- "getMetadata".
+- "deleteConversation".
+
+The repository uses transactional reads and writes. Its tested safeguards include record and identifier validation, referential integrity, message ownership, participant-reference integrity, sequence integrity, atomic replacement, deletion consistency, multi-instance access and failure rollback.
+
+The repository supports "generic" validation mode and explicit "schema-v3" validation mode. Strict mode delegates to "js/store/archive-validation.js" and validates the candidate conversation/message collections within the relevant write transaction.
+
+This is a separate repository foundation, not the live archive persistence system. The current archive UI continues to use the synchronous application store and its schema-v3 collections in "mopapa.v1".
+
+No existing application archive data has been migrated to this database. No live UI connection, backup/restore coordination or asynchronous application startup has been completed.
+
+Do not describe this repository as the production archive or the live application store.
 
 4.5 Why a direct replacement is unsafe
 
@@ -249,6 +276,8 @@ Distinguish between:
 - Approved personal knowledge.
 
 The current application data model is schema version 3.
+
+The live conversation archive remains part of the schema-v3 application dataset in "mopapa.v1". The separate IndexedDB archive repository is an isolated implementation and test foundation; it does not change the live data model or establish that migration has occurred.
 
 Schema v4 remains a proposed migration and validation direction, not the production data model.
 
@@ -568,23 +597,31 @@ The project uses automated unit, structured-scenario and browser tests.
 
 At commit:
 
-"242c187f92009582c48e4bcc52f78966b9179419"
+"531ec289b19c7dbb1debf25a7acc984a9f94d14b"
+
+GitHub Actions push run #669, run ID "47826415691", completed successfully.
 
 The recorded results were:
 
 Test category| Result
-Unit tests| 715/715
-Browser tests| 113/113
-Syntax checks| Passed
-Chromium browser checks| Passed
-Firefox browser checks| Passed
-Firefox disposable storage benchmark| Completed
+Unit tests| 716/716
+Browser tests| 132/132
+Structured Ask scenarios| 16/16
+Named Ask evaluation tests| 33 included
+Ask answer scenarios| 7/7
+Ask clarification scenarios| 4/4
+Ask abstention scenarios| 3/3
+Ask suggestion scenarios| 2/2
+Semantic source-support checks| 64/64 returned sources passed
+JavaScript syntax checks| Passed
+Chromium and Firefox browser checks| Passed
+Firefox disposable storage benchmark| Completed; temporary-key cleanup verified
 
-GitHub Actions run "47660958324" completed successfully.
+The Firefox synthetic benchmark completed workload sizes through 2,000 identity entries. The 5,000-identity-entry / 4,500-generated-message workload encountered a localStorage quota error during warm-up.
 
-The later documentation-only commit "8f145ea6d2dd0f8e25155102b436471aefedc053" passed Actions run #643.
+This benchmark is limited to the CI Firefox environment and synthetic data. It does not establish a physical Android storage limit, a production registry limit or production schema-v4 validation/recovery performance.
 
-The 715/113 figures are the verified implementation baseline at the stated implementation checkpoint. They must not be represented as a new test execution unless the corresponding workflow logs establish that.
+These are the latest verified results for the stated commit. They must not be represented as a new test execution for a later commit unless that commit's workflow logs establish it.
 
 15.2 Verification rules
 
@@ -630,6 +667,10 @@ The repository currently remains "kynaruniverse/Mopapa".
 The existing implementation namespace remains "window.Mopapa".
 
 The existing local storage key remains "mopapa.v1".
+
+The current application UI and some manual benchmark artefacts still contain visible Mopapa branding. The user-visible GREGOIR rebrand is not yet complete.
+
+Do not perform a blind global replacement. The existing "window.Mopapa" namespace, "mopapa.v1" storage key, "mopapa-archive-v1" database name, imported origin values, fixture identifiers and portable archive package names are compatibility or historical identifiers. Any code-level rename must distinguish visible copy from persisted identifiers and include an explicit compatibility, migration and recovery plan.
 
 These identifiers must not be changed as part of a documentation-only rebrand.
 

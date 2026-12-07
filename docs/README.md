@@ -11,6 +11,9 @@ File| Responsibility
 "PRODUCT.md"| GREGOIR product definition and governing vision
 "ENGINEERING.md"| Current technical architecture, security model and engineering standards
 "ROADMAP.md"| Implementation stages, verified progress and outstanding work
+"COMPLETION-CHECKLIST.md"| Working execution tracker for verified batches and remaining completion criteria
+
+The completion checklist is a tracking document, not a separate product or engineering authority. When it conflicts with the governing documents, "PRODUCT.md", "ENGINEERING.md" and "ROADMAP.md" take precedence according to their defined responsibilities.
 
 These documents take precedence over historical proposals and predecessor-product documentation.
 
@@ -25,6 +28,8 @@ Schema-v4 research and design
 - "schema-v4-*.md": proposed schema-v4 structures, migration requirements, validation, test coverage and benchmark evidence.
 
 Schema v4 is not the current production data model. These documents are retained as technical evidence and must not be interpreted as authorisation to migrate production data.
+
+The current live application remains on schema v3. A separately tested IndexedDB archive repository now supports strict schema-v3 validation, but it is not connected to the live archive UI and has not received migrated production data. Schema-v4 proposals and benchmark fixtures must not be confused with this implementation.
 
 Legacy personal-memory design
 

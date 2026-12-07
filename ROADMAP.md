@@ -1,6 +1,6 @@
 GREGOIR Roadmap
 
-Version: 2.0
+Version: 2.1
 Status: Governing execution roadmap
 Governing product definition: "PRODUCT.md"
 Purpose: Defines the transformation required to take the existing application to the completed GREGOIR Personal AI Control Plane.
@@ -160,111 +160,144 @@ The current implementation uses:
 - A large store module that has been undergoing controlled extraction.
 - Separate Ask modules.
 - GitHub Actions for automated verification.
-- A Vercel development deployment.
+- A Vercel deployment used for development, preview and verification. No real users or public beta are assumed at this stage.
 
 The existing code namespace and storage key are compatibility identifiers. Their presence does not change the product's name.
 
 The architecture is not yet approved as the final multi-platform architecture.
 
-3.3 Verified recent implementation work
+3.3 Verified implementation progress
 
-The following Stage 1 checkpoints have been completed and verified.
+The following Stage 1 implementation batches have been completed and verified.
 
 Batch| Work| Status
 1| Persistence lifecycle assessment| Verified
-2| Storage adapter foundation| Verified
+2| Synchronous storage adapter foundation| Verified
 3| Storage adapter contract and migration readiness| Verified
 4| Synchronous storage dependency assessment| Verified
-5| Asynchronous storage foundation| Verified
-6| IndexedDB backend design and isolated implementation| Verified
+5| Promise-based asynchronous storage foundation| Verified
+6| Isolated IndexedDB backend implementation| Verified
 7| IndexedDB failure recovery and multi-instance verification| Verified
+8| Live-store asynchronous migration assessment| Verified
+9| Separate IndexedDB archive repository foundation| Verified
+10| Archive integrity and failure handling| Verified
+11| Archive lifecycle and concurrency verification| Verified
+12| Indexed archive conversation retrieval| Verified
+13| Transactional conversation deletion| Verified
+14| Consistent archive write validation| Verified
+15| Archive record and metadata validation| Verified
+16| Atomic archive replacement regression coverage| Verified
+17| Concurrent archive access and replacement consistency| Verified
+18| Concurrent archive deletion and replacement consistency| Verified
+19| Archive deletion and concurrency hardening| Verified
+20| Atomic conversation replacement| Verified
+21| Message ownership integrity| Verified
+22| Concurrent conversation deletion and replacement consistency| Verified
+23| Shared archive domain-validator extraction| Verified
+24| Schema-v3 archive repository validation boundary| Verified
+25| Transactional schema-v3 enforcement in the archive repository| Verified
+26| Schema-v3 cross-record integrity regression coverage| Verified
+27| Participant-reference integrity| Verified
 
 Latest verified implementation checkpoint:
 
-"242c187f92009582c48e4bcc52f78966b9179419"
+"531ec289b19c7dbb1debf25a7acc984a9f94d14b"
 
-At that checkpoint:
+GitHub Actions push run #669, run ID "47826415691", completed successfully.
 
-- Unit tests: 715/715 passed.
-- Browser tests: 113/113 passed.
-- Syntax checks: passed.
-- Chromium and Firefox browser checks: passed.
-- Firefox disposable storage benchmark: completed.
-- GitHub Actions: successful.
+At this checkpoint:
 
-The Firefox synthetic benchmark encountered its fixture quota limit at 5,000 identity entries and 4,500 messages. This is a result from the CI browser environment, not a measurement of the user's physical Android device.
+- Unit tests: 716/716 passed.
+- Browser tests: 132/132 passed.
+- Structured Ask scenarios: 16/16 passed.
+- Named Ask evaluation tests: 33 included; answer 7/7, clarify 4/4, abstain 3/3 and suggest 2/2.
+- Semantic source-support checks: 64/64 returned sources passed across the named Ask tests.
+- JavaScript syntax checks: passed.
+- Chromium and Firefox browser setup and browser tests: passed.
+- Firefox disposable storage benchmark: completed, including temporary-key cleanup verification.
 
-The later documentation-only commit "8f145ea6d2dd0f8e25155102b436471aefedc053" also passed GitHub Actions run #643.
+The Firefox synthetic benchmark completed the tested workloads through 2,000 identity entries. Its 5,000-identity-entry / 4,500-generated-message workload encountered a localStorage quota error during warm-up. This is evidence from the CI Firefox environment only. It is not a physical Android measurement, a production registry limit or proof of production schema-v4 behaviour.
 
-These results must not be represented as proof that the production storage architecture has migrated to IndexedDB.
+Batches 23–25 included production changes to archive validation and strict schema-v3 repository enforcement. Batches 26–27 added test-only cross-record and participant-reference regression coverage.
 
-3.4 Storage work already completed
+These results do not establish that the live application has migrated to IndexedDB.
 
-The repository now contains:
+3.4 Current persistence and archive implementation
 
-- A synchronous storage adapter around the existing browser storage.
-- A Promise-based asynchronous storage adapter.
-- An isolated IndexedDB backend.
-- Tests for backend validation and error handling.
-- Tests for failed IndexedDB open recovery.
-- Browser tests for blocked upgrades, recovery after closing an existing connection and shared data across adapter instances.
+The live application continues to use synchronous browser localStorage through "js/store/storage-adapter.js", with the primary application record stored under "mopapa.v1".
 
-The live store remains synchronous and continues using the existing localStorage persistence.
+The application data model remains schema version 3. Existing startup, memory-entry, Ask-learning, backup, restore, recovery and archive UI callers still depend on synchronous store operations.
 
-No live IndexedDB migration has occurred.
+The repository now also contains:
 
-3.5 Existing archive and integrity foundations
+- A Promise-based asynchronous storage contract in "js/store/async-storage-adapter.js".
+- An isolated IndexedDB backend in "js/store/indexeddb-storage-adapter.js".
+- A separate IndexedDB archive repository in "js/store/archive-repository.js".
+- Shared archive validation in "js/store/archive-validation.js".
 
-The project has a portable archive specification and validation work covering:
+The archive repository uses the IndexedDB database "mopapa-archive-v1", with "conversations", "messages" and "metadata" object stores.
 
-- BagIt packaging.
-- SHA-512 integrity.
-- RFC 8785 canonical JSON.
-- Conversation and message records.
-- Reserved future memory collections.
-- Idempotent import principles.
-- Dataset identity.
-- Protection against accidental deletion through incomplete imports.
+Its tested API includes:
 
-The portable format is not yet a complete working application import/export capability.
+- "loadAll".
+- "loadConversation".
+- "replaceAll".
+- "putConversation".
+- "putMessage".
+- "replaceConversation".
+- "getMetadata".
+- "deleteConversation".
 
-The format, application data model and production import/export behaviour must be reconciled before the format becomes the foundation of the production vault.
+The repository supports generic validation and an explicit strict "schema-v3" validation mode. Strict mode validates candidate conversation/message collections within the relevant write transactions. The validation work covers record shape, conversation/message relationships, participant references, message ownership and sequence integrity.
 
-Known archive documentation inconsistencies must be corrected and independently verified before claiming the package is fully reconciled.
+The IndexedDB archive repository remains isolated. The live archive UI does not yet use it. Existing schema-v3 conversation and message data has not been migrated out of "mopapa.v1". The main application lifecycle has not been converted to asynchronous persistence.
 
-3.6 Known product gaps
+Do not describe IndexedDB as the live production store or claim that the application has completed its storage migration.
+
+3.5 Portable archive and schema status
+
+The repository contains a separately specified portable archive package and an independent validation workflow.
+
+The format work covers BagIt packaging, canonical JSON, record digests, manifests, conversation/message records, dataset identity and import identity principles.
+
+The portable package is not yet a complete application-level import/export capability. Its conformance documentation discrepancy must be resolved and independently checked before the format is described as fully reconciled.
+
+Schema v4 remains a proposed application migration and identity-registry direction. The current production application model is schema v3. Schema-v4 design documents, JSON Schema, synthetic fixtures and benchmark reports are not evidence that schema-v4 production validation, migration, registry persistence, backup or restore has been implemented.
+
+Do not migrate production data to schema v4 without a separately approved design, complete failure/recovery coverage and a verified migration plan.
+
+3.6 Current product gaps
 
 The following capabilities are not established as complete:
 
-- Full conversation ingestion across supported providers.
-- Additional import formats.
-- Durable portable export and import.
-- Candidate memory extraction.
-- Memory review and approval.
-- Full memory lifecycle.
-- Evidence relationships.
-- Temporal reasoning.
-- Reliable real-world Ask performance.
-- Cross-AI context delivery.
-- Context Contracts.
-- Permission enforcement.
-- Agent identity and trust.
-- Action Contracts.
-- Controlled action execution.
-- Accountable action records.
-- Emergency revocation.
-- Agent behavioural assessment.
-- Production-grade storage and recovery.
+- Safe live integration of the IndexedDB archive repository.
+- Asynchronous application startup and persistence lifecycle.
+- Migration of existing archive records with verified rollback and recovery.
+- Backup and restore that include the separate IndexedDB archive.
+- Complete verification of the existing ChatGPT importer against the user's actual export.
+- Additional AI conversation import formats.
+- Complete portable application import/export and restore.
+- Candidate memory extraction and review.
+- Approved memory lifecycle and deletion governance.
+- Comprehensive evidence relationships and provenance.
+- Temporal validity and contradiction handling across approved knowledge.
+- Reliable real-world Ask performance against a representative personal corpus.
 - Platform-independent core engine.
+- Working MCP context provider.
+- Context Contracts and policy enforcement.
+- Disclosure ledger and revocation.
+- Agent identity and trust governance.
+- Action Contracts and controlled execution.
+- Approval workflows and accountable action records.
+- Emergency suspension and anomaly detection.
 - Completed Android and desktop surfaces.
+- Completed GREGOIR user-visible application rebrand.
 
-Each capability must be verified against the current repository before implementation is planned at file level.
-
-3.7 ChatGPT export
+3.7 ChatGPT export status
 
 The user previously reported a ChatGPT export containing 233 files.
 
-The actual export archive has not been available for a verified structural inspection in this repository work.
+The actual export archive has not been available for verified structural inspection. The repository already contains a ChatGPT JSON parser and an archive import workflow, but this does not establish full fidelity against the user's actual export or preservation of every attachment and non-text payload.
 
 The export must be inspected when supplied. Its reported file count must not be treated as proof of its actual structure or contents.
 
@@ -372,7 +405,7 @@ Deliverable: A verified starting point for implementation.
 6. Stage 1: Stabilise and Extract the Core
 
 Priority: Critical foundation
-Status: In progress. Batches 1–7 verified.
+Status: In progress. Batches 1–27 verified. The live application has not migrated to asynchronous persistence or IndexedDB.
 
 6.1 Complete the storage and store transition
 
@@ -500,7 +533,7 @@ The vault must become capable of receiving, preserving, exporting and restoring 
 
 7.1 Conversation ingestion
 
-Implement the ChatGPT importer using the inspected export structure.
+Complete and verify the existing ChatGPT JSON parser and archive import workflow against the inspected export. Extend or correct the implementation where the real export reveals unsupported structures or fidelity gaps.
 
 Preserve:
 
@@ -1417,6 +1450,8 @@ Failure, denial, interruption, recovery and misuse cases must be considered wher
 17. Development Workflow
 
 The implementation process must remain practical and verifiable.
+
+"COMPLETION-CHECKLIST.md" is the working execution tracker. It records completed verified batches, outstanding implementation work and the 32 core product acceptance criteria. It does not override this roadmap, the product definition or the engineering authority.
 
 For each substantial development batch:
 
