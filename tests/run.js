@@ -13157,7 +13157,7 @@ test('archive snapshot returns an independent validated copy of the live archive
     'string'
   );
 
-  assert.ok(snapshot.sourceFingerprint.length > 0);
+  assert.ok(snapshot.sourceCanonicalJSON.length > 0);
 
   snapshot.conversations[0].title = 'Changed snapshot copy';
 
