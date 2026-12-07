@@ -3406,7 +3406,9 @@ async function run() {
           status: 'active',
           participants: [],
           origin: {
-            type: 'mopapa_native'
+            type: 'mopapa_native',
+            sourceId: 'source-conversation-one',
+            label: 'Imported conversation'
           },
           createdAt: null,
           updatedAt: null,
@@ -3430,7 +3432,7 @@ async function run() {
           receivedAt: '2026-12-07T00:00:00.000Z',
           origin: {
             type: 'mopapa_native',
-            sourceConversationId: null,
+            sourceConversationId: 'source-conversation-one',
             sourceMessageId: null
           },
           author: {
@@ -3533,6 +3535,62 @@ async function run() {
           error instanceof TypeError;
       }
 
+      var invalidSourceIdentityUpdateRejected = false;
+
+      try {
+        var invalidSourceIdentity =
+          makeConversation('strict-conversation', 'Wrong source');
+
+        invalidSourceIdentity.origin.sourceId =
+          'different-source-conversation';
+
+        await repository.putConversation(invalidSourceIdentity);
+      } catch (error) {
+        invalidSourceIdentityUpdateRejected =
+          error instanceof TypeError;
+      }
+
+      var duplicateSequenceWriteRejected = false;
+
+      try {
+        await repository.putMessage(
+          makeMessage(
+            'duplicate-sequence-message',
+            'strict-conversation',
+            0,
+            'Duplicate sequence'
+          )
+        );
+      } catch (error) {
+        duplicateSequenceWriteRejected =
+          error instanceof TypeError;
+      }
+
+      var duplicateReplacementSequenceRejected = false;
+
+      try {
+        await repository.replaceConversation(
+          makeConversation('strict-conversation', 'Duplicate sequences'),
+          [
+            makeMessage(
+              'duplicate-replacement-one',
+              'strict-conversation',
+              0,
+              'First message'
+            ),
+            makeMessage(
+              'duplicate-replacement-two',
+              'strict-conversation',
+              0,
+              'Second message'
+            )
+          ]
+        );
+      } catch (error) {
+        duplicateReplacementSequenceRejected =
+          error instanceof TypeError;
+      }
+      
       var afterFailures = await repository.loadAll();
 
       await repository.putConversation(
@@ -3572,6 +3630,12 @@ async function run() {
           invalidMessageWriteRejected,
         invalidReplacementRejected:
           invalidReplacementRejected,
+        invalidSourceIdentityUpdateRejected:
+          invalidSourceIdentityUpdateRejected,
+        duplicateSequenceWriteRejected:
+          duplicateSequenceWriteRejected,
+        duplicateReplacementSequenceRejected:
+          duplicateReplacementSequenceRejected,          
         preservedTitle: afterFailures.conversations[0].title,
         preservedMessageIds: afterFailures.messages.map(function (item) {
           return item.id;
@@ -3589,7 +3653,20 @@ async function run() {
     assert.strictEqual(result.invalidConversationUpdateRejected, true);
     assert.strictEqual(result.invalidMessageWriteRejected, true);
     assert.strictEqual(result.invalidReplacementRejected, true);
+    assert.strictEqual(
+      result.invalidSourceIdentityUpdateRejected,
+      true
+    );
 
+    assert.strictEqual(
+      result.duplicateSequenceWriteRejected,
+      true
+    );
+
+    assert.strictEqual(
+      result.duplicateReplacementSequenceRejected,
+      true
+    );
     assert.strictEqual(result.preservedTitle, 'Original');
 
     assert.deepStrictEqual(
