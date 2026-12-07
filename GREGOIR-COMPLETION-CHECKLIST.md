@@ -26,8 +26,8 @@
 | Item | Verified position |
 |---|---|
 | Repository | `kynaruniverse/Mopapa` |
-| Latest verified commit | `531ec289b19c7dbb1debf25a7acc984a9f94d14b` |
-| Latest push workflow | GitHub Actions run `47826415691` (#669) |
+| Latest verified commit | `87b67d8e8fb12d55f190cc5ba9286eef43dcbebb` |
+| Latest push workflow | GitHub Actions run `47842871914` (#672) |
 | Workflow result | Success |
 | Unit tests | 716/716 passed |
 | Browser tests | 132/132 passed |
@@ -37,9 +37,11 @@
 | Syntax check | Passed |
 | Chromium and Firefox setup | Passed |
 | Firefox disposable storage benchmark | Completed; synthetic localStorage workload reached quota failure at 5,000 identity entries / 4,500 generated messages during warm-up |
-| Vercel deployment for this exact commit | Not verified in this checkpoint |
-| Portable archive independent-validation workflow for this exact commit | Not verified in this checkpoint |
+| Vercel deployment for this exact commit | GitHub commit status reports Vercel success: "Deployment has completed". Project dashboard details were not independently inspected. |
+| Portable archive independent-validation workflow | Run #9 passed on 3 December 2026. Its workflow and ZIP fixture Git blob SHAs match current main. The validation was not run against the latest application commit itself. |
 | Real ChatGPT export inspection | Not completed; the previously reported 233-file export has not been supplied for verified inspection |
+
+The portable archive independent-validation workflow passed run #9 (3 December 2026). It validated the ZIP fixture whose Git blob SHA is `6cbb4336af096c44e7a10d99d840869906a7fcf3`, using the unchanged workflow blob `094e259d0f0b348af92bb88abc6975d19fe71827`. This verifies the package checks covered by that workflow, not complete production format reconciliation. The known conformance-document digest discrepancy remains open in Stage 2.
 
 The Firefox benchmark is synthetic CI evidence, not a measurement of a physical Android device. Its fixtures use placeholder digests and do not execute production schema-v4 validation or production recovery code. The quota result must not be presented as an Android limit or as a production registry limit.
 
@@ -62,7 +64,7 @@ These are foundations. They do not establish the full portable vault, approved k
 
 # Stage 0: Repository, source and documentation baseline
 
-**Status: In progress until the documentation update is committed and verified.**
+**Status: Complete. Documentation alignment and available repository-side verification are recorded. Actual ChatGPT export inspection remains deferred until the export is supplied.**
 
 - [x] Identify the latest repository HEAD and inspect its changed files.
 - [x] Verify the latest push workflow and inspect its job steps.
@@ -81,11 +83,11 @@ These are foundations. They do not establish the full portable vault, approved k
 - [x] Update `README.md` and `docs/README.md` to point to the execution checklist.
 - [x] Add this `GREGOIR-COMPLETION-CHECKLIST.md` file to the repository root.
 - [x] Push the documentation-alignment batch and verify the exact commit and Actions run.
-- [ ] Verify the portable archive independent-validation workflow and package state before claiming format reconciliation.
-- [ ] Verify the Vercel deployment status when relevant. Do not imply that the deployment has users or is a public beta.
+- [x] Verify the portable archive independent-validation workflow and package state before claiming format reconciliation.
+- [x] Verify the Vercel deployment status when relevant. Do not imply that the deployment has users or is a public beta.
 - [ ] Inspect the user's actual ChatGPT export when it is supplied. Do not infer its contents from the reported file count.
 
-**Stage 0 exit:** The current implementation, documentation, schemas, limitations and outstanding work are accurately represented, with the actual external export limitation recorded.
+**Stage 0 exit: Complete.** The current implementation, documentation, schemas, available independent validation, deployment status, limitations and outstanding work are accurately represented. The actual external export limitation is recorded; export inspection remains a later task.
 
 ---
 
