@@ -1197,6 +1197,145 @@ async function run() {
     );
   });
 
+  await check('putMessage prevents cross-conversation reassignment while allowing legitimate updates', async function (page) {
+    var result = await page.evaluate(async function () {
+      var repository = window.Mopapa.archiveRepository.create(
+        window,
+        {
+          databaseName:
+            'mopapa-archive-message-ownership-test-' +
+            Date.now() +
+            '-' +
+            Math.floor(Math.random() * 1000000)
+        }
+      );
+
+      await repository.replaceAll(
+        [
+          {
+            id: 'ownership-conversation-one',
+            title: 'Original owner'
+          },
+          {
+            id: 'ownership-conversation-two',
+            title: 'Other conversation'
+          }
+        ],
+        [
+          {
+            id: 'ownership-message',
+            conversationId: 'ownership-conversation-one',
+            text: 'Original message'
+          }
+        ]
+      );
+
+      var reassignmentRejected = false;
+      var reassignmentError = '';
+
+      try {
+        await repository.putMessage({
+          id: 'ownership-message',
+          conversationId: 'ownership-conversation-two',
+          text: 'Attempted reassignment'
+        });
+      } catch (error) {
+        reassignmentRejected = true;
+        reassignmentError = error.message;
+      }
+
+      var afterRejectedReassignment =
+        await repository.loadAll();
+
+      await repository.putMessage({
+        id: 'ownership-message',
+        conversationId: 'ownership-conversation-one',
+        text: 'Legitimate update'
+      });
+
+      await repository.putMessage({
+        id: 'ownership-new-message',
+        conversationId: 'ownership-conversation-two',
+        text: 'New message'
+      });
+
+      var afterLegitimateWrites =
+        await repository.loadAll();
+
+      return {
+        reassignmentRejected: reassignmentRejected,
+        reassignmentError: reassignmentError,
+        originalAfterRejection:
+          afterRejectedReassignment.messages.filter(function (message) {
+            return message.id === 'ownership-message';
+          })[0],
+        messageCountAfterRejection:
+          afterRejectedReassignment.messages.length,
+        finalMessages: afterLegitimateWrites.messages
+      };
+    });
+
+    assert.strictEqual(
+      result.reassignmentRejected,
+      true
+    );
+
+    assert.strictEqual(
+      result.reassignmentError,
+      'Message ID already belongs to another conversation'
+    );
+
+    assert.deepStrictEqual(
+      result.originalAfterRejection,
+      {
+        id: 'ownership-message',
+        conversationId: 'ownership-conversation-one',
+        text: 'Original message'
+      }
+    );
+
+    assert.strictEqual(
+      result.messageCountAfterRejection,
+      1
+    );
+
+    assert.strictEqual(
+      result.finalMessages.length,
+      2
+    );
+
+    var originalMessage = result.finalMessages.filter(function (message) {
+      return message.id === 'ownership-message';
+    })[0];
+
+    var newMessage = result.finalMessages.filter(function (message) {
+      return message.id === 'ownership-new-message';
+    })[0];
+
+    assert.ok(originalMessage);
+    assert.ok(newMessage);
+
+    assert.strictEqual(
+      originalMessage.conversationId,
+      'ownership-conversation-one'
+    );
+
+    assert.strictEqual(
+      originalMessage.text,
+      'Legitimate update'
+    );
+
+    assert.strictEqual(
+      newMessage.conversationId,
+      'ownership-conversation-two'
+    );
+
+    assert.strictEqual(
+      newMessage.text,
+      'New message'
+    );
+  });
+  
   await check('archive replacement rolls back all stores when the final metadata write fails', async function (page) {
     var result = await page.evaluate(async function () {
       var repository = window.Mopapa.archiveRepository.create(

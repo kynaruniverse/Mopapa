@@ -493,10 +493,24 @@ Mopapa.archiveRepository = (function () {
           var messages =
             transaction.objectStore('messages');
 
-          var request = conversations.get(record.conversationId);
+          var conversationChecked = false;
+          var messageChecked = false;
+          var conversationExists = false;
+          var existingMessage = null;
+          var writeStarted = false;
 
-          request.onsuccess = function () {
-            if (!request.result) {
+          function saveIfReady() {
+            if (
+              writeStarted ||
+              !conversationChecked ||
+              !messageChecked
+            ) {
+              return;
+            }
+
+            writeStarted = true;
+
+            if (!conversationExists) {
               fail(
                 new Error(
                   'Message cannot be saved without an existing conversation'
@@ -505,20 +519,49 @@ Mopapa.archiveRepository = (function () {
               return;
             }
 
-            messages.put(record);
+            if (
+              existingMessage &&
+              existingMessage.conversationId !== record.conversationId
+            ) {
+              fail(
+                new Error(
+                  'Message ID already belongs to another conversation'
+                )
+              );
+              return;
+            }
 
-            setResult({
-              ok: true,
-              id: record.id
-            });
-          };
+            try {
+              messages.put(record);
 
-          request.onerror = function () {
-            fail(
-              request.error ||
-              new Error('Message conversation could not be checked')
-            );
-          };
+              setResult({
+                ok: true,
+                id: record.id
+              });
+            } catch (error) {
+              fail(error);
+            }
+          }
+
+          requestResult(
+            conversations.get(record.conversationId),
+            function (conversation) {
+              conversationExists = !!conversation;
+              conversationChecked = true;
+              saveIfReady();
+            },
+            fail
+          );
+
+          requestResult(
+            messages.get(record.id),
+            function (message) {
+              existingMessage = message || null;
+              messageChecked = true;
+              saveIfReady();
+            },
+            fail
+          );
         }
       );
     }
