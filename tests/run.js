@@ -13153,7 +13153,7 @@ test('archive snapshot returns an independent validated copy of the live archive
   );
 
   assert.strictEqual(
-    typeof snapshot.sourceFingerprint,
+    typeof snapshot.sourceCanonicalJSON,
     'string'
   );
 
@@ -13172,7 +13172,7 @@ test('archive snapshot returns an independent validated copy of the live archive
   );
 });
 
-test('archive snapshot refuses read-only tabs', function () {
+test('archive snapshot remains available in read-only tabs', function () {
   const w = boot({});
   w.Mopapa.store.load();
 
@@ -13183,10 +13183,35 @@ test('archive snapshot refuses read-only tabs', function () {
 
   w.Mopapa.store.setWriteMode('readonly');
 
+  const beforeRaw = w.localStorage.getItem('mopapa.v1');
   const result = w.Mopapa.store.getArchiveSnapshot();
 
-  assert.strictEqual(result.ok, false);
-  assert.strictEqual(result.reason, 'readonly');
+  assert.strictEqual(result.ok, true);
+  assert.strictEqual(result.datasetId, w.Mopapa.store.data().datasetId);
+  assert.strictEqual(typeof result.sourceCanonicalJSON, 'string');
+  assert.ok(result.sourceCanonicalJSON.length > 0);
+  assert.strictEqual(w.localStorage.getItem('mopapa.v1'), beforeRaw);
+
+  assert.strictEqual(
+    w.Mopapa.store.createConversation({
+      id: 'con_readonly_snapshot_test',
+      title: 'Must not be written',
+      origin: {
+        type: 'mopapa_native',
+        sourceId: null,
+        label: 'Created in Mopapa'
+      },
+      status: 'active',
+      participants: [],
+      createdAt: null,
+      updatedAt: null,
+      receivedAt: '2026-11-28T12:00:00.000Z',
+      governance: {}
+    }).ok,
+    false
+  );
+
+  assert.strictEqual(w.localStorage.getItem('mopapa.v1'), beforeRaw);
 });
 
 test('archive snapshot refuses data changed by another tab', function () {

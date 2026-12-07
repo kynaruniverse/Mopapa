@@ -1799,14 +1799,7 @@ function migrate() {
     var parsed;
     var conversations;
     var messages;
-    var fingerprint;
-
-    if (writeMode === 'readonly') {
-      return {
-        ok: false,
-        reason: 'readonly'
-      };
-    }
+    var canonicalSourceJSON;
 
     if (
       migrationPending ||
@@ -1911,7 +1904,7 @@ function migrate() {
         JSON.stringify(parsed.messages)
       );
 
-      fingerprint = stableJSON({
+      canonicalSourceJSON = stableJSON({
         datasetId: parsed.datasetId,
         conversations: conversations,
         messages: messages
@@ -1931,7 +1924,7 @@ function migrate() {
       messages: messages,
       conversationCount: conversations.length,
       messageCount: messages.length,
-      sourceFingerprint: fingerprint
+      sourceCanonicalJSON: canonicalSourceJSON
     };
   }
 
