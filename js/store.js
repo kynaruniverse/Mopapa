@@ -1794,6 +1794,147 @@ function migrate() {
     };
   }
   
+  function getArchiveSnapshot() {
+    var currentRaw;
+    var parsed;
+    var conversations;
+    var messages;
+    var fingerprint;
+
+    if (writeMode === 'readonly') {
+      return {
+        ok: false,
+        reason: 'readonly'
+      };
+    }
+
+    if (
+      migrationPending ||
+      migrationBlocked ||
+      data.schemaVersion !== 3
+    ) {
+      return {
+        ok: false,
+        reason: 'schema'
+      };
+    }
+
+    if (
+      data.storageUnavailable ||
+      data.corrupt ||
+      data.recoveryBlocked ||
+      data.corruptCopySaved ||
+      data.recoveryCopySaved ||
+      data.rejectedEntries ||
+      data.rejectedCustomRooms ||
+      data.rejectedAsk ||
+      data.rejectedLearned
+    ) {
+      return {
+        ok: false,
+        reason: 'recovery'
+      };
+    }
+
+    try {
+      currentRaw = storage.getItem(KEY);
+    } catch (e) {
+      return {
+        ok: false,
+        reason: 'storage'
+      };
+    }
+
+    if (currentRaw !== lastKnownRaw) {
+      return {
+        ok: false,
+        reason: 'conflict'
+      };
+    }
+
+    if (currentRaw === null) {
+      return {
+        ok: false,
+        reason: 'missing-source'
+      };
+    }
+
+    try {
+      parsed = JSON.parse(currentRaw);
+    } catch (e) {
+      return {
+        ok: false,
+        reason: 'invalid-source'
+      };
+    }
+
+    if (
+      !validSchemaV3Envelope(parsed) ||
+      parsed.schemaVersion !== 3
+    ) {
+      return {
+        ok: false,
+        reason: 'validation'
+      };
+    }
+
+    if (
+      !Mopapa.archiveValidation.validDatasetId(
+        parsed.datasetId
+      )
+    ) {
+      return {
+        ok: false,
+        reason: 'dataset-identity'
+      };
+    }
+
+    if (
+      parsed.datasetId !== data.datasetId ||
+      stableJSON(parsed.conversations) !==
+        stableJSON(data.conversations) ||
+      stableJSON(parsed.messages) !==
+        stableJSON(data.messages)
+    ) {
+      return {
+        ok: false,
+        reason: 'source-state-mismatch'
+      };
+    }
+
+    try {
+      conversations = JSON.parse(
+        JSON.stringify(parsed.conversations)
+      );
+
+      messages = JSON.parse(
+        JSON.stringify(parsed.messages)
+      );
+
+      fingerprint = stableJSON({
+        datasetId: parsed.datasetId,
+        conversations: conversations,
+        messages: messages
+      });
+    } catch (e) {
+      return {
+        ok: false,
+        reason: 'snapshot-creation'
+      };
+    }
+
+    return {
+      ok: true,
+      formatVersion: 1,
+      datasetId: parsed.datasetId,
+      conversations: conversations,
+      messages: messages,
+      conversationCount: conversations.length,
+      messageCount: messages.length,
+      sourceFingerprint: fingerprint
+    };
+  }
+
   function exportJSON() {
     var currentRaw;
 
@@ -2779,6 +2920,7 @@ function migrate() {
   
   return {
     data: function () { return data; },
+    getArchiveSnapshot: getArchiveSnapshot,
     load: load,
     ensureDatasetId: ensureDatasetId,
     createConversation: createConversation,

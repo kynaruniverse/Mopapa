@@ -13105,6 +13105,155 @@ test('schema-v3 unknown fields survive load, update, backup and restore', functi
   );
 });
 
+test('archive snapshot returns an independent validated copy of the live archive', function () {
+  const w = boot({});
+  w.Mopapa.store.load();
+
+  assert.strictEqual(
+    w.Mopapa.store.migrateSchemaV3().ok,
+    true
+  );
+
+  const conversation = {
+    id: 'con_snapshot_test',
+    title: 'Snapshot source',
+    origin: {
+      type: 'mopapa_native',
+      sourceId: null,
+      label: 'Created in Mopapa'
+    },
+    status: 'active',
+    participants: [],
+    createdAt: null,
+    updatedAt: null,
+    receivedAt: '2026-11-28T12:00:00.000Z',
+    governance: {}
+  };
+
+  assert.strictEqual(
+    w.Mopapa.store.createConversation(conversation).ok,
+    true
+  );
+
+  const beforeRaw = w.localStorage.getItem('mopapa.v1');
+  const snapshot = w.Mopapa.store.getArchiveSnapshot();
+
+  assert.strictEqual(snapshot.ok, true);
+  assert.strictEqual(snapshot.formatVersion, 1);
+  assert.strictEqual(
+    snapshot.datasetId,
+    w.Mopapa.store.data().datasetId
+  );
+  assert.strictEqual(snapshot.conversationCount, 1);
+  assert.strictEqual(snapshot.messageCount, 0);
+
+  assert.strictEqual(
+    snapshot.conversations[0].id,
+    conversation.id
+  );
+
+  assert.strictEqual(
+    typeof snapshot.sourceFingerprint,
+    'string'
+  );
+
+  assert.ok(snapshot.sourceFingerprint.length > 0);
+
+  snapshot.conversations[0].title = 'Changed snapshot copy';
+
+  assert.strictEqual(
+    w.Mopapa.store.data().conversations[0].title,
+    'Snapshot source'
+  );
+
+  assert.strictEqual(
+    w.localStorage.getItem('mopapa.v1'),
+    beforeRaw
+  );
+});
+
+test('archive snapshot refuses read-only tabs', function () {
+  const w = boot({});
+  w.Mopapa.store.load();
+
+  assert.strictEqual(
+    w.Mopapa.store.migrateSchemaV3().ok,
+    true
+  );
+
+  w.Mopapa.store.setWriteMode('readonly');
+
+  const result = w.Mopapa.store.getArchiveSnapshot();
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(result.reason, 'readonly');
+});
+
+test('archive snapshot refuses data changed by another tab', function () {
+  const w = boot({});
+  w.Mopapa.store.load();
+
+  assert.strictEqual(
+    w.Mopapa.store.migrateSchemaV3().ok,
+    true
+  );
+
+  const beforeRaw = w.localStorage.getItem('mopapa.v1');
+  const changed = JSON.parse(beforeRaw);
+
+  changed.entries.push({
+    id: 'external-snapshot-change',
+    text: 'Changed outside this tab',
+    room: 'notes',
+    created: '2026-11-28T12:00:00.000Z'
+  });
+
+  w.localStorage.setItem(
+    'mopapa.v1',
+    JSON.stringify(changed)
+  );
+
+  const result = w.Mopapa.store.getArchiveSnapshot();
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(result.reason, 'conflict');
+});
+
+test('archive snapshot refuses schema-v3 data without a dataset identity', function () {
+  const saved = {
+    schemaVersion: 3,
+    entries: [],
+    learned: {},
+    customRooms: [],
+    ask: {
+      aliases: [],
+      boosts: {},
+      unanswered: []
+    },
+    conversations: [],
+    messages: [],
+    memories: [],
+    memorySources: [],
+    memoryRelations: []
+  };
+
+  const w = boot({
+    'mopapa.v1': JSON.stringify(saved)
+  });
+
+  w.Mopapa.store.load();
+
+  const result = w.Mopapa.store.getArchiveSnapshot();
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(result.reason, 'dataset-identity');
+
+  assert.strictEqual(
+    w.localStorage.getItem('mopapa.v1'),
+    JSON.stringify(saved)
+  );
+});
+
 test('archive dataset identity is generated during schema-v3 migration and survives reload', function () {
   const w = boot({});
   w.Mopapa.store.load();
