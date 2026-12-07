@@ -3381,6 +3381,231 @@ async function run() {
       1
     );
   });
+
+  await check('schema-v3 archive repository validates every complete candidate state transactionally', async function (page) {
+    var result = await page.evaluate(async function () {
+      var databaseName =
+        'mopapa-schema-v3-repository-test-' +
+        Date.now() +
+        '-' +
+        Math.floor(Math.random() * 1000000);
+
+      var repository =
+        window.Mopapa.archiveRepository.create(
+          window,
+          {
+            databaseName: databaseName,
+            validationMode: 'schema-v3'
+          }
+        );
+
+      function makeConversation(id, title) {
+        return {
+          id: id,
+          title: title,
+          status: 'active',
+          participants: [],
+          origin: {
+            type: 'mopapa_native'
+          },
+          createdAt: null,
+          updatedAt: null,
+          receivedAt: '2026-12-07T00:00:00.000Z',
+          governance: {}
+        };
+      }
+
+      function makeMessage(id, conversationId, sequence, text) {
+        return {
+          id: id,
+          conversationId: conversationId,
+          sequence: sequence,
+          role: null,
+          text: text,
+          originalTimestamp: null,
+          timestamp: null,
+          timestampPrecision: 'unknown',
+          sourceTimezone: null,
+          timestampStatus: 'unknown',
+          receivedAt: '2026-12-07T00:00:00.000Z',
+          origin: {
+            sourceConversationId: null,
+            sourceMessageId: null
+          },
+          author: {
+            kind: 'unknown',
+            participantId: null,
+            attribution: 'unknown'
+          },
+          quotedSpeakers: [],
+          governance: {}
+        };
+      }
+
+      var originalConversation =
+        makeConversation('strict-conversation', 'Original');
+
+      var originalMessage =
+        makeMessage(
+          'strict-message',
+          'strict-conversation',
+          0,
+          'Original message'
+        );
+
+      await repository.replaceAll(
+        [originalConversation],
+        [originalMessage]
+      );
+
+      var invalidReplaceAllRejected = false;
+
+      try {
+        await repository.replaceAll(
+          [{
+            id: 'bad-replacement',
+            title: 'Missing required schema-v3 fields'
+          }],
+          []
+        );
+      } catch (error) {
+        invalidReplaceAllRejected = error instanceof TypeError;
+      }
+
+      var invalidConversationUpdateRejected = false;
+
+      try {
+        var invalidConversation =
+          makeConversation('strict-conversation', 'Invalid');
+
+        invalidConversation.status = 'unknown';
+
+        await repository.putConversation(invalidConversation);
+      } catch (error) {
+        invalidConversationUpdateRejected =
+          error instanceof TypeError;
+      }
+
+      var invalidMessageWriteRejected = false;
+
+      try {
+        var invalidMessage =
+          makeMessage(
+            'invalid-strict-message',
+            'strict-conversation',
+            1,
+            'Invalid timestamp'
+          );
+
+        invalidMessage.timestampStatus = 'normalised';
+        invalidMessage.timestamp = null;
+
+        await repository.putMessage(invalidMessage);
+      } catch (error) {
+        invalidMessageWriteRejected =
+          error instanceof TypeError;
+      }
+
+      var invalidReplacementRejected = false;
+
+      try {
+        var invalidReplacement =
+          makeMessage(
+            'replacement-strict-message',
+            'strict-conversation',
+            0,
+            'Replacement'
+          );
+
+        invalidReplacement.author = {
+          kind: 'participant',
+          participantId: 'missing-participant',
+          attribution: 'user'
+        };
+
+        await repository.replaceConversation(
+          makeConversation('strict-conversation', 'Replacement'),
+          [invalidReplacement]
+        );
+      } catch (error) {
+        invalidReplacementRejected =
+          error instanceof TypeError;
+      }
+
+      var afterFailures = await repository.loadAll();
+
+      await repository.putConversation(
+        makeConversation('strict-conversation', 'Updated')
+      );
+
+      await repository.putMessage(
+        makeMessage(
+          'strict-message-two',
+          'strict-conversation',
+          1,
+          'Second valid message'
+        )
+      );
+
+      var afterValidWrites = await repository.loadAll();
+
+      await repository.replaceConversation(
+        makeConversation('strict-conversation', 'Final'),
+        [
+          makeMessage(
+            'strict-message-three',
+            'strict-conversation',
+            0,
+            'Final replacement message'
+          )
+        ]
+      );
+
+      var afterValidReplacement = await repository.loadAll();
+
+      return {
+        invalidReplaceAllRejected: invalidReplaceAllRejected,
+        invalidConversationUpdateRejected:
+          invalidConversationUpdateRejected,
+        invalidMessageWriteRejected:
+          invalidMessageWriteRejected,
+        invalidReplacementRejected:
+          invalidReplacementRejected,
+        preservedTitle: afterFailures.conversations[0].title,
+        preservedMessageIds: afterFailures.messages.map(function (item) {
+          return item.id;
+        }),
+        updatedTitle: afterValidWrites.conversations[0].title,
+        validWriteMessageCount: afterValidWrites.messages.length,
+        finalTitle: afterValidReplacement.conversations[0].title,
+        finalMessageIds: afterValidReplacement.messages.map(function (item) {
+          return item.id;
+        })
+      };
+    });
+
+    assert.strictEqual(result.invalidReplaceAllRejected, true);
+    assert.strictEqual(result.invalidConversationUpdateRejected, true);
+    assert.strictEqual(result.invalidMessageWriteRejected, true);
+    assert.strictEqual(result.invalidReplacementRejected, true);
+
+    assert.strictEqual(result.preservedTitle, 'Original');
+
+    assert.deepStrictEqual(
+      result.preservedMessageIds,
+      ['strict-message']
+    );
+
+    assert.strictEqual(result.updatedTitle, 'Updated');
+    assert.strictEqual(result.validWriteMessageCount, 2);
+
+    assert.strictEqual(result.finalTitle, 'Final');
+
+    assert.deepStrictEqual(
+      result.finalMessageIds,
+      ['strict-message-three']
+    );
+  });
   
   await check('IndexedDB backend commits, reads, enumerates and removes records safely', async function (page) {
     var result = await page.evaluate(async function () {

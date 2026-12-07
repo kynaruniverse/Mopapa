@@ -85,6 +85,28 @@ Mopapa.archiveRepository = (function () {
     var databaseName = options.databaseName || DATABASE_NAME;
     var databaseVersion = options.version || DATABASE_VERSION;
     var databasePromise = null;
+    var validationMode = options.validationMode === undefined
+      ? 'generic'
+      : options.validationMode;
+    var schemaV3Validation = validationMode === 'schema-v3';
+
+    if (
+      validationMode !== 'generic' &&
+      validationMode !== 'schema-v3'
+    ) {
+      throw new TypeError('Invalid archive validation mode');
+    }
+
+    if (
+      schemaV3Validation &&
+      (
+        !Mopapa.archiveValidation ||
+        typeof Mopapa.archiveValidation
+          .validSchemaV3ArchiveRepositoryCollections !== 'function'
+      )
+    ) {
+      throw new TypeError('Schema-v3 archive validation is unavailable');
+    }
 
     if (
       typeof databaseName !== 'string' ||
@@ -266,6 +288,49 @@ Mopapa.archiveRepository = (function () {
       };
     }
 
+    function validCandidateCollections(conversations, messages) {
+      if (schemaV3Validation) {
+        return Mopapa.archiveValidation
+          .validSchemaV3ArchiveRepositoryCollections(
+            conversations,
+            messages
+          );
+      }
+
+      return validCollections(conversations, messages);
+    }
+
+    function readCollections(transaction, callback, fail) {
+      var conversations = null;
+      var messages = null;
+
+      function finishIfReady() {
+        if (conversations === null || messages === null) {
+          return;
+        }
+
+        callback(conversations, messages);
+      }
+
+      requestResult(
+        transaction.objectStore('conversations').getAll(),
+        function (records) {
+          conversations = records;
+          finishIfReady();
+        },
+        fail
+      );
+
+      requestResult(
+        transaction.objectStore('messages').getAll(),
+        function (records) {
+          messages = records;
+          finishIfReady();
+        },
+        fail
+      );
+    }
+    
     function loadAll() {
       return transact(
         ['conversations', 'messages'],
@@ -396,7 +461,7 @@ Mopapa.archiveRepository = (function () {
     }
     
     function replaceAll(conversations, messages, metadata) {
-      if (!validCollections(conversations, messages)) {
+      if (!validCandidateCollections(conversations, messages)) {
         return Promise.reject(
           new TypeError('Invalid archive collections')
         );
@@ -463,6 +528,50 @@ Mopapa.archiveRepository = (function () {
         );
       }
 
+      if (schemaV3Validation) {
+        return transact(
+          ['conversations', 'messages'],
+          'readwrite',
+          function (transaction, setResult, fail) {
+            readCollections(
+              transaction,
+              function (existingConversations, existingMessages) {
+                try {
+                  var nextConversations =
+                    existingConversations.filter(function (item) {
+                      return item.id !== record.id;
+                    });
+
+                  nextConversations.push(record);
+
+                  if (
+                    !validCandidateCollections(
+                      nextConversations,
+                      existingMessages
+                    )
+                  ) {
+                    fail(new TypeError(
+                      'Conversation would invalidate the schema-v3 archive'
+                    ));
+                    return;
+                  }
+
+                  transaction.objectStore('conversations').put(record);
+
+                  setResult({
+                    ok: true,
+                    id: record.id
+                  });
+                } catch (error) {
+                  fail(error);
+                }
+              },
+              fail
+            );
+          }
+        );
+      }
+
       return transact(
         ['conversations'],
         'readwrite',
@@ -483,6 +592,68 @@ Mopapa.archiveRepository = (function () {
         );
       }
 
+      if (schemaV3Validation) {
+        return transact(
+          ['conversations', 'messages'],
+          'readwrite',
+          function (transaction, setResult, fail) {
+            readCollections(
+              transaction,
+              function (existingConversations, existingMessages) {
+                try {
+                  var existingMessage = existingMessages.find(
+                    function (item) {
+                      return item.id === record.id;
+                    }
+                  );
+
+                  if (
+                    existingMessage &&
+                    existingMessage.conversationId !==
+                      record.conversationId
+                  ) {
+                    fail(new Error(
+                      'Message ID already belongs to another conversation'
+                    ));
+                    return;
+                  }
+
+                  var nextMessages = existingMessages.filter(
+                    function (item) {
+                      return item.id !== record.id;
+                    }
+                  );
+
+                  nextMessages.push(record);
+
+                  if (
+                    !validCandidateCollections(
+                      existingConversations,
+                      nextMessages
+                    )
+                  ) {
+                    fail(new TypeError(
+                      'Message would invalidate the schema-v3 archive'
+                    ));
+                    return;
+                  }
+
+                  transaction.objectStore('messages').put(record);
+
+                  setResult({
+                    ok: true,
+                    id: record.id
+                  });
+                } catch (error) {
+                  fail(error);
+                }
+              },
+              fail
+            );
+          }
+        );
+      }
+      
       return transact(
         ['conversations', 'messages'],
         'readwrite',
@@ -593,6 +764,85 @@ Mopapa.archiveRepository = (function () {
         );
       }
 
+      if (schemaV3Validation) {
+        return transact(
+          ['conversations', 'messages'],
+          'readwrite',
+          function (transaction, setResult, fail) {
+            readCollections(
+              transaction,
+              function (existingConversations, existingMessages) {
+                try {
+                  var existingConversation =
+                    existingConversations.some(function (item) {
+                      return item.id === conversation.id;
+                    });
+
+                  var nextConversations =
+                    existingConversations.filter(function (item) {
+                      return item.id !== conversation.id;
+                    });
+
+                  nextConversations.push(conversation);
+
+                  var nextMessages =
+                    existingMessages.filter(function (item) {
+                      return item.conversationId !== conversation.id;
+                    });
+
+                  replacementMessages.forEach(function (item) {
+                    nextMessages.push(item);
+                  });
+
+                  if (
+                    !validCandidateCollections(
+                      nextConversations,
+                      nextMessages
+                    )
+                  ) {
+                    fail(new TypeError(
+                      'Conversation replacement would invalidate the schema-v3 archive'
+                    ));
+                    return;
+                  }
+
+                  var messageStore =
+                    transaction.objectStore('messages');
+
+                  existingMessages.forEach(function (item) {
+                    if (item.conversationId === conversation.id) {
+                      messageStore.delete(item.id);
+                    }
+                  });
+
+                  transaction.objectStore('conversations')
+                    .put(conversation);
+
+                  replacementMessages.forEach(function (item) {
+                    messageStore.put(item);
+                  });
+
+                  setResult({
+                    ok: true,
+                    id: conversation.id,
+                    conversationCreated: !existingConversation,
+                    messagesReplaced: existingMessages.filter(
+                      function (item) {
+                        return item.conversationId === conversation.id;
+                      }
+                    ).length,
+                    messagesSaved: replacementMessages.length
+                  });
+                } catch (error) {
+                  fail(error);
+                }
+              },
+              fail
+            );
+          }
+        );
+      }
+      
       return transact(
         ['conversations', 'messages'],
         'readwrite',
