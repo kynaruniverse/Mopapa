@@ -3429,6 +3429,7 @@ async function run() {
           timestampStatus: 'unknown',
           receivedAt: '2026-12-07T00:00:00.000Z',
           origin: {
+            type: 'mopapa_native',
             sourceConversationId: null,
             sourceMessageId: null
           },
