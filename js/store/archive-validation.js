@@ -448,7 +448,28 @@ Mopapa.archiveValidation = (function () {
     }
     return true;
   }
-  
+
+  function validSchemaV3ArchiveRepositoryCollections(
+    conversations,
+    messages
+  ) {
+    if (
+      !Array.isArray(conversations) ||
+      !Array.isArray(messages)
+    ) {
+      return false;
+    }
+
+    return validSchemaV3ArchiveCollections({
+      schemaVersion: 3,
+      conversations: conversations,
+      messages: messages,
+      memories: [],
+      memorySources: [],
+      memoryRelations: []
+    });
+  }
+
   function createDatasetId() {
     var cryptoApi = window.crypto;
 
@@ -490,6 +511,8 @@ Mopapa.archiveValidation = (function () {
   return {
     validMemoryCollections: validMemoryCollections,
     validSchemaV3ArchiveCollections: validSchemaV3ArchiveCollections,
+    validSchemaV3ArchiveRepositoryCollections:
+      validSchemaV3ArchiveRepositoryCollections,
     validArchiveTimestamp: validArchiveTimestamp,
     validDatasetId: validDatasetId,
     validArchiveNullableString: validArchiveNullableString,

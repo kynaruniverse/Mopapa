@@ -615,6 +615,57 @@ test('archive validation utilities validate memory collections', function () {
   );
 });
 
+test('schema-v3 archive repository validation delegates to the complete domain validator', function () {
+  const w = boot({});
+  const validation = w.Mopapa.archiveValidation;
+
+  assert.strictEqual(
+    validation.validSchemaV3ArchiveRepositoryCollections(
+      [],
+      []
+    ),
+    true
+  );
+
+  assert.strictEqual(
+    validation.validSchemaV3ArchiveRepositoryCollections(
+      null,
+      []
+    ),
+    false
+  );
+
+  assert.strictEqual(
+    validation.validSchemaV3ArchiveRepositoryCollections(
+      [],
+      null
+    ),
+    false
+  );
+
+  assert.strictEqual(
+    validation.validSchemaV3ArchiveRepositoryCollections(
+      [{
+        id: 'invalid-conversation',
+        title: 'Missing schema-v3 fields'
+      }],
+      []
+    ),
+    false
+  );
+
+  assert.strictEqual(
+    validation.validSchemaV3ArchiveRepositoryCollections(
+      [],
+      [{
+        id: 'orphan-message',
+        conversationId: 'missing-conversation'
+      }]
+    ),
+    false
+  );
+});
+
 test('registry benchmark generator exposes the agreed workload sizes', function () {
   assert.deepStrictEqual(
     registryWorkload.WORKLOAD_SIZES,
