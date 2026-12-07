@@ -3404,7 +3404,17 @@ async function run() {
           id: id,
           title: title,
           status: 'active',
-          participants: [],
+          participants: [
+            {
+              id: 'strict-participant-user',
+              sourceParticipantId: null,
+              kind: 'user',
+              displayName: 'User',
+              identityStatus: 'unresolved',
+              identityKey: null,
+              identityHistory: []
+            }
+          ],
           origin: {
             type: 'mopapa_native',
             sourceId: 'source-conversation-one',
@@ -3436,9 +3446,9 @@ async function run() {
             sourceMessageId: null
           },
           author: {
-            kind: 'unknown',
-            participantId: null,
-            attribution: 'unknown'
+            kind: 'participant',
+            participantId: 'strict-participant-user',
+            attribution: 'user'
           },
           quotedSpeakers: [],
           governance: {}
@@ -3590,6 +3600,77 @@ async function run() {
         duplicateReplacementSequenceRejected =
           error instanceof TypeError;
       }
+
+      var referencedParticipantRemovalRejected = false;
+
+      try {
+        var conversationWithoutParticipant =
+          makeConversation(
+            'strict-conversation',
+            'Remove referenced participant'
+          );
+
+        conversationWithoutParticipant.participants = [];
+
+        await repository.putConversation(
+          conversationWithoutParticipant
+        );
+      } catch (error) {
+        referencedParticipantRemovalRejected =
+          error instanceof TypeError;
+      }
+
+      var missingAuthorParticipantRejected = false;
+
+      try {
+        var messageWithMissingParticipant =
+          makeMessage(
+            'missing-author-participant',
+            'strict-conversation',
+            1,
+            'Missing author participant'
+          );
+
+        messageWithMissingParticipant.author = {
+          kind: 'participant',
+          participantId: 'participant-that-does-not-exist',
+          attribution: 'user'
+        };
+
+        await repository.putMessage(
+          messageWithMissingParticipant
+        );
+      } catch (error) {
+        missingAuthorParticipantRejected =
+          error instanceof TypeError;
+      }
+
+      var replacementReferencedParticipantRemovalRejected = false;
+
+      try {
+        var replacementWithoutParticipant =
+          makeConversation(
+            'strict-conversation',
+            'Replace without referenced participant'
+          );
+
+        replacementWithoutParticipant.participants = [];
+
+        await repository.replaceConversation(
+          replacementWithoutParticipant,
+          [
+            makeMessage(
+              'replacement-missing-participant',
+              'strict-conversation',
+              0,
+              'Replacement with missing participant'
+            )
+          ]
+        );
+      } catch (error) {
+        replacementReferencedParticipantRemovalRejected =
+          error instanceof TypeError;
+      }
       
       var afterFailures = await repository.loadAll();
 
@@ -3635,7 +3716,13 @@ async function run() {
         duplicateSequenceWriteRejected:
           duplicateSequenceWriteRejected,
         duplicateReplacementSequenceRejected:
-          duplicateReplacementSequenceRejected,          
+          duplicateReplacementSequenceRejected, 
+        referencedParticipantRemovalRejected:
+          referencedParticipantRemovalRejected,
+        missingAuthorParticipantRejected:
+          missingAuthorParticipantRejected,
+        replacementReferencedParticipantRemovalRejected:
+          replacementReferencedParticipantRemovalRejected,          
         preservedTitle: afterFailures.conversations[0].title,
         preservedMessageIds: afterFailures.messages.map(function (item) {
           return item.id;
@@ -3667,6 +3754,22 @@ async function run() {
       result.duplicateReplacementSequenceRejected,
       true
     );
+
+    assert.strictEqual(
+      result.referencedParticipantRemovalRejected,
+      true
+    );
+
+    assert.strictEqual(
+      result.missingAuthorParticipantRejected,
+      true
+    );
+
+    assert.strictEqual(
+      result.replacementReferencedParticipantRemovalRejected,
+      true
+    );
+    
     assert.strictEqual(result.preservedTitle, 'Original');
 
     assert.deepStrictEqual(
