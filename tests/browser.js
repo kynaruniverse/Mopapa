@@ -3745,12 +3745,20 @@ async function run() {
         scenario.conversations,
         [
           {
-            id: 'provenance_conversation_a',
-            title: 'Second source conversation'
-          },
+            id: 'integrity_conversation',
+            title: 'Integrity verification source'
+          }
+        ]
+      );
+
+      assert.deepStrictEqual(
+        scenario.messages,
+        [
           {
-            id: 'provenance_conversation_z',
-            title: 'First source conversation'
+            id: 'integrity_message',
+            conversationId: 'integrity_conversation',
+            sequence: 1,
+            text: 'Original source content must survive'
           }
         ]
       );
@@ -4142,16 +4150,12 @@ async function run() {
         scenario.conversations,
         [
           {
-            id: 'provenance_message_z',
-            conversationId: 'provenance_conversation_z',
-            sequence: 1,
-            text: 'First source message'
+            id: 'provenance_conversation_a',
+            title: 'Second source conversation'
           },
           {
-            id: 'provenance_message_a',
-            conversationId: 'provenance_conversation_z',
-            sequence: 2,
-            text: 'Second source message'
+            id: 'provenance_conversation_z',
+            title: 'First source conversation'
           }
         ]
       );
