@@ -1275,6 +1275,161 @@ Mopapa.archiveRepository = (function () {
         );
       });
     }
+    function loadRuntimeState() {
+      return loadState().then(function (state) {
+        var runtimeRecords = state.metadata.filter(
+          function (record) {
+            return record.key === 'runtime';
+          }
+        );
+
+        var archiveRecords = state.metadata.filter(
+          function (record) {
+            return record.key === 'archive';
+          }
+        );
+
+        if (runtimeRecords.length === 0) {
+          return {
+            ok: false,
+            reason: 'runtime-not-activated'
+          };
+        }
+
+        if (
+          runtimeRecords.length !== 1 ||
+          archiveRecords.length !== 1
+        ) {
+          throw new Error(
+            'Runtime or migration metadata is missing or duplicated'
+          );
+        }
+
+        var runtimeMetadata = runtimeRecords[0].value;
+        var archiveMetadata = archiveRecords[0].value;
+        var validation = Mopapa.archiveValidation;
+        var integrity = Mopapa.archiveIntegrity;
+
+        if (
+          !validation ||
+          typeof validation.validDatasetId !== 'function' ||
+          !integrity ||
+          typeof integrity.verify !== 'function'
+        ) {
+          throw new Error(
+            'Runtime integrity dependencies are unavailable'
+          );
+        }
+
+        if (
+          !isPlainObject(runtimeMetadata) ||
+          !isPlainObject(archiveMetadata) ||
+          runtimeMetadata.formatVersion !== 1 ||
+          !validation.validDatasetId(runtimeMetadata.datasetId) ||
+          runtimeMetadata.revision < 0 ||
+          typeof runtimeMetadata.revision !== 'number' ||
+          !isFinite(runtimeMetadata.revision) ||
+          Math.floor(runtimeMetadata.revision) !==
+            runtimeMetadata.revision ||
+          runtimeMetadata.digestAlgorithm !== 'sha512' ||
+          typeof runtimeMetadata.digest !== 'string' ||
+          !/^[0-9a-f]{128}$/i.test(runtimeMetadata.digest) ||
+          runtimeMetadata.conversationCount !==
+            state.conversations.length ||
+          runtimeMetadata.messageCount !==
+            state.messages.length ||
+          !Array.isArray(runtimeMetadata.conversationOrder) ||
+          !Array.isArray(runtimeMetadata.messageOrder) ||
+          runtimeMetadata.conversationOrder.length !==
+            state.conversations.length ||
+          runtimeMetadata.messageOrder.length !==
+            state.messages.length ||
+          archiveMetadata.formatVersion !== 1 ||
+          !validation.validDatasetId(archiveMetadata.datasetId) ||
+          archiveMetadata.datasetId !== runtimeMetadata.datasetId ||
+          typeof archiveMetadata.migrationType !== 'string' ||
+          !archiveMetadata.migrationType
+        ) {
+          throw new Error(
+            'Invalid runtime integrity metadata'
+          );
+        }
+
+        if (
+          !validCandidateCollections(
+            state.conversations,
+            state.messages
+          )
+        ) {
+          throw new Error(
+            'Runtime archive collections failed validation'
+          );
+        }
+
+        for (
+          var i = 0;
+          i < state.conversations.length;
+          i++
+        ) {
+          if (
+            runtimeMetadata.conversationOrder[i] !==
+            state.conversations[i].id
+          ) {
+            throw new Error(
+              'Runtime conversation order does not match'
+            );
+          }
+        }
+
+        for (
+          var j = 0;
+          j < state.messages.length;
+          j++
+        ) {
+          if (
+            runtimeMetadata.messageOrder[j] !==
+            state.messages[j].id
+          ) {
+            throw new Error(
+              'Runtime message order does not match'
+            );
+          }
+        }
+
+        var payload = {
+          formatVersion: runtimeMetadata.formatVersion,
+          datasetId: runtimeMetadata.datasetId,
+          revision: runtimeMetadata.revision,
+          conversationOrder: runtimeMetadata.conversationOrder,
+          messageOrder: runtimeMetadata.messageOrder,
+          conversations: state.conversations,
+          messages: state.messages
+        };
+
+        return integrity.verify(
+          payload,
+          'sha512',
+          runtimeMetadata.digest
+        ).then(function (digestMatches) {
+          if (!digestMatches) {
+            throw new Error(
+              'Runtime integrity digest does not match'
+            );
+          }
+
+          return {
+            ok: true,
+            datasetId: runtimeMetadata.datasetId,
+            revision: runtimeMetadata.revision,
+            conversations: state.conversations,
+            messages: state.messages,
+            runtimeMetadata: runtimeMetadata,
+            migrationMetadata: archiveMetadata
+          };
+        });
+      });
+    }
+
     function replaceConversation(conversation, replacementMessages) {
       if (
         !validRecord(conversation) ||
@@ -1591,6 +1746,7 @@ Mopapa.archiveRepository = (function () {
     return {
       loadAll: loadAll,
       loadState: loadState,
+      loadRuntimeState: loadRuntimeState,
       commitRuntimeState: commitRuntimeState,
       loadConversation: loadConversation,
       replaceAll: replaceAll,

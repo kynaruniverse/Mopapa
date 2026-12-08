@@ -1539,6 +1539,8 @@ async function run() {
         migrationMetadata
       );
 
+      var beforeActivation = await repository.loadRuntimeState();
+
       async function makeMetadata(revision, nextMessages) {
         var conversationOrder = conversations.map(function (item) {
           return item.id;
@@ -1638,8 +1640,11 @@ async function run() {
       }
 
       var finalState = await repository.loadState();
+      var loadedRuntime = await repository.loadRuntimeState();
 
       return {
+        beforeActivation: beforeActivation,
+        loadedRuntime: loadedRuntime,
         firstCommit: firstCommit,
         secondCommit: secondCommit,
         staleRejected: staleRejected,
@@ -1658,6 +1663,23 @@ async function run() {
         })
       };
     });
+
+    assert.strictEqual(result.beforeActivation.ok, false);
+    assert.strictEqual(
+      result.beforeActivation.reason,
+      'runtime-not-activated'
+    );
+
+    assert.strictEqual(result.loadedRuntime.ok, true);
+    assert.strictEqual(result.loadedRuntime.revision, 1);
+    assert.strictEqual(
+      result.loadedRuntime.datasetId,
+      '123e4567-e89b-42d3-a456-426614174000'
+    );
+    assert.strictEqual(
+      result.loadedRuntime.messages[0].text,
+      'Updated runtime message'
+    );
 
     assert.strictEqual(result.firstCommit.ok, true);
     assert.strictEqual(result.firstCommit.revision, 0);
@@ -1764,7 +1786,142 @@ async function run() {
       ['archive']
     );
   });
-  
+
+
+  await check('archive runtime reader rejects data changed after its digest was committed', async function (page) {
+    var result = await page.evaluate(async function () {
+      var databaseName =
+        'mopapa-runtime-reader-corruption-test-' +
+        Date.now() +
+        '-' +
+        Math.floor(Math.random() * 1000000);
+
+      var repository =
+        window.Mopapa.archiveRepository.create(
+          window,
+          {
+            databaseName: databaseName
+          }
+        );
+
+      var integrity = window.Mopapa.archiveIntegrity;
+
+      var conversations = [{
+        id: 'reader-conversation',
+        title: 'Reader conversation'
+      }];
+
+      var messages = [{
+        id: 'reader-message',
+        conversationId: 'reader-conversation',
+        text: 'Original verified message'
+      }];
+
+      var datasetId = '123e4567-e89b-42d3-a456-426614174000';
+
+      await repository.importSnapshot(
+        conversations,
+        messages,
+        {
+          migrationType: 'runtime-reader-test',
+          formatVersion: 1,
+          datasetId: datasetId
+        }
+      );
+
+      var payload = {
+        formatVersion: 1,
+        datasetId: datasetId,
+        revision: 0,
+        conversationOrder: ['reader-conversation'],
+        messageOrder: ['reader-message'],
+        conversations: conversations,
+        messages: messages
+      };
+
+      var runtimeMetadata = {
+        formatVersion: 1,
+        datasetId: datasetId,
+        revision: 0,
+        conversationCount: 1,
+        messageCount: 1,
+        conversationOrder: ['reader-conversation'],
+        messageOrder: ['reader-message'],
+        digestAlgorithm: 'sha512',
+        digest: await integrity.digest(payload, 'sha512')
+      };
+
+      await repository.commitRuntimeState(
+        null,
+        conversations,
+        messages,
+        runtimeMetadata
+      );
+
+      var database = await new Promise(function (resolve, reject) {
+        var request = window.indexedDB.open(databaseName, 1);
+
+        request.onsuccess = function () {
+          resolve(request.result);
+        };
+
+        request.onerror = function () {
+          reject(request.error);
+        };
+      });
+
+      await new Promise(function (resolve, reject) {
+        var transaction = database.transaction(
+          ['messages'],
+          'readwrite'
+        );
+
+        transaction.objectStore('messages').put({
+          id: 'reader-message',
+          conversationId: 'reader-conversation',
+          text: 'Tampered message'
+        });
+
+        transaction.oncomplete = resolve;
+
+        transaction.onerror = function () {
+          reject(transaction.error);
+        };
+
+        transaction.onabort = function () {
+          reject(
+            transaction.error ||
+            new Error('Tampering test transaction aborted')
+          );
+        };
+      });
+
+      database.close();
+
+      var rejected = false;
+      var errorMessage = '';
+
+      try {
+        await repository.loadRuntimeState();
+      } catch (error) {
+        rejected = true;
+        errorMessage = error.message;
+      }
+
+      return {
+        rejected: rejected,
+        errorMessage: errorMessage
+      };
+    });
+
+    assert.strictEqual(result.rejected, true);
+    assert.match(
+      result.errorMessage,
+      /Runtime integrity digest does not match/
+    );
+  });
+
+
   await check('archive repository prevents orphan messages and preserves committed data after failed replacement', async function (page) {
     var result = await page.evaluate(async function () {
       var repository = window.Mopapa.archiveRepository.create(
