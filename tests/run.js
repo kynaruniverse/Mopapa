@@ -13258,9 +13258,22 @@ function makeArchiveMigrationTestHarness(options) {
 
   const repository = {
     loadAll: function () {
+      var conversations = clone(state.conversations);
+      var messages = clone(state.messages);
+
+      if (options.sortOnRead) {
+        conversations.sort(function (a, b) {
+          return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+        });
+
+        messages.sort(function (a, b) {
+          return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+        });
+      }
+
       return Promise.resolve({
-        conversations: clone(state.conversations),
-        messages: clone(state.messages)
+        conversations: conversations,
+        messages: messages
       });
     },
 
@@ -13315,6 +13328,77 @@ function makeArchiveMigrationTestHarness(options) {
     }
   };
 }
+
+test('archive migration preserves source order when IndexedDB returns key-sorted records', async function () {
+  const harness = makeArchiveMigrationTestHarness({
+    sortOnRead: true
+  });
+
+  harness.snapshot.conversations = [
+    {
+      id: 'z_conversation',
+      title: 'First in source'
+    },
+    {
+      id: 'a_conversation',
+      title: 'Second in source'
+    }
+  ];
+
+  harness.snapshot.messages = [
+    {
+      id: 'z_message',
+      conversationId: 'z_conversation',
+      sequence: 1,
+      text: 'First message in source'
+    },
+    {
+      id: 'a_message',
+      conversationId: 'z_conversation',
+      sequence: 2,
+      text: 'Second message in source'
+    }
+  ];
+
+  harness.snapshot.conversationCount = 2;
+  harness.snapshot.messageCount = 2;
+
+  harness.snapshot.sourceCanonicalJSON =
+    harness.window.Mopapa.archiveIntegrity.canonicalize({
+      datasetId: harness.snapshot.datasetId,
+      conversations: harness.snapshot.conversations,
+      messages: harness.snapshot.messages
+    });
+
+  const result = await harness.migration.run();
+
+  assert.strictEqual(result.ok, true);
+  assert.strictEqual(result.imported, true);
+  assert.strictEqual(result.conversationCount, 2);
+  assert.strictEqual(result.messageCount, 2);
+
+  assert.deepStrictEqual(
+    harness.state.metadata.conversationOrder,
+    [
+      'z_conversation',
+      'a_conversation'
+    ]
+  );
+
+  assert.deepStrictEqual(
+    harness.state.metadata.messageOrder,
+    [
+      'z_message',
+      'a_message'
+    ]
+  );
+
+  const secondRun = await harness.migration.run();
+
+  assert.strictEqual(secondRun.ok, true);
+  assert.strictEqual(secondRun.alreadyImported, true);
+  assert.strictEqual(harness.importCalls(), 1);
+});
 
 test('archive migration accepts the real validated store snapshot', async function () {
   const w = boot({});

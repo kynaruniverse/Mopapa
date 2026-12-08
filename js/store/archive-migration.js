@@ -47,41 +47,88 @@ Mopapa.archiveMigration = (function () {
       return result;
     }
 
-    function sortedRecords(records) {
-      if (!Array.isArray(records)) {
-        throw new TypeError(
-          'Archive collections must be arrays'
-        );
+    function orderedRecords(records, order) {
+      if (
+        !Array.isArray(records) ||
+        !Array.isArray(order) ||
+        records.length !== order.length
+      ) {
+        return null;
       }
 
-      var result = records.slice();
+      var byId = Object.create(null);
 
-      result.forEach(function (record) {
+      for (var i = 0; i < records.length; i++) {
+        var record = records[i];
+
         if (
           !record ||
           typeof record !== 'object' ||
           Array.isArray(record) ||
           typeof record.id !== 'string' ||
-          !record.id
+          !record.id ||
+          Object.prototype.hasOwnProperty.call(
+            byId,
+            record.id
+          )
         ) {
-          throw new TypeError(
-            'Archive records must have valid identifiers'
-          );
+          return null;
         }
-      });
 
-      result.sort(function (a, b) {
-        return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
-      });
+        byId[record.id] = record;
+      }
+
+      var result = [];
+
+      for (var j = 0; j < order.length; j++) {
+        var id = order[j];
+
+        if (
+          typeof id !== 'string' ||
+          !Object.prototype.hasOwnProperty.call(byId, id)
+        ) {
+          return null;
+        }
+
+        result.push(byId[id]);
+        delete byId[id];
+      }
+
+      if (Object.keys(byId).length !== 0) {
+        return null;
+      }
 
       return result;
     }
 
-    function canonicalArchive(datasetId, conversations, messages) {
+    function canonicalArchive(
+      datasetId,
+      conversations,
+      messages,
+      conversationOrder,
+      messageOrder
+    ) {
+      var orderedConversations = orderedRecords(
+        conversations,
+        conversationOrder
+      );
+
+      var orderedMessages = orderedRecords(
+        messages,
+        messageOrder
+      );
+
+      if (
+        orderedConversations === null ||
+        orderedMessages === null
+      ) {
+        return null;
+      }
+
       return integrity.canonicalize({
         datasetId: datasetId,
-        conversations: sortedRecords(conversations),
-        messages: sortedRecords(messages)
+        conversations: orderedConversations,
+        messages: orderedMessages
       });
     }
 
@@ -101,14 +148,26 @@ Mopapa.archiveMigration = (function () {
         return false;
       }
 
-      return canonicalArchive(
+      var destinationCanonical = canonicalArchive(
         snapshot.datasetId,
         destination.conversations,
-        destination.messages
-      ) === canonicalArchive(
+        destination.messages,
+        expectedMetadata.conversationOrder,
+        expectedMetadata.messageOrder
+      );
+
+      var sourceCanonical = canonicalArchive(
         snapshot.datasetId,
         snapshot.conversations,
-        snapshot.messages
+        snapshot.messages,
+        expectedMetadata.conversationOrder,
+        expectedMetadata.messageOrder
+      );
+
+      return (
+        destinationCanonical !== null &&
+        sourceCanonical !== null &&
+        destinationCanonical === sourceCanonical
       );
     }
 
@@ -216,6 +275,16 @@ Mopapa.archiveMigration = (function () {
           datasetId: snapshot.datasetId,
           conversationCount: snapshot.conversationCount,
           messageCount: snapshot.messageCount,
+          conversationOrder: snapshot.conversations.map(
+            function (record) {
+              return record.id;
+            }
+          ),
+          messageOrder: snapshot.messages.map(
+            function (record) {
+              return record.id;
+            }
+          ),
           digestAlgorithm: 'sha256',
           digest: digest
         };
