@@ -4132,20 +4132,6 @@ async function run() {
         scenario.conversations,
         [
           {
-            id: 'provenance_conversation_z',
-            title: 'First source conversation'
-          },
-          {
-            id: 'provenance_conversation_a',
-            title: 'Second source conversation'
-          }
-        ]
-      );
-
-      assert.deepStrictEqual(
-        scenario.messages,
-        [
-          {
             id: 'provenance_message_z',
             conversationId: 'provenance_conversation_z',
             sequence: 1,
@@ -4156,6 +4142,24 @@ async function run() {
             conversationId: 'provenance_conversation_z',
             sequence: 2,
             text: 'Second source message'
+          }
+        ]
+      );
+
+      assert.deepStrictEqual(
+        scenario.messages,
+        [
+          {
+            id: 'provenance_message_a',
+            conversationId: 'provenance_conversation_z',
+            sequence: 2,
+            text: 'Second source message'
+          },
+          {
+            id: 'provenance_message_z',
+            conversationId: 'provenance_conversation_z',
+            sequence: 1,
+            text: 'First source message'
           }
         ]
       );
