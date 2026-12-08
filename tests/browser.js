@@ -2991,6 +2991,163 @@ async function run() {
     }
   });
 
+  await check('archive import rolls back a partial IndexedDB transaction and permits retry', async function (page) {
+    var result = await page.evaluate(async function () {
+      var databaseName =
+        'mopapa-archive-import-rollback-test-' +
+        Date.now() +
+        '-' +
+        Math.floor(Math.random() * 1000000);
+
+      var repository =
+        window.Mopapa.archiveRepository.create(
+          window,
+          {
+            databaseName: databaseName
+          }
+        );
+
+      var invalidConversations = [
+        {
+          id: 'conversation_before_failure',
+          title: 'Must be rolled back'
+        },
+        {
+          id: 'conversation_causing_failure',
+          title: 'Cannot be cloned',
+          unsupportedValue: function () {
+            return true;
+          }
+        }
+      ];
+
+      var invalidImportRejected = false;
+
+      try {
+        await repository.importSnapshot(
+          invalidConversations,
+          [],
+          {
+            source: 'rollback-test'
+          }
+        );
+      } catch (error) {
+        invalidImportRejected = true;
+      }
+
+      var afterFailure = await repository.loadAll();
+      var metadataAfterFailure =
+        await repository.getMetadata();
+
+      var retryConversations = [
+        {
+          id: 'retry_conversation',
+          title: 'Successful retry'
+        }
+      ];
+
+      var retryMessages = [
+        {
+          id: 'retry_message',
+          conversationId: 'retry_conversation',
+          sequence: 1,
+          text: 'Retry message'
+        }
+      ];
+
+      var retryResult = await repository.importSnapshot(
+        retryConversations,
+        retryMessages,
+        {
+          source: 'successful-retry'
+        }
+      );
+
+      var afterRetry = await repository.loadAll();
+      var metadataAfterRetry =
+        await repository.getMetadata();
+
+      return {
+        invalidImportRejected: invalidImportRejected,
+        conversationsAfterFailure:
+          afterFailure.conversations,
+        messagesAfterFailure:
+          afterFailure.messages,
+        metadataAfterFailure:
+          metadataAfterFailure,
+        retryResult: retryResult,
+        conversationsAfterRetry:
+          afterRetry.conversations,
+        messagesAfterRetry:
+          afterRetry.messages,
+        metadataAfterRetry:
+          metadataAfterRetry
+      };
+    });
+
+    assert.strictEqual(
+      result.invalidImportRejected,
+      true
+    );
+
+    assert.deepStrictEqual(
+      result.conversationsAfterFailure,
+      []
+    );
+
+    assert.deepStrictEqual(
+      result.messagesAfterFailure,
+      []
+    );
+
+    assert.strictEqual(
+      result.metadataAfterFailure,
+      null
+    );
+
+    assert.strictEqual(
+      result.retryResult.ok,
+      true
+    );
+
+    assert.strictEqual(
+      result.retryResult.imported,
+      true
+    );
+
+    assert.deepStrictEqual(
+      result.conversationsAfterRetry,
+      [
+        {
+          id: 'retry_conversation',
+          title: 'Successful retry'
+        }
+      ]
+    );
+
+    assert.deepStrictEqual(
+      result.messagesAfterRetry,
+      [
+        {
+          id: 'retry_message',
+          conversationId: 'retry_conversation',
+          sequence: 1,
+          text: 'Retry message'
+        }
+      ]
+    );
+
+    assert.deepStrictEqual(
+      result.metadataAfterRetry,
+      {
+        key: 'archive',
+        value: {
+          source: 'successful-retry'
+        }
+      }
+    );
+  });
+  
   await check('archive migration refuses to overwrite an occupied real IndexedDB destination', async function (page) {
     var result = await page.evaluate(async function () {
       var databaseName =
