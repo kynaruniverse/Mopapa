@@ -3943,7 +3943,246 @@ async function run() {
       }
     );
   });
-  
+
+
+  await check('archive migration rejects internally coherent metadata for a different source identity or order', async function (page) {
+    var result = await page.evaluate(async function () {
+      var integrity = window.Mopapa.archiveIntegrity;
+
+      var conversations = [
+        {
+          id: 'provenance_conversation_z',
+          title: 'First source conversation'
+        },
+        {
+          id: 'provenance_conversation_a',
+          title: 'Second source conversation'
+        }
+      ];
+
+      var messages = [
+        {
+          id: 'provenance_message_z',
+          conversationId: 'provenance_conversation_z',
+          sequence: 1,
+          text: 'First source message'
+        },
+        {
+          id: 'provenance_message_a',
+          conversationId: 'provenance_conversation_z',
+          sequence: 2,
+          text: 'Second source message'
+        }
+      ];
+
+      var datasetId =
+        '123e4567-e89b-42d3-a456-426614174000';
+
+      var snapshot = {
+        ok: true,
+        formatVersion: 1,
+        datasetId: datasetId,
+        conversationCount: conversations.length,
+        messageCount: messages.length,
+        conversations: conversations,
+        messages: messages,
+        sourceCanonicalJSON: integrity.canonicalize({
+          datasetId: datasetId,
+          conversations: conversations,
+          messages: messages
+        })
+      };
+
+      async function runCase(name, mode) {
+        var databaseName =
+          'mopapa-archive-provenance-' +
+          name + '-' +
+          Date.now() + '-' +
+          Math.floor(Math.random() * 1000000);
+
+        var repository =
+          window.Mopapa.archiveRepository.create(
+            window,
+            {
+              databaseName: databaseName
+            }
+          );
+
+        var migration =
+          window.Mopapa.archiveMigration.create({
+            getSnapshot: function () {
+              return snapshot;
+            },
+            repository: repository
+          });
+
+        var firstResult = await migration.run();
+        var originalMetadata = await repository.getMetadata();
+
+        var alteredMetadata = Object.assign(
+          {},
+          originalMetadata
+        );
+
+        var digestDatasetId = datasetId;
+        var digestConversations = conversations;
+        var digestMessages = messages;
+
+        if (mode === 'dataset-id') {
+          alteredMetadata.datasetId =
+            '123e4567-e89b-42d3-a456-426614174001';
+
+          digestDatasetId = alteredMetadata.datasetId;
+        } else {
+          alteredMetadata.conversationOrder =
+            originalMetadata.conversationOrder.slice().reverse();
+
+          alteredMetadata.messageOrder =
+            originalMetadata.messageOrder.slice().reverse();
+
+          digestConversations =
+            conversations.slice().reverse();
+
+          digestMessages =
+            messages.slice().reverse();
+        }
+
+        alteredMetadata.digest = await integrity.digest(
+          {
+            datasetId: digestDatasetId,
+            conversations: digestConversations,
+            messages: digestMessages
+          },
+          'sha256'
+        );
+
+        await repository.replaceAll(
+          conversations,
+          messages,
+          alteredMetadata
+        );
+
+        var retryResult = await migration.run();
+        var stored = await repository.loadAll();
+        var storedMetadata = await repository.getMetadata();
+
+        return {
+          firstResult: firstResult,
+          retryResult: retryResult,
+          originalMetadata: originalMetadata,
+          alteredMetadata: alteredMetadata,
+          storedMetadata: storedMetadata,
+          conversations: stored.conversations,
+          messages: stored.messages
+        };
+      }
+
+      return {
+        datasetId: await runCase(
+          'dataset-id',
+          'dataset-id'
+        ),
+        sourceOrder: await runCase(
+          'source-order',
+          'source-order'
+        )
+      };
+    });
+
+    [
+      result.datasetId,
+      result.sourceOrder
+    ].forEach(function (scenario) {
+      assert.strictEqual(
+        scenario.firstResult.ok,
+        true
+      );
+
+      assert.strictEqual(
+        scenario.firstResult.imported,
+        true
+      );
+
+      assert.strictEqual(
+        scenario.retryResult.ok,
+        false
+      );
+
+      assert.strictEqual(
+        scenario.retryResult.reason,
+        'destination-not-empty'
+      );
+
+      assert.strictEqual(
+        scenario.retryResult.sourcePreserved,
+        true
+      );
+
+      assert.notDeepStrictEqual(
+        scenario.alteredMetadata,
+        scenario.originalMetadata
+      );
+
+      assert.deepStrictEqual(
+        scenario.storedMetadata,
+        scenario.alteredMetadata
+      );
+
+      assert.deepStrictEqual(
+        scenario.conversations,
+        [
+          {
+            id: 'provenance_conversation_z',
+            title: 'First source conversation'
+          },
+          {
+            id: 'provenance_conversation_a',
+            title: 'Second source conversation'
+          }
+        ]
+      );
+
+      assert.deepStrictEqual(
+        scenario.messages,
+        [
+          {
+            id: 'provenance_message_z',
+            conversationId: 'provenance_conversation_z',
+            sequence: 1,
+            text: 'First source message'
+          },
+          {
+            id: 'provenance_message_a',
+            conversationId: 'provenance_conversation_z',
+            sequence: 2,
+            text: 'Second source message'
+          }
+        ]
+      );
+    });
+
+    assert.notStrictEqual(
+      result.datasetId.storedMetadata.datasetId,
+      snapshot.datasetId
+    );
+
+    assert.deepStrictEqual(
+      result.sourceOrder.storedMetadata.conversationOrder,
+      [
+        'provenance_conversation_a',
+        'provenance_conversation_z'
+      ]
+    );
+
+    assert.deepStrictEqual(
+      result.sourceOrder.storedMetadata.messageOrder,
+      [
+        'provenance_message_a',
+        'provenance_message_z'
+      ]
+    );
+  });
+
   await check('archive migration refuses to overwrite an occupied real IndexedDB destination', async function (page) {
     var result = await page.evaluate(async function () {
       var databaseName =
