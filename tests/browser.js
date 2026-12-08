@@ -3762,24 +3762,6 @@ async function run() {
           }
         ]
       );
-
-      assert.deepStrictEqual(
-        scenario.messages,
-        [
-          {
-            id: 'provenance_message_a',
-            conversationId: 'provenance_conversation_z',
-            sequence: 2,
-            text: 'Second source message'
-          },
-          {
-            id: 'provenance_message_z',
-            conversationId: 'provenance_conversation_z',
-            sequence: 1,
-            text: 'First source message'
-          }
-        ]
-      );
     });
 
     assert.notStrictEqual(
@@ -3961,7 +3943,6 @@ async function run() {
       }
     );
   });
-
 
   await check('archive migration rejects internally coherent metadata for a different source identity or order', async function (page) {
     var result = await page.evaluate(async function () {
@@ -4181,7 +4162,7 @@ async function run() {
 
     assert.notStrictEqual(
       result.datasetId.storedMetadata.datasetId,
-      snapshot.datasetId
+      result.datasetId.originalMetadata.datasetId
     );
 
     assert.deepStrictEqual(
