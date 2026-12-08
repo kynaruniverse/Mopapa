@@ -3145,6 +3145,182 @@ async function run() {
   });
 
 
+  await check('archive migration detects modified conversation and message records', async function (page) {
+    var result = await page.evaluate(async function () {
+      var integrity = window.Mopapa.archiveIntegrity;
+
+      var conversations = [
+        {
+          id: 'content_conversation',
+          title: 'Original conversation title'
+        }
+      ];
+
+      var messages = [
+        {
+          id: 'content_message',
+          conversationId: 'content_conversation',
+          sequence: 1,
+          text: 'Original message content'
+        }
+      ];
+
+      var datasetId =
+        '123e4567-e89b-42d3-a456-426614174001';
+
+      var snapshot = {
+        ok: true,
+        formatVersion: 1,
+        datasetId: datasetId,
+        conversationCount: conversations.length,
+        messageCount: messages.length,
+        conversations: conversations,
+        messages: messages,
+        sourceCanonicalJSON: integrity.canonicalize({
+          datasetId: datasetId,
+          conversations: conversations,
+          messages: messages
+        })
+      };
+
+      async function runCase(name, changedRecord) {
+        var databaseName =
+          'mopapa-archive-content-' +
+          name + '-' +
+          Date.now() + '-' +
+          Math.floor(Math.random() * 1000000);
+
+        var repository =
+          window.Mopapa.archiveRepository.create(
+            window,
+            {
+              databaseName: databaseName
+            }
+          );
+
+        var migration =
+          window.Mopapa.archiveMigration.create({
+            getSnapshot: function () {
+              return snapshot;
+            },
+            repository: repository
+          });
+
+        var firstResult = await migration.run();
+
+        var originalMetadata =
+          await repository.getMetadata();
+
+        if (changedRecord === 'conversation') {
+          await repository.putConversation({
+            id: 'content_conversation',
+            title: 'Modified conversation title'
+          });
+        } else {
+          await repository.putMessage({
+            id: 'content_message',
+            conversationId: 'content_conversation',
+            sequence: 1,
+            text: 'Modified message content'
+          });
+        }
+
+        var metadataAfterChange =
+          await repository.getMetadata();
+
+        var retryResult = await migration.run();
+
+        var stored = await repository.loadAll();
+
+        return {
+          firstResult: firstResult,
+          originalMetadata: originalMetadata,
+          metadataAfterChange: metadataAfterChange,
+          retryResult: retryResult,
+          conversations: stored.conversations,
+          messages: stored.messages
+        };
+      }
+
+      return {
+        conversation: await runCase(
+          'conversation',
+          'conversation'
+        ),
+        message: await runCase(
+          'message',
+          'message'
+        )
+      };
+    });
+
+    [
+      result.conversation,
+      result.message
+    ].forEach(function (scenario) {
+      assert.strictEqual(
+        scenario.firstResult.ok,
+        true
+      );
+
+      assert.strictEqual(
+        scenario.firstResult.imported,
+        true
+      );
+
+      assert.strictEqual(
+        scenario.retryResult.ok,
+        false
+      );
+
+      assert.strictEqual(
+        scenario.retryResult.reason,
+        'destination-not-empty'
+      );
+
+      assert.strictEqual(
+        scenario.retryResult.sourcePreserved,
+        true
+      );
+
+      assert.deepStrictEqual(
+        scenario.metadataAfterChange,
+        scenario.originalMetadata
+      );
+
+      assert.strictEqual(
+        scenario.conversations.length,
+        1
+      );
+
+      assert.strictEqual(
+        scenario.messages.length,
+        1
+      );
+    });
+
+    assert.strictEqual(
+      result.conversation.conversations[0].title,
+      'Modified conversation title'
+    );
+
+    assert.strictEqual(
+      result.conversation.messages[0].text,
+      'Original message content'
+    );
+
+    assert.strictEqual(
+      result.message.conversations[0].title,
+      'Original conversation title'
+    );
+
+    assert.strictEqual(
+      result.message.messages[0].text,
+      'Modified message content'
+    );
+  });
+
+
   await check('archive migration refuses destinations with altered or missing integrity metadata', async function (page) {
     var result = await page.evaluate(async function () {
       var integrity = window.Mopapa.archiveIntegrity;
