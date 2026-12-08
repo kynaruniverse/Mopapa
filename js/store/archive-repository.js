@@ -344,6 +344,54 @@ Mopapa.archiveRepository = (function () {
       return validCollections(conversations, messages);
     }
 
+    function orderedRecordsByManifest(records, order) {
+      if (
+        !Array.isArray(records) ||
+        !Array.isArray(order) ||
+        records.length !== order.length
+      ) {
+        return null;
+      }
+
+      var byId = Object.create(null);
+
+      for (var i = 0; i < records.length; i++) {
+        var record = records[i];
+
+        if (
+          !record ||
+          typeof record.id !== 'string' ||
+          Object.prototype.hasOwnProperty.call(byId, record.id)
+        ) {
+          return null;
+        }
+
+        byId[record.id] = record;
+      }
+
+      var ordered = [];
+
+      for (var j = 0; j < order.length; j++) {
+        var id = order[j];
+
+        if (
+          typeof id !== 'string' ||
+          !Object.prototype.hasOwnProperty.call(byId, id)
+        ) {
+          return null;
+        }
+
+        ordered.push(byId[id]);
+        delete byId[id];
+      }
+
+      if (Object.keys(byId).length !== 0) {
+        return null;
+      }
+
+      return ordered;
+    }
+
     function readCollections(transaction, callback, fail) {
       var conversations = null;
       var messages = null;
@@ -1159,6 +1207,8 @@ Mopapa.archiveRepository = (function () {
         return Promise.reject(error);
       }
     
+      var initialSourceCanonicalJSON = null;
+
       var payload = {
         formatVersion: safeMetadata.formatVersion,
         datasetId: safeMetadata.datasetId,
@@ -1208,63 +1258,12 @@ Mopapa.archiveRepository = (function () {
             return true;
           }
 
-          function orderedRecords(records, order) {
-            if (
-              !Array.isArray(records) ||
-              !Array.isArray(order) ||
-              records.length !== order.length
-            ) {
-              return null;
-            }
-
-            var byId = Object.create(null);
-
-            for (var i = 0; i < records.length; i++) {
-              var record = records[i];
-
-              if (
-                !record ||
-                typeof record.id !== 'string' ||
-                Object.prototype.hasOwnProperty.call(
-                  byId,
-                  record.id
-                )
-              ) {
-                return null;
-              }
-
-              byId[record.id] = record;
-            }
-
-            var ordered = [];
-
-            for (var j = 0; j < order.length; j++) {
-              var id = order[j];
-
-              if (
-                typeof id !== 'string' ||
-                !Object.prototype.hasOwnProperty.call(byId, id)
-              ) {
-                return null;
-              }
-
-              ordered.push(byId[id]);
-              delete byId[id];
-            }
-
-            if (Object.keys(byId).length !== 0) {
-              return null;
-            }
-
-            return ordered;
-          }
-
-          var sourceConversations = orderedRecords(
+          var sourceConversations = orderedRecordsByManifest(
             safeConversations,
             storedProof.conversationOrder
           );
 
-          var sourceMessages = orderedRecords(
+          var sourceMessages = orderedRecordsByManifest(
             safeMessages,
             storedProof.messageOrder
           );
@@ -1283,6 +1282,9 @@ Mopapa.archiveRepository = (function () {
             conversations: sourceConversations,
             messages: sourceMessages
           };
+
+          initialSourceCanonicalJSON =
+            integrity.canonicalize(sourcePayload);
 
           return integrity.verify(
             sourcePayload,
@@ -1308,11 +1310,20 @@ Mopapa.archiveRepository = (function () {
 
             var runtimeRecord = undefined;
             var archiveRecord = undefined;
+            var storedConversations = undefined;
+            var storedMessages = undefined;
 
             function commitIfReady() {
               if (
                 runtimeRecord === undefined ||
-                archiveRecord === undefined
+                archiveRecord === undefined ||
+                (
+                  expectedRevision === null &&
+                  (
+                    storedConversations === undefined ||
+                    storedMessages === undefined
+                  )
+                )
               ) {
                 return;
               }
@@ -1343,6 +1354,50 @@ Mopapa.archiveRepository = (function () {
               }
 
               if (expectedRevision === null) {
+                var orderedStoredConversations =
+                  orderedRecordsByManifest(
+                    storedConversations,
+                    archiveRecord.value.conversationOrder
+                  );
+
+                var orderedStoredMessages =
+                  orderedRecordsByManifest(
+                    storedMessages,
+                    archiveRecord.value.messageOrder
+                  );
+
+                if (
+                  orderedStoredConversations === null ||
+                  orderedStoredMessages === null
+                ) {
+                  fail(new Error(
+                    'Imported source archive changed before runtime activation'
+                  ));
+                  return;
+                }
+
+                try {
+                  var currentSourceCanonicalJSON =
+                    integrity.canonicalize({
+                      datasetId: archiveRecord.value.datasetId,
+                      conversations: orderedStoredConversations,
+                      messages: orderedStoredMessages
+                    });
+
+                  if (
+                    currentSourceCanonicalJSON !==
+                    initialSourceCanonicalJSON
+                  ) {
+                    fail(new Error(
+                      'Imported source archive changed before runtime activation'
+                    ));
+                    return;
+                  }
+                } catch (error) {
+                  fail(error);
+                  return;
+                }
+
                 if (runtimeRecord !== null) {
                   fail(new Error(
                     'Runtime revision conflict'
@@ -1416,6 +1471,26 @@ Mopapa.archiveRepository = (function () {
               },
               fail
             );
+
+            if (expectedRevision === null) {
+              requestResult(
+                transaction.objectStore('conversations').getAll(),
+                function (records) {
+                  storedConversations = records;
+                  commitIfReady();
+                },
+                fail
+              );
+
+              requestResult(
+                transaction.objectStore('messages').getAll(),
+                function (records) {
+                  storedMessages = records;
+                  commitIfReady();
+                },
+                fail
+              );
+            }
           },
           true
         );

@@ -2521,6 +2521,200 @@ async function run() {
     );
   });
 
+
+  await check('archive runtime activation rejects source changes between digest verification and commit', async function (page) {
+    var result = await page.evaluate(async function () {
+      var databaseName =
+        'mopapa-runtime-source-race-test-' +
+        Date.now() +
+        '-' +
+        Math.floor(Math.random() * 1000000);
+
+      var repository =
+        window.Mopapa.archiveRepository.create(
+          window,
+          {
+            databaseName: databaseName
+          }
+        );
+
+      var integrity = window.Mopapa.archiveIntegrity;
+      var datasetId = '123e4567-e89b-42d3-a456-426614174000';
+
+      var conversations = [{
+        id: 'race-conversation',
+        title: 'Race conversation'
+      }];
+
+      var messages = [{
+        id: 'race-message',
+        conversationId: 'race-conversation',
+        text: 'Original source message'
+      }];
+
+      var migrationMetadata =
+        await window.__makeArchiveMigrationProof(
+          'runtime-source-race-test',
+          datasetId,
+          conversations,
+          messages
+        );
+
+      await repository.importSnapshot(
+        conversations,
+        messages,
+        migrationMetadata
+      );
+
+      var payload = {
+        formatVersion: 1,
+        datasetId: datasetId,
+        revision: 0,
+        conversationOrder: ['race-conversation'],
+        messageOrder: ['race-message'],
+        migrationProof: migrationMetadata,
+        conversations: conversations,
+        messages: messages
+      };
+
+      var runtimeMetadata = {
+        formatVersion: 1,
+        datasetId: datasetId,
+        migrationProof: migrationMetadata,
+        revision: 0,
+        conversationCount: conversations.length,
+        messageCount: messages.length,
+        conversationOrder: ['race-conversation'],
+        messageOrder: ['race-message'],
+        digestAlgorithm: 'sha512',
+        digest: await integrity.digest(payload, 'sha512')
+      };
+
+      async function mutateStoredMessage() {
+        var database = await new Promise(function (resolve, reject) {
+          var request = window.indexedDB.open(databaseName, 1);
+
+          request.onsuccess = function () {
+            resolve(request.result);
+          };
+
+          request.onerror = function () {
+            reject(request.error);
+          };
+        });
+
+        await new Promise(function (resolve, reject) {
+          var transaction = database.transaction(
+            ['messages'],
+            'readwrite'
+          );
+
+          var store = transaction.objectStore('messages');
+          var request = store.get('race-message');
+
+          request.onsuccess = function () {
+            var record = request.result;
+
+            if (!record) {
+              transaction.abort();
+              return;
+            }
+
+            record.text = 'Changed after digest verification';
+            store.put(record);
+          };
+
+          request.onerror = function () {
+            transaction.abort();
+          };
+
+          transaction.oncomplete = resolve;
+
+          transaction.onerror = function () {
+            reject(
+              transaction.error ||
+              new Error('Source mutation transaction failed')
+            );
+          };
+
+          transaction.onabort = function () {
+            reject(
+              transaction.error ||
+              new Error('Source mutation transaction aborted')
+            );
+          };
+        });
+
+        database.close();
+      }
+
+      var originalVerify = integrity.verify;
+      var mutationInjected = false;
+      var rejected = false;
+      var errorMessage = '';
+
+      integrity.verify = function (value, algorithm, expected) {
+        return originalVerify.call(
+          integrity,
+          value,
+          algorithm,
+          expected
+        ).then(async function (matches) {
+          if (algorithm === 'sha256' && !mutationInjected) {
+            mutationInjected = true;
+            await mutateStoredMessage();
+          }
+
+          return matches;
+        });
+      };
+
+      try {
+        await repository.commitRuntimeState(
+          null,
+          conversations,
+          messages,
+          runtimeMetadata
+        );
+      } catch (error) {
+        rejected = true;
+        errorMessage = error.message;
+      } finally {
+        integrity.verify = originalVerify;
+      }
+
+      var runtime = await repository.loadRuntimeState();
+      var state = await repository.loadState();
+
+      return {
+        mutationInjected: mutationInjected,
+        rejected: rejected,
+        errorMessage: errorMessage,
+        runtime: runtime,
+        storedMessage: state.messages[0].text
+      };
+    });
+
+    assert.strictEqual(result.mutationInjected, true);
+    assert.strictEqual(result.rejected, true);
+
+    assert.match(
+      result.errorMessage,
+      /Imported source archive changed before runtime activation/
+    );
+
+    assert.strictEqual(result.runtime.ok, false);
+    assert.strictEqual(
+      result.runtime.reason,
+      'runtime-not-activated'
+    );
+
+    assert.strictEqual(
+      result.storedMessage,
+      'Changed after digest verification'
+    );
+  });
+
   await check('archive migration proof validator rejects malformed manifests and metadata', async function (page) {
     var result = await page.evaluate(async function () {
       var validation = window.Mopapa.archiveValidation;
