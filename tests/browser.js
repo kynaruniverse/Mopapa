@@ -3145,6 +3145,278 @@ async function run() {
   });
 
 
+  await check('archive migration rejects deleted and unexpected destination records', async function (page) {
+    var result = await page.evaluate(async function () {
+      var integrity = window.Mopapa.archiveIntegrity;
+
+      var sourceConversations = [
+        {
+          id: 'integrity_conversation_one',
+          title: 'First source conversation'
+        },
+        {
+          id: 'integrity_conversation_two',
+          title: 'Second source conversation'
+        }
+      ];
+
+      var sourceMessages = [
+        {
+          id: 'integrity_message_one',
+          conversationId: 'integrity_conversation_one',
+          sequence: 1,
+          text: 'First source message'
+        },
+        {
+          id: 'integrity_message_two',
+          conversationId: 'integrity_conversation_two',
+          sequence: 1,
+          text: 'Second source message'
+        }
+      ];
+
+      var snapshot = {
+        ok: true,
+        formatVersion: 1,
+        datasetId: '123e4567-e89b-42d3-a456-426614174000',
+        conversationCount: sourceConversations.length,
+        messageCount: sourceMessages.length,
+        conversations: sourceConversations,
+        messages: sourceMessages
+      };
+
+      snapshot.sourceCanonicalJSON = integrity.canonicalize({
+        datasetId: snapshot.datasetId,
+        conversations: snapshot.conversations,
+        messages: snapshot.messages
+      });
+
+      async function runScenario(name) {
+        var databaseName =
+          'mopapa-archive-integrity-' +
+          name + '-' +
+          Date.now() + '-' +
+          Math.floor(Math.random() * 1000000);
+
+        var repository =
+          window.Mopapa.archiveRepository.create(
+            window,
+            { databaseName: databaseName }
+          );
+
+        var migration =
+          window.Mopapa.archiveMigration.create({
+            getSnapshot: function () {
+              return snapshot;
+            },
+            repository: repository
+          });
+
+        var initialResult = await migration.run();
+
+        if (
+          initialResult.ok !== true ||
+          initialResult.imported !== true
+        ) {
+          throw new Error(
+            'Initial import failed for scenario: ' + name
+          );
+        }
+
+        if (name === 'deleted-conversation') {
+          await repository.deleteConversation(
+            'integrity_conversation_one'
+          );
+        } else if (name === 'deleted-message') {
+          var originalMetadata =
+            await repository.getMetadata();
+
+          await repository.replaceAll(
+            sourceConversations,
+            [
+              sourceMessages[1]
+            ],
+            originalMetadata
+          );
+        } else if (name === 'extra-conversation') {
+          await repository.putConversation({
+            id: 'integrity_unexpected_conversation',
+            title: 'Unexpected destination conversation'
+          });
+        } else if (name === 'extra-message') {
+          await repository.putMessage({
+            id: 'integrity_unexpected_message',
+            conversationId: 'integrity_conversation_one',
+            sequence: 2,
+            text: 'Unexpected destination message'
+          });
+        } else {
+          throw new Error('Unknown integrity scenario: ' + name);
+        }
+
+        var beforeRetry = await repository.loadAll();
+        var metadataBeforeRetry =
+          await repository.getMetadata();
+
+        var beforeCanonical = integrity.canonicalize({
+          conversations: beforeRetry.conversations,
+          messages: beforeRetry.messages,
+          metadata: metadataBeforeRetry
+        });
+
+        var retryResult = await migration.run();
+
+        var afterRetry = await repository.loadAll();
+        var metadataAfterRetry =
+          await repository.getMetadata();
+
+        var afterCanonical = integrity.canonicalize({
+          conversations: afterRetry.conversations,
+          messages: afterRetry.messages,
+          metadata: metadataAfterRetry
+        });
+
+        return {
+          name: name,
+          initialResult: initialResult,
+          retryResult: retryResult,
+          conversations: afterRetry.conversations,
+          messages: afterRetry.messages,
+          metadata: metadataAfterRetry,
+          destinationUnchanged: beforeCanonical === afterCanonical
+        };
+      }
+
+      var scenarios = [];
+
+      scenarios.push(
+        await runScenario('deleted-conversation')
+      );
+
+      scenarios.push(
+        await runScenario('deleted-message')
+      );
+
+      scenarios.push(
+        await runScenario('extra-conversation')
+      );
+
+      scenarios.push(
+        await runScenario('extra-message')
+      );
+
+      return scenarios;
+    });
+
+    assert.strictEqual(result.length, 4);
+
+    result.forEach(function (scenario) {
+      assert.strictEqual(
+        scenario.initialResult.ok,
+        true,
+        scenario.name + ': initial import must succeed'
+      );
+
+      assert.strictEqual(
+        scenario.retryResult.ok,
+        false,
+        scenario.name + ': altered destination must be rejected'
+      );
+
+      assert.strictEqual(
+        scenario.retryResult.reason,
+        'destination-not-empty',
+        scenario.name + ': destination mismatch reason'
+      );
+
+      assert.notStrictEqual(
+        scenario.retryResult.alreadyImported,
+        true,
+        scenario.name + ': must not claim alreadyImported'
+      );
+
+      assert.strictEqual(
+        scenario.retryResult.sourcePreserved,
+        true,
+        scenario.name + ': source must remain preserved'
+      );
+
+      assert.strictEqual(
+        scenario.destinationUnchanged,
+        true,
+        scenario.name + ': retry must not alter destination'
+      );
+
+      assert.ok(
+        scenario.metadata &&
+        scenario.metadata.datasetId ===
+          '123e4567-e89b-42d3-a456-426614174000',
+        scenario.name + ': original migration metadata must remain'
+      );
+    });
+
+    var deletedConversation = result[0];
+
+    assert.deepStrictEqual(
+      deletedConversation.conversations.map(function (record) {
+        return record.id;
+      }),
+      ['integrity_conversation_two']
+    );
+
+    assert.deepStrictEqual(
+      deletedConversation.messages.map(function (record) {
+        return record.id;
+      }),
+      ['integrity_message_two']
+    );
+
+    var deletedMessage = result[1];
+
+    assert.deepStrictEqual(
+      deletedMessage.conversations.map(function (record) {
+        return record.id;
+      }),
+      [
+        'integrity_conversation_one',
+        'integrity_conversation_two'
+      ]
+    );
+
+    assert.deepStrictEqual(
+      deletedMessage.messages.map(function (record) {
+        return record.id;
+      }),
+      ['integrity_message_two']
+    );
+
+    var extraConversation = result[2];
+
+    assert.deepStrictEqual(
+      extraConversation.conversations.map(function (record) {
+        return record.id;
+      }).sort(),
+      [
+        'integrity_conversation_one',
+        'integrity_conversation_two',
+        'integrity_unexpected_conversation'
+      ].sort()
+    );
+
+    var extraMessage = result[3];
+
+    assert.deepStrictEqual(
+      extraMessage.messages.map(function (record) {
+        return record.id;
+      }).sort(),
+      [
+        'integrity_message_one',
+        'integrity_message_two',
+        'integrity_unexpected_message'
+      ].sort()
+    );
+  });
+
   await check('archive migration detects modified conversation and message records', async function (page) {
     var result = await page.evaluate(async function () {
       var integrity = window.Mopapa.archiveIntegrity;
