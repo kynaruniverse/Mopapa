@@ -1230,7 +1230,7 @@ async function run() {
         migrationMetadata
       );
 
-      await repository.putMetadataRecord('runtime', {
+      await repository.putMetadataRecord('runtime-test', {
         formatVersion: 1,
         revision: 0
       });
@@ -1238,7 +1238,7 @@ async function run() {
       var before = await repository.loadState();
       var archiveMetadata = await repository.getMetadata();
       var runtimeMetadata =
-        await repository.getMetadataRecord('runtime');
+        await repository.getMetadataRecord('runtime-test');
 
       var reservedWriteRejected = false;
       var reservedDeleteRejected = false;
@@ -1258,7 +1258,7 @@ async function run() {
       }
 
       var deletion =
-        await repository.deleteMetadataRecord('runtime');
+        await repository.deleteMetadataRecord('runtime-test');
 
       var after = await repository.loadState();
 
@@ -1279,7 +1279,7 @@ async function run() {
 
     assert.deepStrictEqual(
       result.beforeKeys,
-      ['archive', 'runtime']
+      ['archive', 'runtime-test']
     );
 
     assert.deepStrictEqual(
@@ -1324,7 +1324,7 @@ async function run() {
           }
         );
 
-      await repository.putMetadataRecord('runtime', {
+      await repository.putMetadataRecord('runtime-test', {
         formatVersion: 1,
         revision: 4
       });
@@ -1362,7 +1362,7 @@ async function run() {
     assert.deepStrictEqual(
       result.metadata,
       [{
-        key: 'runtime',
+        key: 'runtime-test',
         value: {
           formatVersion: 1,
           revision: 4
@@ -1386,7 +1386,7 @@ async function run() {
           }
         );
 
-      await repository.putMetadataRecord('runtime', {
+      await repository.putMetadataRecord('runtime-test', {
         formatVersion: 1,
         revision: 2
       });
@@ -1442,7 +1442,7 @@ async function run() {
     assert.deepStrictEqual(
       result.metadata,
       [{
-        key: 'runtime',
+        key: 'runtime-test',
         value: {
           formatVersion: 1,
           revision: 2
@@ -1466,7 +1466,7 @@ async function run() {
           }
         );
 
-      await repository.putMetadataRecord('runtime', {
+      await repository.putMetadataRecord('runtime-test', {
         formatVersion: 1,
         revision: 9
       });
@@ -1490,6 +1490,269 @@ async function run() {
         return record.id;
       }),
       ['replacement-conversation']
+    );
+
+    assert.deepStrictEqual(
+      result.metadata.map(function (record) {
+        return record.key;
+      }),
+      ['archive']
+    );
+  });
+
+  await check('archive runtime commits atomically and enforce revision conflicts', async function (page) {
+    var result = await page.evaluate(async function () {
+      var repository =
+        window.Mopapa.archiveRepository.create(
+          window,
+          {
+            databaseName:
+              'mopapa-runtime-commit-test-' +
+              Date.now() +
+              '-' +
+              Math.floor(Math.random() * 1000000)
+          }
+        );
+
+      var integrity = window.Mopapa.archiveIntegrity;
+
+      var conversations = [{
+        id: 'runtime-conversation',
+        title: 'Runtime conversation'
+      }];
+
+      var messages = [{
+        id: 'runtime-message',
+        conversationId: 'runtime-conversation',
+        text: 'Original runtime message'
+      }];
+
+      var migrationMetadata = {
+        migrationType: 'runtime-commit-test',
+        formatVersion: 1,
+        datasetId: '123e4567-e89b-42d3-a456-426614174000'
+      };
+
+      await repository.importSnapshot(
+        conversations,
+        messages,
+        migrationMetadata
+      );
+
+      async function makeMetadata(revision, nextMessages) {
+        var conversationOrder = conversations.map(function (item) {
+          return item.id;
+        });
+
+        var messageOrder = nextMessages.map(function (item) {
+          return item.id;
+        });
+
+        var payload = {
+          formatVersion: 1,
+          datasetId: migrationMetadata.datasetId,
+          revision: revision,
+          conversationOrder: conversationOrder,
+          messageOrder: messageOrder,
+          conversations: conversations,
+          messages: nextMessages
+        };
+
+        return {
+          formatVersion: 1,
+          datasetId: migrationMetadata.datasetId,
+          revision: revision,
+          conversationCount: conversations.length,
+          messageCount: nextMessages.length,
+          conversationOrder: conversationOrder,
+          messageOrder: messageOrder,
+          digestAlgorithm: 'sha512',
+          digest: await integrity.digest(payload, 'sha512')
+        };
+      }
+
+      var firstMetadata = await makeMetadata(0, messages);
+
+      var firstCommit = await repository.commitRuntimeState(
+        null,
+        conversations,
+        messages,
+        firstMetadata
+      );
+
+      var afterFirst = await repository.loadState();
+
+      var changedMessages = [{
+        id: 'runtime-message',
+        conversationId: 'runtime-conversation',
+        text: 'Updated runtime message'
+      }];
+
+      var secondMetadata = await makeMetadata(
+        1,
+        changedMessages
+      );
+
+      var secondCommit = await repository.commitRuntimeState(
+        0,
+        conversations,
+        changedMessages,
+        secondMetadata
+      );
+
+      var staleRejected = false;
+
+      try {
+        await repository.commitRuntimeState(
+          0,
+          conversations,
+          messages,
+          firstMetadata
+        );
+      } catch (error) {
+        staleRejected = /revision conflict/.test(error.message);
+      }
+
+      var rawRuntimeWriteRejected = false;
+
+      try {
+        await repository.putMetadataRecord('runtime', {
+          formatVersion: 1,
+          revision: 99
+        });
+      } catch (error) {
+        rawRuntimeWriteRejected = error instanceof TypeError;
+      }
+
+      var legacyWriteRejected = false;
+
+      try {
+        await repository.putConversation({
+          id: 'legacy-write',
+          title: 'Must not bypass runtime'
+        });
+      } catch (error) {
+        legacyWriteRejected = /runtime activation/.test(error.message);
+      }
+
+      var finalState = await repository.loadState();
+
+      return {
+        firstCommit: firstCommit,
+        secondCommit: secondCommit,
+        staleRejected: staleRejected,
+        rawRuntimeWriteRejected: rawRuntimeWriteRejected,
+        legacyWriteRejected: legacyWriteRejected,
+        afterFirstMessage: afterFirst.messages[0].text,
+        finalMessage: finalState.messages[0].text,
+        runtime: finalState.metadata.filter(function (record) {
+          return record.key === 'runtime';
+        })[0] || null,
+        migration: finalState.metadata.filter(function (record) {
+          return record.key === 'archive';
+        })[0] || null,
+        conversationIds: finalState.conversations.map(function (item) {
+          return item.id;
+        })
+      };
+    });
+
+    assert.strictEqual(result.firstCommit.ok, true);
+    assert.strictEqual(result.firstCommit.revision, 0);
+    assert.strictEqual(result.secondCommit.ok, true);
+    assert.strictEqual(result.secondCommit.revision, 1);
+
+    assert.strictEqual(
+      result.afterFirstMessage,
+      'Original runtime message'
+    );
+
+    assert.strictEqual(
+      result.finalMessage,
+      'Updated runtime message'
+    );
+
+    assert.strictEqual(result.staleRejected, true);
+    assert.strictEqual(result.rawRuntimeWriteRejected, true);
+    assert.strictEqual(result.legacyWriteRejected, true);
+
+    assert.deepStrictEqual(
+      result.conversationIds,
+      ['runtime-conversation']
+    );
+
+    assert.strictEqual(result.runtime.value.revision, 1);
+    assert.strictEqual(result.migration.value.migrationType, 'runtime-commit-test');
+  });
+
+
+  await check('archive runtime commit rejects invalid integrity metadata without changing data', async function (page) {
+    var result = await page.evaluate(async function () {
+      var repository =
+        window.Mopapa.archiveRepository.create(
+          window,
+          {
+            databaseName:
+              'mopapa-runtime-invalid-test-' +
+              Date.now() +
+              '-' +
+              Math.floor(Math.random() * 1000000)
+          }
+        );
+
+      await repository.importSnapshot(
+        [{
+          id: 'integrity-conversation',
+          title: 'Integrity conversation'
+        }],
+        [],
+        {
+          migrationType: 'integrity-test',
+          formatVersion: 1,
+          datasetId: '123e4567-e89b-42d3-a456-426614174000'
+        }
+      );
+
+      var before = await repository.loadState();
+
+      var rejected = false;
+
+      try {
+        await repository.commitRuntimeState(
+          null,
+          before.conversations,
+          before.messages,
+          {
+            formatVersion: 1,
+            datasetId: '123e4567-e89b-42d3-a456-426614174000',
+            revision: 0,
+            conversationCount: 1,
+            messageCount: 0,
+            conversationOrder: ['integrity-conversation'],
+            messageOrder: [],
+            digestAlgorithm: 'sha512',
+            digest: '0'.repeat(128)
+          }
+        );
+      } catch (error) {
+        rejected = /digest does not match/.test(error.message);
+      }
+
+      var after = await repository.loadState();
+
+      return {
+        rejected: rejected,
+        beforeConversations: before.conversations,
+        afterConversations: after.conversations,
+        metadata: after.metadata
+      };
+    });
+
+    assert.strictEqual(result.rejected, true);
+
+    assert.deepStrictEqual(
+      result.afterConversations,
+      result.beforeConversations
     );
 
     assert.deepStrictEqual(

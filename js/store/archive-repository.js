@@ -209,20 +209,29 @@ Mopapa.archiveRepository = (function () {
       return databasePromise;
     }
 
-    function transact(storeNames, mode, operation) {
+    function transact(storeNames, mode, operation, allowRuntime) {
+      var selectedStores = storeNames.slice();
+    
+      if (
+        mode === 'readwrite' &&
+        selectedStores.indexOf('metadata') === -1
+      ) {
+        selectedStores.push('metadata');
+      }
+    
       return openDatabase().then(function (database) {
         return new Promise(function (resolve, reject) {
           var transaction;
           var result;
           var failure = null;
           var settled = false;
-
+    
           function fail(error) {
             if (settled) return;
-
+    
             failure = error ||
               new Error('Archive transaction failed');
-
+    
             try {
               transaction.abort();
             } catch (abortError) {
@@ -232,20 +241,39 @@ Mopapa.archiveRepository = (function () {
               }
             }
           }
-
+    
+          function runOperation() {
+            if (settled) return;
+    
+            try {
+              operation(
+                transaction,
+                function (value) {
+                  result = value;
+                },
+                fail
+              );
+            } catch (error) {
+              fail(error);
+            }
+          }
+    
           try {
-            transaction = database.transaction(storeNames, mode);
-
+            transaction = database.transaction(
+              selectedStores,
+              mode
+            );
+    
             transaction.oncomplete = function () {
               if (settled) return;
-
+    
               settled = true;
               resolve(result);
             };
-
+    
             transaction.onabort = function () {
               if (settled) return;
-
+    
               settled = true;
               reject(
                 failure ||
@@ -253,21 +281,37 @@ Mopapa.archiveRepository = (function () {
                 new Error('Archive transaction was aborted')
               );
             };
-
+    
             transaction.onerror = function () {
               if (!failure) {
                 failure = transaction.error ||
                   new Error('Archive transaction failed');
               }
             };
-
-            operation(
-              transaction,
-              function (value) {
-                result = value;
-              },
-              fail
-            );
+    
+            if (
+              mode === 'readwrite' &&
+              allowRuntime !== true
+            ) {
+              requestResult(
+                transaction.objectStore('metadata').get('runtime'),
+                function (record) {
+                  if (record) {
+                    fail(new Error(
+                      'Legacy archive writes are disabled after runtime activation'
+                    ));
+                    return;
+                  }
+    
+                  runOperation();
+                },
+                fail
+              );
+    
+              return;
+            }
+    
+            runOperation();
           } catch (error) {
             fail(error);
           }
@@ -875,6 +919,7 @@ Mopapa.archiveRepository = (function () {
       if (
         !validIdentifier(key) ||
         key === 'archive' ||
+        key === 'runtime' ||
         !isPlainObject(value)
       ) {
         return Promise.reject(
@@ -902,7 +947,8 @@ Mopapa.archiveRepository = (function () {
     function deleteMetadataRecord(key) {
       if (
         !validIdentifier(key) ||
-        key === 'archive'
+        key === 'archive' ||
+        key === 'runtime'
       ) {
         return Promise.reject(
           new TypeError('Invalid or reserved archive metadata key')
@@ -1004,6 +1050,231 @@ Mopapa.archiveRepository = (function () {
       );
     }
 
+    function commitRuntimeState(
+      expectedRevision,
+      conversations,
+      messages,
+      runtimeMetadata
+    ) {
+      if (
+        (
+          expectedRevision !== null &&
+          (
+            typeof expectedRevision !== 'number' ||
+            !isFinite(expectedRevision) ||
+            Math.floor(expectedRevision) !== expectedRevision ||
+            expectedRevision < 0
+          )
+        ) ||
+        !validCandidateCollections(conversations, messages) ||
+        !isPlainObject(runtimeMetadata)
+      ) {
+        return Promise.reject(
+          new TypeError('Invalid runtime commit arguments')
+        );
+      }
+    
+      var validation = Mopapa.archiveValidation;
+      var integrity = Mopapa.archiveIntegrity;
+    
+      if (
+        !validation ||
+        typeof validation.validDatasetId !== 'function' ||
+        !integrity ||
+        typeof integrity.verify !== 'function'
+      ) {
+        return Promise.reject(
+          new Error('Runtime integrity dependencies are unavailable')
+        );
+      }
+    
+      var nextRevision = expectedRevision === null
+        ? 0
+        : expectedRevision + 1;
+    
+      if (
+        runtimeMetadata.formatVersion !== 1 ||
+        !validation.validDatasetId(runtimeMetadata.datasetId) ||
+        runtimeMetadata.revision !== nextRevision ||
+        runtimeMetadata.conversationCount !== conversations.length ||
+        runtimeMetadata.messageCount !== messages.length ||
+        runtimeMetadata.digestAlgorithm !== 'sha512' ||
+        typeof runtimeMetadata.digest !== 'string' ||
+        !/^[0-9a-f]{128}$/i.test(runtimeMetadata.digest) ||
+        !Array.isArray(runtimeMetadata.conversationOrder) ||
+        !Array.isArray(runtimeMetadata.messageOrder) ||
+        runtimeMetadata.conversationOrder.length !== conversations.length ||
+        runtimeMetadata.messageOrder.length !== messages.length
+      ) {
+        return Promise.reject(
+          new TypeError('Invalid runtime integrity metadata')
+        );
+      }
+    
+      for (var i = 0; i < conversations.length; i++) {
+        if (
+          runtimeMetadata.conversationOrder[i] !==
+          conversations[i].id
+        ) {
+          return Promise.reject(
+            new TypeError('Runtime conversation order does not match')
+          );
+        }
+      }
+    
+      for (var j = 0; j < messages.length; j++) {
+        if (
+          runtimeMetadata.messageOrder[j] !== messages[j].id
+        ) {
+          return Promise.reject(
+            new TypeError('Runtime message order does not match')
+          );
+        }
+      }
+    
+      var safeConversations;
+      var safeMessages;
+      var safeMetadata;
+    
+      try {
+        safeConversations = JSON.parse(
+          integrity.canonicalize(conversations)
+        );
+    
+        safeMessages = JSON.parse(
+          integrity.canonicalize(messages)
+        );
+    
+        safeMetadata = JSON.parse(
+          integrity.canonicalize(runtimeMetadata)
+        );
+      } catch (error) {
+        return Promise.reject(error);
+      }
+    
+      var payload = {
+        formatVersion: safeMetadata.formatVersion,
+        datasetId: safeMetadata.datasetId,
+        revision: safeMetadata.revision,
+        conversationOrder: safeMetadata.conversationOrder,
+        messageOrder: safeMetadata.messageOrder,
+        conversations: safeConversations,
+        messages: safeMessages
+      };
+    
+      return integrity.verify(
+        payload,
+        'sha512',
+        safeMetadata.digest
+      ).then(function (digestMatches) {
+        if (!digestMatches) {
+          throw new Error('Runtime integrity digest does not match');
+        }
+    
+        return transact(
+          ['conversations', 'messages', 'metadata'],
+          'readwrite',
+          function (transaction, setResult, fail) {
+            var metadataStore =
+              transaction.objectStore('metadata');
+    
+            var runtimeRecord = null;
+            var archiveRecord = null;
+    
+            function commitIfReady() {
+              if (
+                runtimeRecord === undefined ||
+                archiveRecord === undefined
+              ) {
+                return;
+              }
+    
+              if (!archiveRecord) {
+                fail(new Error(
+                  'Migration proof is required before runtime commits'
+                ));
+                return;
+              }
+    
+              if (expectedRevision === null) {
+                if (runtimeRecord !== null) {
+                  fail(new Error(
+                    'Runtime revision conflict'
+                  ));
+                  return;
+                }
+              } else {
+                if (
+                  !runtimeRecord ||
+                  !isPlainObject(runtimeRecord.value) ||
+                  runtimeRecord.value.revision !== expectedRevision ||
+                  runtimeRecord.value.datasetId !==
+                    safeMetadata.datasetId
+                ) {
+                  fail(new Error(
+                    'Runtime revision conflict'
+                  ));
+                  return;
+                }
+              }
+    
+              try {
+                var conversationStore =
+                  transaction.objectStore('conversations');
+    
+                var messageStore =
+                  transaction.objectStore('messages');
+    
+                conversationStore.clear();
+                messageStore.clear();
+    
+                safeConversations.forEach(function (record) {
+                  conversationStore.put(record);
+                });
+    
+                safeMessages.forEach(function (record) {
+                  messageStore.put(record);
+                });
+    
+                metadataStore.put({
+                  key: 'runtime',
+                  value: safeMetadata
+                });
+    
+                setResult({
+                  ok: true,
+                  datasetId: safeMetadata.datasetId,
+                  revision: safeMetadata.revision,
+                  conversationCount: safeMetadata.conversationCount,
+                  messageCount: safeMetadata.messageCount
+                });
+              } catch (error) {
+                fail(error);
+              }
+            }
+    
+            requestResult(
+              metadataStore.get('runtime'),
+              function (record) {
+                runtimeRecord = record || null;
+                commitIfReady();
+              },
+              fail
+            );
+    
+            requestResult(
+              metadataStore.get('archive'),
+              function (record) {
+                archiveRecord = record || null;
+                commitIfReady();
+              },
+              fail
+            );
+          },
+          true
+        );
+      });
+    }
     function replaceConversation(conversation, replacementMessages) {
       if (
         !validRecord(conversation) ||
@@ -1320,6 +1591,7 @@ Mopapa.archiveRepository = (function () {
     return {
       loadAll: loadAll,
       loadState: loadState,
+      commitRuntimeState: commitRuntimeState,
       loadConversation: loadConversation,
       replaceAll: replaceAll,
       importSnapshot: importSnapshot,
