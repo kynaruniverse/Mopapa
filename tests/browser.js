@@ -3140,10 +3140,7 @@ async function run() {
     assert.deepStrictEqual(
       result.metadataAfterRetry,
       {
-        key: 'archive',
-        value: {
-          source: 'successful-retry'
-        }
+        source: 'successful-retry'
       }
     );
   });
