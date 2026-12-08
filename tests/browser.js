@@ -2349,6 +2349,302 @@ async function run() {
     );
   });
 
+  await check('archive runtime reader rejects missing migration proof and inconsistent persisted manifests', async function (page) {
+    var result = await page.evaluate(async function () {
+      var datasetId = '123e4567-e89b-42d3-a456-426614174000';
+
+      var conversations = [
+        {
+          id: 'manifest-conversation-a',
+          title: 'Conversation A'
+        },
+        {
+          id: 'manifest-conversation-b',
+          title: 'Conversation B'
+        }
+      ];
+
+      var messages = [
+        {
+          id: 'manifest-message-a',
+          conversationId: 'manifest-conversation-a',
+          text: 'Message A'
+        },
+        {
+          id: 'manifest-message-b',
+          conversationId: 'manifest-conversation-b',
+          text: 'Message B'
+        }
+      ];
+
+      async function createCommittedRepository(label) {
+        var databaseName =
+          'mopapa-runtime-manifest-test-' +
+          label + '-' +
+          Date.now() + '-' +
+          Math.floor(Math.random() * 1000000);
+
+        var repository =
+          window.Mopapa.archiveRepository.create(
+            window,
+            {
+              databaseName: databaseName
+            }
+          );
+
+        var integrity = window.Mopapa.archiveIntegrity;
+
+        await repository.importSnapshot(
+          conversations,
+          messages,
+          {
+            migrationType: 'runtime-manifest-test',
+            formatVersion: 1,
+            datasetId: datasetId
+          }
+        );
+
+        var payload = {
+          formatVersion: 1,
+          datasetId: datasetId,
+          revision: 0,
+          conversationOrder: [
+            'manifest-conversation-a',
+            'manifest-conversation-b'
+          ],
+          messageOrder: [
+            'manifest-message-a',
+            'manifest-message-b'
+          ],
+          conversations: conversations,
+          messages: messages
+        };
+
+        var runtimeMetadata = {
+          formatVersion: 1,
+          datasetId: datasetId,
+          revision: 0,
+          conversationCount: conversations.length,
+          messageCount: messages.length,
+          conversationOrder: payload.conversationOrder,
+          messageOrder: payload.messageOrder,
+          digestAlgorithm: 'sha512',
+          digest: await integrity.digest(payload, 'sha512')
+        };
+
+        await repository.commitRuntimeState(
+          null,
+          conversations,
+          messages,
+          runtimeMetadata
+        );
+
+        return {
+          repository: repository,
+          databaseName: databaseName
+        };
+      }
+
+      async function mutatePersistedMetadata(
+        databaseName,
+        key,
+        mutation
+      ) {
+        var database = await new Promise(function (resolve, reject) {
+          var request = window.indexedDB.open(databaseName, 1);
+
+          request.onsuccess = function () {
+            resolve(request.result);
+          };
+
+          request.onerror = function () {
+            reject(request.error);
+          };
+        });
+
+        await new Promise(function (resolve, reject) {
+          var transaction = database.transaction(
+            ['metadata'],
+            'readwrite'
+          );
+
+          var store = transaction.objectStore('metadata');
+
+          if (mutation === 'delete') {
+            store.delete(key);
+          } else {
+            var request = store.get(key);
+
+            request.onsuccess = function () {
+              if (!request.result) {
+                transaction.abort();
+                return;
+              }
+
+              var record = request.result;
+
+              mutation(record.value);
+
+              store.put(record);
+            };
+
+            request.onerror = function () {
+              transaction.abort();
+            };
+          }
+
+          transaction.oncomplete = resolve;
+
+          transaction.onerror = function () {
+            reject(
+              transaction.error ||
+              new Error('Metadata mutation failed')
+            );
+          };
+
+          transaction.onabort = function () {
+            reject(
+              transaction.error ||
+              new Error('Metadata mutation transaction aborted')
+            );
+          };
+        });
+
+        database.close();
+      }
+
+      async function readFailure(label, key, mutation) {
+        var setup = await createCommittedRepository(label);
+
+        await mutatePersistedMetadata(
+          setup.databaseName,
+          key,
+          mutation
+        );
+
+        try {
+          await setup.repository.loadRuntimeState();
+
+          return {
+            rejected: false,
+            error: ''
+          };
+        } catch (error) {
+          return {
+            rejected: true,
+            error: error.message
+          };
+        }
+      }
+
+      var missingMigrationProof = await readFailure(
+        'missing-migration-proof',
+        'archive',
+        'delete'
+      );
+
+      var incorrectConversationCount = await readFailure(
+        'incorrect-conversation-count',
+        'runtime',
+        function (metadata) {
+          metadata.conversationCount++;
+        }
+      );
+
+      var incorrectMessageCount = await readFailure(
+        'incorrect-message-count',
+        'runtime',
+        function (metadata) {
+          metadata.messageCount++;
+        }
+      );
+
+      var incorrectConversationOrder = await readFailure(
+        'incorrect-conversation-order',
+        'runtime',
+        function (metadata) {
+          metadata.conversationOrder = [
+            'manifest-conversation-b',
+            'manifest-conversation-a'
+          ];
+        }
+      );
+
+      var duplicateConversationOrder = await readFailure(
+        'duplicate-conversation-order',
+        'runtime',
+        function (metadata) {
+          metadata.conversationOrder = [
+            'manifest-conversation-a',
+            'manifest-conversation-a'
+          ];
+        }
+      );
+
+      var incorrectMessageOrder = await readFailure(
+        'incorrect-message-order',
+        'runtime',
+        function (metadata) {
+          metadata.messageOrder = [
+            'manifest-message-b',
+            'manifest-message-a'
+          ];
+        }
+      );
+
+      return {
+        missingMigrationProof: missingMigrationProof,
+        incorrectConversationCount: incorrectConversationCount,
+        incorrectMessageCount: incorrectMessageCount,
+        incorrectConversationOrder: incorrectConversationOrder,
+        duplicateConversationOrder: duplicateConversationOrder,
+        incorrectMessageOrder: incorrectMessageOrder
+      };
+    });
+
+    Object.keys(result).forEach(function (scenario) {
+      assert.strictEqual(
+        result[scenario].rejected,
+        true,
+        scenario + ' must be rejected'
+      );
+
+      assert.ok(
+        result[scenario].error.length > 0,
+        scenario + ' must provide an error'
+      );
+    });
+
+    assert.match(
+      result.missingMigrationProof.error,
+      /Runtime or migration metadata is missing or duplicated/
+    );
+
+    assert.match(
+      result.incorrectConversationCount.error,
+      /Invalid runtime integrity metadata/
+    );
+
+    assert.match(
+      result.incorrectMessageCount.error,
+      /Invalid runtime integrity metadata/
+    );
+
+    assert.match(
+      result.incorrectConversationOrder.error,
+      /Runtime conversation order does not match/
+    );
+
+    assert.match(
+      result.duplicateConversationOrder.error,
+      /Runtime conversation order does not match/
+    );
+
+    assert.match(
+      result.incorrectMessageOrder.error,
+      /Runtime message order does not match/
+    );
+  });
 
   await check('archive repository prevents orphan messages and preserves committed data after failed replacement', async function (page) {
     var result = await page.evaluate(async function () {
