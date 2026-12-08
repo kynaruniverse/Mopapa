@@ -2715,6 +2715,132 @@ async function run() {
     );
   });
 
+
+  await check('schema-v3 archive import snapshots caller data before asynchronous storage', async function (page) {
+    var result = await page.evaluate(async function () {
+      var databaseName =
+        'mopapa-import-snapshot-boundary-' +
+        Date.now() +
+        '-' +
+        Math.floor(Math.random() * 1000000);
+
+      var repository =
+        window.Mopapa.archiveRepository.create(
+          window,
+          {
+            databaseName: databaseName,
+            validationMode: 'schema-v3'
+          }
+        );
+
+      var conversations = [{
+        id: 'snapshot-conversation',
+        title: 'Original conversation title',
+        status: 'active',
+        participants: [],
+        origin: {
+          source: 'test'
+        },
+        createdAt: null,
+        updatedAt: null,
+        receivedAt: null,
+        governance: {}
+      }];
+
+      var messages = [{
+        id: 'snapshot-message',
+        conversationId: 'snapshot-conversation',
+        sequence: 0,
+        role: 'user',
+        text: 'Original message text',
+        originalTimestamp: null,
+        timestamp: null,
+        timestampPrecision: 'unknown',
+        sourceTimezone: null,
+        timestampStatus: 'unknown',
+        receivedAt: null,
+        origin: {
+          sourceConversationId: null,
+          sourceMessageId: null
+        },
+        author: {
+          kind: 'unknown',
+          participantId: null,
+          attribution: 'unknown'
+        },
+        quotedSpeakers: [],
+        governance: {}
+      }];
+
+      var metadata = {
+        migrationType: 'snapshot-boundary-test',
+        formatVersion: 1,
+        sourceSchemaVersion: 3,
+        datasetId: '123e4567-e89b-42d3-a456-426614174000',
+        conversationCount: 1,
+        messageCount: 1,
+        conversationOrder: ['snapshot-conversation'],
+        messageOrder: ['snapshot-message'],
+        digestAlgorithm: 'sha256',
+        digest: '0'.repeat(64)
+      };
+
+      var originalCanonicalize =
+        window.Mopapa.archiveIntegrity.canonicalize;
+
+      var canonicalizationReached = false;
+
+      var originalOpen = window.indexedDB.open;
+
+      var openCalls = 0;
+
+      window.indexedDB.open = function () {
+        openCalls++;
+        return originalOpen.apply(this, arguments);
+      };
+
+      var importPromise = repository.importSnapshot(
+        conversations,
+        messages,
+        metadata
+      );
+
+      conversations[0].title = 'Mutated caller title';
+      messages[0].text = 'Mutated caller message';
+      metadata.migrationType = 'mutated caller metadata';
+
+      var imported = await importPromise;
+
+      window.indexedDB.open = originalOpen;
+
+      var state = await repository.loadState();
+
+      return {
+        imported: imported.imported,
+        conversationTitle: state.conversations[0].title,
+        messageText: state.messages[0].text,
+        migrationType: state.metadata[0].value.migrationType,
+        openCalls: openCalls,
+        canonicalizationReached: canonicalizationReached
+      };
+    });
+
+    assert.strictEqual(result.imported, true);
+    assert.strictEqual(
+      result.conversationTitle,
+      'Original conversation title'
+    );
+    assert.strictEqual(
+      result.messageText,
+      'Original message text'
+    );
+    assert.strictEqual(
+      result.migrationType,
+      'snapshot-boundary-test'
+    );
+    assert.ok(result.openCalls >= 1);
+  });
+
   await check('archive migration proof validator rejects malformed manifests and metadata', async function (page) {
     var result = await page.evaluate(async function () {
       var validation = window.Mopapa.archiveValidation;

@@ -614,14 +614,53 @@ Mopapa.archiveRepository = (function () {
       );
     }
 
+
     function importSnapshot(conversations, messages, metadata) {
-      if (!validCandidateCollections(conversations, messages)) {
+      var safeConversations = conversations;
+      var safeMessages = messages;
+      var safeMetadata = metadata;
+
+      if (schemaV3Validation) {
+        var integrity = Mopapa.archiveIntegrity;
+
+        if (
+          !integrity ||
+          typeof integrity.canonicalize !== 'function'
+        ) {
+          return Promise.reject(
+            new Error('Archive canonicalization is unavailable')
+          );
+        }
+
+        try {
+          safeConversations = JSON.parse(
+            integrity.canonicalize(conversations)
+          );
+
+          safeMessages = JSON.parse(
+            integrity.canonicalize(messages)
+          );
+
+          safeMetadata = JSON.parse(
+            integrity.canonicalize(metadata)
+          );
+        } catch (error) {
+          return Promise.reject(error);
+        }
+      }
+
+      if (
+        !validCandidateCollections(
+          safeConversations,
+          safeMessages
+        )
+      ) {
         return Promise.reject(
           new TypeError('Invalid archive snapshot collections')
         );
       }
 
-      if (!isPlainObject(metadata)) {
+      if (!isPlainObject(safeMetadata)) {
         return Promise.reject(
           new TypeError('Archive snapshot metadata is required')
         );
@@ -667,24 +706,24 @@ Mopapa.archiveRepository = (function () {
               var metadataStore =
                 transaction.objectStore('metadata');
 
-              conversations.forEach(function (record) {
+              safeConversations.forEach(function (record) {
                 conversationStore.add(record);
               });
 
-              messages.forEach(function (record) {
+              safeMessages.forEach(function (record) {
                 messageStore.add(record);
               });
 
               metadataStore.add({
                 key: 'archive',
-                value: metadata
+                value: safeMetadata
               });
 
               setResult({
                 ok: true,
                 imported: true,
-                conversationCount: conversations.length,
-                messageCount: messages.length
+                conversationCount: safeConversations.length,
+                messageCount: safeMessages.length
               });
             } catch (error) {
               fail(error);
