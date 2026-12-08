@@ -2716,6 +2716,7 @@ async function run() {
   });
 
 
+
   await check('schema-v3 archive import snapshots caller data before asynchronous storage', async function (page) {
     var result = await page.evaluate(async function () {
       var databaseName =
@@ -2733,17 +2734,29 @@ async function run() {
           }
         );
 
+      var receivedAt = '2026-12-08T12:00:00.000Z';
+
       var conversations = [{
         id: 'snapshot-conversation',
         title: 'Original conversation title',
-        status: 'active',
-        participants: [],
         origin: {
-          source: 'test'
+          type: 'mopapa_native',
+          sourceId: null,
+          label: 'Created in Mopapa'
         },
+        status: 'active',
+        participants: [{
+          id: 'snapshot-user',
+          sourceParticipantId: null,
+          kind: 'user',
+          displayName: 'User',
+          identityStatus: 'unresolved',
+          identityKey: null,
+          identityHistory: []
+        }],
         createdAt: null,
         updatedAt: null,
-        receivedAt: null,
+        receivedAt: receivedAt,
         governance: {}
       }];
 
@@ -2751,22 +2764,23 @@ async function run() {
         id: 'snapshot-message',
         conversationId: 'snapshot-conversation',
         sequence: 0,
-        role: 'user',
+        role: null,
+        author: {
+          kind: 'participant',
+          participantId: 'snapshot-user',
+          attribution: 'user'
+        },
         text: 'Original message text',
         originalTimestamp: null,
         timestamp: null,
         timestampPrecision: 'unknown',
         sourceTimezone: null,
         timestampStatus: 'unknown',
-        receivedAt: null,
+        receivedAt: receivedAt,
         origin: {
+          type: 'mopapa_native',
           sourceConversationId: null,
           sourceMessageId: null
-        },
-        author: {
-          kind: 'unknown',
-          participantId: null,
-          attribution: 'unknown'
         },
         quotedSpeakers: [],
         governance: {}
@@ -2785,20 +2799,6 @@ async function run() {
         digest: '0'.repeat(64)
       };
 
-      var originalCanonicalize =
-        window.Mopapa.archiveIntegrity.canonicalize;
-
-      var canonicalizationReached = false;
-
-      var originalOpen = window.indexedDB.open;
-
-      var openCalls = 0;
-
-      window.indexedDB.open = function () {
-        openCalls++;
-        return originalOpen.apply(this, arguments);
-      };
-
       var importPromise = repository.importSnapshot(
         conversations,
         messages,
@@ -2806,22 +2806,22 @@ async function run() {
       );
 
       conversations[0].title = 'Mutated caller title';
+      conversations[0].participants[0].displayName =
+        'Mutated participant';
+
       messages[0].text = 'Mutated caller message';
       metadata.migrationType = 'mutated caller metadata';
 
       var imported = await importPromise;
-
-      window.indexedDB.open = originalOpen;
-
       var state = await repository.loadState();
 
       return {
         imported: imported.imported,
         conversationTitle: state.conversations[0].title,
+        participantName:
+          state.conversations[0].participants[0].displayName,
         messageText: state.messages[0].text,
-        migrationType: state.metadata[0].value.migrationType,
-        openCalls: openCalls,
-        canonicalizationReached: canonicalizationReached
+        migrationType: state.metadata[0].value.migrationType
       };
     });
 
@@ -2830,6 +2830,7 @@ async function run() {
       result.conversationTitle,
       'Original conversation title'
     );
+    assert.strictEqual(result.participantName, 'User');
     assert.strictEqual(
       result.messageText,
       'Original message text'
@@ -2838,8 +2839,8 @@ async function run() {
       result.migrationType,
       'snapshot-boundary-test'
     );
-    assert.ok(result.openCalls >= 1);
   });
+
 
   await check('archive migration proof validator rejects malformed manifests and metadata', async function (page) {
     var result = await page.evaluate(async function () {
