@@ -2991,6 +2991,159 @@ async function run() {
     }
   });
 
+
+  await check('independent archive migration coordinators safely race for the same IndexedDB destination', async function (page) {
+    var result = await page.evaluate(async function () {
+      var databaseName =
+        'mopapa-archive-migration-race-test-' +
+        Date.now() +
+        '-' +
+        Math.floor(Math.random() * 1000000);
+
+      var firstRepository =
+        window.Mopapa.archiveRepository.create(
+          window,
+          {
+            databaseName: databaseName
+          }
+        );
+
+      var secondRepository =
+        window.Mopapa.archiveRepository.create(
+          window,
+          {
+            databaseName: databaseName
+          }
+        );
+
+      var snapshot = {
+        ok: true,
+        formatVersion: 1,
+        datasetId: '123e4567-e89b-42d3-a456-426614174000',
+        conversationCount: 1,
+        messageCount: 1,
+        conversations: [
+          {
+            id: 'race_conversation',
+            title: 'Concurrent migration source'
+          }
+        ],
+        messages: [
+          {
+            id: 'race_message',
+            conversationId: 'race_conversation',
+            sequence: 1,
+            text: 'This record must only be imported once'
+          }
+        ]
+      };
+
+      snapshot.sourceCanonicalJSON =
+        window.Mopapa.archiveIntegrity.canonicalize({
+          datasetId: snapshot.datasetId,
+          conversations: snapshot.conversations,
+          messages: snapshot.messages
+        });
+
+      var firstMigration =
+        window.Mopapa.archiveMigration.create({
+          getSnapshot: function () {
+            return snapshot;
+          },
+          repository: firstRepository
+        });
+
+      var secondMigration =
+        window.Mopapa.archiveMigration.create({
+          getSnapshot: function () {
+            return snapshot;
+          },
+          repository: secondRepository
+        });
+
+      var outcomes = await Promise.all([
+        firstMigration.run(),
+        secondMigration.run()
+      ]);
+
+      var archive = await firstRepository.loadAll();
+      var metadata = await firstRepository.getMetadata();
+
+      return {
+        outcomes: outcomes,
+        conversations: archive.conversations,
+        messages: archive.messages,
+        metadata: metadata
+      };
+    });
+
+    assert.strictEqual(
+      result.outcomes.length,
+      2
+    );
+
+    assert.strictEqual(
+      result.outcomes[0].ok,
+      true
+    );
+
+    assert.strictEqual(
+      result.outcomes[1].ok,
+      true
+    );
+
+    assert.strictEqual(
+      result.outcomes.filter(function (outcome) {
+        return outcome.imported === true;
+      }).length,
+      1
+    );
+
+    assert.strictEqual(
+      result.outcomes.filter(function (outcome) {
+        return outcome.alreadyImported === true;
+      }).length,
+      1
+    );
+
+    assert.deepStrictEqual(
+      result.conversations,
+      [
+        {
+          id: 'race_conversation',
+          title: 'Concurrent migration source'
+        }
+      ]
+    );
+
+    assert.deepStrictEqual(
+      result.messages,
+      [
+        {
+          id: 'race_message',
+          conversationId: 'race_conversation',
+          sequence: 1,
+          text: 'This record must only be imported once'
+        }
+      ]
+    );
+
+    assert.strictEqual(
+      result.metadata.datasetId,
+      '123e4567-e89b-42d3-a456-426614174000'
+    );
+
+    assert.strictEqual(
+      result.metadata.digest,
+      result.outcomes[0].digest
+    );
+
+    assert.strictEqual(
+      result.metadata.digest,
+      result.outcomes[1].digest
+    );
+  });
+
   await check('archive import rolls back a partial IndexedDB transaction and permits retry', async function (page) {
     var result = await page.evaluate(async function () {
       var databaseName =
