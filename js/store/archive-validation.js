@@ -52,6 +52,76 @@ Mopapa.archiveValidation = (function () {
     );
   }
 
+  function validMigrationProof(value) {
+    if (
+      !value ||
+      typeof value !== 'object' ||
+      Array.isArray(value) ||
+      typeof value.migrationType !== 'string' ||
+      !value.migrationType.trim() ||
+      value.formatVersion !== 1 ||
+      value.sourceSchemaVersion !== 3 ||
+      !validDatasetId(value.datasetId) ||
+      typeof value.conversationCount !== 'number' ||
+      !isFinite(value.conversationCount) ||
+      value.conversationCount < 0 ||
+      Math.floor(value.conversationCount) !== value.conversationCount ||
+      typeof value.messageCount !== 'number' ||
+      !isFinite(value.messageCount) ||
+      value.messageCount < 0 ||
+      Math.floor(value.messageCount) !== value.messageCount ||
+      !Array.isArray(value.conversationOrder) ||
+      !Array.isArray(value.messageOrder) ||
+      value.conversationOrder.length !== value.conversationCount ||
+      value.messageOrder.length !== value.messageCount ||
+      value.digestAlgorithm !== 'sha256' ||
+      typeof value.digest !== 'string' ||
+      !/^[0-9a-f]{64}$/i.test(value.digest)
+    ) {
+      return false;
+    }
+
+    var conversationIds = Object.create(null);
+
+    for (var i = 0; i < value.conversationOrder.length; i++) {
+      var conversationId = value.conversationOrder[i];
+
+      if (
+        typeof conversationId !== 'string' ||
+        !conversationId.trim() ||
+        Object.prototype.hasOwnProperty.call(
+          conversationIds,
+          conversationId
+        )
+      ) {
+        return false;
+      }
+
+      conversationIds[conversationId] = true;
+    }
+
+    var messageIds = Object.create(null);
+
+    for (var j = 0; j < value.messageOrder.length; j++) {
+      var messageId = value.messageOrder[j];
+
+      if (
+        typeof messageId !== 'string' ||
+        !messageId.trim() ||
+        Object.prototype.hasOwnProperty.call(
+          messageIds,
+          messageId
+        )
+      ) {
+        return false;
+      }
+
+      messageIds[messageId] = true;
+    }
+
+    return true;
+  }
+
   function validArchiveNullableString(value) {
     return value === null || typeof value === 'string';
   }
@@ -515,6 +585,7 @@ Mopapa.archiveValidation = (function () {
       validSchemaV3ArchiveRepositoryCollections,
     validArchiveTimestamp: validArchiveTimestamp,
     validDatasetId: validDatasetId,
+    validMigrationProof: validMigrationProof,
     validArchiveNullableString: validArchiveNullableString,
     validArchiveOrigin: validArchiveOrigin,
     createDatasetId: createDatasetId

@@ -171,6 +171,40 @@ async function check(name, test) {
   try {
     opened = await openPage();
 
+    await opened.page.evaluate(function () {
+      window.__makeArchiveMigrationProof = async function (
+        migrationType,
+        datasetId,
+        conversations,
+        messages
+      ) {
+        var integrity = window.Mopapa.archiveIntegrity;
+
+        var sourcePayload = {
+          datasetId: datasetId,
+          conversations: conversations,
+          messages: messages
+        };
+
+        return {
+          migrationType: migrationType,
+          formatVersion: 1,
+          sourceSchemaVersion: 3,
+          datasetId: datasetId,
+          conversationCount: conversations.length,
+          messageCount: messages.length,
+          conversationOrder: conversations.map(function (record) {
+            return record.id;
+          }),
+          messageOrder: messages.map(function (record) {
+            return record.id;
+          }),
+          digestAlgorithm: 'sha256',
+          digest: await integrity.digest(sourcePayload, 'sha256')
+        };
+      };
+    });
+
     await test(opened.page);
 
     assert.deepStrictEqual(
@@ -1527,11 +1561,13 @@ async function run() {
         text: 'Original runtime message'
       }];
 
-      var migrationMetadata = {
-        migrationType: 'runtime-commit-test',
-        formatVersion: 1,
-        datasetId: '123e4567-e89b-42d3-a456-426614174000'
-      };
+      var migrationMetadata =
+        await window.__makeArchiveMigrationProof(
+          'runtime-commit-test',
+          '123e4567-e89b-42d3-a456-426614174000',
+          conversations,
+          messages
+        );
 
       await repository.importSnapshot(
         conversations,
@@ -1556,6 +1592,7 @@ async function run() {
           revision: revision,
           conversationOrder: conversationOrder,
           messageOrder: messageOrder,
+          migrationProof: migrationMetadata,
           conversations: conversations,
           messages: nextMessages
         };
@@ -1563,6 +1600,7 @@ async function run() {
         return {
           formatVersion: 1,
           datasetId: migrationMetadata.datasetId,
+          migrationProof: migrationMetadata,
           revision: revision,
           conversationCount: conversations.length,
           messageCount: nextMessages.length,
@@ -1739,14 +1777,18 @@ async function run() {
         text: 'Original message'
       }];
 
+      var migrationMetadata =
+        await window.__makeArchiveMigrationProof(
+          'runtime-atomicity-test',
+          datasetId,
+          conversations,
+          originalMessages
+        );
+
       await repository.importSnapshot(
         conversations,
         originalMessages,
-        {
-          migrationType: 'runtime-atomicity-test',
-          formatVersion: 1,
-          datasetId: datasetId
-        }
+        migrationMetadata
       );
 
       async function makeMetadata(revision, nextMessages) {
@@ -1764,6 +1806,7 @@ async function run() {
           revision: revision,
           conversationOrder: conversationOrder,
           messageOrder: messageOrder,
+          migrationProof: migrationMetadata,
           conversations: conversations,
           messages: nextMessages
         };
@@ -1771,6 +1814,7 @@ async function run() {
         return {
           formatVersion: 1,
           datasetId: datasetId,
+          migrationProof: migrationMetadata,
           revision: revision,
           conversationCount: conversations.length,
           messageCount: nextMessages.length,
@@ -1982,14 +2026,18 @@ async function run() {
         text: 'Committed message'
       }];
 
+      var migrationMetadata =
+        await window.__makeArchiveMigrationProof(
+          'runtime-write-lock-test',
+          datasetId,
+          conversations,
+          messages
+        );
+
       await repository.importSnapshot(
         conversations,
         messages,
-        {
-          migrationType: 'runtime-write-lock-test',
-          formatVersion: 1,
-          datasetId: datasetId
-        }
+        migrationMetadata
       );
 
       var payload = {
@@ -1998,6 +2046,7 @@ async function run() {
         revision: 0,
         conversationOrder: ['locked-conversation'],
         messageOrder: ['locked-message'],
+        migrationProof: migrationMetadata,
         conversations: conversations,
         messages: messages
       };
@@ -2005,6 +2054,7 @@ async function run() {
       var runtimeMetadata = {
         formatVersion: 1,
         datasetId: datasetId,
+        migrationProof: migrationMetadata,
         revision: 0,
         conversationCount: 1,
         messageCount: 1,
@@ -2152,17 +2202,25 @@ async function run() {
           }
         );
 
+      var integrityConversations = [{
+        id: 'integrity-conversation',
+        title: 'Integrity conversation'
+      }];
+
+      var integrityMessages = [];
+
+      var migrationMetadata =
+        await window.__makeArchiveMigrationProof(
+          'integrity-test',
+          '123e4567-e89b-42d3-a456-426614174000',
+          integrityConversations,
+          integrityMessages
+        );
+
       await repository.importSnapshot(
-        [{
-          id: 'integrity-conversation',
-          title: 'Integrity conversation'
-        }],
-        [],
-        {
-          migrationType: 'integrity-test',
-          formatVersion: 1,
-          datasetId: '123e4567-e89b-42d3-a456-426614174000'
-        }
+        integrityConversations,
+        integrityMessages,
+        migrationMetadata
       );
 
       var before = await repository.loadState();
@@ -2177,6 +2235,7 @@ async function run() {
           {
             formatVersion: 1,
             datasetId: '123e4567-e89b-42d3-a456-426614174000',
+            migrationProof: migrationMetadata,
             revision: 0,
             conversationCount: 1,
             messageCount: 0,
@@ -2247,14 +2306,18 @@ async function run() {
 
       var datasetId = '123e4567-e89b-42d3-a456-426614174000';
 
+      var migrationMetadata =
+        await window.__makeArchiveMigrationProof(
+          'runtime-reader-test',
+          datasetId,
+          conversations,
+          messages
+        );
+
       await repository.importSnapshot(
         conversations,
         messages,
-        {
-          migrationType: 'runtime-reader-test',
-          formatVersion: 1,
-          datasetId: datasetId
-        }
+        migrationMetadata
       );
 
       var payload = {
@@ -2263,6 +2326,7 @@ async function run() {
         revision: 0,
         conversationOrder: ['reader-conversation'],
         messageOrder: ['reader-message'],
+        migrationProof: migrationMetadata,
         conversations: conversations,
         messages: messages
       };
@@ -2270,6 +2334,7 @@ async function run() {
       var runtimeMetadata = {
         formatVersion: 1,
         datasetId: datasetId,
+        migrationProof: migrationMetadata,
         revision: 0,
         conversationCount: 1,
         messageCount: 1,
@@ -2349,6 +2414,199 @@ async function run() {
     );
   });
 
+  await check('archive runtime activation rejects a migration proof whose source digest is false', async function (page) {
+    var result = await page.evaluate(async function () {
+      var repository =
+        window.Mopapa.archiveRepository.create(
+          window,
+          {
+            databaseName:
+              'mopapa-runtime-source-proof-test-' +
+              Date.now() +
+              '-' +
+              Math.floor(Math.random() * 1000000)
+          }
+        );
+
+      var integrity = window.Mopapa.archiveIntegrity;
+      var datasetId = '123e4567-e89b-42d3-a456-426614174000';
+
+      var conversations = [{
+        id: 'source-proof-conversation',
+        title: 'Source proof conversation'
+      }];
+
+      var messages = [{
+        id: 'source-proof-message',
+        conversationId: 'source-proof-conversation',
+        text: 'Original source message'
+      }];
+
+      var migrationMetadata =
+        await window.__makeArchiveMigrationProof(
+          'source-proof-test',
+          datasetId,
+          conversations,
+          messages
+        );
+
+      migrationMetadata.digest =
+        '0'.repeat(64);
+
+      await repository.importSnapshot(
+        conversations,
+        messages,
+        migrationMetadata
+      );
+
+      var payload = {
+        formatVersion: 1,
+        datasetId: datasetId,
+        revision: 0,
+        conversationOrder: ['source-proof-conversation'],
+        messageOrder: ['source-proof-message'],
+        migrationProof: migrationMetadata,
+        conversations: conversations,
+        messages: messages
+      };
+
+      var runtimeMetadata = {
+        formatVersion: 1,
+        datasetId: datasetId,
+        revision: 0,
+        conversationCount: conversations.length,
+        messageCount: messages.length,
+        conversationOrder: ['source-proof-conversation'],
+        messageOrder: ['source-proof-message'],
+        migrationProof: migrationMetadata,
+        digestAlgorithm: 'sha512',
+        digest: await integrity.digest(payload, 'sha512')
+      };
+
+      var rejected = false;
+      var errorMessage = '';
+
+      try {
+        await repository.commitRuntimeState(
+          null,
+          conversations,
+          messages,
+          runtimeMetadata
+        );
+      } catch (error) {
+        rejected = true;
+        errorMessage = error.message;
+      }
+
+      var runtime = await repository.loadRuntimeState();
+
+      return {
+        rejected: rejected,
+        errorMessage: errorMessage,
+        runtime: runtime
+      };
+    });
+
+    assert.strictEqual(result.rejected, true);
+
+    assert.match(
+      result.errorMessage,
+      /Original migration source digest does not match/
+    );
+
+    assert.strictEqual(result.runtime.ok, false);
+    assert.strictEqual(
+      result.runtime.reason,
+      'runtime-not-activated'
+    );
+  });
+
+  await check('archive migration proof validator rejects malformed manifests and metadata', async function (page) {
+    var result = await page.evaluate(async function () {
+      var validation = window.Mopapa.archiveValidation;
+
+      var conversations = [
+        { id: 'proof-conversation-a' },
+        { id: 'proof-conversation-b' }
+      ];
+
+      var messages = [
+        { id: 'proof-message-a' }
+      ];
+
+      var validProof =
+        await window.__makeArchiveMigrationProof(
+          'proof-validator-test',
+          '123e4567-e89b-42d3-a456-426614174000',
+          conversations,
+          messages
+        );
+
+      function alteredProof(change) {
+        var proof = JSON.parse(JSON.stringify(validProof));
+        change(proof);
+        return validation.validMigrationProof(proof);
+      }
+
+      return {
+        valid: validation.validMigrationProof(validProof),
+
+        invalidFormatVersion: alteredProof(function (proof) {
+          proof.formatVersion = 2;
+        }),
+
+        invalidSourceSchemaVersion: alteredProof(function (proof) {
+          proof.sourceSchemaVersion = 2;
+        }),
+
+        negativeConversationCount: alteredProof(function (proof) {
+          proof.conversationCount = -1;
+        }),
+
+        incorrectMessageCount: alteredProof(function (proof) {
+          proof.messageCount = 2;
+        }),
+
+        duplicateConversationIds: alteredProof(function (proof) {
+          proof.conversationOrder = [
+            'proof-conversation-a',
+            'proof-conversation-a'
+          ];
+        }),
+
+        emptyMessageId: alteredProof(function (proof) {
+          proof.messageOrder = [''];
+        }),
+
+        invalidDigestAlgorithm: alteredProof(function (proof) {
+          proof.digestAlgorithm = 'sha512';
+        }),
+
+        invalidDigest: alteredProof(function (proof) {
+          proof.digest = 'invalid';
+        }),
+
+        emptyMigrationType: alteredProof(function (proof) {
+          proof.migrationType = '  ';
+        })
+      };
+    });
+
+    assert.strictEqual(result.valid, true);
+
+    Object.keys(result).forEach(function (name) {
+      if (name === 'valid') {
+        return;
+      }
+
+      assert.strictEqual(
+        result[name],
+        false,
+        name + ' must be rejected'
+      );
+    });
+  });
+  
   await check('archive runtime reader rejects missing migration proof and inconsistent persisted manifests', async function (page) {
     var result = await page.evaluate(async function () {
       var datasetId = '123e4567-e89b-42d3-a456-426614174000';
@@ -2394,14 +2652,18 @@ async function run() {
 
         var integrity = window.Mopapa.archiveIntegrity;
 
+        var migrationMetadata =
+          await window.__makeArchiveMigrationProof(
+            'runtime-manifest-test',
+            datasetId,
+            conversations,
+            messages
+          );
+
         await repository.importSnapshot(
           conversations,
           messages,
-          {
-            migrationType: 'runtime-manifest-test',
-            formatVersion: 1,
-            datasetId: datasetId
-          }
+          migrationMetadata
         );
 
         var payload = {
@@ -2416,6 +2678,7 @@ async function run() {
             'manifest-message-a',
             'manifest-message-b'
           ],
+          migrationProof: migrationMetadata,
           conversations: conversations,
           messages: messages
         };
@@ -2423,6 +2686,7 @@ async function run() {
         var runtimeMetadata = {
           formatVersion: 1,
           datasetId: datasetId,
+          migrationProof: migrationMetadata,
           revision: 0,
           conversationCount: conversations.length,
           messageCount: messages.length,
@@ -2592,13 +2856,57 @@ async function run() {
         }
       );
 
+      var invalidMigrationProofSchema = await readFailure(
+        'invalid-migration-proof-schema',
+        'archive',
+        function (metadata) {
+          metadata.sourceSchemaVersion = 2;
+        }
+      );
+
+      var malformedMigrationProofDigest = await readFailure(
+        'malformed-migration-proof-digest',
+        'archive',
+        function (metadata) {
+          metadata.digest = 'not-a-sha256-digest';
+        }
+      );
+
+      var alteredStoredMigrationProof = await readFailure(
+        'altered-stored-migration-proof',
+        'archive',
+        function (metadata) {
+          metadata.digest =
+            metadata.digest.slice(0, 63) +
+            (metadata.digest.charAt(63) === '0' ? '1' : '0');
+        }
+      );
+
+      var alteredEmbeddedMigrationProof = await readFailure(
+        'altered-embedded-migration-proof',
+        'runtime',
+        function (metadata) {
+          metadata.migrationProof.digest =
+            metadata.migrationProof.digest.slice(0, 63) +
+            (
+              metadata.migrationProof.digest.charAt(63) === '0'
+                ? '1'
+                : '0'
+            );
+        }
+      );
+      
       return {
         missingMigrationProof: missingMigrationProof,
         incorrectConversationCount: incorrectConversationCount,
         incorrectMessageCount: incorrectMessageCount,
         incorrectConversationOrder: incorrectConversationOrder,
         duplicateConversationOrder: duplicateConversationOrder,
-        incorrectMessageOrder: incorrectMessageOrder
+        incorrectMessageOrder: incorrectMessageOrder,
+        invalidMigrationProofSchema: invalidMigrationProofSchema,
+        malformedMigrationProofDigest: malformedMigrationProofDigest,
+        alteredStoredMigrationProof: alteredStoredMigrationProof,
+        alteredEmbeddedMigrationProof: alteredEmbeddedMigrationProof
       };
     });
 
