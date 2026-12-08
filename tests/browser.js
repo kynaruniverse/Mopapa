@@ -3144,6 +3144,204 @@ async function run() {
     );
   });
 
+
+  await check('archive migration refuses destinations with altered or missing integrity metadata', async function (page) {
+    var result = await page.evaluate(async function () {
+      var integrity = window.Mopapa.archiveIntegrity;
+
+      var conversations = [
+        {
+          id: 'integrity_conversation',
+          title: 'Integrity verification source'
+        }
+      ];
+
+      var messages = [
+        {
+          id: 'integrity_message',
+          conversationId: 'integrity_conversation',
+          sequence: 1,
+          text: 'Original source content must survive'
+        }
+      ];
+
+      var datasetId =
+        '123e4567-e89b-42d3-a456-426614174000';
+
+      var snapshot = {
+        ok: true,
+        formatVersion: 1,
+        datasetId: datasetId,
+        conversationCount: conversations.length,
+        messageCount: messages.length,
+        conversations: conversations,
+        messages: messages,
+        sourceCanonicalJSON: integrity.canonicalize({
+          datasetId: datasetId,
+          conversations: conversations,
+          messages: messages
+        })
+      };
+
+      async function runCase(name, metadataMode) {
+        var databaseName =
+          'mopapa-archive-integrity-' +
+          name + '-' +
+          Date.now() + '-' +
+          Math.floor(Math.random() * 1000000);
+
+        var repository =
+          window.Mopapa.archiveRepository.create(
+            window,
+            {
+              databaseName: databaseName
+            }
+          );
+
+        var migration =
+          window.Mopapa.archiveMigration.create({
+            getSnapshot: function () {
+              return snapshot;
+            },
+            repository: repository
+          });
+
+        var firstResult = await migration.run();
+
+        var originalMetadata =
+          await repository.getMetadata();
+
+        var damagedMetadata = null;
+
+        if (metadataMode === 'altered') {
+          damagedMetadata = Object.assign(
+            {},
+            originalMetadata,
+            {
+              digest:
+                originalMetadata.digest.slice(0, 63) +
+                (
+                  originalMetadata.digest.charAt(63) === '0'
+                    ? '1'
+                    : '0'
+                )
+            }
+          );
+
+          await repository.replaceAll(
+            conversations,
+            messages,
+            damagedMetadata
+          );
+        } else {
+          await repository.replaceAll(
+            conversations,
+            messages,
+            null
+          );
+        }
+
+        var retryResult = await migration.run();
+
+        var stored = await repository.loadAll();
+        var storedMetadata =
+          await repository.getMetadata();
+
+        return {
+          firstResult: firstResult,
+          retryResult: retryResult,
+          conversations: stored.conversations,
+          messages: stored.messages,
+          metadata: storedMetadata,
+          damagedMetadata: damagedMetadata
+        };
+      }
+
+      return {
+        altered: await runCase(
+          'altered',
+          'altered'
+        ),
+        missing: await runCase(
+          'missing',
+          'missing'
+        )
+      };
+    });
+
+    [
+      result.altered,
+      result.missing
+    ].forEach(function (scenario) {
+      assert.strictEqual(
+        scenario.firstResult.ok,
+        true
+      );
+
+      assert.strictEqual(
+        scenario.firstResult.imported,
+        true
+      );
+
+      assert.strictEqual(
+        scenario.retryResult.ok,
+        false
+      );
+
+      assert.strictEqual(
+        scenario.retryResult.reason,
+        'destination-not-empty'
+      );
+
+      assert.deepStrictEqual(
+        scenario.conversations,
+        [
+          {
+            id: 'integrity_conversation',
+            title: 'Integrity verification source'
+          }
+        ]
+      );
+
+      assert.deepStrictEqual(
+        scenario.messages,
+        [
+          {
+            id: 'integrity_message',
+            conversationId: 'integrity_conversation',
+            sequence: 1,
+            text: 'Original source content must survive'
+          }
+        ]
+      );
+    });
+
+    assert.notStrictEqual(
+      result.altered.metadata.digest,
+      result.altered.firstResult.digest
+    );
+
+    assert.deepStrictEqual(
+      result.altered.metadata,
+      result.altered.damagedMetadata
+    );
+
+    assert.strictEqual(
+      result.missing.metadata,
+      null
+    );
+
+    assert.strictEqual(
+      result.altered.retryResult.sourcePreserved,
+      true
+    );
+
+    assert.strictEqual(
+      result.missing.retryResult.sourcePreserved,
+      true
+    );
+  });
+
   await check('archive import rolls back a partial IndexedDB transaction and permits retry', async function (page) {
     var result = await page.evaluate(async function () {
       var databaseName =
