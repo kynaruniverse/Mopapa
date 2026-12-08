@@ -1710,6 +1710,190 @@ async function run() {
   });
 
 
+  await check('archive runtime activation blocks every legacy mutation route without changing committed state', async function (page) {
+    var result = await page.evaluate(async function () {
+      var repository =
+        window.Mopapa.archiveRepository.create(
+          window,
+          {
+            databaseName:
+              'mopapa-runtime-write-lock-test-' +
+              Date.now() +
+              '-' +
+              Math.floor(Math.random() * 1000000)
+          }
+        );
+
+      var integrity = window.Mopapa.archiveIntegrity;
+      var datasetId = '123e4567-e89b-42d3-a456-426614174000';
+
+      var conversations = [{
+        id: 'locked-conversation',
+        title: 'Committed conversation'
+      }];
+
+      var messages = [{
+        id: 'locked-message',
+        conversationId: 'locked-conversation',
+        text: 'Committed message'
+      }];
+
+      await repository.importSnapshot(
+        conversations,
+        messages,
+        {
+          migrationType: 'runtime-write-lock-test',
+          formatVersion: 1,
+          datasetId: datasetId
+        }
+      );
+
+      var payload = {
+        formatVersion: 1,
+        datasetId: datasetId,
+        revision: 0,
+        conversationOrder: ['locked-conversation'],
+        messageOrder: ['locked-message'],
+        conversations: conversations,
+        messages: messages
+      };
+
+      var runtimeMetadata = {
+        formatVersion: 1,
+        datasetId: datasetId,
+        revision: 0,
+        conversationCount: 1,
+        messageCount: 1,
+        conversationOrder: ['locked-conversation'],
+        messageOrder: ['locked-message'],
+        digestAlgorithm: 'sha512',
+        digest: await integrity.digest(payload, 'sha512')
+      };
+
+      await repository.commitRuntimeState(
+        null,
+        conversations,
+        messages,
+        runtimeMetadata
+      );
+
+      var before = await repository.loadRuntimeState();
+
+      async function attempt(operation) {
+        try {
+          await operation();
+          return false;
+        } catch (error) {
+          return /Legacy archive writes are disabled after runtime activation/
+            .test(error.message);
+        }
+      }
+
+      var results = {
+        replaceAll: await attempt(function () {
+          return repository.replaceAll([], [], {
+            version: 1
+          });
+        }),
+
+        importSnapshot: await attempt(function () {
+          return repository.importSnapshot([], [], {
+            migrationType: 'legacy-import-attempt',
+            formatVersion: 1,
+            datasetId: datasetId
+          });
+        }),
+
+        putConversation: await attempt(function () {
+          return repository.putConversation({
+            id: 'legacy-conversation',
+            title: 'Must be blocked'
+          });
+        }),
+
+        putMessage: await attempt(function () {
+          return repository.putMessage({
+            id: 'legacy-message',
+            conversationId: 'locked-conversation',
+            text: 'Must be blocked'
+          });
+        }),
+
+        replaceConversation: await attempt(function () {
+          return repository.replaceConversation(
+            {
+              id: 'locked-conversation',
+              title: 'Must be blocked'
+            },
+            [{
+              id: 'replacement-message',
+              conversationId: 'locked-conversation',
+              text: 'Must be blocked'
+            }]
+          );
+        }),
+
+        deleteConversation: await attempt(function () {
+          return repository.deleteConversation(
+            'locked-conversation'
+          );
+        }),
+
+        putMetadataRecord: await attempt(function () {
+          return repository.putMetadataRecord(
+            'legacy-extra',
+            { value: 'Must be blocked' }
+          );
+        }),
+
+        deleteMetadataRecord: await attempt(function () {
+          return repository.deleteMetadataRecord(
+            'legacy-extra'
+          );
+        })
+      };
+
+      var after = await repository.loadRuntimeState();
+
+      return {
+        results: results,
+        before: before,
+        after: after
+      };
+    });
+
+    Object.keys(result.results).forEach(function (method) {
+      assert.strictEqual(
+        result.results[method],
+        true,
+        method + ' must reject after runtime activation'
+      );
+    });
+
+    assert.strictEqual(result.before.ok, true);
+    assert.strictEqual(result.after.ok, true);
+
+    assert.strictEqual(
+      result.after.revision,
+      result.before.revision
+    );
+
+    assert.strictEqual(
+      result.after.runtimeMetadata.digest,
+      result.before.runtimeMetadata.digest
+    );
+
+    assert.deepStrictEqual(
+      result.after.conversations,
+      result.before.conversations
+    );
+
+    assert.deepStrictEqual(
+      result.after.messages,
+      result.before.messages
+    );
+  });
+
   await check('archive runtime commit rejects invalid integrity metadata without changing data', async function (page) {
     var result = await page.evaluate(async function () {
       var repository =
