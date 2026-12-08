@@ -2991,6 +2991,161 @@ async function run() {
     }
   });
 
+  await check('archive migration refuses to overwrite an occupied real IndexedDB destination', async function (page) {
+    var result = await page.evaluate(async function () {
+      var databaseName =
+        'mopapa-archive-migration-occupied-test-' +
+        Date.now() +
+        '-' +
+        Math.floor(Math.random() * 1000000);
+
+      var repository =
+        window.Mopapa.archiveRepository.create(
+          window,
+          {
+            databaseName: databaseName
+          }
+        );
+
+      var existingConversations = [
+        {
+          id: 'existing_conversation',
+          title: 'Existing archive must survive'
+        }
+      ];
+
+      var existingMessages = [
+        {
+          id: 'existing_message',
+          conversationId: 'existing_conversation',
+          sequence: 1,
+          text: 'Existing message must survive'
+        }
+      ];
+
+      var existingMetadata = {
+        version: 1,
+        source: 'pre-existing-archive'
+      };
+
+      await repository.replaceAll(
+        existingConversations,
+        existingMessages,
+        existingMetadata
+      );
+
+      var sourceConversations = [
+        {
+          id: 'new_conversation',
+          title: 'Migration source'
+        }
+      ];
+
+      var sourceMessages = [
+        {
+          id: 'new_message',
+          conversationId: 'new_conversation',
+          sequence: 1,
+          text: 'New source message'
+        }
+      ];
+
+      var datasetId =
+        '123e4567-e89b-42d3-a456-426614174000';
+
+      var integrity = window.Mopapa.archiveIntegrity;
+
+      var sourcePayload = {
+        datasetId: datasetId,
+        conversations: sourceConversations,
+        messages: sourceMessages
+      };
+
+      var snapshot = {
+        ok: true,
+        formatVersion: 1,
+        datasetId: datasetId,
+        conversationCount: sourceConversations.length,
+        messageCount: sourceMessages.length,
+        conversations: sourceConversations,
+        messages: sourceMessages,
+        sourceCanonicalJSON:
+          integrity.canonicalize(sourcePayload)
+      };
+
+      var migration =
+        window.Mopapa.archiveMigration.create({
+          getSnapshot: function () {
+            return snapshot;
+          },
+          repository: repository
+        });
+
+      var migrationResult = await migration.run();
+
+      var after = await repository.loadAll();
+      var afterMetadata = await repository.getMetadata();
+
+      return {
+        migrationResult: migrationResult,
+        conversations: after.conversations,
+        messages: after.messages,
+        metadata: afterMetadata,
+        sourceStillUnchanged:
+          integrity.canonicalize({
+            datasetId: snapshot.datasetId,
+            conversations: snapshot.conversations,
+            messages: snapshot.messages
+          }) === snapshot.sourceCanonicalJSON
+      };
+    });
+
+    assert.strictEqual(
+      result.migrationResult.ok,
+      false
+    );
+
+    assert.strictEqual(
+      result.migrationResult.reason,
+      'destination-not-empty'
+    );
+
+    assert.deepStrictEqual(
+      result.conversations,
+      [
+        {
+          id: 'existing_conversation',
+          title: 'Existing archive must survive'
+        }
+      ]
+    );
+
+    assert.deepStrictEqual(
+      result.messages,
+      [
+        {
+          id: 'existing_message',
+          conversationId: 'existing_conversation',
+          sequence: 1,
+          text: 'Existing message must survive'
+        }
+      ]
+    );
+
+    assert.deepStrictEqual(
+      result.metadata,
+      {
+        version: 1,
+        source: 'pre-existing-archive'
+      }
+    );
+
+    assert.strictEqual(
+      result.sourceStillUnchanged,
+      true
+    );
+  });
+  
   await check('archive migration preserves source order through the real IndexedDB repository', async function (page) {
     var result = await page.evaluate(async function () {
       var databaseName =
