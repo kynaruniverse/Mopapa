@@ -1709,6 +1709,250 @@ async function run() {
     assert.strictEqual(result.migration.value.migrationType, 'runtime-commit-test');
   });
 
+  await check('archive runtime commits roll back aborted writes and serialize competing revisions', async function (page) {
+    var result = await page.evaluate(async function () {
+      var databaseName =
+        'mopapa-runtime-atomicity-test-' +
+        Date.now() +
+        '-' +
+        Math.floor(Math.random() * 1000000);
+
+      var repository =
+        window.Mopapa.archiveRepository.create(
+          window,
+          {
+            databaseName: databaseName
+          }
+        );
+
+      var integrity = window.Mopapa.archiveIntegrity;
+      var datasetId = '123e4567-e89b-42d3-a456-426614174000';
+
+      var conversations = [{
+        id: 'atomic-conversation',
+        title: 'Original conversation'
+      }];
+
+      var originalMessages = [{
+        id: 'atomic-message',
+        conversationId: 'atomic-conversation',
+        text: 'Original message'
+      }];
+
+      await repository.importSnapshot(
+        conversations,
+        originalMessages,
+        {
+          migrationType: 'runtime-atomicity-test',
+          formatVersion: 1,
+          datasetId: datasetId
+        }
+      );
+
+      async function makeMetadata(revision, nextMessages) {
+        var conversationOrder = conversations.map(function (item) {
+          return item.id;
+        });
+
+        var messageOrder = nextMessages.map(function (item) {
+          return item.id;
+        });
+
+        var payload = {
+          formatVersion: 1,
+          datasetId: datasetId,
+          revision: revision,
+          conversationOrder: conversationOrder,
+          messageOrder: messageOrder,
+          conversations: conversations,
+          messages: nextMessages
+        };
+
+        return {
+          formatVersion: 1,
+          datasetId: datasetId,
+          revision: revision,
+          conversationCount: conversations.length,
+          messageCount: nextMessages.length,
+          conversationOrder: conversationOrder,
+          messageOrder: messageOrder,
+          digestAlgorithm: 'sha512',
+          digest: await integrity.digest(payload, 'sha512')
+        };
+      }
+
+      var abortInjected = false;
+      var abortRejected = false;
+      var abortNextConversationPut = true;
+      var originalPut = window.IDBObjectStore.prototype.put;
+
+      window.IDBObjectStore.prototype.put = function () {
+        var request = originalPut.apply(this, arguments);
+
+        if (
+          abortNextConversationPut &&
+          this.name === 'conversations' &&
+          this.transaction.db.name === databaseName
+        ) {
+          abortNextConversationPut = false;
+          abortInjected = true;
+          this.transaction.abort();
+        }
+
+        return request;
+      };
+
+      try {
+        await repository.commitRuntimeState(
+          null,
+          conversations,
+          originalMessages,
+          await makeMetadata(0, originalMessages)
+        );
+      } catch (error) {
+        abortRejected = true;
+      } finally {
+        window.IDBObjectStore.prototype.put = originalPut;
+      }
+
+      var afterAbort = await repository.loadState();
+      var runtimeAfterAbort =
+        await repository.loadRuntimeState();
+
+      var initialCommit = await repository.commitRuntimeState(
+        null,
+        conversations,
+        originalMessages,
+        await makeMetadata(0, originalMessages)
+      );
+
+      var candidateA = [{
+        id: 'atomic-message',
+        conversationId: 'atomic-conversation',
+        text: 'Competing commit A'
+      }];
+
+      var candidateB = [{
+        id: 'atomic-message',
+        conversationId: 'atomic-conversation',
+        text: 'Competing commit B'
+      }];
+
+      var competingResults = await Promise.all([
+        repository.commitRuntimeState(
+          0,
+          conversations,
+          candidateA,
+          await makeMetadata(1, candidateA)
+        ).then(function (value) {
+          return {
+            ok: true,
+            value: value
+          };
+        }, function (error) {
+          return {
+            ok: false,
+            error: error.message
+          };
+        }),
+
+        repository.commitRuntimeState(
+          0,
+          conversations,
+          candidateB,
+          await makeMetadata(1, candidateB)
+        ).then(function (value) {
+          return {
+            ok: true,
+            value: value
+          };
+        }, function (error) {
+          return {
+            ok: false,
+            error: error.message
+          };
+        })
+      ]);
+
+      var finalRuntime = await repository.loadRuntimeState();
+
+      return {
+        abortInjected: abortInjected,
+        abortRejected: abortRejected,
+        afterAbort: afterAbort,
+        runtimeAfterAbort: runtimeAfterAbort,
+        initialCommit: initialCommit,
+        competingResults: competingResults,
+        finalRuntime: finalRuntime
+      };
+    });
+
+    assert.strictEqual(result.abortInjected, true);
+    assert.strictEqual(result.abortRejected, true);
+
+    assert.deepStrictEqual(
+      result.afterAbort.conversations,
+      [{
+        id: 'atomic-conversation',
+        title: 'Original conversation'
+      }]
+    );
+
+    assert.deepStrictEqual(
+      result.afterAbort.messages,
+      [{
+        id: 'atomic-message',
+        conversationId: 'atomic-conversation',
+        text: 'Original message'
+      }]
+    );
+
+    assert.deepStrictEqual(
+      result.afterAbort.metadata.map(function (record) {
+        return record.key;
+      }),
+      ['archive']
+    );
+
+    assert.strictEqual(result.runtimeAfterAbort.ok, false);
+    assert.strictEqual(
+      result.runtimeAfterAbort.reason,
+      'runtime-not-activated'
+    );
+
+    assert.strictEqual(result.initialCommit.ok, true);
+    assert.strictEqual(result.initialCommit.revision, 0);
+
+    var successfulCommits = result.competingResults.filter(
+      function (item) {
+        return item.ok;
+      }
+    );
+
+    var rejectedCommits = result.competingResults.filter(
+      function (item) {
+        return !item.ok;
+      }
+    );
+
+    assert.strictEqual(successfulCommits.length, 1);
+    assert.strictEqual(rejectedCommits.length, 1);
+
+    assert.match(
+      rejectedCommits[0].error,
+      /Runtime revision conflict/
+    );
+
+    assert.strictEqual(result.finalRuntime.ok, true);
+    assert.strictEqual(result.finalRuntime.revision, 1);
+
+    assert.ok(
+      result.finalRuntime.messages[0].text ===
+        'Competing commit A' ||
+      result.finalRuntime.messages[0].text ===
+        'Competing commit B'
+    );
+  });
 
   await check('archive runtime activation blocks every legacy mutation route without changing committed state', async function (page) {
     var result = await page.evaluate(async function () {
