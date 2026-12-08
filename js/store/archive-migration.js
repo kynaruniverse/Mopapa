@@ -142,6 +142,16 @@ Mopapa.archiveMigration = (function () {
       }
 
       if (
+        Array.isArray(destination.metadataEntries) &&
+        (
+          destination.metadataEntries.length !== 1 ||
+          destination.metadataEntries[0].key !== 'archive'
+        )
+      ) {
+        return false;
+      }
+
+      if (
         integrity.canonicalize(destination.metadata) !==
         integrity.canonicalize(expectedMetadata)
       ) {
@@ -172,11 +182,48 @@ Mopapa.archiveMigration = (function () {
     }
 
     function readDestination() {
+      if (typeof repository.loadState === 'function') {
+        return repository.loadState().then(function (state) {
+          if (
+            !state ||
+            !Array.isArray(state.conversations) ||
+            !Array.isArray(state.messages) ||
+            !Array.isArray(state.metadata)
+          ) {
+            throw new TypeError(
+              'Archive repository returned invalid state'
+            );
+          }
+
+          var archiveRecords = state.metadata.filter(
+            function (record) {
+              return record && record.key === 'archive';
+            }
+          );
+
+          if (archiveRecords.length > 1) {
+            throw new TypeError(
+              'Archive repository returned duplicate migration metadata'
+            );
+          }
+
+          return {
+            conversations: state.conversations,
+            messages: state.messages,
+            metadata: archiveRecords.length
+              ? archiveRecords[0].value
+              : null,
+            metadataEntries: state.metadata
+          };
+        });
+      }
+
       return Promise.all([
         repository.loadAll(),
         repository.getMetadata()
       ]).then(function (results) {
         var collections = results[0];
+        var metadata = results[1];
 
         if (
           !collections ||
@@ -191,16 +238,26 @@ Mopapa.archiveMigration = (function () {
         return {
           conversations: collections.conversations,
           messages: collections.messages,
-          metadata: results[1]
+          metadata: metadata,
+          metadataEntries: metadata === null
+            ? []
+            : [{
+              key: 'archive',
+              value: metadata
+            }]
         };
       });
     }
 
     function isEmpty(destination) {
+      var metadataEmpty = Array.isArray(destination.metadataEntries)
+        ? destination.metadataEntries.length === 0
+        : destination.metadata === null;
+
       return (
         destination.conversations.length === 0 &&
         destination.messages.length === 0 &&
-        destination.metadata === null
+        metadataEmpty
       );
     }
 

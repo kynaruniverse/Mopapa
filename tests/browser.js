@@ -1201,6 +1201,305 @@ async function run() {
     );
   });
 
+  await check('archive repository keeps runtime metadata separate from migration metadata', async function (page) {
+    var result = await page.evaluate(async function () {
+      var repository =
+        window.Mopapa.archiveRepository.create(
+          window,
+          {
+            databaseName:
+              'mopapa-archive-metadata-test-' +
+              Date.now() +
+              '-' +
+              Math.floor(Math.random() * 1000000)
+          }
+        );
+
+      var migrationMetadata = {
+        migrationType: 'metadata-test',
+        formatVersion: 1,
+        datasetId: '123e4567-e89b-42d3-a456-426614174000'
+      };
+
+      await repository.importSnapshot(
+        [{
+          id: 'metadata-conversation',
+          title: 'Metadata test conversation'
+        }],
+        [],
+        migrationMetadata
+      );
+
+      await repository.putMetadataRecord('runtime', {
+        formatVersion: 1,
+        revision: 0
+      });
+
+      var before = await repository.loadState();
+      var archiveMetadata = await repository.getMetadata();
+      var runtimeMetadata =
+        await repository.getMetadataRecord('runtime');
+
+      var reservedWriteRejected = false;
+      var reservedDeleteRejected = false;
+
+      try {
+        await repository.putMetadataRecord('archive', {
+          changed: true
+        });
+      } catch (error) {
+        reservedWriteRejected = error instanceof TypeError;
+      }
+
+      try {
+        await repository.deleteMetadataRecord('archive');
+      } catch (error) {
+        reservedDeleteRejected = error instanceof TypeError;
+      }
+
+      var deletion =
+        await repository.deleteMetadataRecord('runtime');
+
+      var after = await repository.loadState();
+
+      return {
+        beforeKeys: before.metadata.map(function (record) {
+          return record.key;
+        }),
+        afterKeys: after.metadata.map(function (record) {
+          return record.key;
+        }),
+        archiveMetadata: archiveMetadata,
+        runtimeMetadata: runtimeMetadata,
+        reservedWriteRejected: reservedWriteRejected,
+        reservedDeleteRejected: reservedDeleteRejected,
+        deletion: deletion
+      };
+    });
+
+    assert.deepStrictEqual(
+      result.beforeKeys,
+      ['archive', 'runtime']
+    );
+
+    assert.deepStrictEqual(
+      result.afterKeys,
+      ['archive']
+    );
+
+    assert.deepStrictEqual(
+      result.archiveMetadata,
+      {
+        migrationType: 'metadata-test',
+        formatVersion: 1,
+        datasetId: '123e4567-e89b-42d3-a456-426614174000'
+      }
+    );
+
+    assert.deepStrictEqual(
+      result.runtimeMetadata,
+      {
+        formatVersion: 1,
+        revision: 0
+      }
+    );
+
+    assert.strictEqual(result.reservedWriteRejected, true);
+    assert.strictEqual(result.reservedDeleteRejected, true);
+    assert.strictEqual(result.deletion.ok, true);
+  });
+
+
+  await check('archive snapshot import refuses a destination containing only runtime metadata', async function (page) {
+    var result = await page.evaluate(async function () {
+      var repository =
+        window.Mopapa.archiveRepository.create(
+          window,
+          {
+            databaseName:
+              'mopapa-archive-metadata-occupied-test-' +
+              Date.now() +
+              '-' +
+              Math.floor(Math.random() * 1000000)
+          }
+        );
+
+      await repository.putMetadataRecord('runtime', {
+        formatVersion: 1,
+        revision: 4
+      });
+
+      var imported = await repository.importSnapshot(
+        [{
+          id: 'must-not-import',
+          title: 'Must not be imported'
+        }],
+        [],
+        {
+          migrationType: 'occupied-test'
+        }
+      );
+
+      var state = await repository.loadState();
+
+      return {
+        imported: imported,
+        conversations: state.conversations,
+        messages: state.messages,
+        metadata: state.metadata
+      };
+    });
+
+    assert.strictEqual(result.imported.ok, false);
+    assert.strictEqual(
+      result.imported.reason,
+      'destination-not-empty'
+    );
+
+    assert.deepStrictEqual(result.conversations, []);
+    assert.deepStrictEqual(result.messages, []);
+
+    assert.deepStrictEqual(
+      result.metadata,
+      [{
+        key: 'runtime',
+        value: {
+          formatVersion: 1,
+          revision: 4
+        }
+      }]
+    );
+  });
+
+
+  await check('archive migration refuses a destination containing only runtime metadata', async function (page) {
+    var result = await page.evaluate(async function () {
+      var repository =
+        window.Mopapa.archiveRepository.create(
+          window,
+          {
+            databaseName:
+              'mopapa-archive-migration-runtime-test-' +
+              Date.now() +
+              '-' +
+              Math.floor(Math.random() * 1000000)
+          }
+        );
+
+      await repository.putMetadataRecord('runtime', {
+        formatVersion: 1,
+        revision: 2
+      });
+
+      var snapshot = {
+        ok: true,
+        formatVersion: 1,
+        datasetId: '123e4567-e89b-42d3-a456-426614174000',
+        conversationCount: 1,
+        messageCount: 0,
+        conversations: [{
+          id: 'migration-must-not-import',
+          title: 'Migration must not overwrite runtime metadata'
+        }],
+        messages: []
+      };
+
+      snapshot.sourceCanonicalJSON =
+        window.Mopapa.archiveIntegrity.canonicalize({
+          datasetId: snapshot.datasetId,
+          conversations: snapshot.conversations,
+          messages: snapshot.messages
+        });
+
+      var migration =
+        window.Mopapa.archiveMigration.create({
+          getSnapshot: function () {
+            return snapshot;
+          },
+          repository: repository
+        });
+
+      var outcome = await migration.run();
+      var state = await repository.loadState();
+
+      return {
+        outcome: outcome,
+        conversations: state.conversations,
+        messages: state.messages,
+        metadata: state.metadata
+      };
+    });
+
+    assert.strictEqual(result.outcome.ok, false);
+    assert.strictEqual(
+      result.outcome.reason,
+      'destination-not-empty'
+    );
+
+    assert.deepStrictEqual(result.conversations, []);
+    assert.deepStrictEqual(result.messages, []);
+
+    assert.deepStrictEqual(
+      result.metadata,
+      [{
+        key: 'runtime',
+        value: {
+          formatVersion: 1,
+          revision: 2
+        }
+      }]
+    );
+  });
+
+
+  await check('archive replacement clears stale runtime metadata', async function (page) {
+    var result = await page.evaluate(async function () {
+      var repository =
+        window.Mopapa.archiveRepository.create(
+          window,
+          {
+            databaseName:
+              'mopapa-archive-replacement-metadata-test-' +
+              Date.now() +
+              '-' +
+              Math.floor(Math.random() * 1000000)
+          }
+        );
+
+      await repository.putMetadataRecord('runtime', {
+        formatVersion: 1,
+        revision: 9
+      });
+
+      await repository.replaceAll(
+        [{
+          id: 'replacement-conversation',
+          title: 'Replacement conversation'
+        }],
+        [],
+        {
+          migrationType: 'replacement-test'
+        }
+      );
+
+      return repository.loadState();
+    });
+
+    assert.deepStrictEqual(
+      result.conversations.map(function (record) {
+        return record.id;
+      }),
+      ['replacement-conversation']
+    );
+
+    assert.deepStrictEqual(
+      result.metadata.map(function (record) {
+        return record.key;
+      }),
+      ['archive']
+    );
+  });
+  
   await check('archive repository prevents orphan messages and preserves committed data after failed replacement', async function (page) {
     var result = await page.evaluate(async function () {
       var repository = window.Mopapa.archiveRepository.create(

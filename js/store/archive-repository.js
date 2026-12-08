@@ -493,6 +493,7 @@ Mopapa.archiveRepository = (function () {
           var metadataStore =
             transaction.objectStore('metadata');
 
+          metadataStore.clear();
           conversationStore.clear();
           messageStore.clear();
 
@@ -540,13 +541,13 @@ Mopapa.archiveRepository = (function () {
         function (transaction, setResult, fail) {
           var existingConversations = null;
           var existingMessages = null;
-          var existingMetadata = undefined;
+          var existingMetadata = null;
 
           function importIfEmpty() {
             if (
               existingConversations === null ||
               existingMessages === null ||
-              existingMetadata === undefined
+              existingMetadata === null
             ) {
               return;
             }
@@ -554,7 +555,7 @@ Mopapa.archiveRepository = (function () {
             if (
               existingConversations.length !== 0 ||
               existingMessages.length !== 0 ||
-              existingMetadata !== null
+              existingMetadata.length !== 0
             ) {
               setResult({
                 ok: false,
@@ -617,9 +618,9 @@ Mopapa.archiveRepository = (function () {
           );
 
           requestResult(
-            transaction.objectStore('metadata').get('archive'),
-            function (record) {
-              existingMetadata = record || null;
+            transaction.objectStore('metadata').getAll(),
+            function (records) {
+              existingMetadata = records;
               importIfEmpty();
             },
             fail
@@ -845,12 +846,22 @@ Mopapa.archiveRepository = (function () {
     }
 
     function getMetadata() {
+      return getMetadataRecord('archive');
+    }
+
+    function getMetadataRecord(key) {
+      if (!validIdentifier(key)) {
+        return Promise.reject(
+          new TypeError('A metadata key is required')
+        );
+      }
+
       return transact(
         ['metadata'],
         'readonly',
         function (transaction, setResult, fail) {
           requestResult(
-            transaction.objectStore('metadata').get('archive'),
+            transaction.objectStore('metadata').get(key),
             function (record) {
               setResult(record ? record.value : null);
             },
@@ -860,6 +871,138 @@ Mopapa.archiveRepository = (function () {
       );
     }
 
+    function putMetadataRecord(key, value) {
+      if (
+        !validIdentifier(key) ||
+        key === 'archive' ||
+        !isPlainObject(value)
+      ) {
+        return Promise.reject(
+          new TypeError('Invalid or reserved archive metadata record')
+        );
+      }
+
+      return transact(
+        ['metadata'],
+        'readwrite',
+        function (transaction, setResult) {
+          transaction.objectStore('metadata').put({
+            key: key,
+            value: value
+          });
+
+          setResult({
+            ok: true,
+            key: key
+          });
+        }
+      );
+    }
+
+    function deleteMetadataRecord(key) {
+      if (
+        !validIdentifier(key) ||
+        key === 'archive'
+      ) {
+        return Promise.reject(
+          new TypeError('Invalid or reserved archive metadata key')
+        );
+      }
+
+      return transact(
+        ['metadata'],
+        'readwrite',
+        function (transaction, setResult) {
+          transaction.objectStore('metadata').delete(key);
+
+          setResult({
+            ok: true,
+            key: key
+          });
+        }
+      );
+    }
+
+    function loadState() {
+      return transact(
+        ['conversations', 'messages', 'metadata'],
+        'readonly',
+        function (transaction, setResult, fail) {
+          var conversations = null;
+          var messages = null;
+          var metadata = null;
+
+          function finishIfReady() {
+            if (
+              conversations === null ||
+              messages === null ||
+              metadata === null
+            ) {
+              return;
+            }
+
+            if (
+              !Array.isArray(conversations) ||
+              !Array.isArray(messages) ||
+              !Array.isArray(metadata) ||
+              !metadata.every(function (record) {
+                return isPlainObject(record) &&
+                  validIdentifier(record.key) &&
+                  isPlainObject(record.value);
+              })
+            ) {
+              fail(
+                new TypeError('Archive repository returned invalid state')
+              );
+              return;
+            }
+
+            if (
+              schemaV3Validation &&
+              !validCandidateCollections(conversations, messages)
+            ) {
+              fail(
+                new TypeError('Archive repository state failed schema-v3 validation')
+              );
+              return;
+            }
+
+            setResult({
+              conversations: conversations,
+              messages: messages,
+              metadata: metadata
+            });
+          }
+
+          requestResult(
+            transaction.objectStore('conversations').getAll(),
+            function (records) {
+              conversations = records;
+              finishIfReady();
+            },
+            fail
+          );
+
+          requestResult(
+            transaction.objectStore('messages').getAll(),
+            function (records) {
+              messages = records;
+              finishIfReady();
+            },
+            fail
+          );
+
+          requestResult(
+            transaction.objectStore('metadata').getAll(),
+            function (records) {
+              metadata = records;
+              finishIfReady();
+            },
+            fail
+          );
+        }
+      );
+    }
 
     function replaceConversation(conversation, replacementMessages) {
       if (
@@ -1176,6 +1319,7 @@ Mopapa.archiveRepository = (function () {
 
     return {
       loadAll: loadAll,
+      loadState: loadState,
       loadConversation: loadConversation,
       replaceAll: replaceAll,
       importSnapshot: importSnapshot,
@@ -1183,6 +1327,9 @@ Mopapa.archiveRepository = (function () {
       putMessage: putMessage,
       replaceConversation: replaceConversation,
       getMetadata: getMetadata,
+      getMetadataRecord: getMetadataRecord,
+      putMetadataRecord: putMetadataRecord,
+      deleteMetadataRecord: deleteMetadataRecord,
       deleteConversation: deleteConversation
     };
   }
