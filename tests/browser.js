@@ -1603,12 +1603,14 @@ async function run() {
       var staleRejected = false;
 
       try {
+
         await repository.commitRuntimeState(
           0,
           conversations,
-          messages,
-          firstMetadata
+          changedMessages,
+          secondMetadata
         );
+
       } catch (error) {
         staleRejected = /revision conflict/.test(error.message);
       }
