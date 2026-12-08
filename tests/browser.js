@@ -2991,7 +2991,180 @@ async function run() {
     }
   });
 
+  await check('archive migration preserves source order through the real IndexedDB repository', async function (page) {
+    var result = await page.evaluate(async function () {
+      var databaseName =
+        'mopapa-archive-migration-order-test-' +
+        Date.now() +
+        '-' +
+        Math.floor(Math.random() * 1000000);
 
+      var conversations = [
+        {
+          id: 'z_conversation',
+          title: 'First in source'
+        },
+        {
+          id: 'a_conversation',
+          title: 'Second in source'
+        }
+      ];
+
+      var messages = [
+        {
+          id: 'z_message',
+          conversationId: 'z_conversation',
+          sequence: 1,
+          text: 'First message in source'
+        },
+        {
+          id: 'a_message',
+          conversationId: 'z_conversation',
+          sequence: 2,
+          text: 'Second message in source'
+        }
+      ];
+
+      var datasetId =
+        '123e4567-e89b-42d3-a456-426614174000';
+
+      var integrity = window.Mopapa.archiveIntegrity;
+
+      var sourcePayload = {
+        datasetId: datasetId,
+        conversations: conversations,
+        messages: messages
+      };
+
+      var snapshot = {
+        ok: true,
+        formatVersion: 1,
+        datasetId: datasetId,
+        conversationCount: conversations.length,
+        messageCount: messages.length,
+        conversations: conversations,
+        messages: messages,
+        sourceCanonicalJSON:
+          integrity.canonicalize(sourcePayload)
+      };
+
+      var repository =
+        window.Mopapa.archiveRepository.create(
+          window,
+          {
+            databaseName: databaseName
+          }
+        );
+
+      var migration =
+        window.Mopapa.archiveMigration.create({
+          getSnapshot: function () {
+            return snapshot;
+          },
+          repository: repository
+        });
+
+      var firstResult = await migration.run();
+
+      var stored = await repository.loadAll();
+      var metadata = await repository.getMetadata();
+
+      var secondResult = await migration.run();
+
+      return {
+        firstResult: firstResult,
+        secondResult: secondResult,
+        storedConversationIds: stored.conversations.map(
+          function (record) {
+            return record.id;
+          }
+        ),
+        storedMessageIds: stored.messages.map(
+          function (record) {
+            return record.id;
+          }
+        ),
+        conversationOrder: metadata.conversationOrder,
+        messageOrder: metadata.messageOrder,
+        metadataDigest: metadata.digest,
+        sourceCanonicalJSON: snapshot.sourceCanonicalJSON,
+        sourceStillUnchanged:
+          integrity.canonicalize({
+            datasetId: snapshot.datasetId,
+            conversations: snapshot.conversations,
+            messages: snapshot.messages
+          }) === snapshot.sourceCanonicalJSON
+      };
+    });
+
+    assert.strictEqual(
+      result.firstResult.ok,
+      true
+    );
+
+    assert.strictEqual(
+      result.firstResult.imported,
+      true
+    );
+
+    assert.deepStrictEqual(
+      result.storedConversationIds,
+      [
+        'a_conversation',
+        'z_conversation'
+      ]
+    );
+
+    assert.deepStrictEqual(
+      result.storedMessageIds,
+      [
+        'a_message',
+        'z_message'
+      ]
+    );
+
+    assert.deepStrictEqual(
+      result.conversationOrder,
+      [
+        'z_conversation',
+        'a_conversation'
+      ]
+    );
+
+    assert.deepStrictEqual(
+      result.messageOrder,
+      [
+        'z_message',
+        'a_message'
+      ]
+    );
+
+    assert.strictEqual(
+      result.secondResult.ok,
+      true
+    );
+
+    assert.strictEqual(
+      result.secondResult.alreadyImported,
+      true
+    );
+
+    assert.strictEqual(
+      result.secondResult.imported,
+      false
+    );
+
+    assert.strictEqual(
+      result.sourceStillUnchanged,
+      true
+    );
+
+    assert.match(
+      result.metadataDigest,
+      /^[0-9a-f]{64}$/
+    );
+  });
+  
   await check('archive repository validates identifiers consistently and preserves records after failed individual writes', async function (page) {
     var result = await page.evaluate(async function () {
       var repository = window.Mopapa.archiveRepository.create(
