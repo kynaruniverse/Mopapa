@@ -1178,9 +1178,9 @@ Mopapa.archiveRepository = (function () {
             var metadataStore =
               transaction.objectStore('metadata');
     
-            var runtimeRecord = null;
-            var archiveRecord = null;
-    
+            var runtimeRecord = undefined;
+            var archiveRecord = undefined;
+
             function commitIfReady() {
               if (
                 runtimeRecord === undefined ||
