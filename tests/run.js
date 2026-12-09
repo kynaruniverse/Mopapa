@@ -76,6 +76,7 @@ function boot(storage, storageApi) {
     'store',
     'archive/integrity',
     'store/archive-migration',
+    'store/archive-persistence-boundary',
     'archive/chatgpt-import',
     'understand/rules',
     'understand/custom-rooms',
@@ -23308,6 +23309,140 @@ test('answer-flow passes the original question to general fallback', function ()
   assert.strictEqual(result.answer, 'fallback');
 });
 
+test('archive persistence boundary keeps the legacy store active and exposes IndexedDB only as a candidate', function () {
+  const w = boot();
+  const legacyStore = {
+    data: function () {},
+    save: function () {},
+    exportJSON: function () {},
+    importJSON: function () {},
+    createConversation: function () {},
+    addMessage: function () {},
+    updateConversation: function () {},
+    importConversations: function () {}
+  };
+
+  const repository = {
+    loadAll: function () {},
+    loadRuntimeState: function () {},
+    commitRuntimeState: function () {},
+    loadConversation: function () {},
+    replaceConversation: function () {},
+    deleteConversation: function () {}
+  };
+
+  const boundary =
+    w.Mopapa.archivePersistenceBoundary.create({
+      legacyStore: legacyStore,
+      indexedDBRepository: repository
+    });
+
+  assert.strictEqual(
+    boundary.getActiveProvider(),
+    'legacy-localstorage'
+  );
+
+  assert.strictEqual(
+    boundary.getLegacyStore(),
+    legacyStore
+  );
+
+  assert.strictEqual(
+    boundary.getIndexedDBRepository(),
+    repository
+  );
+
+  assert.deepStrictEqual(
+    boundary.status(),
+    {
+      activeProvider: 'legacy-localstorage',
+      indexedDBCandidateAvailable: true,
+      indexedDBActive: false
+    }
+  );
+
+  const preflight = boundary.activationPreflight();
+
+  assert.strictEqual(preflight.ok, false);
+  assert.strictEqual(
+    preflight.reason,
+    'production-integration-incomplete'
+  );
+
+  assert.strictEqual(preflight.blockers.length, 4);
+});
+
+test('archive persistence boundary rejects incomplete legacy stores and incompatible repositories', function () {
+  const w = boot();
+
+  assert.throws(function () {
+    w.Mopapa.archivePersistenceBoundary.create({
+      legacyStore: {}
+    });
+  }, /compatible legacy store is required/);
+
+  const legacyStore = {
+    data: function () {},
+    save: function () {},
+    exportJSON: function () {},
+    importJSON: function () {},
+    createConversation: function () {},
+    addMessage: function () {},
+    updateConversation: function () {},
+    importConversations: function () {}
+  };
+
+  assert.throws(function () {
+    w.Mopapa.archivePersistenceBoundary.create({
+      legacyStore: legacyStore,
+      indexedDBRepository: {}
+    });
+  }, /IndexedDB repository is incompatible/);
+});
+
+test('archive persistence boundary remains usable without an IndexedDB candidate', function () {
+  const w = boot();
+
+  const legacyStore = {
+    data: function () {},
+    save: function () {},
+    exportJSON: function () {},
+    importJSON: function () {},
+    createConversation: function () {},
+    addMessage: function () {},
+    updateConversation: function () {},
+    importConversations: function () {}
+  };
+
+  const boundary =
+    w.Mopapa.archivePersistenceBoundary.create({
+      legacyStore: legacyStore
+    });
+
+  assert.strictEqual(
+    boundary.getActiveProvider(),
+    'legacy-localstorage'
+  );
+
+  assert.strictEqual(
+    boundary.getIndexedDBRepository(),
+    null
+  );
+
+  assert.deepStrictEqual(
+    boundary.status(),
+    {
+      activeProvider: 'legacy-localstorage',
+      indexedDBCandidateAvailable: false,
+      indexedDBActive: false
+    }
+  );
+
+  assert.strictEqual(
+    boundary.activationPreflight().ok,
+    false
+  );
+});
 
 test('storage adapter delegates browser storage operations', function () {
   const w = boot({

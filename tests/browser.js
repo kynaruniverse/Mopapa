@@ -833,6 +833,57 @@ async function run() {
     headless: true
   });
 
+  await check('production startup keeps LocalStorage active behind the archive persistence boundary', async function (page) {
+    var result = await page.evaluate(function () {
+      var boundary = window.Mopapa.archivePersistence;
+
+      if (!boundary) {
+        return {
+          available: false
+        };
+      }
+
+      return {
+        available: true,
+        activeProvider: boundary.getActiveProvider(),
+        legacyStoreMatches:
+          boundary.getLegacyStore() === window.Mopapa.store,
+        indexedDBCandidateAvailable:
+          boundary.getIndexedDBRepository() !== null,
+        status: boundary.status(),
+        activation: boundary.activationPreflight()
+      };
+    });
+
+    assert.strictEqual(result.available, true);
+    assert.strictEqual(
+      result.activeProvider,
+      'legacy-localstorage'
+    );
+    assert.strictEqual(result.legacyStoreMatches, true);
+    assert.strictEqual(
+      result.status.indexedDBActive,
+      false
+    );
+    assert.strictEqual(
+      result.status.activeProvider,
+      'legacy-localstorage'
+    );
+    assert.strictEqual(
+      result.status.indexedDBCandidateAvailable,
+      result.indexedDBCandidateAvailable
+    );
+    assert.strictEqual(result.activation.ok, false);
+    assert.strictEqual(
+      result.activation.reason,
+      'production-integration-incomplete'
+    );
+    assert.strictEqual(
+      result.activation.blockers.length,
+      4
+    );
+  });
+
   await check('application starts and displays its title', async function (page) {
     assert.strictEqual(
       await page.title(),

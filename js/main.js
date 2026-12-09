@@ -10,6 +10,31 @@
     M.store.load();
     M.store.migrate();
 
+    var indexedDBRepository = null;
+
+    if (
+      window.indexedDB &&
+      typeof window.indexedDB.open === 'function'
+    ) {
+      try {
+        indexedDBRepository =
+          M.archiveRepository.create(
+            window,
+            {
+              validationMode: 'schema-v3'
+            }
+          );
+      } catch (repositoryError) {
+        indexedDBRepository = null;
+      }
+    }
+
+    M.archivePersistence = 
+      M.archivePersistenceBoundary.create({
+        legacyStore: M.store,
+        indexedDBRepository: indexedDBRepository
+      });
+
     var writeStatus = document.getElementById('write-status');
 
     if (writeStatus && writeMode === 'readonly') {
