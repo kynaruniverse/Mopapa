@@ -78,6 +78,7 @@ function boot(storage, storageApi) {
     'store/archive-migration',
     'store/archive-persistence-boundary',
     'store/archive-backup',
+    'store/portable-backup',
     'archive/chatgpt-import',
     'understand/rules',
     'understand/custom-rooms',
@@ -23516,6 +23517,54 @@ test('portable archive backup creates and verifies a dual-store envelope', async
   assert.strictEqual(result.backup.integrity.algorithm, 'sha512');
 });
 
+test('portable archive backup rejects different application and IndexedDB conversations', async function () {
+  const w = boot();
+  const datasetId = '123e4567-e89b-42d3-a456-426614174000';
+
+  const store = {
+    getPortableBackupSnapshot: function () {
+      return {
+        ok: true,
+        datasetId: datasetId,
+        application: {
+          schemaVersion: 3,
+          datasetId: datasetId,
+          conversations: [{
+            id: 'application-only-conversation'
+          }],
+          messages: [],
+          memories: [],
+          memorySources: [],
+          memoryRelations: []
+        }
+      };
+    }
+  };
+
+  const repository = {
+    loadState: function () {
+      return Promise.resolve({
+        conversations: [],
+        messages: [],
+        metadata: []
+      });
+    }
+  };
+
+  const service = w.Mopapa.archiveBackup.create({
+    legacyStore: store,
+    indexedDBRepository: repository
+  });
+
+  const result = await service.create();
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(
+    result.reason,
+    'backup-creation-failed'
+  );
+});
+
 test('portable archive backup rejects mismatched dataset identities', async function () {
   const w = boot();
 
@@ -23716,6 +23765,207 @@ test('portable archive backup serializes and parses a verified backup', async fu
     w.Mopapa.archiveIntegrity.canonicalize(created.backup)
   );
 });
+
+
+test('portable backup coordinator migrates and verifies the archive before serialization', async function () {
+  const w = boot();
+  const datasetId = '123e4567-e89b-42d3-a456-426614174000';
+
+  const application = {
+    schemaVersion: 3,
+    datasetId: datasetId,
+    entries: [],
+    learned: {},
+    customRooms: [],
+    ask: {
+      aliases: [],
+      boosts: {},
+      unanswered: []
+    },
+    conversations: [],
+    messages: [],
+    memories: [],
+    memorySources: [],
+    memoryRelations: []
+  };
+
+  const archivePayload = {
+    datasetId: datasetId,
+    conversations: [],
+    messages: []
+  };
+
+  let state = {
+    conversations: [],
+    messages: [],
+    metadata: []
+  };
+
+  let importCalls = 0;
+
+  const repository = {
+    loadAll: function () {
+      return Promise.resolve({
+        conversations: state.conversations,
+        messages: state.messages
+      });
+    },
+
+    loadState: function () {
+      return Promise.resolve(
+        JSON.parse(JSON.stringify(state))
+      );
+    },
+
+    getMetadata: function () {
+      const record = state.metadata.filter(function (item) {
+        return item.key === 'archive';
+      })[0];
+
+      return Promise.resolve(record ? record.value : null);
+    },
+
+    importSnapshot: function (
+      conversations,
+      messages,
+      metadata
+    ) {
+      importCalls++;
+
+      state = {
+        conversations: JSON.parse(
+          JSON.stringify(conversations)
+        ),
+        messages: JSON.parse(
+          JSON.stringify(messages)
+        ),
+        metadata: [{
+          key: 'archive',
+          value: JSON.parse(JSON.stringify(metadata))
+        }]
+      };
+
+      return Promise.resolve({
+        ok: true,
+        imported: true
+      });
+    }
+  };
+
+  const legacyStore = {
+    getArchiveSnapshot: function () {
+      return {
+        ok: true,
+        formatVersion: 1,
+        datasetId: datasetId,
+        conversations: [],
+        messages: [],
+        conversationCount: 0,
+        messageCount: 0,
+        sourceCanonicalJSON:
+          w.Mopapa.archiveIntegrity.canonicalize(
+            archivePayload
+          )
+      };
+    },
+
+    getPortableBackupSnapshot: function () {
+      return {
+        ok: true,
+        datasetId: datasetId,
+        application: application
+      };
+    }
+  };
+
+  const service = w.Mopapa.portableBackup.create({
+    legacyStore: legacyStore,
+    indexedDBRepository: repository
+  });
+
+  const result = await service.create();
+
+  assert.strictEqual(result.ok, true);
+  assert.strictEqual(result.datasetId, datasetId);
+  assert.strictEqual(result.formatVersion, 1);
+  assert.strictEqual(result.migration.imported, true);
+  assert.strictEqual(importCalls, 1);
+  assert.strictEqual(result.conversationCount, 0);
+  assert.strictEqual(result.messageCount, 0);
+
+  const parsed = await w.Mopapa.archiveBackup.parse(
+    result.text
+  );
+
+  assert.strictEqual(parsed.ok, true);
+  assert.strictEqual(parsed.backup.datasetId, datasetId);
+  assert.strictEqual(parsed.backup.archive.metadata.length, 1);
+});
+
+test('portable backup coordinator refuses to continue when archive migration fails', async function () {
+  const w = boot();
+  let importCalls = 0;
+
+  const repository = {
+    loadAll: function () {
+      return Promise.resolve({
+        conversations: [],
+        messages: []
+      });
+    },
+
+    loadState: function () {
+      return Promise.resolve({
+        conversations: [],
+        messages: [],
+        metadata: []
+      });
+    },
+
+    getMetadata: function () {
+      return Promise.resolve(null);
+    },
+
+    importSnapshot: function () {
+      importCalls++;
+      return Promise.resolve({
+        ok: true,
+        imported: true
+      });
+    }
+  };
+
+  const legacyStore = {
+    getArchiveSnapshot: function () {
+      return {
+        ok: false,
+        reason: 'conflict'
+      };
+    },
+
+    getPortableBackupSnapshot: function () {
+      throw new Error(
+        'Backup creation must not run after migration failure'
+      );
+    }
+  };
+
+  const service = w.Mopapa.portableBackup.create({
+    legacyStore: legacyStore,
+    indexedDBRepository: repository
+  });
+
+  const result = await service.create();
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(
+    result.reason,
+    'archive-migration-failed'
+  );
+  assert.strictEqual(result.migrationReason, 'source-snapshot-unavailable');
+  assert.strictEqual(importCalls, 0);
+});
+
 
 test('portable archive backup parser rejects malformed and empty input', async function () {
   const w = boot();

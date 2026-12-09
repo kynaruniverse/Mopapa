@@ -157,6 +157,10 @@
 
     <div id="tools" class="den-tools">
       <button type="button" id="btn-export" class="link">Back up data</button>
+      <button type="button" id="btn-portable-export" class="link">Download full portable backup</button>
+      <p id="portable-backup-status" role="status" aria-live="polite">
+        A full portable backup includes your saved application data and a verified copy of your conversation archive.
+      </p>
       <button type="button" id="btn-original-recovery-export" class="link" hidden>Download original data</button>
       <button type="button" id="btn-recovery-export" class="link" hidden>Download newest recovery copy</button>
       <button type="button" id="btn-import" class="link">Restore backup</button>
@@ -319,6 +323,7 @@
 <script src="js/store/archive-migration.js"></script>
 <script src="js/store/archive-persistence-boundary.js"></script>
 <script src="js/store/archive-backup.js"></script>
+<script src="js/store/portable-backup.js"></script>
 <script src="js/archive/chatgpt-import.js"></script>
 <script src="js/understand/rooms.js"></script>
 <script src="js/understand/rules.js"></script>

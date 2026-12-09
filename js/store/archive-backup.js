@@ -508,10 +508,16 @@ Mopapa.archiveBackup = (function () {
         if (
           !validation.validDatasetId(source.datasetId) ||
           source.application.datasetId !== source.datasetId ||
+          !Array.isArray(source.application.conversations) ||
+          !Array.isArray(source.application.messages) ||
           !validation.validSchemaV3ArchiveRepositoryCollections(
             state.conversations,
             state.messages
-          )
+          ) ||
+          integrity.canonicalize(state.conversations) !==
+            integrity.canonicalize(source.application.conversations) ||
+          integrity.canonicalize(state.messages) !==
+            integrity.canonicalize(source.application.messages)
         ) {
           throw new Error('Backup source validation failed');
         }

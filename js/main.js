@@ -35,6 +35,19 @@
         indexedDBRepository: indexedDBRepository
       });
 
+    var portableBackupService = null;
+
+    if (indexedDBRepository) {
+      try {
+        portableBackupService = M.portableBackup.create({
+          legacyStore: M.store,
+          indexedDBRepository: indexedDBRepository
+        });
+      } catch (portableBackupError) {
+        portableBackupService = null;
+      }
+    }
+
     var writeStatus = document.getElementById('write-status');
 
     if (writeStatus && writeMode === 'readonly') {
@@ -232,6 +245,92 @@
     }
   });
 
+  var portableExportButton = document.getElementById(
+    'btn-portable-export'
+  );
+
+  var portableExportStatus = document.getElementById(
+    'portable-backup-status'
+  );
+
+  if (!portableBackupService) {
+    portableExportButton.disabled = true;
+    portableExportStatus.textContent =
+      'Full portable backup is unavailable because this browser could not initialise the IndexedDB archive.';
+  } else {
+    portableExportButton.addEventListener('click', function () {
+      portableExportButton.disabled = true;
+      portableExportStatus.textContent =
+        'Verifying the conversation archive and preparing the portable backup…';
+
+      portableBackupService.create().then(function (result) {
+        if (!result || result.ok !== true) {
+          portableExportStatus.textContent =
+            'The full portable backup could not be created. No existing data was deliberately replaced. (' +
+            (result && result.reason
+              ? result.reason
+              : 'unknown error') +
+            ')';
+
+          M.pet.say(
+            'The full portable backup was not created. Your original saved data remains in its existing storage. Check the backup status before trying again.'
+          );
+          return;
+        }
+
+        try {
+          var blob = new Blob(
+            [result.text],
+            { type: 'application/json' }
+          );
+
+          var url = URL.createObjectURL(blob);
+          var link = document.createElement('a');
+
+          link.href = url;
+          link.download =
+            'gregoir-portable-backup-' +
+            new Date().toISOString().slice(0, 10) +
+            '.json';
+
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+
+          setTimeout(function () {
+            URL.revokeObjectURL(url);
+          }, 1000);
+
+          portableExportStatus.textContent =
+            'Portable backup prepared. Included ' +
+            result.conversationCount +
+            ' conversations and ' +
+            result.messageCount +
+            ' messages. Check your Downloads folder and verify the file.';
+
+          M.pet.say(
+            'The full portable backup download has started. I cannot confirm that the file was saved. Open it and keep a verified copy outside this browser.'
+          );
+        } catch (downloadError) {
+          portableExportStatus.textContent =
+            'The backup was prepared, but the browser could not start its download. Your saved data remains unchanged.';
+
+          M.pet.say(
+            'The portable backup was prepared, but I could not start the download. Check browser download permissions and try again.'
+          );
+        }
+      }).catch(function () {
+        portableExportStatus.textContent =
+          'The portable backup operation failed. Your original saved data remains in its existing storage.';
+
+        M.pet.say(
+          'The portable backup operation failed. No existing data was deliberately replaced.'
+        );
+      }).then(function () {
+        portableExportButton.disabled = false;
+      });
+    });
+  }
   var recoveryButton = document.getElementById('btn-recovery-export');
   var originalRecoveryButton = document.getElementById('btn-original-recovery-export');
   var recoveryPanel = document.getElementById('recovery-panel');
