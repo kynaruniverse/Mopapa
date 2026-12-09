@@ -573,10 +573,13 @@ Mopapa.archiveBackup = (function () {
             });
           }
         );
-      }).catch(function () {
+      }).catch(function (error) {
         return {
           ok: false,
-          reason: 'backup-creation-failed'
+          reason: 'backup-creation-failed',
+          detail: error && error.message
+            ? error.message
+            : String(error)
         };
       });
     }
