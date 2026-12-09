@@ -2842,6 +2842,133 @@ async function run() {
   });
 
 
+  await check('schema-v3 replaceAll snapshots caller data before asynchronous storage', async function (page) {
+    var result = await page.evaluate(async function () {
+      var databaseName =
+        'mopapa-replace-all-snapshot-boundary-' +
+        Date.now() +
+        '-' +
+        Math.floor(Math.random() * 1000000);
+
+      var repository =
+        window.Mopapa.archiveRepository.create(
+          window,
+          {
+            databaseName: databaseName,
+            version: 1,
+            validationMode: 'schema-v3'
+          }
+        );
+
+      var conversation = {
+        id: 'replace-all-snapshot-conversation',
+        title: 'Original conversation title',
+        status: 'active',
+        participants: [],
+        origin: {
+          type: 'mopapa_native',
+          sourceId: null,
+          label: 'Created in Mopapa'
+        },
+        createdAt: null,
+        updatedAt: null,
+        receivedAt: '2026-12-09T12:00:00.000Z',
+        governance: {}
+      };
+
+      var message = {
+        id: 'replace-all-snapshot-message',
+        conversationId: 'replace-all-snapshot-conversation',
+        sequence: 0,
+        role: null,
+        text: 'Original message text',
+        originalTimestamp: null,
+        timestamp: null,
+        timestampPrecision: 'unknown',
+        sourceTimezone: null,
+        timestampStatus: 'unknown',
+        receivedAt: '2026-12-09T12:00:00.000Z',
+        origin: {
+          type: 'mopapa_native',
+          sourceConversationId: null,
+          sourceMessageId: null
+        },
+        author: {
+          kind: 'system',
+          participantId: null,
+          attribution: 'assistant'
+        },
+        quotedSpeakers: [],
+        governance: {}
+      };
+
+      var conversations = [conversation];
+      var messages = [message];
+      var metadata = {
+        migrationType: 'replace-all-snapshot-boundary',
+        marker: {
+          value: 'original metadata'
+        }
+      };
+
+      var replacePromise = repository.replaceAll(
+        conversations,
+        messages,
+        metadata
+      );
+
+      conversation.title = 'Mutated caller title';
+      conversation.status = 'invalid';
+      message.text = 'Mutated caller message';
+      messages.push({
+        id: 'invalid-caller-message',
+        conversationId: 'missing-conversation',
+        sequence: 1,
+        text: 'Must not be stored'
+      });
+      metadata.migrationType = 'mutated caller metadata';
+      metadata.marker.value = 'mutated nested metadata';
+
+      var replacement = await replacePromise;
+      var state = await repository.loadState();
+
+      return {
+        replacement: replacement,
+        conversationCount: state.conversations.length,
+        conversationTitle: state.conversations[0].title,
+        conversationStatus: state.conversations[0].status,
+        messageCount: state.messages.length,
+        messageText: state.messages[0].text,
+        migrationType: state.metadata[0].value.migrationType,
+        metadataMarker: state.metadata[0].value.marker.value
+      };
+    });
+
+    assert.deepStrictEqual(
+      result.replacement,
+      {
+        conversations: 1,
+        messages: 1
+      }
+    );
+    assert.strictEqual(result.conversationCount, 1);
+    assert.strictEqual(
+      result.conversationTitle,
+      'Original conversation title'
+    );
+    assert.strictEqual(result.conversationStatus, 'active');
+    assert.strictEqual(result.messageCount, 1);
+    assert.strictEqual(result.messageText, 'Original message text');
+    assert.strictEqual(
+      result.migrationType,
+      'replace-all-snapshot-boundary'
+    );
+    assert.strictEqual(
+      result.metadataMarker,
+      'original metadata'
+    );
+  });
+
   await check('archive migration proof validator rejects malformed manifests and metadata', async function (page) {
     var result = await page.evaluate(async function () {
       var validation = window.Mopapa.archiveValidation;

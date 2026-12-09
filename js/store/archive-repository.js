@@ -552,20 +552,52 @@ Mopapa.archiveRepository = (function () {
       );
     }
     
-    function replaceAll(conversations, messages, metadata) {
-      if (!validCandidateCollections(conversations, messages)) {
+
+function replaceAll(conversations, messages, metadata) {
+      var safeConversations = conversations;
+      var safeMessages = messages;
+      var safeMetadata = metadata === undefined
+        ? null
+        : metadata;
+
+      if (schemaV3Validation) {
+        var integrity = Mopapa.archiveIntegrity;
+
+        if (
+          !integrity ||
+          typeof integrity.canonicalize !== 'function'
+        ) {
+          return Promise.reject(
+            new Error('Archive canonicalization is unavailable')
+          );
+        }
+
+        try {
+          safeConversations = JSON.parse(
+            integrity.canonicalize(conversations)
+          );
+
+          safeMessages = JSON.parse(
+            integrity.canonicalize(messages)
+          );
+
+          safeMetadata = JSON.parse(
+            integrity.canonicalize(safeMetadata)
+          );
+        } catch (error) {
+          return Promise.reject(error);
+        }
+      }
+
+      if (!validCandidateCollections(safeConversations, safeMessages)) {
         return Promise.reject(
           new TypeError('Invalid archive collections')
         );
       }
 
-      var safeMetadata = metadata === undefined
-        ? null
-        : metadata;
-
       if (
-      safeMetadata !== null &&
-      !isPlainObject(safeMetadata)
+        safeMetadata !== null &&
+        !isPlainObject(safeMetadata)
       ) {
         return Promise.reject(
           new TypeError('Invalid archive metadata')
@@ -589,11 +621,11 @@ Mopapa.archiveRepository = (function () {
           conversationStore.clear();
           messageStore.clear();
 
-          conversations.forEach(function (record) {
+          safeConversations.forEach(function (record) {
             conversationStore.put(record);
           });
 
-          messages.forEach(function (record) {
+          safeMessages.forEach(function (record) {
             messageStore.put(record);
           });
 
@@ -607,8 +639,8 @@ Mopapa.archiveRepository = (function () {
           }
 
           setResult({
-            conversations: conversations.length,
-            messages: messages.length
+            conversations: safeConversations.length,
+            messages: safeMessages.length
           });
         }
       );
