@@ -22,6 +22,31 @@ Mopapa.archiveBackup = (function () {
       prototype === null;
   }
 
+  function hasExactKeys(value, expected) {
+    if (!isPlainObject(value)) {
+      return false;
+    }
+
+    var actual = Object.keys(value);
+
+    if (actual.length !== expected.length) {
+      return false;
+    }
+
+    for (var i = 0; i < expected.length; i++) {
+      if (
+        !Object.prototype.hasOwnProperty.call(
+          value,
+          expected[i]
+        )
+      ) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
   function clone(value, integrity) {
     return JSON.parse(integrity.canonicalize(value));
   }
@@ -39,7 +64,7 @@ Mopapa.archiveBackup = (function () {
       var record = metadata[i];
 
       if (
-        !isPlainObject(record) ||
+        !hasExactKeys(record, ['key', 'value']) ||
         typeof record.key !== 'string' ||
         !record.key.trim() ||
         keys[record.key] ||
@@ -104,17 +129,32 @@ Mopapa.archiveBackup = (function () {
 
   function validateStructure(backup, validation, integrity) {
     if (
-      !isPlainObject(backup) ||
+      !hasExactKeys(backup, [
+        'format',
+        'formatVersion',
+        'createdAt',
+        'datasetId',
+        'application',
+        'archive',
+        'integrity'
+      ]) ||
       backup.format !== FORMAT ||
       backup.formatVersion !== FORMAT_VERSION ||
       !validation.validDatasetId(backup.datasetId) ||
       !validation.validArchiveTimestamp(backup.createdAt, true) ||
       !isPlainObject(backup.application) ||
-      !isPlainObject(backup.archive) ||
+      !hasExactKeys(backup.archive, [
+        'conversations',
+        'messages',
+        'metadata'
+      ]) ||
       !Array.isArray(backup.archive.conversations) ||
       !Array.isArray(backup.archive.messages) ||
       !Array.isArray(backup.archive.metadata) ||
-      !isPlainObject(backup.integrity) ||
+      !hasExactKeys(backup.integrity, [
+        'algorithm',
+        'digest'
+      ]) ||
       backup.integrity.algorithm !== 'sha512' ||
       typeof backup.integrity.digest !== 'string' ||
       !/^[0-9a-f]{128}$/i.test(backup.integrity.digest)
@@ -218,6 +258,23 @@ Mopapa.archiveBackup = (function () {
           };
         }
       }
+
+      try {
+        if (
+          integrity.canonicalize(runtime.migrationProof) !==
+          integrity.canonicalize(metadataResult.archiveMetadata)
+        ) {
+          return {
+            ok: false,
+            reason: 'runtime-migration-proof-mismatch'
+          };
+        }
+      } catch (error) {
+        return {
+          ok: false,
+          reason: 'runtime-migration-proof-invalid'
+        };
+      }
     }
 
     return {
@@ -252,11 +309,20 @@ Mopapa.archiveBackup = (function () {
       });
     }
 
-    var structure = validateStructure(
-      backup,
-      validation,
-      integrity
-    );
+    var structure;
+
+    try {
+      structure = validateStructure(
+        backup,
+        validation,
+        integrity
+      );
+    } catch (error) {
+      return Promise.resolve({
+        ok: false,
+        reason: 'backup-structure-invalid'
+      });
+    }
 
     if (!structure.ok) {
       return Promise.resolve(structure);
@@ -320,6 +386,74 @@ Mopapa.archiveBackup = (function () {
     });
   }
 
+  function serialize(backup) {
+    return validate(backup).then(function (result) {
+      if (!result.ok) {
+        return result;
+      }
+
+      try {
+        return {
+          ok: true,
+          text: Mopapa.archiveIntegrity.canonicalize(backup),
+          datasetId: backup.datasetId,
+          formatVersion: FORMAT_VERSION
+        };
+      } catch (error) {
+        return {
+          ok: false,
+          reason: 'backup-serialization-failed'
+        };
+      }
+    }).catch(function () {
+      return {
+        ok: false,
+        reason: 'backup-serialization-failed'
+      };
+    });
+  }
+
+  function parse(text) {
+    if (
+      typeof text !== 'string' ||
+      !text.trim()
+    ) {
+      return Promise.resolve({
+        ok: false,
+        reason: 'backup-text-invalid'
+      });
+    }
+
+    var backup;
+
+    try {
+      backup = JSON.parse(text);
+    } catch (error) {
+      return Promise.resolve({
+        ok: false,
+        reason: 'backup-json-invalid'
+      });
+    }
+
+    return validate(backup).then(function (result) {
+      if (!result.ok) {
+        return result;
+      }
+
+      return {
+        ok: true,
+        backup: backup,
+        datasetId: backup.datasetId,
+        formatVersion: FORMAT_VERSION
+      };
+    }).catch(function () {
+      return {
+        ok: false,
+        reason: 'backup-parse-validation-failed'
+      };
+    });
+  }
+  
   function create(options) {
     options = options || {};
 
@@ -449,6 +583,8 @@ Mopapa.archiveBackup = (function () {
 
   return {
     create: create,
-    validate: validate
+    validate: validate,
+    serialize: serialize,
+    parse: parse
   };
 })();

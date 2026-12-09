@@ -23655,6 +23655,228 @@ test('portable archive backup detects changes to a signed backup', async functio
   assert.strictEqual(verified.ok, false);
 });
 
+test('portable archive backup serializes and parses a verified backup', async function () {
+  const w = boot();
+  const datasetId = '123e4567-e89b-42d3-a456-426614174000';
+
+  const store = {
+    getPortableBackupSnapshot: function () {
+      return {
+        ok: true,
+        datasetId: datasetId,
+        application: {
+          schemaVersion: 3,
+          datasetId: datasetId,
+          conversations: [],
+          messages: [],
+          memories: [],
+          memorySources: [],
+          memoryRelations: []
+        }
+      };
+    }
+  };
+
+  const repository = {
+    loadState: function () {
+      return Promise.resolve({
+        conversations: [],
+        messages: [],
+        metadata: []
+      });
+    }
+  };
+
+  const service = w.Mopapa.archiveBackup.create({
+    legacyStore: store,
+    indexedDBRepository: repository
+  });
+
+  const created = await service.create();
+
+  assert.strictEqual(created.ok, true);
+
+  const serialized = await service.serialize(
+    created.backup
+  );
+
+  assert.strictEqual(serialized.ok, true);
+  assert.strictEqual(typeof serialized.text, 'string');
+  assert.strictEqual(
+    serialized.datasetId,
+    datasetId
+  );
+
+  const parsed = await service.parse(serialized.text);
+
+  assert.strictEqual(parsed.ok, true);
+  assert.strictEqual(parsed.datasetId, datasetId);
+  assert.strictEqual(
+    w.Mopapa.archiveIntegrity.canonicalize(parsed.backup),
+    w.Mopapa.archiveIntegrity.canonicalize(created.backup)
+  );
+});
+
+test('portable archive backup parser rejects malformed and empty input', async function () {
+  const w = boot();
+  const service = w.Mopapa.archiveBackup;
+
+  const empty = await service.parse('');
+  const whitespace = await service.parse('   ');
+  const malformed = await service.parse('{"format":');
+
+  assert.strictEqual(empty.ok, false);
+  assert.strictEqual(
+    empty.reason,
+    'backup-text-invalid'
+  );
+
+  assert.strictEqual(whitespace.ok, false);
+  assert.strictEqual(
+    whitespace.reason,
+    'backup-text-invalid'
+  );
+
+  assert.strictEqual(malformed.ok, false);
+  assert.strictEqual(
+    malformed.reason,
+    'backup-json-invalid'
+  );
+});
+
+test('portable archive backup parser rejects unsupported versions and unknown envelope fields', async function () {
+  const w = boot();
+  const datasetId = '123e4567-e89b-42d3-a456-426614174000';
+
+  const store = {
+    getPortableBackupSnapshot: function () {
+      return {
+        ok: true,
+        datasetId: datasetId,
+        application: {
+          schemaVersion: 3,
+          datasetId: datasetId,
+          conversations: [],
+          messages: [],
+          memories: [],
+          memorySources: [],
+          memoryRelations: []
+        }
+      };
+    }
+  };
+
+  const repository = {
+    loadState: function () {
+      return Promise.resolve({
+        conversations: [],
+        messages: [],
+        metadata: []
+      });
+    }
+  };
+
+  const service = w.Mopapa.archiveBackup.create({
+    legacyStore: store,
+    indexedDBRepository: repository
+  });
+
+  const created = await service.create();
+
+  assert.strictEqual(created.ok, true);
+
+  const unsupported = JSON.parse(
+    JSON.stringify(created.backup)
+  );
+
+  unsupported.formatVersion = 2;
+
+  const unsupportedResult = await service.parse(
+    JSON.stringify(unsupported)
+  );
+
+  assert.strictEqual(unsupportedResult.ok, false);
+  assert.strictEqual(
+    unsupportedResult.reason,
+    'invalid-backup-envelope'
+  );
+
+  const extended = JSON.parse(
+    JSON.stringify(created.backup)
+  );
+
+  extended.unrecognisedEnvelopeField = true;
+
+  const extendedResult = await service.parse(
+    JSON.stringify(extended)
+  );
+
+  assert.strictEqual(extendedResult.ok, false);
+  assert.strictEqual(
+    extendedResult.reason,
+    'invalid-backup-envelope'
+  );
+});
+
+test('portable archive backup parser rejects altered serialized integrity data', async function () {
+  const w = boot();
+  const datasetId = '123e4567-e89b-42d3-a456-426614174000';
+
+  const store = {
+    getPortableBackupSnapshot: function () {
+      return {
+        ok: true,
+        datasetId: datasetId,
+        application: {
+          schemaVersion: 3,
+          datasetId: datasetId,
+          conversations: [],
+          messages: [],
+          memories: [],
+          memorySources: [],
+          memoryRelations: []
+        }
+      };
+    }
+  };
+
+  const repository = {
+    loadState: function () {
+      return Promise.resolve({
+        conversations: [],
+        messages: [],
+        metadata: []
+      });
+    }
+  };
+
+  const service = w.Mopapa.archiveBackup.create({
+    legacyStore: store,
+    indexedDBRepository: repository
+  });
+
+  const created = await service.create();
+
+  assert.strictEqual(created.ok, true);
+
+  const altered = JSON.parse(
+    JSON.stringify(created.backup)
+  );
+
+  altered.integrity.digest =
+    '0'.repeat(128);
+
+  const result = await service.parse(
+    JSON.stringify(altered)
+  );
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(
+    result.reason,
+    'backup-digest-mismatch'
+  );
+});
+
 test('storage adapter delegates browser storage operations', function () {
   const w = boot({
     primary: 'original'
