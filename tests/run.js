@@ -23696,7 +23696,7 @@ test('portable archive backup serializes and parses a verified backup', async fu
 
   assert.strictEqual(created.ok, true);
 
-  const serialized = await service.serialize(
+  const serialized = await w.Mopapa.archiveBackup.serialize(
     created.backup
   );
 
@@ -23791,7 +23791,7 @@ test('portable archive backup parser rejects unsupported versions and unknown en
 
   unsupported.formatVersion = 2;
 
-  const unsupportedResult = await service.parse(
+  const unsupportedResult = await w.Mopapa.archiveBackup.parse(
     JSON.stringify(unsupported)
   );
 
@@ -23807,7 +23807,7 @@ test('portable archive backup parser rejects unsupported versions and unknown en
 
   extended.unrecognisedEnvelopeField = true;
 
-  const extendedResult = await service.parse(
+  const extendedResult = await w.Mopapa.archiveBackup.parse(
     JSON.stringify(extended)
   );
 
@@ -23866,7 +23866,7 @@ test('portable archive backup parser rejects altered serialized integrity data',
   altered.integrity.digest =
     '0'.repeat(128);
 
-  const result = await service.parse(
+  const result = await w.Mopapa.archiveBackup.parse(
     JSON.stringify(altered)
   );
 
