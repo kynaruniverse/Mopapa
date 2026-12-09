@@ -71,6 +71,19 @@ Mopapa.archiveRepository = (function () {
     return true;
   }
 
+  function snapshotSchemaV3Value(value) {
+    var integrity = Mopapa.archiveIntegrity;
+
+    if (
+      !integrity ||
+      typeof integrity.canonicalize !== 'function'
+    ) {
+      throw new Error('Archive canonicalization is unavailable');
+    }
+
+    return JSON.parse(integrity.canonicalize(value));
+  }
+
   function create(host, options) {
     options = options || {};
 
@@ -793,6 +806,14 @@ function replaceAll(conversations, messages, metadata) {
     }
     
     function putConversation(record) {
+      if (schemaV3Validation) {
+        try {
+          record = snapshotSchemaV3Value(record);
+        } catch (error) {
+          return Promise.reject(error);
+        }
+      }
+
       if (!validRecord(record)) {
         return Promise.reject(
           new TypeError('Invalid conversation record')
@@ -854,6 +875,14 @@ function replaceAll(conversations, messages, metadata) {
     }
 
     function putMessage(record) {
+      if (schemaV3Validation) {
+        try {
+          record = snapshotSchemaV3Value(record);
+        } catch (error) {
+          return Promise.reject(error);
+        }
+      }
+
       if (
         !validRecord(record) ||
         !validIdentifier(record.conversationId)
@@ -1730,6 +1759,16 @@ function replaceAll(conversations, messages, metadata) {
     }
 
     function replaceConversation(conversation, replacementMessages) {
+      if (schemaV3Validation) {
+        try {
+          conversation = snapshotSchemaV3Value(conversation);
+          replacementMessages =
+            snapshotSchemaV3Value(replacementMessages);
+        } catch (error) {
+          return Promise.reject(error);
+        }
+      }
+
       if (
         !validRecord(conversation) ||
         !validCollections([conversation], replacementMessages)

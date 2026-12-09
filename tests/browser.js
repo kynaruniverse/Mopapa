@@ -7676,6 +7676,196 @@ async function run() {
     );
   });
 
+
+  await check('schema-v3 archive record writes snapshot caller data before asynchronous storage', async function (page) {
+    var result = await page.evaluate(async function () {
+      var databaseName =
+        'mopapa-record-write-snapshot-boundary-' +
+        Date.now() +
+        '-' +
+        Math.floor(Math.random() * 1000000);
+
+      var repository =
+        window.Mopapa.archiveRepository.create(
+          window,
+          {
+            databaseName: databaseName,
+            validationMode: 'schema-v3'
+          }
+        );
+
+      function makeConversation(title) {
+        return {
+          id: 'record-snapshot-conversation',
+          title: title,
+          status: 'active',
+          participants: [{
+            id: 'record-snapshot-user',
+            sourceParticipantId: null,
+            kind: 'user',
+            displayName: 'User',
+            identityStatus: 'unresolved',
+            identityKey: null,
+            identityHistory: []
+          }],
+          origin: {
+            type: 'mopapa_native',
+            sourceId: 'record-snapshot-source',
+            label: 'Imported conversation'
+          },
+          createdAt: null,
+          updatedAt: null,
+          receivedAt: '2026-12-09T12:00:00.000Z',
+          governance: {}
+        };
+      }
+
+      function makeMessage(id, sequence, text) {
+        return {
+          id: id,
+          conversationId: 'record-snapshot-conversation',
+          sequence: sequence,
+          role: null,
+          text: text,
+          originalTimestamp: null,
+          timestamp: null,
+          timestampPrecision: 'unknown',
+          sourceTimezone: null,
+          timestampStatus: 'unknown',
+          receivedAt: '2026-12-09T12:00:00.000Z',
+          origin: {
+            type: 'mopapa_native',
+            sourceConversationId: 'record-snapshot-source',
+            sourceMessageId: null
+          },
+          author: {
+            kind: 'participant',
+            participantId: 'record-snapshot-user',
+            attribution: 'user'
+          },
+          quotedSpeakers: [],
+          governance: {}
+        };
+      }
+
+      await repository.replaceAll(
+        [makeConversation('Initial title')],
+        [makeMessage(
+          'record-snapshot-initial-message',
+          0,
+          'Initial message'
+        )]
+      );
+
+      var conversationUpdate = makeConversation('Original put title');
+      var putConversationPromise =
+        repository.putConversation(conversationUpdate);
+
+      conversationUpdate.title = 'Mutated put title';
+      conversationUpdate.status = 'invalid';
+
+      var putConversationResult = await putConversationPromise;
+
+      var messageUpdate = makeMessage(
+        'record-snapshot-put-message',
+        1,
+        'Original put message'
+      );
+
+      var putMessagePromise =
+        repository.putMessage(messageUpdate);
+
+      messageUpdate.text = 'Mutated put message';
+      messageUpdate.sequence = 0;
+
+      var putMessageResult = await putMessagePromise;
+
+      var replacementConversation =
+        makeConversation('Original replacement title');
+
+      var replacementMessages = [
+        makeMessage(
+          'record-snapshot-replacement-message',
+          0,
+          'Original replacement message'
+        )
+      ];
+
+      var replaceConversationPromise =
+        repository.replaceConversation(
+          replacementConversation,
+          replacementMessages
+        );
+
+      replacementConversation.title =
+        'Mutated replacement title';
+      replacementConversation.status = 'invalid';
+      replacementMessages[0].text =
+        'Mutated replacement message';
+      replacementMessages.push({
+        id: 'invalid-appended-replacement',
+        conversationId: 'missing-conversation',
+        sequence: 1,
+        text: 'Must not be stored'
+      });
+
+      var replaceConversationResult =
+        await replaceConversationPromise;
+
+      var state = await repository.loadAll();
+
+      return {
+        putConversationResult: putConversationResult,
+        putMessageResult: putMessageResult,
+        replaceConversationResult: replaceConversationResult,
+        conversationCount: state.conversations.length,
+        conversationTitle: state.conversations[0].title,
+        conversationStatus: state.conversations[0].status,
+        messageCount: state.messages.length,
+        messageIds: state.messages.map(function (message) {
+          return message.id;
+        }),
+        messageTexts: state.messages.map(function (message) {
+          return message.text;
+        })
+      };
+    });
+
+    assert.deepStrictEqual(
+      result.putConversationResult,
+      {
+        ok: true,
+        id: 'record-snapshot-conversation'
+      }
+    );
+    assert.deepStrictEqual(
+      result.putMessageResult,
+      {
+        ok: true,
+        id: 'record-snapshot-put-message'
+      }
+    );
+    assert.strictEqual(
+      result.replaceConversationResult.messagesSaved,
+      1
+    );
+    assert.strictEqual(result.conversationCount, 1);
+    assert.strictEqual(
+      result.conversationTitle,
+      'Original replacement title'
+    );
+    assert.strictEqual(result.conversationStatus, 'active');
+    assert.strictEqual(result.messageCount, 1);
+    assert.deepStrictEqual(
+      result.messageIds,
+      ['record-snapshot-replacement-message']
+    );
+    assert.deepStrictEqual(
+      result.messageTexts,
+      ['Original replacement message']
+    );
+  });
+
   await check('archive timestamp validation rejects impossible calendar and clock values', async function (page) {
     var result = await page.evaluate(function () {
       var validation = window.Mopapa.archiveValidation;
