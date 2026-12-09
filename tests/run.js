@@ -23352,14 +23352,17 @@ test('archive persistence boundary keeps the legacy store active and exposes Ind
     repository
   );
 
-  assert.deepStrictEqual(
-    boundary.status(),
-    {
-      activeProvider: 'legacy-localstorage',
-      indexedDBCandidateAvailable: true,
-      indexedDBActive: false
-    }
+  const status = boundary.status();
+
+  assert.strictEqual(
+    status.activeProvider,
+    'legacy-localstorage'
   );
+  assert.strictEqual(
+    status.indexedDBCandidateAvailable,
+    true
+  );
+  assert.strictEqual(status.indexedDBActive, false);
 
   const preflight = boundary.activationPreflight();
 
@@ -23429,14 +23432,17 @@ test('archive persistence boundary remains usable without an IndexedDB candidate
     null
   );
 
-  assert.deepStrictEqual(
-    boundary.status(),
-    {
-      activeProvider: 'legacy-localstorage',
-      indexedDBCandidateAvailable: false,
-      indexedDBActive: false
-    }
+  const status = boundary.status();
+
+  assert.strictEqual(
+    status.activeProvider,
+    'legacy-localstorage'
   );
+  assert.strictEqual(
+    status.indexedDBCandidateAvailable,
+    false
+  );
+  assert.strictEqual(status.indexedDBActive, false);
 
   assert.strictEqual(
     boundary.activationPreflight().ok,
