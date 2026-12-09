@@ -35,14 +35,68 @@ Mopapa.archiveValidation = (function () {
   function validArchiveTimestamp(value, requireUtc) {
     if (typeof value !== 'string' || !value) return false;
 
+    var match = value.match(
+      /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d+))?(Z|([+-])(\d{2}):(\d{2}))$/
+    );
+
+    if (!match || isNaN(Date.parse(value))) {
+      return false;
+    }
+
+    var year = Number(match[1]);
+    var month = Number(match[2]);
+    var day = Number(match[3]);
+    var hour = Number(match[4]);
+    var minute = Number(match[5]);
+    var second = Number(match[6]);
+
     if (
-      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value) ||
-      isNaN(Date.parse(value))
+      month < 1 ||
+      month > 12 ||
+      hour > 23 ||
+      minute > 59 ||
+      second > 59
     ) {
       return false;
     }
 
-    return !requireUtc || /Z$/.test(value);
+    var leapYear =
+      year % 4 === 0 &&
+      (year % 100 !== 0 || year % 400 === 0);
+
+    var daysPerMonth = [
+      31,
+      leapYear ? 29 : 28,
+      31,
+      30,
+      31,
+      30,
+      31,
+      31,
+      30,
+      31,
+      30,
+      31
+    ];
+
+    if (
+      day < 1 ||
+      day > daysPerMonth[month - 1]
+    ) {
+      return false;
+    }
+
+    if (
+      match[8] !== 'Z' &&
+      (
+        Number(match[10]) > 23 ||
+        Number(match[11]) > 59
+      )
+    ) {
+      return false;
+    }
+
+    return !requireUtc || match[8] === 'Z';
   }
 
   function validDatasetId(value) {

@@ -7548,6 +7548,115 @@ async function run() {
       ['strict-message-three']
     );
   });
+
+  await check('archive timestamp validation rejects impossible calendar and clock values', async function (page) {
+    var result = await page.evaluate(function () {
+      var validation = window.Mopapa.archiveValidation;
+      var valid = validation.validArchiveTimestamp;
+
+      return {
+        validLeapDay: valid(
+          '2024-02-29T23:59:59.123Z',
+          true
+        ),
+
+        validUtcTimestamp: valid(
+          '2026-12-08T12:00:00Z',
+          true
+        ),
+
+        validOffsetTimestamp: valid(
+          '2026-12-08T12:00:00+05:30',
+          false
+        ),
+
+        validNegativeOffset: valid(
+          '2026-12-08T12:00:00-04:00',
+          false
+        ),
+
+        invalidLeapDay: valid(
+          '2025-02-29T12:00:00Z',
+          false
+        ),
+
+        impossibleFebruaryDate: valid(
+          '2026-02-30T12:00:00Z',
+          false
+        ),
+
+        impossibleMonthDate: valid(
+          '2026-13-01T12:00:00Z',
+          false
+        ),
+
+        impossibleAprilDate: valid(
+          '2026-04-31T12:00:00Z',
+          false
+        ),
+
+        invalidHour: valid(
+          '2026-12-08T24:00:00Z',
+          false
+        ),
+
+        invalidMinute: valid(
+          '2026-12-08T12:60:00Z',
+          false
+        ),
+
+        invalidSecond: valid(
+          '2026-12-08T12:00:60Z',
+          false
+        ),
+
+        invalidOffsetHour: valid(
+          '2026-12-08T12:00:00+24:00',
+          false
+        ),
+
+        invalidOffsetMinute: valid(
+          '2026-12-08T12:00:00+01:60',
+          false
+        ),
+
+        nonUtcRejectedWhenRequired: valid(
+          '2026-12-08T12:00:00+01:00',
+          true
+        ),
+
+        missingTimezone: valid(
+          '2026-12-08T12:00:00',
+          false
+        )
+      };
+    });
+
+    assert.strictEqual(result.validLeapDay, true);
+    assert.strictEqual(result.validUtcTimestamp, true);
+    assert.strictEqual(result.validOffsetTimestamp, true);
+    assert.strictEqual(result.validNegativeOffset, true);
+
+    [
+      'invalidLeapDay',
+      'impossibleFebruaryDate',
+      'impossibleMonthDate',
+      'impossibleAprilDate',
+      'invalidHour',
+      'invalidMinute',
+      'invalidSecond',
+      'invalidOffsetHour',
+      'invalidOffsetMinute',
+      'nonUtcRejectedWhenRequired',
+      'missingTimezone'
+    ].forEach(function (name) {
+      assert.strictEqual(
+        result[name],
+        false,
+        name + ' must be rejected'
+      );
+    });
+  });
   
   await check('IndexedDB backend commits, reads, enumerates and removes records safely', async function (page) {
     var result = await page.evaluate(async function () {
