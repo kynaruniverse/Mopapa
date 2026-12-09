@@ -23707,7 +23707,7 @@ test('portable archive backup serializes and parses a verified backup', async fu
     datasetId
   );
 
-  const parsed = await service.parse(serialized.text);
+  const parsed = await w.Mopapa.archiveBackup.parse(serialized.text);
 
   assert.strictEqual(parsed.ok, true);
   assert.strictEqual(parsed.datasetId, datasetId);
