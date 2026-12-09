@@ -23885,7 +23885,12 @@ test('portable backup coordinator migrates and verifies the archive before seria
 
   const result = await service.create();
 
-  assert.strictEqual(result.ok, true);
+  assert.strictEqual(
+    result.ok,
+    true,
+    'Portable backup coordinator failure: ' +
+      JSON.stringify(result)
+  );
   assert.strictEqual(result.datasetId, datasetId);
   assert.strictEqual(result.formatVersion, 1);
   assert.strictEqual(result.migration.imported, true);
