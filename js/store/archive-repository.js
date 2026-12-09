@@ -1064,6 +1064,14 @@ function replaceAll(conversations, messages, metadata) {
     }
 
     function putMetadataRecord(key, value) {
+      if (schemaV3Validation) {
+        try {
+          value = snapshotSchemaV3Value(value);
+        } catch (error) {
+          return Promise.reject(error);
+        }
+      }
+
       if (
         !validIdentifier(key) ||
         key === 'archive' ||

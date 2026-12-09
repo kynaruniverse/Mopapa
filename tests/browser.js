@@ -7866,6 +7866,70 @@ async function run() {
     );
   });
 
+  await check('schema-v3 metadata writes snapshot nested caller data before asynchronous storage', async function (page) {
+    var result = await page.evaluate(async function () {
+      var repository =
+        window.Mopapa.archiveRepository.create(
+          window,
+          {
+            databaseName:
+              'mopapa-metadata-snapshot-' +
+              Date.now() +
+              '-' +
+              Math.floor(Math.random() * 1000000),
+            validationMode: 'schema-v3'
+          }
+        );
+
+      var metadata = {
+        source: 'original source',
+        settings: {
+          enabled: true,
+          labels: ['original label']
+        }
+      };
+
+      var writePromise = repository.putMetadataRecord(
+        'snapshot-test',
+        metadata
+      );
+
+      metadata.source = 'mutated source';
+      metadata.settings.enabled = false;
+      metadata.settings.labels[0] = 'mutated label';
+      metadata.settings.labels.push('unexpected label');
+
+      var writeResult = await writePromise;
+      var stored = await repository.getMetadataRecord(
+        'snapshot-test'
+      );
+
+      return {
+        writeResult: writeResult,
+        stored: stored
+      };
+    });
+
+    assert.deepStrictEqual(
+      result.writeResult,
+      {
+        ok: true,
+        key: 'snapshot-test'
+      }
+    );
+
+    assert.deepStrictEqual(
+      result.stored,
+      {
+        source: 'original source',
+        settings: {
+          enabled: true,
+          labels: ['original label']
+        }
+      }
+    );
+  });
+  
   await check('archive timestamp validation rejects impossible calendar and clock values', async function (page) {
     var result = await page.evaluate(function () {
       var validation = window.Mopapa.archiveValidation;
