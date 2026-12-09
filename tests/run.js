@@ -23889,7 +23889,14 @@ test('portable backup coordinator migrates and verifies the archive before seria
     result.ok,
     true,
     'Portable backup coordinator failure: ' +
-      JSON.stringify(result)
+      JSON.stringify({
+        result: result,
+        metadata: state.metadata,
+        proofValid: state.metadata.length === 1 &&
+          w.Mopapa.archiveValidation.validMigrationProof(
+            state.metadata[0].value
+          )
+      })
   );
   assert.strictEqual(result.datasetId, datasetId);
   assert.strictEqual(result.formatVersion, 1);

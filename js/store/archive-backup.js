@@ -4,7 +4,7 @@
 var Mopapa = window.Mopapa = window.Mopapa || {};
 
 Mopapa.archiveBackup = (function () {
-  var FORMAT = 'gregoir-portable-backup';
+    var FORMAT = 'gregoir-portable-backup';
   var FORMAT_VERSION = 1;
 
   function isPlainObject(value) {
