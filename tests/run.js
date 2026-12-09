@@ -77,6 +77,7 @@ function boot(storage, storageApi) {
     'archive/integrity',
     'store/archive-migration',
     'store/archive-persistence-boundary',
+    'store/archive-backup',
     'archive/chatgpt-import',
     'understand/rules',
     'understand/custom-rooms',
@@ -23448,6 +23449,210 @@ test('archive persistence boundary remains usable without an IndexedDB candidate
     boundary.activationPreflight().ok,
     false
   );
+});
+
+
+test('portable archive backup creates and verifies a dual-store envelope', async function () {
+  const w = boot();
+  const datasetId = '123e4567-e89b-42d3-a456-426614174000';
+
+  const application = {
+    schemaVersion: 3,
+    datasetId: datasetId,
+    entries: [],
+    learned: {},
+    customRooms: [],
+    ask: {
+      aliases: [],
+      boosts: {},
+      unanswered: []
+    },
+    conversations: [],
+    messages: [],
+    memories: [],
+    memorySources: [],
+    memoryRelations: []
+  };
+
+  const store = {
+    getPortableBackupSnapshot: function () {
+      return {
+        ok: true,
+        datasetId: datasetId,
+        application: application
+      };
+    }
+  };
+
+  const repository = {
+    loadState: function () {
+      return Promise.resolve({
+        conversations: [],
+        messages: [],
+        metadata: []
+      });
+    }
+  };
+
+  const service = w.Mopapa.archiveBackup.create({
+    legacyStore: store,
+    indexedDBRepository: repository
+  });
+
+  const result = await service.create();
+
+  assert.strictEqual(result.ok, true);
+  assert.strictEqual(result.datasetId, datasetId);
+  assert.strictEqual(result.conversationCount, 0);
+  assert.strictEqual(result.messageCount, 0);
+  assert.strictEqual(result.metadataCount, 0);
+
+  const verified = await service.validate(result.backup);
+
+  assert.strictEqual(verified.ok, true);
+  assert.strictEqual(verified.datasetId, datasetId);
+  assert.strictEqual(result.backup.format, 'gregoir-portable-backup');
+  assert.strictEqual(result.backup.formatVersion, 1);
+  assert.strictEqual(result.backup.integrity.algorithm, 'sha512');
+});
+
+test('portable archive backup rejects mismatched dataset identities', async function () {
+  const w = boot();
+
+  const store = {
+    getPortableBackupSnapshot: function () {
+      return {
+        ok: true,
+        datasetId: '123e4567-e89b-42d3-a456-426614174000',
+        application: {
+          schemaVersion: 3,
+          datasetId: '123e4567-e89b-42d3-a456-426614174001',
+          conversations: [],
+          messages: [],
+          memories: [],
+          memorySources: [],
+          memoryRelations: []
+        }
+      };
+    }
+  };
+
+  const repository = {
+    loadState: function () {
+      return Promise.resolve({
+        conversations: [],
+        messages: [],
+        metadata: []
+      });
+    }
+  };
+
+  const service = w.Mopapa.archiveBackup.create({
+    legacyStore: store,
+    indexedDBRepository: repository
+  });
+
+  const result = await service.create();
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(result.reason, 'backup-creation-failed');
+});
+
+test('portable archive backup rejects an invalid IndexedDB archive before producing a backup', async function () {
+  const w = boot();
+  const datasetId = '123e4567-e89b-42d3-a456-426614174000';
+
+  const store = {
+    getPortableBackupSnapshot: function () {
+      return {
+        ok: true,
+        datasetId: datasetId,
+        application: {
+          schemaVersion: 3,
+          datasetId: datasetId,
+          conversations: [],
+          messages: [],
+          memories: [],
+          memorySources: [],
+          memoryRelations: []
+        }
+      };
+    }
+  };
+
+  const repository = {
+    loadState: function () {
+      return Promise.resolve({
+        conversations: [],
+        messages: [{
+          id: 'orphan-message',
+          conversationId: 'missing-conversation'
+        }],
+        metadata: []
+      });
+    }
+  };
+
+  const service = w.Mopapa.archiveBackup.create({
+    legacyStore: store,
+    indexedDBRepository: repository
+  });
+
+  const result = await service.create();
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(result.reason, 'backup-creation-failed');
+});
+
+test('portable archive backup detects changes to a signed backup', async function () {
+  const w = boot();
+  const datasetId = '123e4567-e89b-42d3-a456-426614174000';
+
+  const store = {
+    getPortableBackupSnapshot: function () {
+      return {
+        ok: true,
+        datasetId: datasetId,
+        application: {
+          schemaVersion: 3,
+          datasetId: datasetId,
+          conversations: [],
+          messages: [],
+          memories: [],
+          memorySources: [],
+          memoryRelations: []
+        }
+      };
+    }
+  };
+
+  const repository = {
+    loadState: function () {
+      return Promise.resolve({
+        conversations: [],
+        messages: [],
+        metadata: []
+      });
+    }
+  };
+
+  const service = w.Mopapa.archiveBackup.create({
+    legacyStore: store,
+    indexedDBRepository: repository
+  });
+
+  const result = await service.create();
+
+  assert.strictEqual(result.ok, true);
+
+  result.backup.archive.messages.push({
+    id: 'tampered-message',
+    conversationId: 'missing-conversation'
+  });
+
+  const verified = await service.validate(result.backup);
+
+  assert.strictEqual(verified.ok, false);
 });
 
 test('storage adapter delegates browser storage operations', function () {

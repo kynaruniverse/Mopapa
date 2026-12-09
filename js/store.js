@@ -1928,6 +1928,97 @@ function migrate() {
     };
   }
 
+  function getPortableBackupSnapshot() {
+    var archiveSnapshot = getArchiveSnapshot();
+
+    if (!archiveSnapshot || archiveSnapshot.ok !== true) {
+      return {
+        ok: false,
+        reason: archiveSnapshot && archiveSnapshot.reason
+          ? archiveSnapshot.reason
+          : 'archive-snapshot-unavailable'
+      };
+    }
+
+    var currentRaw;
+
+    try {
+      currentRaw = storage.getItem(KEY);
+    } catch (error) {
+      return {
+        ok: false,
+        reason: 'storage'
+      };
+    }
+
+    if (currentRaw === null || currentRaw !== lastKnownRaw) {
+      return {
+        ok: false,
+        reason: 'storage-conflict'
+      };
+    }
+
+    var parsed;
+
+    try {
+      parsed = JSON.parse(currentRaw);
+    } catch (error) {
+      return {
+        ok: false,
+        reason: 'invalid-source'
+      };
+    }
+
+    if (
+      !validSchemaV3Envelope(parsed) ||
+      parsed.schemaVersion !== 3 ||
+      !validDatasetId(parsed.datasetId) ||
+      parsed.datasetId !== archiveSnapshot.datasetId
+    ) {
+      return {
+        ok: false,
+        reason: 'application-validation'
+      };
+    }
+
+    var integrity = Mopapa.archiveIntegrity;
+
+    if (
+      !integrity ||
+      typeof integrity.canonicalize !== 'function'
+    ) {
+      return {
+        ok: false,
+        reason: 'canonicalization-unavailable'
+      };
+    }
+
+    try {
+      if (
+        integrity.canonicalize(parsed) !==
+        integrity.canonicalize(data)
+      ) {
+        return {
+          ok: false,
+          reason: 'application-state-mismatch'
+        };
+      }
+
+      return {
+        ok: true,
+        datasetId: parsed.datasetId,
+        application: JSON.parse(
+          integrity.canonicalize(parsed)
+        )
+      };
+    } catch (error) {
+      return {
+        ok: false,
+        reason: 'snapshot-creation'
+      };
+    }
+  }
+  
   function exportJSON() {
     var currentRaw;
 
@@ -2914,6 +3005,7 @@ function migrate() {
   return {
     data: function () { return data; },
     getArchiveSnapshot: getArchiveSnapshot,
+    getPortableBackupSnapshot: getPortableBackupSnapshot,
     load: load,
     ensureDatasetId: ensureDatasetId,
     createConversation: createConversation,
