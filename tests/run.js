@@ -23811,9 +23811,9 @@ test('portable backup coordinator migrates and verifies the archive before seria
       });
     },
 
-    loadState: function () {
+    loadState: function() {
       return Promise.resolve(
-        JSON.parse(JSON.stringify(state))
+        w.JSON.parse(JSON.stringify(state))
       );
     },
 
