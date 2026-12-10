@@ -26,19 +26,22 @@
 | Item | Verified position |
 |---|---|
 | Repository | `kynaruniverse/Mopapa` |
-| Latest verified commit | `87b67d8e8fb12d55f190cc5ba9286eef43dcbebb` |
-| Latest push workflow | GitHub Actions run `47842871914` (#672) |
+| Latest verified commit | `d28021a7ca5dc992ed61a37ff643b653a3cd2abf` |
+| Latest push workflow | GitHub Actions run `48559733749` (#724) |
 | Workflow result | Success |
-| Unit tests | 716/716 passed |
-| Browser tests | 132/132 passed |
-| Structured Ask scenarios | 16/16 passed |
-| Named Ask evaluation tests | 33 included; answer 7/7, clarify 4/4, abstain 3/3, suggest 2/2 |
-| Semantic source-support checks | 64/64 returned sources passed across the 33 named tests |
+| Verification date | 10 December 2026 |
+| Unit tests | 741/741 passed |
+| Browser tests | 160/160 passed |
+| Named Ask evaluation tests | 33 included |
+| Semantic source-support checks | 64/64 returned sources passed across the named tests |
+| Ask benchmark repeatability | 50/50 questions produced identical answers and sources |
 | Syntax check | Passed |
-| Chromium and Firefox setup | Passed |
-| Firefox disposable storage benchmark | Completed; synthetic localStorage workload reached quota failure at 5,000 identity entries / 4,500 generated messages during warm-up |
-| Vercel deployment for this exact commit | GitHub commit status reports Vercel success: "Deployment has completed". Project dashboard details were not independently inspected. |
-| Portable archive independent-validation workflow | Run #9 passed on 3 December 2026. Its workflow and ZIP fixture Git blob SHAs match current main. The validation was not run against the latest application commit itself. |
+| Chromium browser tests | Passed |
+| Firefox browser tests | Passed |
+| Firefox disposable storage benchmark | Completed; synthetic workload reached quota failure during warm-up at 5,000 identity entries / 4,500 generated messages |
+| Chromium schema-v4 registry benchmark | Completed; synthetic workload reached quota failure at 10,000 identity entries / 8,000 generated messages |
+| Vercel deployment for this exact commit | Not independently reverified in this checkpoint |
+| Portable archive independent-validation workflow | Run #9 passed on 3 December 2026. Its workflow and ZIP fixture Git blob SHAs match the recorded validation. This does not establish complete production format reconciliation. |
 | Real ChatGPT export inspection | Not completed; the previously reported 233-file export has not been supplied for verified inspection |
 
 The portable archive independent-validation workflow passed run #9 (3 December 2026). It validated the ZIP fixture whose Git blob SHA is `6cbb4336af096c44e7a10d99d840869906a7fcf3`, using the unchanged workflow blob `094e259d0f0b348af92bb88abc6975d19fe71827`. This verifies the package checks covered by that workflow, not complete production format reconciliation. The known conformance-document digest discrepancy remains open in Stage 2.

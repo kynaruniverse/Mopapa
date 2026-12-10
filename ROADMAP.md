@@ -201,24 +201,25 @@ Batch| Work| Status
 
 Latest verified implementation checkpoint:
 
-"531ec289b19c7dbb1debf25a7acc984a9f94d14b"
+Commit: "d28021a7ca5dc992ed61a37ff643b653a3cd2abf"
 
-GitHub Actions push run #669, run ID "47826415691", completed successfully.
+GitHub Actions push run #724, run ID "48559733749", completed successfully on 10 December 2026.
 
-At this checkpoint:
+Verified results:
 
-- Unit tests: 716/716 passed.
-- Browser tests: 132/132 passed.
-- Structured Ask scenarios: 16/16 passed.
-- Named Ask evaluation tests: 33 included; answer 7/7, clarify 4/4, abstain 3/3 and suggest 2/2.
-- Semantic source-support checks: 64/64 returned sources passed across the named Ask tests.
+- Unit tests: 741/741 passed.
+- Browser tests: 160/160 passed.
+- Named Ask evaluation tests: 33 included.
+- Semantic source-support checks: 64/64 returned sources passed across the named tests.
+- Ask benchmark repeatability: 50/50 questions produced identical answers and sources.
 - JavaScript syntax checks: passed.
-- Chromium and Firefox browser setup and browser tests: passed.
-- Firefox disposable storage benchmark: completed, including temporary-key cleanup verification.
+- Chromium browser tests: passed.
+- Firefox browser tests: passed.
+- Firefox disposable storage benchmark: completed with temporary-key cleanup verified.
 
-The Firefox synthetic benchmark completed the tested workloads through 2,000 identity entries. Its 5,000-identity-entry / 4,500-generated-message workload encountered a localStorage quota error during warm-up. This is evidence from the CI Firefox environment only. It is not a physical Android measurement, a production registry limit or proof of production schema-v4 behaviour.
+The browser test suite includes mobile viewport and enlarged-text checks, long-memory and search-result overflow checks, and protected recovery behaviour. All passed in this run.
 
-Batches 23–25 included production changes to archive validation and strict schema-v3 repository enforcement. Batches 26–27 added test-only cross-record and participant-reference regression coverage.
+The storage benchmarks remain synthetic CI evidence. The Firefox disposable benchmark encountered a quota error during warm-up at 5,000 identity entries / 4,500 generated messages. The Chromium schema-v4 registry benchmark encountered a quota error at 10,000 identity entries / 8,000 generated messages. These results apply only to their respective CI browser environments. They are not physical Android measurements, production registry limits or proof of production schema-v4 behaviour.
 
 These results do not establish that the live application has migrated to IndexedDB.
 

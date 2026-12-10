@@ -50,7 +50,7 @@ The following capabilities remain development objectives rather than completed p
 
 See "ROADMAP.md" for verified progress and implementation sequencing.
 
-The latest verified implementation checkpoint is Batch 27 at commit "531ec289b19c7dbb1debf25a7acc984a9f94d14b". Its GitHub Actions run #669 passed 716 unit tests and 132 browser tests. See "ROADMAP.md" for the exact verification record and "GREGOIR-COMPLETION-CHECKLIST.md" for the live execution tracker.
+The latest verified repository checkpoint is commit "d28021a7ca5dc992ed61a37ff643b653a3cd2abf". GitHub Actions push run #724 passed 741 unit tests and 160 browser tests. The run also passed JavaScript syntax checks, Chromium and Firefox browser tests, and the Firefox disposable storage benchmark. See "ROADMAP.md" for the verification record and "GREGOIR-COMPLETION-CHECKLIST.md" for the live execution tracker.
 
 The IndexedDB archive repository is implemented and tested in isolation. The live application still uses synchronous localStorage and has not migrated its archive data.
 
