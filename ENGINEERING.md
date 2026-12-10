@@ -198,7 +198,9 @@ The live archive UI has no direct Mopapa.store calls. Successful writes are foll
 
 Import preview is displayed only after service-side inspection succeeds. Import confirmation uses the service import operation.
 
-The existing browser suite verifies asynchronous loading, archive writes, import preview, duplicate handling, backup/restore and failure/recovery behaviour. The latest verified checkpoint before the subsequent cleanup is commit "fd5aa959f9a8a626837a198747ed6274b4c964ba", with 741/741 unit tests and 100/100 browser tests passing in GitHub Actions run #730.
+The existing browser suite verifies asynchronous loading, archive writes, import preview, duplicate handling, backup/restore and failure/recovery behaviour. The latest verified checkpoint is commit "bac25f3b17d1741aa30b1e9df624d0ecf28b66c0", with 741/741 unit tests and 100/100 browser tests passing in GitHub Actions push run #731 (run ID "48675395531").
+
+The verified cleanup in that commit removes an obsolete duplicate synchronous import-preview renderer. The active Promise-based import-preview path remains in place. The complete browser suite passed after this cleanup.
 
 This completes the live UI migration to the Promise-based service boundary. It does not complete the IndexedDB migration.
 
@@ -632,33 +634,30 @@ The project uses automated unit, structured-scenario and browser tests.
 
 15.1 Latest verified implementation baseline
 
-At commit:
+Latest verified commit:
 
-"531ec289b19c7dbb1debf25a7acc984a9f94d14b"
+"bac25f3b17d1741aa30b1e9df624d0ecf28b66c0"
 
-GitHub Actions push run #669, run ID "47826415691", completed successfully.
+GitHub Actions push workflow #731, run ID "48675395531", completed successfully on 10 December 2026.
 
-The recorded results were:
+The workflow verified:
 
 Test category| Result
-Unit tests| 716/716
-Browser tests| 132/132
-Structured Ask scenarios| 16/16
-Named Ask evaluation tests| 33 included
-Ask answer scenarios| 7/7
-Ask clarification scenarios| 4/4
-Ask abstention scenarios| 3/3
-Ask suggestion scenarios| 2/2
-Semantic source-support checks| 64/64 returned sources passed
+Unit tests| 741/741
+Browser tests| 100/100
 JavaScript syntax checks| Passed
-Chromium and Firefox browser checks| Passed
-Firefox disposable storage benchmark| Completed; temporary-key cleanup verified
+Browser smoke-test job| Passed
+Firefox disposable storage benchmark| Completed
 
-The Firefox synthetic benchmark completed workload sizes through 2,000 identity entries. The 5,000-identity-entry / 4,500-generated-message workload encountered a localStorage quota error during warm-up.
+The browser suite includes the verified live archive UI integration, asynchronous snapshot refresh, conversation and participant operations, message creation, import inspection, duplicate handling, backup/restore and existing failure/recovery behaviour.
 
-This benchmark is limited to the CI Firefox environment and synthetic data. It does not establish a physical Android storage limit, a production registry limit or production schema-v4 validation/recovery performance.
+The cleanup in this commit removes an obsolete duplicate import-preview renderer. It does not replace or remove the active asynchronous import-preview path.
 
-These are the latest verified results for the stated commit. They must not be represented as a new test execution for a later commit unless that commit's workflow logs establish it.
+The Firefox disposable benchmark is synthetic CI evidence. Its 5,000-identity-entry / 4,500-generated-message scenario encountered a quota error during warm-up. This is not a physical Android measurement, a production storage limit or proof of production schema-v4 validation and recovery behaviour.
+
+Historical specialised Ask evaluation results were recorded at earlier checkpoints. These included 33 named evaluation tests, 64/64 semantic source-support checks and 50/50 repeatability results. They must remain attributed to the workflows that actually executed them. They are not additional results from workflow #731.
+
+The latest checkpoint verifies the results listed above only. It does not establish an IndexedDB production migration, schema-v4 production adoption, complete portable archive reconciliation or deployment verification for this exact commit.
 
 15.2 Verification rules
 

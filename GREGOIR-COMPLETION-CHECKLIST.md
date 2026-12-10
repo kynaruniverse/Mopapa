@@ -26,25 +26,20 @@
 | Item | Verified position |
 |---|---|
 | Repository | `kynaruniverse/Mopapa` |
-| Latest pushed commit | `fd5aa959f9a8a626837a198747ed6274b4c964ba` |
-| Latest push workflow | GitHub Actions run 48670174154 (#730) |
+| Latest pushed commit | `bac25f3b17d1741aa30b1e9df624d0ecf28b66c0` |
+| Latest push workflow | GitHub Actions run 48675395531 (#731) |
 | Workflow result | Successful |
 | Verification date | 10 December 2026 |
 | Unit tests | 741/741 passed |
 | Browser tests | 100/100 passed |
-| Named Ask evaluation tests | 33 included |
-| Semantic source-support checks | 64/64 returned sources passed across the named tests |
-| Ask benchmark repeatability | 50/50 questions produced identical answers and sources |
 | Syntax check | Passed |
-| Chromium browser tests | Passed |
-| Firefox browser tests | Passed |
+| Browser smoke-test job | Passed |
 | Firefox disposable storage benchmark | Completed; synthetic workload reached quota failure during warm-up at 5,000 identity entries / 4,500 generated messages |
-| Chromium schema-v4 registry benchmark | Completed; synthetic workload reached quota failure at 10,000 identity entries / 8,000 generated messages |
 | Vercel deployment for this exact commit | Not independently reverified in this checkpoint |
 | Portable archive independent-validation workflow | Run #9 passed on 3 December 2026. Its workflow and ZIP fixture Git blob SHAs match the recorded validation. This does not establish complete production format reconciliation. |
 | Real ChatGPT export inspection | Not completed; the previously reported 233-file export has not been supplied for verified inspection |
 
-The live archive UI migration to the Promise-based archive service was verified successfully in workflow #730. The previous failed browser verification is retained in Git history as evidence of the issues found and corrected. The UI migration is now marked complete. The subsequent cleanup of the obsolete duplicate import-preview renderer is pending verification.
+The live archive UI migration to the Promise-based archive service was verified successfully in workflow #730 and remains verified in the later workflow #731. Commit bac25f3b17d1741aa30b1e9df624d0ecf28b66c0 also removes the obsolete duplicate import-preview renderer. The active asynchronous preview implementation remains in place, and the complete browser suite passed after the cleanup. The earlier failed browser verification is retained in Git history as evidence of the issues found and corrected.
 
 The portable archive independent-validation workflow passed run #9 (3 December 2026). It validated the ZIP fixture whose Git blob SHA is `6cbb4336af096c44e7a10d99d840869906a7fcf3`, using the unchanged workflow blob `094e259d0f0b348af92bb88abc6975d19fe71827`. This verifies the package checks covered by that workflow, not complete production format reconciliation. The known conformance-document digest discrepancy remains open in Stage 2.
 
@@ -131,6 +126,8 @@ All items below are verified complete against the project history and the corres
 - [x] **Batch 27:** Participant-reference integrity.
 - [x] **Batch 28:** Promise-based archive service boundary.
 - [x] **Batches 29–30:** Live archive UI integration, asynchronous snapshot refresh and browser regression verification.
+- [x] **Batch 31:** Removal of the obsolete duplicate import-preview renderer and successful browser regression verification.
+
 ## Current storage and archive facts
 
 - [x] Synchronous browser storage is isolated behind `js/store/storage-adapter.js`.

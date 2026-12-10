@@ -203,9 +203,9 @@ Batch| Work| Status
 
 Latest verified implementation checkpoint:
 
-Commit: "fd5aa959f9a8a626837a198747ed6274b4c964ba"
+Commit: "bac25f3b17d1741aa30b1e9df624d0ecf28b66c0"
 
-GitHub Actions push run #730, run ID "48670174154", completed successfully on 10 December 2026.
+GitHub Actions push run #731, run ID "48675395531", completed successfully on 10 December 2026.
 
 Verified results:
 
@@ -215,9 +215,11 @@ Verified results:
 - Browser smoke-test job: passed.
 - Firefox disposable storage benchmark: completed.
 
-The verified archive UI integration now routes archive activation, conversation creation, participant updates, message creation, import inspection and import confirmation through the Promise-based archive service.
+The verified archive UI integration routes archive activation, conversation creation, participant updates, message creation, import inspection and import confirmation through the Promise-based archive service.
 
-The UI reads detached snapshots and refreshes its state after successful writes. The existing browser suite verifies asynchronous archive behaviour, import preview, duplicate detection, backup/restore and failure/recovery paths.
+The UI reads detached snapshots and refreshes its state after successful writes. The browser suite verifies asynchronous archive behaviour, import preview, duplicate detection, backup/restore and failure/recovery paths.
+
+The cleanup in this checkpoint removes an obsolete duplicate import-preview renderer. The active asynchronous preview path remains in place and the complete browser suite passed after the cleanup.
 
 The service still delegates to synchronous LocalStorage. This does not establish an IndexedDB production migration.
 
