@@ -898,7 +898,12 @@ async function run() {
         };
       }
 
-      var first = await service.read();
+      var firstPromise = service.read();
+      var firstWasPromise = !!(
+        firstPromise &&
+        typeof firstPromise.then === 'function'
+      );
+      var first = await firstPromise;
 
       if (!first || first.ok !== true) {
         return {
@@ -928,7 +933,7 @@ async function run() {
         available: true,
         readOk: true,
         provider: service.provider(),
-        firstWasPromise: true,
+        firstWasPromise: firstWasPromise,
         secondReadOk: second.ok,
         originalConversationCount: originalConversationCount,
         originalMessageCount: originalMessageCount,
@@ -946,6 +951,7 @@ async function run() {
 
     assert.strictEqual(result.available, true);
     assert.strictEqual(result.readOk, true);
+    assert.strictEqual(result.firstWasPromise, true);    
     assert.strictEqual(result.provider, 'legacy-localstorage');
     assert.strictEqual(result.secondReadOk, true);
 
