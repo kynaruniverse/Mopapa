@@ -190,9 +190,17 @@ The service checks the existing write mode and recovery state before permitting 
 
 This is an asynchronous service contract, not an asynchronous persistence implementation. The underlying LocalStorage operations remain synchronous.
 
-The live archive UI has not yet been migrated to this service. IndexedDB remains inactive, and no archive migration or dual-write behaviour is introduced by this module.
+The live archive UI is being migrated to this service.
 
-The next integration step is to move archive UI reads, rendering, migration, creation, participant updates, message creation and import operations behind this service. That work must account for asynchronous loading, stale state, operation failures and UI recovery.
+The current integration batch moves archive activation, conversation creation, participant updates, message creation, import inspection and import confirmation behind the Promise-based service.
+
+The UI reads detached snapshots and refreshes its archive state after successful writes before rendering the result. Write controls remain unavailable while an operation is pending. Archive activation continues through the full rendering and dataset-identity establishment path.
+
+The service still delegates to the synchronous LocalStorage-backed store. The service contract is asynchronous, but the underlying persistence implementation is not.
+
+The current production provider remains LocalStorage. IndexedDB remains inactive. No archive migration, dual-write behaviour or replacement of the live application store is introduced by this integration.
+
+The UI migration must not be marked complete until the full browser suite verifies asynchronous loading, writes, import preview, duplicate detection, backup/restore and failure handling.
 
 4.5 Why a direct replacement is unsafe
 

@@ -330,6 +330,65 @@ Mopapa.archiveUI = (function () {
     });
   }
 
+  function completeArchiveWrite(
+    operation,
+    failureMessage,
+    successMessage,
+    afterWrite
+  ) {
+    setOperationPending(true);
+
+    return Promise.resolve(operation).then(function (result) {
+      if (!result || result.ok !== true) {
+        setOperationPending(false);
+
+        setStatus(
+          failureMessage +
+          ' (' +
+          (result && result.reason ? result.reason : 'write-failed') +
+          ').'
+        );
+
+        return false;
+      }
+
+      if (typeof afterWrite === 'function') {
+        afterWrite(result);
+      }
+
+      return refreshAndRender().then(function (refreshResult) {
+        setOperationPending(false);
+
+        if (!refreshResult || refreshResult.ok !== true) {
+          setStatus(
+            'The change was saved, but the updated archive snapshot ' +
+            'could not be verified. Reload the application before ' +
+            'making another archive change.'
+          );
+
+          return false;
+        }
+
+        setStatus(
+          typeof successMessage === 'function'
+            ? successMessage(result)
+            : successMessage
+        );
+
+        return true;
+      });
+    }).catch(function () {
+      setOperationPending(false);
+
+      setStatus(
+        failureMessage +
+        ' The operation could not be completed safely.'
+      );
+
+      return false;
+    });
+  }
+  
   function renderConversations() {
     var list = $('archive-list');
     var records = conversations();
@@ -514,34 +573,65 @@ Mopapa.archiveUI = (function () {
   }
 
   function enableArchive() {
-    var button = $('archive-enable');
-
-    button.disabled = true;
-    setStatus('Checking the existing data and enabling the archive…');
-
-    var result = Mopapa.store.migrateSchemaV3();
-
-    if (!result.ok) {
-      button.disabled = false;
-      render();
-
+    if (!isWritable()) {
       setStatus(
-        'The archive was not enabled. The migration was rejected (' +
-        result.reason +
-        '). Your existing data has not been intentionally replaced.'
+        'The archive cannot be enabled while storage is read-only ' +
+        'or requires recovery.'
       );
       return;
     }
 
-    selectedConversationId = null;
-    render();
-    setStatus(
-      'Conversation archive enabled. Your existing memories were preserved.'
-    );
-  }
+    setOperationPending(true);
 
+    setStatus(
+      'Checking the existing data and enabling the archive…'
+    );
+
+    return Mopapa.archiveService.enable().then(function (result) {
+      if (!result || result.ok !== true) {
+        setOperationPending(false);
+
+        return render().then(function () {
+          setStatus(
+            'The archive was not enabled. The migration was rejected (' +
+            (result && result.reason
+              ? result.reason
+              : 'migration-failed') +
+            '). Your existing data has not been intentionally replaced.'
+          );
+        });
+      }
+
+      selectedConversationId = null;
+      setOperationPending(false);
+
+      return render().then(function () {
+        if (
+          archiveState &&
+          archiveState.schemaVersion === 3 &&
+          archiveState.datasetId
+        ) {
+          setStatus(
+            'Conversation archive enabled. Your existing memories were preserved.'
+          );
+        }
+      });
+    }).catch(function () {
+      setOperationPending(false);
+
+      return render().then(function () {
+        setStatus(
+          'The archive could not be enabled safely. ' +
+          'Check the storage and recovery status before retrying.'
+        );
+      });
+    });
+  }
+  
   function createConversation(event) {
     event.preventDefault();
+
+    if (!isWritable()) return;
 
     var title = $('archive-new-title').value.trim();
 
@@ -570,28 +660,21 @@ Mopapa.archiveUI = (function () {
       governance: {}
     };
 
-    var result = Mopapa.store.createConversation(record);
-
-    if (!result.ok) {
-      setStatus(
-        'The conversation was not saved. ' +
-        'Check storage protection and try again. (' +
-        result.reason +
-        ')'
-      );
-      return;
-    }
-
-    $('archive-new-title').value = '';
-    selectedConversationId = record.id;
-
-    renderConversations();
-    renderDetail();
-    setStatus('Conversation created and saved on this device.');
+    return completeArchiveWrite(
+      Mopapa.archiveService.createConversation(record),
+      'The conversation was not saved. Check storage protection and try again',
+      'Conversation created and saved on this device.',
+      function () {
+        $('archive-new-title').value = '';
+        selectedConversationId = record.id;
+      }
+    );
   }
 
   function addParticipant(event) {
     event.preventDefault();
+
+    if (!isWritable()) return;
 
     var conversation = selectedConversation();
 
@@ -631,19 +714,14 @@ Mopapa.archiveUI = (function () {
       identityHistory: []
     });
 
-    var result = Mopapa.store.updateConversation(updated);
-
-    if (!result.ok) {
-      setStatus(
-        'The participant was not saved. (' + result.reason + ')'
-      );
-      return;
-    }
-
-    $('archive-participant-name').value = '';
-    renderConversations();
-    renderDetail();
-    setStatus('Participant added to this conversation.');
+    return completeArchiveWrite(
+      Mopapa.archiveService.updateConversation(updated),
+      'The participant was not saved',
+      'Participant added to this conversation.',
+      function () {
+        $('archive-participant-name').value = '';
+      }
+    );
   }
 
   function timezoneOffset(date) {
@@ -703,6 +781,8 @@ Mopapa.archiveUI = (function () {
   function addMessage(event) {
     event.preventDefault();
 
+    if (!isWritable()) return;
+
     var conversation = selectedConversation();
 
     if (!conversation) return;
@@ -754,7 +834,10 @@ Mopapa.archiveUI = (function () {
     });
 
     var record = {
-      id: makeId('msg_', Mopapa.store.data().messages),
+      id: makeId(
+        'msg_',
+        archiveState ? archiveState.messages : []
+      ),
       conversationId: conversation.id,
       sequence: sequence + 1,
       role: null,
@@ -775,21 +858,15 @@ Mopapa.archiveUI = (function () {
       governance: {}
     };
 
-    var result = Mopapa.store.addMessage(record);
-
-    if (!result.ok) {
-      setStatus(
-        'The message was not saved. (' + result.reason + ')'
-      );
-      return;
-    }
-
-    $('archive-message-text').value = '';
-    $('archive-message-time').value = '';
-
-    renderConversations();
-    renderDetail();
-    setStatus('Message saved without changing its original text.');
+    return completeArchiveWrite(
+      Mopapa.archiveService.addMessage(record),
+      'The message was not saved',
+      'Message saved without changing its original text.',
+      function () {
+        $('archive-message-text').value = '';
+        $('archive-message-time').value = '';
+      }
+    );
   }
 
   function hideImportPreview() {
@@ -937,19 +1014,88 @@ Mopapa.archiveUI = (function () {
         }
       };
 
-      var inspection =
-        Mopapa.store.inspectConversationImport(batch);
+      Mopapa.archiveService.inspectConversationImport(batch)
+        .then(function (inspection) {
+          if (token !== importReadToken) return;
 
-      if (!inspection.ok) {
-        showImportFailure(
-          'The import preview failed store validation (' +
-          inspection.reason +
-          '). No archive data was changed.'
-        );
-        $('archive-import-confirm').hidden = true;
-        setStatus('Import validation failed.');
-        return;
-      }
+          if (!inspection || inspection.ok !== true) {
+            showImportFailure(
+              'The import preview failed store validation (' +
+              (inspection && inspection.reason
+                ? inspection.reason
+                : 'inspection-failed') +
+              '). No archive data was changed.'
+            );
+            $('archive-import-confirm').hidden = true;
+            setStatus('Import validation failed.');
+            return;
+          }
+
+          pendingImport = batch;
+
+          var estimatedStorageKB = Math.ceil(
+            inspection.stats.estimatedStorageBytes / 1024
+          );
+
+          $('archive-import-summary').textContent =
+            'File: ' + file.name + '. ' +
+            'Ready to import ' + newConversations.length +
+            ' new conversation' +
+            (newConversations.length === 1 ? '' : 's') +
+            ', ' + newMessageCount +
+            ' messages and ' + newParticipantCount +
+            ' participants. ' +
+            'Estimated saved-data size after import: approximately ' +
+            estimatedStorageKB + ' KB.';
+
+          var warning = $('archive-import-warning');
+
+          if (duplicateCount || newNonTextCount) {
+            var warnings = [];
+
+            if (duplicateCount) {
+              warnings.push(
+                duplicateCount + ' existing conversation' +
+                (duplicateCount === 1 ? ' will' : 's will') +
+                ' be skipped.'
+              );
+            }
+
+            if (newNonTextCount) {
+              warnings.push(
+                newNonTextCount +
+                (newNonTextCount === 1
+                  ? ' message contains'
+                  : ' messages contain') +
+                ' non-text content. Original source payloads will be preserved.'
+              );
+            }
+
+            warning.textContent = warnings.join(' ');
+            warning.hidden = false;
+          } else {
+            warning.textContent = '';
+            warning.hidden = true;
+          }
+
+          $('archive-import-confirm').hidden = false;
+          $('archive-import-confirm').disabled = false;
+          $('archive-import-preview').hidden = false;
+
+          setStatus(
+            'Preview ready. Nothing has been imported yet. Confirm to save the new conversations.'
+          );
+        })
+        .catch(function () {
+          if (token !== importReadToken) return;
+
+          showImportFailure(
+            'The import preview could not be verified. ' +
+            'No archive data was changed.'
+          );
+          $('archive-import-confirm').hidden = true;
+          setStatus('Import validation failed.');
+        });
 
       pendingImport = batch;
 
@@ -1039,48 +1185,37 @@ Mopapa.archiveUI = (function () {
       return;
     }
 
-    var button = $('archive-import-confirm');
-    button.disabled = true;
+    var importBatch = pendingImport;
 
     setStatus('Validating and saving the complete import…');
 
-    var result = Mopapa.store.importConversations(pendingImport);
+    return completeArchiveWrite(
+      Mopapa.archiveService.importConversations(importBatch),
+      'The import was not saved. The archive was left unchanged',
+      function (result) {
+        var imported = result.stats.conversations;
+        var messages = result.stats.messages;
 
-    if (!result.ok) {
-      hideImportPreview();
-      $('archive-import-file').value = '';
+        return (
+          'Import complete. Saved ' + imported +
+          ' conversation' + (imported === 1 ? '' : 's') +
+          ' and ' + messages +
+          ' messages on this device. Imported conversations remain ' +
+          'source material and were not added to Keep, approved memories or Ask learning.'
+        );
+      },
+      function () {
+        selectedConversationId =
+          importBatch.conversations.length
+            ? importBatch.conversations[0].conversation.id
+            : null;
 
-      setStatus(
-        'The import was not saved. The archive was left unchanged (' +
-        result.reason +
-        ').'
-      );
-      return;
-    }
-
-    var imported = result.stats.conversations;
-    var messages = result.stats.messages;
-
-    selectedConversationId =
-      pendingImport.conversations.length
-        ? pendingImport.conversations[0].conversation.id
-        : null;
-
-    hideImportPreview();
-    $('archive-import-file').value = '';
-
-    renderConversations();
-    renderDetail();
-    setFormAvailability();
-
-    setStatus(
-      'Import complete. Saved ' + imported +
-      ' conversation' + (imported === 1 ? '' : 's') +
-      ' and ' + messages +
-      ' messages on this device. Imported conversations remain source material and were not added to Keep, approved memories or Ask learning.'
+        hideImportPreview();
+        $('archive-import-file').value = '';
+      }
     );
   }
-  
+
   function init() {
     if (initialised) return;
     initialised = true;
