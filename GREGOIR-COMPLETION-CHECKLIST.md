@@ -139,6 +139,9 @@ All items below are verified complete against the project history and the corres
 - [x] Generic validation mode remains available.
 - [x] Strict `schema-v3` validation mode validates candidate conversation/message collections on supported write paths.
 - [x] Cross-record checks cover conversation/message relationships, participant references, message ownership and sequence integrity.
+- [ ] Promise-based archive service boundary in `js/store/archive-service.js` implemented and verified.
+- [ ] Archive service returns detached snapshots and preserves existing write/recovery protections.
+- [ ] Live archive UI migrated to the asynchronous service.
 - [ ] The live application archive UI is not yet connected to this IndexedDB repository.
 - [ ] Existing schema-v3 archive data has not been migrated from `mopapa.v1`.
 - [ ] The application startup and save lifecycle have not been converted to asynchronous persistence.
@@ -150,6 +153,8 @@ All items below are verified complete against the project history and the corres
 ## Remaining Stage 1 work
 
 - [ ] Define the first safe live integration boundary for the archive repository.
+- [ ] Connect the live archive UI to the Promise-based archive service.
+- [ ] Verify asynchronous loading, rendering, write completion, stale-state handling and failure recovery through the live UI.
 - [ ] Define the asynchronous startup and hydration lifecycle.
 - [ ] Define how archive UI state handles loading, failure, retry and read-only states.
 - [ ] Define a one-time, idempotent migration from the current schema-v3 archive collections.

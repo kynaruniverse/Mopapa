@@ -29,11 +29,15 @@
       }
     }
 
-    M.archivePersistence = 
+    M.archivePersistence =
       M.archivePersistenceBoundary.create({
         legacyStore: M.store,
         indexedDBRepository: indexedDBRepository
       });
+
+    M.archiveService = M.archiveService.create({
+      persistenceBoundary: M.archivePersistence
+    });
 
     var portableBackupService = null;
 

@@ -884,6 +884,89 @@ async function run() {
     );
   });
 
+
+  await check('archive service exposes asynchronous detached snapshots without activating IndexedDB', async function (page) {
+    var result = await page.evaluate(async function () {
+      var service = window.Mopapa.archiveService;
+
+      if (
+        !service ||
+        typeof service.read !== 'function'
+      ) {
+        return {
+          available: false
+        };
+      }
+
+      var first = await service.read();
+
+      if (!first || first.ok !== true) {
+        return {
+          available: true,
+          readOk: false,
+          reason: first && first.reason
+        };
+      }
+
+      var originalConversationCount =
+        first.state.conversations.length;
+
+      var originalMessageCount =
+        first.state.messages.length;
+
+      first.state.conversations.push({
+        id: 'service-snapshot-mutation-probe'
+      });
+
+      first.state.messages.push({
+        id: 'service-message-mutation-probe'
+      });
+
+      var second = await service.read();
+
+      return {
+        available: true,
+        readOk: true,
+        provider: service.provider(),
+        firstWasPromise: true,
+        secondReadOk: second.ok,
+        originalConversationCount: originalConversationCount,
+        originalMessageCount: originalMessageCount,
+        secondConversationCount:
+          second.state.conversations.length,
+        secondMessageCount:
+          second.state.messages.length,
+        writeMode: second.state.writeMode,
+        snapshotVerified: second.state.snapshotVerified,
+        indexedDBActive:
+          window.Mopapa.archivePersistence.status()
+            .indexedDBActive
+      };
+    });
+
+    assert.strictEqual(result.available, true);
+    assert.strictEqual(result.readOk, true);
+    assert.strictEqual(result.provider, 'legacy-localstorage');
+    assert.strictEqual(result.secondReadOk, true);
+
+    assert.strictEqual(
+      result.secondConversationCount,
+      result.originalConversationCount
+    );
+
+    assert.strictEqual(
+      result.secondMessageCount,
+      result.originalMessageCount
+    );
+
+    assert.strictEqual(result.indexedDBActive, false);
+    assert.ok(
+      result.writeMode === 'owner' ||
+      result.writeMode === 'unprotected' ||
+      result.writeMode === 'readonly'
+    );
+  });
+
   await check('application starts and displays its title', async function (page) {
     assert.strictEqual(
       await page.title(),

@@ -255,6 +255,10 @@ The IndexedDB archive repository remains isolated. The live archive UI does not 
 
 Do not describe IndexedDB as the live production store or claim that the application has completed its storage migration.
 
+A Promise-based archive service boundary is being introduced in "js/store/archive-service.js". Its initial adapter delegates to the existing synchronous LocalStorage store. This separates the archive UI's intended service contract from its current persistence implementation, but does not yet connect the UI to the service or activate IndexedDB.
+
+The next implementation step is to migrate the archive UI onto this service, including asynchronous state loading, rendering, writes, import preview and import confirmation. The existing LocalStorage provider remains authoritative until the complete live integration, migration, backup and recovery requirements have been verified.
+
 3.5 Portable archive and schema status
 
 The repository contains a separately specified portable archive package and an independent validation workflow.

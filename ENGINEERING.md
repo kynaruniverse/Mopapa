@@ -167,6 +167,33 @@ No existing application archive data has been migrated to this database. No live
 
 Do not describe this repository as the production archive or the live application store.
 
+4.4.3 Promise-based live archive service boundary
+
+"js/store/archive-service.js" introduces a Promise-based archive service interface.
+
+The service is created from the existing archive persistence boundary and currently delegates to the existing synchronous LocalStorage-backed application store.
+
+Its operations include:
+
+- "read".
+- "ensureDatasetIdentity".
+- "enable".
+- "createConversation".
+- "updateConversation".
+- "addMessage".
+- "inspectConversationImport".
+- "importConversations".
+
+The read operation returns detached archive collections rather than exposing the store's mutable arrays. When a schema-v3 dataset identity exists, it uses the store's verified archive snapshot operation.
+
+The service checks the existing write mode and recovery state before permitting write operations or import inspection.
+
+This is an asynchronous service contract, not an asynchronous persistence implementation. The underlying LocalStorage operations remain synchronous.
+
+The live archive UI has not yet been migrated to this service. IndexedDB remains inactive, and no archive migration or dual-write behaviour is introduced by this module.
+
+The next integration step is to move archive UI reads, rendering, migration, creation, participant updates, message creation and import operations behind this service. That work must account for asynchronous loading, stale state, operation failures and UI recovery.
+
 4.5 Why a direct replacement is unsafe
 
 The existing store is synchronous.
