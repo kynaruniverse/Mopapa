@@ -23833,15 +23833,15 @@ test('portable backup coordinator migrates and verifies the archive before seria
       importCalls++;
 
       state = {
-        conversations: JSON.parse(
+        conversations: w.JSON.parse(
           JSON.stringify(conversations)
         ),
-        messages: JSON.parse(
+        messages: w.JSON.parse(
           JSON.stringify(messages)
         ),
         metadata: [{
           key: 'archive',
-          value: JSON.parse(JSON.stringify(metadata))
+          value: w.JSON.parse(JSON.stringify(metadata))
         }]
       };
 
