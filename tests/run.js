@@ -23803,6 +23803,19 @@ test('portable backup coordinator migrates and verifies the archive before seria
 
   let importCalls = 0;
 
+  function cloneInWindow(value) {
+    w.__portableBackupClone = value;
+
+    const cloned = vm.runInContext(
+      'JSON.parse(JSON.stringify(__portableBackupClone))',
+      w
+    );
+
+    delete w.__portableBackupClone;
+
+    return cloned;
+  }
+
   const repository = {
     loadAll: function () {
       return Promise.resolve({
@@ -23813,7 +23826,7 @@ test('portable backup coordinator migrates and verifies the archive before seria
 
     loadState: function() {
       return Promise.resolve(
-        w.JSON.parse(JSON.stringify(state))
+        cloneInWindow(state)
       );
     },
 
@@ -23833,15 +23846,11 @@ test('portable backup coordinator migrates and verifies the archive before seria
       importCalls++;
 
       state = {
-        conversations: w.JSON.parse(
-          JSON.stringify(conversations)
-        ),
-        messages: w.JSON.parse(
-          JSON.stringify(messages)
-        ),
+        conversations: cloneInWindow(conversations),
+        messages: cloneInWindow(messages),
         metadata: [{
           key: 'archive',
-          value: w.JSON.parse(JSON.stringify(metadata))
+          value: cloneInWindow(metadata)
         }]
       };
 
