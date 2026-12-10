@@ -438,8 +438,15 @@ Mopapa.archiveMigration = (function () {
             });
           });
         });
-      }).catch(function () {
-        return fail('migration-operation-failed');
+      }).catch(function (error) {
+        return fail(
+          'migration-operation-failed',
+          {
+            detail: error && error.message
+              ? error.message
+              : String(error)
+          }
+        );
       });
     }
 
