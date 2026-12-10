@@ -1096,60 +1096,6 @@ Mopapa.archiveUI = (function () {
           $('archive-import-confirm').hidden = true;
           setStatus('Import validation failed.');
         });
-
-      pendingImport = batch;
-
-      var estimatedStorageKB = Math.ceil(
-        inspection.stats.estimatedStorageBytes / 1024
-      );
-
-      $('archive-import-summary').textContent =
-        'File: ' + file.name + '. ' +
-        'Ready to import ' + newConversations.length +
-        ' new conversation' + (newConversations.length === 1 ? '' : 's') +
-        ', ' + newMessageCount +
-        ' messages and ' + newParticipantCount +
-        ' participants. ' +
-        'Estimated saved-data size after import: approximately ' +
-        estimatedStorageKB + ' KB.';
-
-      var warning = $('archive-import-warning');
-
-      if (duplicateCount || newNonTextCount) {
-        var warnings = [];
-
-        if (duplicateCount) {
-          warnings.push(
-            duplicateCount + ' existing conversation' +
-            (duplicateCount === 1 ? ' will' : 's will') +
-            ' be skipped.'
-          );
-        }
-
-        if (newNonTextCount) {
-          warnings.push(
-            newNonTextCount +
-            (newNonTextCount === 1
-              ? ' message contains'
-              : ' messages contain') +
-            ' non-text content. Original source payloads will be preserved.'
-          );
-        }
-
-        warning.textContent = warnings.join(' ');
-        warning.hidden = false;
-      } else {
-        warning.textContent = '';
-        warning.hidden = true;
-      }
-
-      $('archive-import-confirm').hidden = false;
-      $('archive-import-confirm').disabled = false;
-      $('archive-import-preview').hidden = false;
-
-      setStatus(
-        'Preview ready. Nothing has been imported yet. Confirm to save the new conversations.'
-      );
     };
 
     reader.onerror = function () {

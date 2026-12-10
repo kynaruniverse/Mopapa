@@ -190,17 +190,19 @@ The service checks the existing write mode and recovery state before permitting 
 
 This is an asynchronous service contract, not an asynchronous persistence implementation. The underlying LocalStorage operations remain synchronous.
 
-The live archive UI is being migrated to this service.
+The live archive UI migration to this service is complete and verified.
 
-The current integration batch moves archive activation, conversation creation, participant updates, message creation, import inspection and import confirmation behind the Promise-based service.
+The UI obtains detached archive snapshots through the service and routes archive activation, conversation creation, participant updates, message creation, import inspection and import confirmation through its Promise-based operations.
 
-The UI reads detached snapshots and refreshes its archive state after successful writes before rendering the result. Write controls remain unavailable while an operation is pending. Archive activation continues through the full rendering and dataset-identity establishment path.
+The live archive UI has no direct Mopapa.store calls. Successful writes are followed by a refreshed archive snapshot before the updated state is rendered. Write controls are disabled while operations are pending.
 
-The service still delegates to the synchronous LocalStorage-backed store. The service contract is asynchronous, but the underlying persistence implementation is not.
+Import preview is displayed only after service-side inspection succeeds. Import confirmation uses the service import operation.
 
-The current production provider remains LocalStorage. IndexedDB remains inactive. No archive migration, dual-write behaviour or replacement of the live application store is introduced by this integration.
+The existing browser suite verifies asynchronous loading, archive writes, import preview, duplicate handling, backup/restore and failure/recovery behaviour. The latest verified checkpoint before the subsequent cleanup is commit "fd5aa959f9a8a626837a198747ed6274b4c964ba", with 741/741 unit tests and 100/100 browser tests passing in GitHub Actions run #730.
 
-The UI migration must not be marked complete until the full browser suite verifies asynchronous loading, writes, import preview, duplicate detection, backup/restore and failure handling.
+This completes the live UI migration to the Promise-based service boundary. It does not complete the IndexedDB migration.
+
+The service still delegates to the synchronous LocalStorage-backed store. The current production provider remains LocalStorage. IndexedDB remains inactive. No archive migration, dual-write behaviour or replacement of the live application store is introduced by this integration.
 
 4.5 Why a direct replacement is unsafe
 

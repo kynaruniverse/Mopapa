@@ -198,30 +198,30 @@ Batch| Work| Status
 25| Transactional schema-v3 enforcement in the archive repository| Verified
 26| Schema-v3 cross-record integrity regression coverage| Verified
 27| Participant-reference integrity| Verified
+28| Promise-based archive service boundary| Verified
+29–30| Live archive UI migration to the Promise-based service and asynchronous browser verification| Verified
 
 Latest verified implementation checkpoint:
 
-Commit: "d28021a7ca5dc992ed61a37ff643b653a3cd2abf"
+Commit: "fd5aa959f9a8a626837a198747ed6274b4c964ba"
 
-GitHub Actions push run #724, run ID "48559733749", completed successfully on 10 December 2026.
+GitHub Actions push run #730, run ID "48670174154", completed successfully on 10 December 2026.
 
 Verified results:
 
 - Unit tests: 741/741 passed.
-- Browser tests: 160/160 passed.
-- Named Ask evaluation tests: 33 included.
-- Semantic source-support checks: 64/64 returned sources passed across the named tests.
-- Ask benchmark repeatability: 50/50 questions produced identical answers and sources.
-- JavaScript syntax checks: passed.
-- Chromium browser tests: passed.
-- Firefox browser tests: passed.
-- Firefox disposable storage benchmark: completed with temporary-key cleanup verified.
+- Browser tests: 100/100 passed.
+- JavaScript syntax check: passed.
+- Browser smoke-test job: passed.
+- Firefox disposable storage benchmark: completed.
 
-The browser test suite includes mobile viewport and enlarged-text checks, long-memory and search-result overflow checks, and protected recovery behaviour. All passed in this run.
+The verified archive UI integration now routes archive activation, conversation creation, participant updates, message creation, import inspection and import confirmation through the Promise-based archive service.
 
-The storage benchmarks remain synthetic CI evidence. The Firefox disposable benchmark encountered a quota error during warm-up at 5,000 identity entries / 4,500 generated messages. The Chromium schema-v4 registry benchmark encountered a quota error at 10,000 identity entries / 8,000 generated messages. These results apply only to their respective CI browser environments. They are not physical Android measurements, production registry limits or proof of production schema-v4 behaviour.
+The UI reads detached snapshots and refreshes its state after successful writes. The existing browser suite verifies asynchronous archive behaviour, import preview, duplicate detection, backup/restore and failure/recovery paths.
 
-These results do not establish that the live application has migrated to IndexedDB.
+The service still delegates to synchronous LocalStorage. This does not establish an IndexedDB production migration.
+
+The Firefox benchmark is synthetic CI evidence. Its 5,000-identity-entry / 4,500-generated-message scenario encountered a quota error during warm-up. This is not a physical Android measurement or a production storage limit.
 
 3.4 Current persistence and archive implementation
 

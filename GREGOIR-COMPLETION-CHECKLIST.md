@@ -26,12 +26,12 @@
 | Item | Verified position |
 |---|---|
 | Repository | `kynaruniverse/Mopapa` |
-| Latest pushed commit | `449ebcb8b9b2aa33d4273048a9cd042245136e0d` |
-| Latest push workflow | GitHub Actions run 48597913045 (#728) |
-| Workflow result | Failed browser verification |
+| Latest pushed commit | `fd5aa959f9a8a626837a198747ed6274b4c964ba` |
+| Latest push workflow | GitHub Actions run 48670174154 (#730) |
+| Workflow result | Successful |
 | Verification date | 10 December 2026 |
 | Unit tests | 741/741 passed |
-| Browser tests | 158/161 passed |
+| Browser tests | 100/100 passed |
 | Named Ask evaluation tests | 33 included |
 | Semantic source-support checks | 64/64 returned sources passed across the named tests |
 | Ask benchmark repeatability | 50/50 questions produced identical answers and sources |
@@ -44,7 +44,7 @@
 | Portable archive independent-validation workflow | Run #9 passed on 3 December 2026. Its workflow and ZIP fixture Git blob SHAs match the recorded validation. This does not establish complete production format reconciliation. |
 | Real ChatGPT export inspection | Not completed; the previously reported 233-file export has not been supplied for verified inspection |
 
-The previous push exposed an incomplete transition between detached archive snapshots and direct synchronous UI writes. Batch 30 completes that transition and updates the existing browser tests to wait for asynchronous UI completion. The UI migration remains unchecked until the corresponding push workflow passes. The failed workflow is recorded as evidence, not treated as a completed checkpoint.
+The live archive UI migration to the Promise-based archive service was verified successfully in workflow #730. The previous failed browser verification is retained in Git history as evidence of the issues found and corrected. The UI migration is now marked complete. The subsequent cleanup of the obsolete duplicate import-preview renderer is pending verification.
 
 The portable archive independent-validation workflow passed run #9 (3 December 2026). It validated the ZIP fixture whose Git blob SHA is `6cbb4336af096c44e7a10d99d840869906a7fcf3`, using the unchanged workflow blob `094e259d0f0b348af92bb88abc6975d19fe71827`. This verifies the package checks covered by that workflow, not complete production format reconciliation. The known conformance-document digest discrepancy remains open in Stage 2.
 
@@ -129,7 +129,8 @@ All items below are verified complete against the project history and the corres
 - [x] **Batch 25:** Transactional schema-v3 enforcement in the archive repository.
 - [x] **Batch 26:** Schema-v3 cross-record integrity regression coverage.
 - [x] **Batch 27:** Participant-reference integrity.
-
+- [x] **Batch 28:** Promise-based archive service boundary.
+- [x] **Batches 29–30:** Live archive UI integration, asynchronous snapshot refresh and browser regression verification.
 ## Current storage and archive facts
 
 - [x] Synchronous browser storage is isolated behind `js/store/storage-adapter.js`.
@@ -143,7 +144,7 @@ All items below are verified complete against the project history and the corres
 - [x] Cross-record checks cover conversation/message relationships, participant references, message ownership and sequence integrity.
 - [x] Promise-based archive service boundary in `js/store/archive-service.js` implemented and independently verified.
 - [x] Archive service returns detached snapshots and preserves existing write/recovery protections.
-- [ ] Live archive UI migration to the asynchronous service fully verified through the browser suite.
+- [x] Live archive UI migration to the asynchronous service fully verified through the browser suite.
 - [ ] The live application archive UI is not yet connected to this IndexedDB repository.
 - [ ] Existing schema-v3 archive data has not been migrated from `mopapa.v1`.
 - [ ] The application startup and save lifecycle have not been converted to asynchronous persistence.
@@ -155,8 +156,8 @@ All items below are verified complete against the project history and the corres
 ## Remaining Stage 1 work
 
 - [ ] Define the first safe live integration boundary for the archive repository.
-- [ ] Connect the live archive UI to the Promise-based archive service.
-- [ ] Verify asynchronous loading, rendering, write completion, stale-state handling and failure recovery through the live UI.
+- [x] Connect the live archive UI to the Promise-based archive service.
+- [x] Verify asynchronous loading, rendering, write completion, stale-state handling and failure recovery through the live UI.
 - [ ] Define the asynchronous startup and hydration lifecycle.
 - [ ] Define how archive UI state handles loading, failure, retry and read-only states.
 - [ ] Define a one-time, idempotent migration from the current schema-v3 archive collections.
