@@ -52,7 +52,11 @@ Mopapa.portableBackup = (function () {
             migrationReason: migrationResult &&
               migrationResult.reason
                 ? migrationResult.reason
-                : 'unknown'
+                : 'unknown',
+            migrationDetail: migrationResult &&
+              migrationResult.detail
+                ? migrationResult.detail
+                : null
           };
         }
 
