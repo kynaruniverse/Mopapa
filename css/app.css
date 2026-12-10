@@ -140,7 +140,23 @@ button:disabled{cursor:not-allowed;opacity:.55}
 .custom-room-panel input,.custom-room-panel select{width:100%;min-height:44px;margin-bottom:14px;padding:8px 12px;background:var(--bg);border:1px solid var(--line);border-radius:var(--r)}
 .custom-room-actions{display:flex;gap:8px}
 #custom-room-status{margin:10px 0 0;min-height:1.2em;color:var(--dim);font-size:.9rem}
-.den-tools{display:flex;gap:24px;margin-top:32px}
+.den-tools{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:flex-start;
+  gap:8px 20px;
+  min-width:0;
+  margin-top:32px
+}
+.den-tools>*{
+  min-width:0;
+  max-width:100%;
+  overflow-wrap:anywhere
+}
+.den-tools p{
+  flex:1 1 100%;
+  margin:0
+}
 
 /* Room screen */
 #room-head{display:flex;align-items:center;gap:16px;margin-bottom:12px}
