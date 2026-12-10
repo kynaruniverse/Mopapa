@@ -6,6 +6,9 @@ Mopapa.archiveUI = (function () {
   var initialised = false;
   var pendingImport = null;
   var importReadToken = 0;
+  var archiveState = null;
+  var operationPending = false;
+  var renderToken = 0;
 
   function $(id) {
     return document.getElementById(id);
@@ -69,9 +72,11 @@ Mopapa.archiveUI = (function () {
   }
 
   function isWritable() {
-    return (
-      Mopapa.store.writeMode() !== 'readonly' &&
-      !isUnsafe(Mopapa.store.data())
+    return !!(
+      archiveState &&
+      archiveState.writable === true &&
+      archiveState.unsafe !== true &&
+      !operationPending
     );
   }
 
@@ -92,81 +97,124 @@ Mopapa.archiveUI = (function () {
   }
 
   function render() {
-    var data = Mopapa.store.data();
-    var preflight = Mopapa.store.schemaV3MigrationPreflight();
+    var token = ++renderToken;
 
-    if (isUnsafe(data)) {
-      showBlocked(
-        'The archive is unavailable because the saved data needs recovery. ' +
-        'Resolve the storage or recovery warning before enabling it.'
-      );
-      return;
-    }
+    setStatus('Loading the conversation archive…');
 
-    if (
-      data.schemaVersion === 3 &&
-      !(preflight.ok && preflight.emptyStore)
-    ) {
-      if (isWritable()) {
-        var identityResult = Mopapa.store.ensureDatasetId();
+    return refreshArchiveState().then(function (result) {
+      if (token !== renderToken) return;
 
-        if (!identityResult.ok) {
-          showBlocked(
-            'The archive could not establish its persistent dataset identity. ' +
-            'No archive changes were made (' +
-            identityResult.reason +
-            ').'
-          );
-          return;
-        }
-
-        data = Mopapa.store.data();
+      if (!result.ok) {
+        showBlocked(
+          'The conversation archive could not load safely (' +
+          result.reason +
+          '). No archive changes were made.'
+        );
+        setFormAvailability();
+        return;
       }
 
-      showReady();
-      renderConversations();
-      renderDetail();
-      setStatus(
-        isWritable()
-          ? 'Conversation archive is enabled on this device.'
-          : 'Conversation archive is available in read-only mode.'
-      );
+      var state = result.state;
+      var preflight = state.migrationPreflight;
+
+      if (state.unsafe) {
+        showBlocked(
+          'The archive is unavailable because the saved data needs recovery. ' +
+          'Resolve the storage or recovery warning before enabling it.'
+        );
+        setFormAvailability();
+        return;
+      }
+
+      if (
+        state.schemaVersion === 3 &&
+        !(preflight.ok && preflight.emptyStore)
+      ) {
+        if (!state.datasetId && state.writable) {
+          return Mopapa.archiveService.ensureDatasetIdentity()
+            .then(function (identityResult) {
+              if (!identityResult || identityResult.ok !== true) {
+                showBlocked(
+                  'The archive could not establish its persistent dataset identity. ' +
+                  'No archive changes were made (' +
+                  (identityResult && identityResult.reason
+                    ? identityResult.reason
+                    : 'identity-failed') +
+                  ').'
+                );
+                setFormAvailability();
+                return;
+              }
+
+              return refreshAndRender();
+            });
+        }
+
+        showReady();
+        renderConversations();
+        renderDetail();
+
+        setStatus(
+          state.writable
+            ? 'Conversation archive is enabled on this device.'
+            : 'Conversation archive is available in read-only mode.'
+        );
+
+        setFormAvailability();
+        return;
+      }
+
+      if (preflight && preflight.ok) {
+        showUpgrade();
+
+        setStatus(
+          'The conversation archive is not enabled yet. ' +
+          'Your existing memories will be preserved.'
+        );
+
+        setFormAvailability();
+        return;
+      }
+
+      if (preflight && preflight.reason === 'readonly') {
+        showBlocked(
+          'This tab is read-only. Close the other GREGOIR tab and reload ' +
+          'before enabling the conversation archive.'
+        );
+      } else if (preflight && preflight.reason === 'conflict') {
+        showBlocked(
+          'Saved data changed in another tab. Reload before enabling the archive.'
+        );
+      } else {
+        showBlocked(
+          'GREGOIR cannot safely enable the conversation archive yet. ' +
+          'Your existing data has not been intentionally replaced. ' +
+          'Resolve the storage or migration warning first.'
+        );
+      }
+
       setFormAvailability();
-      return;
-    }
+    }).catch(function () {
+      if (token !== renderToken) return;
 
-    if (preflight.ok) {
-      showUpgrade();
-      setStatus(
-        'The conversation archive is not enabled yet. ' +
-        'Your existing memories will be preserved.'
-      );
-      $('archive-enable').disabled = !isWritable();
-      return;
-    }
+      archiveState = null;
 
-    if (preflight.reason === 'readonly') {
       showBlocked(
-        'This tab is read-only. Close the other Mopapa tab and reload ' +
-        'before enabling the conversation archive.'
+        'The conversation archive could not be loaded safely. ' +
+        'No archive changes were made.'
       );
-    } else if (preflight.reason === 'conflict') {
-      showBlocked(
-        'Saved data changed in another tab. Reload Mopapa before enabling the archive.'
-      );
-    } else {
-      showBlocked(
-        'Mopapa cannot safely enable the conversation archive yet. ' +
-        'Your existing data has not been intentionally replaced. ' +
-        'Resolve the storage or migration warning first.'
-      );
-    }
+
+      setFormAvailability();
+    });
   }
 
   function setFormAvailability() {
     var disabled = !isWritable();
 
     [
+      'archive-enable',
+      'archive-import-select',
+      'archive-import-confirm',
       'archive-new-title',
       'archive-new-submit',
       'archive-participant-name',
@@ -178,16 +226,21 @@ Mopapa.archiveUI = (function () {
       'archive-message-submit'
     ].forEach(function (id) {
       var element = $(id);
-      if (element) element.disabled = disabled;
+
+      if (element) {
+        element.disabled = disabled;
+      }
     });
   }
 
   function conversations() {
-    return Mopapa.store.data().conversations;
+    return archiveState
+      ? archiveState.conversations
+      : [];
   }
 
   function messagesFor(conversationId) {
-    return Mopapa.store.data().messages
+    return (archiveState ? archiveState.messages : [])
       .filter(function (message) {
         return message.conversationId === conversationId;
       })
@@ -200,6 +253,81 @@ Mopapa.archiveUI = (function () {
     return conversations().filter(function (conversation) {
       return conversation.id === selectedConversationId;
     })[0] || null;
+  }
+
+  function refreshArchiveState() {
+    return Mopapa.archiveService.read().then(function (result) {
+      if (!result || result.ok !== true) {
+        archiveState = null;
+
+        return {
+          ok: false,
+          reason: result && result.reason
+            ? result.reason
+            : 'archive-read-failed'
+        };
+      }
+
+      archiveState = result.state;
+
+      if (
+        selectedConversationId &&
+        !conversations().some(function (conversation) {
+          return conversation.id === selectedConversationId;
+        })
+      ) {
+        selectedConversationId = null;
+      }
+
+      return {
+        ok: true,
+        state: archiveState
+      };
+    });
+  }
+
+  function setOperationPending(pending) {
+    operationPending = pending === true;
+    setFormAvailability();
+  }
+
+  function refreshAndRender() {
+    var token = ++renderToken;
+
+    return refreshArchiveState().then(function (result) {
+      if (token !== renderToken) return result;
+
+      if (!result.ok) {
+        showBlocked(
+          'The conversation archive could not load a verified snapshot. ' +
+          'No new archive changes were made (' +
+          result.reason +
+          ').'
+        );
+
+        return result;
+      }
+
+      renderConversations();
+      renderDetail();
+      setFormAvailability();
+
+      return result;
+    }).catch(function () {
+      if (token === renderToken) {
+        archiveState = null;
+
+        showBlocked(
+          'The conversation archive could not be read. ' +
+          'No new archive changes were made.'
+        );
+      }
+
+      return {
+        ok: false,
+        reason: 'archive-read-failed'
+      };
+    });
   }
 
   function renderConversations() {
