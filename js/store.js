@@ -8,6 +8,9 @@ Mopapa.store = (function () {
   var MAX_PROTECTED_RECOVERY_COPIES = 10;
   var MAX_PROTECTED_RECOVERY_BYTES = 10 * 1024 * 1024;
   var lastKnownRaw = null;
+  var lastPersistedData = null;
+  var persistedRevision = 0;
+  var hasLoaded = false;  
   var saveError = null;
   var migrationPending = false;
   var migrationBlocked = false;
@@ -25,6 +28,73 @@ Mopapa.store = (function () {
   };
   var writeMode = 'unprotected';
 
+  function capturePersistedData() {
+    var copy;
+
+    try {
+      copy = JSON.parse(JSON.stringify(data));
+    } catch (error) {
+      lastPersistedData = null;
+      return false;
+    }
+
+    lastPersistedData = copy;
+    persistedRevision++;
+
+    return true;
+  }
+
+  function readPersistedSnapshot() {
+    var currentRaw;
+
+    if (!hasLoaded) {
+      return {
+        ok: false,
+        reason: 'not-loaded'
+      };
+    }
+
+    if (
+      data.storageUnavailable ||
+      data.corrupt ||
+      !lastPersistedData
+    ) {
+      return {
+        ok: false,
+        reason: 'unavailable'
+      };
+    }
+
+    try {
+      currentRaw = storage.getItem(KEY);
+    } catch (error) {
+      return {
+        ok: false,
+        reason: 'storage'
+      };
+    }
+
+    if (currentRaw !== lastKnownRaw) {
+      return {
+        ok: false,
+        reason: 'external-change'
+      };
+    }
+
+    try {
+      return {
+        ok: true,
+        revision: 'legacy-readonly-' + persistedRevision,
+        value: JSON.parse(JSON.stringify(lastPersistedData))
+      };
+    } catch (error) {
+      return {
+        ok: false,
+        reason: 'snapshot'
+      };
+    }
+  }
+  
   function setWriteMode(mode) {
     writeMode = mode === 'owner' || mode === 'readonly'
       ? mode
@@ -1219,6 +1289,7 @@ function migrateSchemaV3() {
 
     data = candidate;
     lastKnownRaw = nextRaw;
+    capturePersistedData();
 
     return {
       ok: true,
@@ -1440,6 +1511,12 @@ function load() {
     }
   }
 
+  hasLoaded = true;
+
+  if (!data.storageUnavailable && !data.corrupt) {
+    capturePersistedData();
+  }
+
   return data;
 }
 
@@ -1502,6 +1579,7 @@ function migrate() {
     }
 
     lastKnownRaw = nextRaw;
+    capturePersistedData();
     migrationPending = false;
     migrationBlocked = false;
 
@@ -1679,6 +1757,7 @@ function migrate() {
       }
 
       lastKnownRaw = nextRaw;
+      capturePersistedData();
       return true;
     } catch (e) {
       failureReason = e && (
@@ -3004,6 +3083,7 @@ function migrate() {
   
   return {
     data: function () { return data; },
+    readPersistedSnapshot: readPersistedSnapshot,
     getArchiveSnapshot: getArchiveSnapshot,
     getPortableBackupSnapshot: getPortableBackupSnapshot,
     load: load,

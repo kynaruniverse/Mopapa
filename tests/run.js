@@ -76,6 +76,7 @@ function boot(storage, storageApi) {
     'store/indexeddb-storage-adapter',
     'store/archive-repository',
     'store',
+    'core/legacy-vault-readonly-provider',
     'archive/integrity',
     'store/archive-migration',
     'store/archive-persistence-boundary',
@@ -25352,6 +25353,241 @@ test('storage protection interface explains that it does not replace backups', f
   assert.ok(main.includes('M.store.requestStoragePersistence()'));
   assert.ok(main.includes('The browser granted persistent storage.'));
   assert.ok(main.includes('The browser did not grant persistent storage.'));
+});
+
+test('legacy vault provider declares no unsupported persistence guarantees', async function () {
+  const w = boot();
+  w.Mopapa.store.load();
+
+  const repository =
+    w.Mopapa.legacyVaultRepositoryProvider.create(
+      w.Mopapa.store
+    );
+
+  const opened = await repository.open();
+
+  assert.strictEqual(opened.ok, true);
+
+  assert.deepStrictEqual(
+    repository.capabilities(),
+    {
+      atomicCommit: false,
+      consistentSnapshots: false,
+      revisionPreconditions: false,
+      durableCommits: false,
+      crossContextCoordination: false
+    }
+  );
+});
+
+test('legacy vault provider requires the store to load before reading', async function () {
+  const w = boot();
+
+  const repository =
+    w.Mopapa.legacyVaultRepositoryProvider.create(
+      w.Mopapa.store
+    );
+
+  await repository.open();
+
+  await assert.rejects(
+    repository.readSnapshot(),
+    /not-loaded/
+  );
+});
+
+test('legacy vault provider returns detached persisted snapshots, not unsaved mutations', async function () {
+  const w = boot();
+
+  w.Mopapa.store.load();
+
+  w.Mopapa.store.data().entries.push({
+    id: 'unsaved-entry',
+    text: 'Not yet committed'
+  });
+
+  const repository =
+    w.Mopapa.legacyVaultRepositoryProvider.create(
+      w.Mopapa.store
+    );
+
+  await repository.open();
+
+  const initial = await repository.readSnapshot();
+
+  assert.strictEqual(
+    initial.value.entries.length,
+    0
+  );
+
+  initial.value.entries.push({
+    id: 'external-mutation',
+    text: 'Must not affect the store'
+  });
+
+  const second = await repository.readSnapshot();
+
+  assert.strictEqual(
+    second.value.entries.length,
+    0
+  );
+
+  assert.strictEqual(
+    w.Mopapa.store.data().entries.length,
+    1
+  );
+
+  assert.strictEqual(
+    w.Mopapa.store.save(),
+    true
+  );
+
+  const committed = await repository.readSnapshot();
+
+  assert.strictEqual(
+    committed.value.entries.length,
+    1
+  );
+
+  assert.strictEqual(
+    committed.value.entries[0].id,
+    'unsaved-entry'
+  );
+
+  assert.notStrictEqual(
+    initial.revision,
+    committed.revision
+  );
+});
+
+test('legacy vault provider rejects snapshots after an external storage change', async function () {
+  const w = boot();
+
+  w.Mopapa.store.load();
+
+  const repository =
+    w.Mopapa.legacyVaultRepositoryProvider.create(
+      w.Mopapa.store
+    );
+
+  await repository.open();
+
+  await repository.readSnapshot();
+
+  w.localStorage.setItem(
+    'mopapa.v1',
+    JSON.stringify({
+      schemaVersion: 3,
+      entries: [],
+      learned: {},
+      customRooms: [],
+      ask: {
+        aliases: [],
+        boosts: {},
+        unanswered: []
+      },
+      conversations: [],
+      messages: []
+    })
+  );
+
+  await assert.rejects(
+    repository.readSnapshot(),
+    /external-change/
+  );
+});
+
+test('legacy vault provider reports storage read failures', async function () {
+  const w = boot();
+
+  w.Mopapa.store.load();
+
+  const repository =
+    w.Mopapa.legacyVaultRepositoryProvider.create(
+      w.Mopapa.store
+    );
+
+  await repository.open();
+
+  w.localStorage.getItem = function () {
+    throw new Error('simulated read failure');
+  };
+
+  await assert.rejects(
+    repository.readSnapshot(),
+    /storage/
+  );
+});
+
+test('legacy vault provider refuses commits without changing stored data', async function () {
+  const w = boot();
+
+  w.Mopapa.store.load();
+
+  w.Mopapa.store.data().entries.push({
+    id: 'existing-entry',
+    text: 'Existing data'
+  });
+
+  assert.strictEqual(
+    w.Mopapa.store.save(),
+    true
+  );
+
+  const before = w.localStorage.getItem('mopapa.v1');
+
+  const repository =
+    w.Mopapa.legacyVaultRepositoryProvider.create(
+      w.Mopapa.store
+    );
+
+  await repository.open();
+
+  const result = await repository.commit(
+    'legacy-readonly-1',
+    {
+      schemaVersion: 3,
+      entries: []
+    }
+  );
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(result.reason, 'read-only');
+
+  assert.strictEqual(
+    w.localStorage.getItem('mopapa.v1'),
+    before
+  );
+});
+
+test('legacy vault provider supports closing and reopening', async function () {
+  const w = boot();
+
+  w.Mopapa.store.load();
+
+  const repository =
+    w.Mopapa.legacyVaultRepositoryProvider.create(
+      w.Mopapa.store
+    );
+
+  await repository.open();
+
+  const first = await repository.readSnapshot();
+
+  assert.strictEqual(first.value.entries.length, 0);
+
+  await repository.close();
+
+  await assert.rejects(
+    repository.readSnapshot(),
+    /not open/
+  );
+
+  await repository.open();
+
+  const second = await repository.readSnapshot();
+
+  assert.strictEqual(second.value.entries.length, 0);
 });
 
 function printAskEvaluationSummary() {
