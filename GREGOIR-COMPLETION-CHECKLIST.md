@@ -21,29 +21,35 @@
 - No paid API, subscription, metered service, mandatory hosted inference or mandatory cloud service may become a core dependency.
 - Optional Stage 10 extensions are not required for core product completion.
 
+
 ## Current verified checkpoint
 
 | Item | Verified position |
 |---|---|
 | Repository | `kynaruniverse/Mopapa` |
-| Latest pushed commit | `bac25f3b17d1741aa30b1e9df624d0ecf28b66c0` |
-| Latest push workflow | GitHub Actions run 48675395531 (#731) |
+| Latest repository commit | `d93d70485b84b9b7c3267d0cf4f7efec1c87d9bf` |
+| Latest repository push workflow | GitHub Actions run 48677336117 (#732) |
 | Workflow result | Successful |
 | Verification date | 10 December 2026 |
-| Unit tests | 741/741 passed |
-| Browser tests | 100/100 passed |
+| Latest verified implementation-change checkpoint | `bac25f3b17d1741aa30b1e9df624d0ecf28b66c0` |
+| Implementation-change workflow | GitHub Actions run 48675395531 (#731) |
+| Unit tests on latest repository commit | 741/741 passed |
+| Browser tests on latest repository commit | 100/100 passed |
+| Named Ask evaluation tests | 33/33 passed |
+| Semantic source-support checks | 64/64 returned sources passed |
 | Syntax check | Passed |
-| Browser smoke-test job | Passed |
+| Chromium and Firefox browser checks | Passed |
+| Chromium disposable storage benchmark | Completed; synthetic schema-v3 projection reached a quota error at 10,000 identity entries / 8,000 active messages |
 | Firefox disposable storage benchmark | Completed; synthetic workload reached quota failure during warm-up at 5,000 identity entries / 4,500 generated messages |
 | Vercel deployment for this exact commit | Not independently reverified in this checkpoint |
 | Portable archive independent-validation workflow | Run #9 passed on 3 December 2026. Its workflow and ZIP fixture Git blob SHAs match the recorded validation. This does not establish complete production format reconciliation. |
 | Real ChatGPT export inspection | Not completed; the previously reported 233-file export has not been supplied for verified inspection |
 
-The live archive UI migration to the Promise-based archive service was verified successfully in workflow #730 and remains verified in the later workflow #731. Commit bac25f3b17d1741aa30b1e9df624d0ecf28b66c0 also removes the obsolete duplicate import-preview renderer. The active asynchronous preview implementation remains in place, and the complete browser suite passed after the cleanup. The earlier failed browser verification is retained in Git history as evidence of the issues found and corrected.
+The latest repository commit is a documentation-only update. The latest verified implementation change remains commit `bac25f3b17d1741aa30b1e9df624d0ecf28b66c0`, which removed the obsolete duplicate import-preview renderer. Its active asynchronous preview implementation remains in place. The live archive UI migration to the Promise-based archive service was verified in workflow #730 and remained verified in workflow #731. The complete browser suite also passed in workflow #732.
 
 The portable archive independent-validation workflow passed run #9 (3 December 2026). It validated the ZIP fixture whose Git blob SHA is `6cbb4336af096c44e7a10d99d840869906a7fcf3`, using the unchanged workflow blob `094e259d0f0b348af92bb88abc6975d19fe71827`. This verifies the package checks covered by that workflow, not complete production format reconciliation. The known conformance-document digest discrepancy remains open in Stage 2.
 
-The Firefox benchmark is synthetic CI evidence, not a measurement of a physical Android device. Its fixtures use placeholder digests and do not execute production schema-v4 validation or production recovery code. The quota result must not be presented as an Android limit or as a production registry limit.
+Both storage benchmarks are synthetic CI evidence, not measurements of a physical Android device. The Chromium benchmark uses a schema-v3 record projection and does not execute production schema-v4 registry validation. The Firefox benchmark uses synthetic records and placeholder digests and does not execute production schema-v4 validation or production recovery-copy code. Neither quota result is an Android limit or a production registry limit.
 
 ## Existing capabilities: implemented, but not equivalent to the completed product
 
