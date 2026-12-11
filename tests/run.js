@@ -25598,6 +25598,11 @@ test('vault repository provider conformance verifies atomic revisions and snapsh
       entries: []
     });
 
+  const failureController =
+    vaultRepositoryConformance.createFailureController(
+      backend
+    );
+
   function createRepository() {
     const provider =
       vaultRepositoryConformance.createInMemoryProvider(
@@ -25612,7 +25617,8 @@ test('vault repository provider conformance verifies atomic revisions and snapsh
   const result =
     await vaultRepositoryConformance.run(
       createRepository,
-      assert
+      assert,
+      failureController
     );
 
   assert.strictEqual(
@@ -25622,6 +25628,16 @@ test('vault repository provider conformance verifies atomic revisions and snapsh
 
   assert.strictEqual(
     result.atomicRevisionChecks,
+    1
+  );
+
+  assert.strictEqual(
+    result.failureSafetyChecks,
+    2
+  );
+
+  assert.strictEqual(
+    result.postFailureRecoveryChecks,
     1
   );
 });

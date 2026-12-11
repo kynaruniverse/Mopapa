@@ -10,7 +10,8 @@ function createMemoryBackend(initialValue) {
     sequence: 0,
     value: clone(initialValue || {
       entries: []
-    })
+    }),
+    failNextCommit: null
   };
 }
 
@@ -73,15 +74,41 @@ function createInMemoryProvider(backend) {
         });
       }
 
-      backend.sequence++;
+      var failureMode = backend.failNextCommit;
+      backend.failNextCommit = null;
 
-      backend.value = clone(value);
-      backend.revision =
-        'memory-' + backend.sequence;
+      if (failureMode === 'before-stage') {
+        return Promise.resolve({
+          ok: false,
+          reason: 'injected-before-stage'
+        });
+      }
+
+      var stagedValue;
+
+      try {
+        stagedValue = clone(value);
+      } catch (error) {
+        return Promise.reject(error);
+      }
+
+      if (failureMode === 'after-stage') {
+        return Promise.resolve({
+          ok: false,
+          reason: 'injected-after-stage'
+        });
+      }
+
+      var nextSequence = backend.sequence + 1;
+      var nextRevision = 'memory-' + nextSequence;
+
+      backend.value = stagedValue;
+      backend.sequence = nextSequence;
+      backend.revision = nextRevision;
 
       return Promise.resolve({
         ok: true,
-        revision: backend.revision
+        revision: nextRevision
       });
     },
 
@@ -93,7 +120,30 @@ function createInMemoryProvider(backend) {
   };
 }
 
-async function run(createRepository, assert) {
+function createFailureController(backend) {
+  if (!backend) {
+    throw new TypeError('A shared test backend is required');
+  }
+
+  return {
+    failNextCommit: function (mode) {
+      if (
+        mode !== 'before-stage' &&
+        mode !== 'after-stage'
+      ) {
+        throw new TypeError('Unknown commit failure mode');
+      }
+
+      backend.failNextCommit = mode;
+    }
+  };
+}
+
+async function run(
+  createRepository,
+  assert,
+  failureController
+) {
   if (
     typeof createRepository !== 'function' ||
     !assert
@@ -119,7 +169,9 @@ async function run(createRepository, assert) {
 
   var result = {
     snapshotIsolationChecks: 0,
-    atomicRevisionChecks: 0
+    atomicRevisionChecks: 0,
+    failureSafetyChecks: 0,
+    postFailureRecoveryChecks: 0
   };
 
   await first.open();
@@ -269,6 +321,97 @@ async function run(createRepository, assert) {
       );
 
       result.atomicRevisionChecks++;
+
+      if (
+        failureController &&
+        typeof failureController.failNextCommit === 'function'
+      ) {
+        var failureModes = [
+          'before-stage',
+          'after-stage'
+        ];
+
+        for (var i = 0; i < failureModes.length; i++) {
+          var beforeFailure = await first.readSnapshot();
+
+          var failedValue = {
+            entries: [
+              {
+                id: 'failed-' + failureModes[i],
+                text: 'Must not be published'
+              }
+            ]
+          };
+
+          failureController.failNextCommit(
+            failureModes[i]
+          );
+
+          var failedCommit = await first.commit(
+            beforeFailure.revision,
+            failedValue
+          );
+
+          assert.strictEqual(
+            failedCommit.ok,
+            false
+          );
+
+          assert.strictEqual(
+            failedCommit.reason,
+            'injected-' + failureModes[i]
+          );
+
+          var afterFailure = await second.readSnapshot();
+
+          assert.strictEqual(
+            afterFailure.revision,
+            beforeFailure.revision
+          );
+
+          assert.strictEqual(
+            JSON.stringify(afterFailure.value),
+            JSON.stringify(beforeFailure.value)
+          );
+
+          result.failureSafetyChecks++;
+        }
+
+        var recoveryBase = await first.readSnapshot();
+
+        var recoveryValue = {
+          entries: [
+            {
+              id: 'post-failure-recovery',
+              text: 'Commit after injected failures'
+            }
+          ]
+        };
+
+        var recoveryResult = await first.commit(
+          recoveryBase.revision,
+          recoveryValue
+        );
+
+        assert.strictEqual(
+          recoveryResult.ok,
+          true
+        );
+
+        var recoveredSnapshot = await second.readSnapshot();
+
+        assert.strictEqual(
+          recoveredSnapshot.revision,
+          recoveryResult.revision
+        );
+
+        assert.strictEqual(
+          recoveredSnapshot.value.entries[0].id,
+          'post-failure-recovery'
+        );
+
+        result.postFailureRecoveryChecks++;
+      }
     }
   } finally {
     await first.close();
@@ -281,5 +424,6 @@ async function run(createRepository, assert) {
 module.exports = {
   createMemoryBackend: createMemoryBackend,
   createInMemoryProvider: createInMemoryProvider,
+  createFailureController: createFailureController,
   run: run
 };
