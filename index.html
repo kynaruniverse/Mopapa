@@ -9,7 +9,11 @@
 </head>
 <body>
 <div id="write-status" class="write-status" role="status" aria-live="polite" hidden></div>
-<main id="app">
+<div id="startup-status" class="write-status" role="status" aria-live="polite">
+  <span id="startup-status-message">Preparing GREGOIR…</span>
+  <button id="startup-retry" type="button" hidden>Reload to retry</button>
+</div>
+<main id="app" aria-busy="true" inert>
   <section id="screen-home">
     <div class="den-world">
       <header class="den-heading">
@@ -371,6 +375,7 @@
 <script src="js/ui/tag-explorer.js"></script>
 <script src="js/ui/ask-learning.js"></script>
 <script src="js/ui/archive.js"></script>
+<script src="js/app/application-lifecycle.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

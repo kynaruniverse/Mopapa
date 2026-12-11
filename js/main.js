@@ -2,14 +2,7 @@
   var M = window.Mopapa;
   var started = false;
 
-  function start(writeMode) {
-    if (started) return;
-    started = true;
-
-    M.store.setWriteMode(writeMode);
-    M.store.load();
-    M.store.migrate();
-
+  function activate(writeMode) {
     var indexedDBRepository = null;
 
     if (
@@ -596,6 +589,125 @@
       true
     );
   });
+  }
+
+  function start(writeMode) {
+    if (started) return;
+    started = true;
+
+    var app = document.getElementById('app');
+    var startupStatus = document.getElementById(
+      'startup-status'
+    );
+    var startupMessage = document.getElementById(
+      'startup-status-message'
+    );
+    var retryButton = document.getElementById(
+      'startup-retry'
+    );
+
+    function renderStartupStatus(current) {
+      var finalState =
+        current.state === 'ready' ||
+        current.state === 'readonly' ||
+        current.state === 'degraded';
+
+      if (app) {
+        if (finalState) {
+          app.removeAttribute('inert');
+          app.setAttribute('aria-busy', 'false');
+        } else {
+          app.setAttribute('inert', '');
+          app.setAttribute('aria-busy', 'true');
+        }
+      }
+
+      if (!startupStatus || !startupMessage) {
+        return;
+      }
+
+      startupStatus.hidden =
+        current.state === 'ready' ||
+        current.state === 'readonly';
+
+      if (current.state === 'preparing') {
+        startupMessage.textContent =
+          'Preparing local storage access…';
+      } else if (current.state === 'hydrating') {
+        startupMessage.textContent =
+          'Loading and checking your saved data…';
+      } else if (current.state === 'activating') {
+        startupMessage.textContent =
+          'Preparing GREGOIR features…';
+      } else if (current.state === 'degraded') {
+        startupMessage.textContent =
+          'GREGOIR opened in restricted recovery mode. Review the recovery notice before editing.';
+      } else if (current.state === 'failed') {
+        startupMessage.textContent =
+          'GREGOIR could not complete startup safely. Your saved data has not been deliberately replaced. Reload to try again.';
+      }
+
+      if (retryButton) {
+        retryButton.hidden = current.state !== 'failed';
+      }
+    }
+
+    if (retryButton) {
+      retryButton.addEventListener('click', function () {
+        window.location.reload();
+      });
+    }
+
+    var lifecycle = M.applicationLifecycle.create({
+      onStateChange: renderStartupStatus,
+
+      prepare: function () {
+        M.store.setWriteMode(writeMode);
+      },
+
+      hydrate: function () {
+        M.store.load();
+        M.store.migrate();
+
+        return M.store.data();
+      },
+
+      activate: function () {
+        activate(writeMode);
+      },
+
+      classify: function () {
+        var current = M.store.data();
+
+        if (
+          M.store.migrationBlocked() ||
+          current.storageUnavailable ||
+          current.corrupt ||
+          current.recoveryBlocked ||
+          current.rejectedEntries ||
+          current.rejectedCustomRooms ||
+          current.rejectedAsk ||
+          current.rejectedLearned ||
+          current.roomRepairSaveFailed
+        ) {
+          return 'degraded';
+        }
+
+        return writeMode === 'readonly'
+          ? 'readonly'
+          : 'ready';
+      }
+    });
+
+    M.applicationLifecycleInstance = lifecycle;
+
+    renderStartupStatus(lifecycle.status());
+
+    return lifecycle.start({
+      writeMode: writeMode
+    }).catch(function () {
+      return null;
+    });
   }
 
   if (

@@ -67,6 +67,7 @@ function boot(storage, storageApi) {
 
   [
     'understand/rooms',
+    'app/application-lifecycle',
     'store/utilities',
     'store/archive-validation',
     'store/storage-adapter',
@@ -24524,6 +24525,191 @@ test('async storage adapter rejects an incompatible legacy adapter', function ()
   });
 });
 
+test('application lifecycle prepares and hydrates before activation', async function () {
+  const w = boot();
+  const events = [];
+  const order = [];
+
+  const lifecycle = w.Mopapa.applicationLifecycle.create({
+    onStateChange: function (status) {
+      events.push(status.state);
+    },
+
+    prepare: function () {
+      order.push('prepare');
+    },
+
+    hydrate: function () {
+      order.push('hydrate');
+
+      return Promise.resolve({
+        hydrated: true
+      });
+    },
+
+    activate: function (context, hydrated) {
+      order.push('activate');
+
+      assert.strictEqual(hydrated.hydrated, true);
+    },
+
+    classify: function () {
+      return 'ready';
+    }
+  });
+
+  const result = await lifecycle.start({});
+
+  assert.deepStrictEqual(order, [
+    'prepare',
+    'hydrate',
+    'activate'
+  ]);
+
+  assert.deepStrictEqual(events, [
+    'preparing',
+    'hydrating',
+    'activating',
+    'ready'
+  ]);
+
+  assert.strictEqual(result.state, 'ready');
+  assert.strictEqual(result.attempt, 1);
+
+  assert.deepStrictEqual(
+    lifecycle.status(),
+    result
+  );
+});
+
+test('application lifecycle shares concurrent startup calls', async function () {
+  const w = boot();
+
+  let releasePrepare;
+  let prepareCount = 0;
+  let hydrateCount = 0;
+  let activateCount = 0;
+
+  const lifecycle = w.Mopapa.applicationLifecycle.create({
+    prepare: function () {
+      prepareCount++;
+
+      return new Promise(function (resolve) {
+        releasePrepare = resolve;
+      });
+    },
+
+    hydrate: function () {
+      hydrateCount++;
+      return Promise.resolve({});
+    },
+
+    activate: function () {
+      activateCount++;
+    }
+  });
+
+  const first = lifecycle.start({});
+  const second = lifecycle.start({});
+
+  assert.strictEqual(first, second);
+
+  await Promise.resolve();
+
+  assert.strictEqual(prepareCount, 1);
+
+  releasePrepare();
+
+  const result = await first;
+
+  assert.strictEqual(result.state, 'ready');
+  assert.strictEqual(prepareCount, 1);
+  assert.strictEqual(hydrateCount, 1);
+  assert.strictEqual(activateCount, 1);
+
+  assert.strictEqual(
+    lifecycle.start({}),
+    first
+  );
+});
+
+test('application lifecycle failure blocks hydration or activation after a failed phase', async function () {
+  const w = boot();
+  const failure = new Error('simulated preparation failure');
+
+  let hydrateCount = 0;
+  let activateCount = 0;
+
+  const lifecycle = w.Mopapa.applicationLifecycle.create({
+    prepare: function () {
+      return Promise.reject(failure);
+    },
+
+    hydrate: function () {
+      hydrateCount++;
+    },
+
+    activate: function () {
+      activateCount++;
+    }
+  });
+
+  const first = lifecycle.start({});
+
+  await assert.rejects(
+    first,
+    function (error) {
+      return error === failure;
+    }
+  );
+
+  assert.strictEqual(
+    lifecycle.status().state,
+    'failed'
+  );
+
+  assert.strictEqual(hydrateCount, 0);
+  assert.strictEqual(activateCount, 0);
+
+  assert.strictEqual(
+    lifecycle.start({}),
+    first
+  );
+});
+
+test('application lifecycle distinguishes read-only and degraded completion', async function () {
+  const w = boot();
+
+  const states = [
+    'readonly',
+    'degraded'
+  ];
+
+  for (const expected of states) {
+    const lifecycle = w.Mopapa.applicationLifecycle.create({
+      prepare: function () {},
+      hydrate: function () {
+        return Promise.resolve({});
+      },
+      activate: function () {},
+      classify: function () {
+        return expected;
+      }
+    });
+
+    const result = await lifecycle.start({});
+
+    assert.strictEqual(result.state, expected);
+  }
+});
+
+test('application lifecycle rejects incomplete configuration', function () {
+  const w = boot();
+
+  assert.throws(function () {
+    w.Mopapa.applicationLifecycle.create({});
+  }, /requires prepare, hydrate and activate functions/);
+});
 
 test('IndexedDB storage adapter validates its host and configuration', function () {
   const w = boot();
