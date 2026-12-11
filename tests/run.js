@@ -88,6 +88,7 @@ function boot(storage, storageApi) {
     'store/archive-backup',
     'store/portable-backup',
     'archive/chatgpt-import',
+    'archive/chatgpt-shards',
     'understand/rules',
     'understand/custom-rooms',
     'understand/sorter',
@@ -1676,6 +1677,178 @@ test('ChatGPT importer reconciles the sanitised full-export structural profile',
     0
   );
 });
+
+
+test('ChatGPT shard boundary combines conversations in deterministic source order and preserves provenance', function () {
+  const w = boot({});
+
+  const first = chatgptExportShards.shardA[0];
+  const second = chatgptExportShards.shardB[0];
+
+  const result = w.Mopapa.chatgptShards.combine([
+    {
+      id: 'shard-000',
+      conversations: [first]
+    },
+    {
+      id: 'shard-001',
+      conversations: [second]
+    }
+  ]);
+
+  assert.strictEqual(result.ok, true);
+  assert.strictEqual(result.stats.shards, 2);
+  assert.strictEqual(result.stats.conversations, 2);
+
+  assert.strictEqual(result.conversations[0], first);
+  assert.strictEqual(result.conversations[1], second);
+
+  assert.deepStrictEqual(
+    result.provenance,
+    [
+      {
+        conversationId: 'fixture-branch-conversation',
+        shardId: 'shard-000',
+        shardIndex: 0,
+        conversationIndex: 0,
+        combinedIndex: 0
+      },
+      {
+        conversationId: 'fixture-second-conversation',
+        shardId: 'shard-001',
+        shardIndex: 1,
+        conversationIndex: 0,
+        combinedIndex: 1
+      }
+    ]
+  );
+
+  const parsed = w.Mopapa.chatgptImport.parse(
+    result.conversations,
+    '2026-12-04T12:00:00.000Z'
+  );
+
+  assert.strictEqual(parsed.ok, true);
+  assert.strictEqual(parsed.stats.conversations, 2);
+  assert.strictEqual(parsed.stats.messages, 3);
+});
+
+test('ChatGPT shard boundary rejects duplicate conversation identities across shards', function () {
+  const w = boot({});
+
+  const conversation = chatgptExportShards.shardA[0];
+
+  const result = w.Mopapa.chatgptShards.combine([
+    {
+      id: 'shard-000',
+      conversations: [conversation]
+    },
+    {
+      id: 'shard-001',
+      conversations: [
+        Object.assign({}, conversation)
+      ]
+    }
+  ]);
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(
+    result.reason,
+    'duplicate-conversation-id'
+  );
+});
+
+test('ChatGPT shard boundary rejects malformed shards and conversations', function () {
+  const w = boot({});
+
+  const malformedShard =
+    w.Mopapa.chatgptShards.combine([
+      {
+        id: 'shard-000',
+        conversations: {}
+      }
+    ]);
+
+  assert.strictEqual(malformedShard.ok, false);
+  assert.strictEqual(
+    malformedShard.reason,
+    'invalid-shard'
+  );
+
+  const malformedConversation =
+    w.Mopapa.chatgptShards.combine([
+      {
+        id: 'shard-001',
+        conversations: [
+          {
+            mapping: {}
+          }
+        ]
+      }
+    ]);
+
+  assert.strictEqual(malformedConversation.ok, false);
+  assert.strictEqual(
+    malformedConversation.reason,
+    'invalid-conversation'
+  );
+});
+
+test('ChatGPT shard boundary rejects duplicate shard identities', function () {
+  const w = boot({});
+
+  const result = w.Mopapa.chatgptShards.combine([
+    {
+      id: 'duplicate-shard',
+      conversations: []
+    },
+    {
+      id: 'duplicate-shard',
+      conversations: []
+    }
+  ]);
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(
+    result.reason,
+    'duplicate-shard-id'
+  );
+});
+
+test('ChatGPT shard boundary accepts empty shards without changing source ordering', function () {
+  const w = boot({});
+
+  const conversation = chatgptExportShards.shardB[0];
+
+  const result = w.Mopapa.chatgptShards.combine([
+    {
+      id: 'empty-shard',
+      conversations: []
+    },
+    {
+      id: 'populated-shard',
+      conversations: [conversation]
+    }
+  ]);
+
+  assert.strictEqual(result.ok, true);
+  assert.strictEqual(result.stats.shards, 2);
+  assert.strictEqual(result.stats.conversations, 1);
+  assert.strictEqual(result.conversations[0], conversation);
+  assert.strictEqual(
+    result.provenance[0].shardIndex,
+    1
+  );
+  assert.strictEqual(
+    result.provenance[0].conversationIndex,
+    0
+  );
+  assert.strictEqual(
+    result.provenance[0].combinedIndex,
+    0
+  );
+});
+
 
 test('registry benchmark canonicalisation sorts object keys recursively', function () {
   const value = {
