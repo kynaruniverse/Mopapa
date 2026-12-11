@@ -1564,6 +1564,119 @@ test('ChatGPT importer reconstructs child relationships when source nodes omit c
   );
 });
 
+test('ChatGPT importer reconciles the sanitised full-export structural profile', function () {
+  const w = boot({});
+  const source =
+    chatgptExportShards.buildStructuralProfile();
+
+  assert.strictEqual(source.length, 182);
+
+  source.forEach(function (conversation) {
+    Object.keys(conversation.mapping).forEach(
+      function (nodeId) {
+        assert.strictEqual(
+          Object.prototype.hasOwnProperty.call(
+            conversation.mapping[nodeId],
+            'children'
+          ),
+          false
+        );
+      }
+    );
+  });
+
+  const result = w.Mopapa.chatgptImport.parse(
+    source,
+    '2026-12-04T12:00:00.000Z'
+  );
+
+  assert.strictEqual(result.ok, true);
+  assert.strictEqual(result.stats.conversations, 182);
+  assert.strictEqual(result.stats.messages, 7491);
+  assert.strictEqual(result.stats.structuralNodes, 182);
+  assert.strictEqual(
+    result.stats.messagesWithoutPlainText,
+    3231
+  );
+  assert.strictEqual(
+    result.stats.messagesWithNonTextContent,
+    41
+  );
+
+  const messages = [];
+  const graphNodes = [];
+  const roots = [];
+  const fanouts = Object.create(null);
+  const roles = Object.create(null);
+
+  result.conversations.forEach(function (item) {
+    item.messages.forEach(function (message) {
+      messages.push(message);
+
+      roles[message.role] =
+        (roles[message.role] || 0) + 1;
+    });
+
+    const graph = item.conversation.origin.sourceGraph;
+
+    graphNodes.push.apply(graphNodes, graph.nodes);
+    roots.push.apply(roots, graph.rootNodeIds);
+  });
+
+  assert.strictEqual(messages.length, 7491);
+  assert.strictEqual(graphNodes.length, 7673);
+  assert.strictEqual(roots.length, 182);
+
+  assert.strictEqual(roles.assistant, 5376);
+  assert.strictEqual(roles.user, 2115);
+
+  graphNodes.forEach(function (node) {
+    var childCount = node.childNodeIds.length;
+
+    if (childCount > 0) {
+      fanouts[childCount] =
+        (fanouts[childCount] || 0) + 1;
+    }
+  });
+
+  assert.strictEqual(fanouts[1], 7434);
+  assert.strictEqual(fanouts[2], 24);
+  assert.strictEqual(fanouts[3], 1);
+  assert.strictEqual(fanouts[6], 1);
+
+  const recap = messages.find(function (message) {
+    return message.origin.sourcePayload.message.content
+      .content_type === 'reasoning_recap';
+  });
+
+  const thoughts = messages.find(function (message) {
+    return message.origin.sourcePayload.message.content
+      .content_type === 'thoughts';
+  });
+
+  assert.ok(recap);
+  assert.ok(thoughts);
+
+  assert.strictEqual(
+    recap.origin.sourcePayload.message.content.content,
+    'Fixture reasoning recap'
+  );
+
+  assert.deepStrictEqual(
+    Array.from(
+      thoughts.origin.sourcePayload.message.content.thoughts
+    ),
+    ['Fixture thought']
+  );
+
+  assert.strictEqual(
+    messages.filter(function (message) {
+      return message.timestampStatus !== 'normalised';
+    }).length,
+    0
+  );
+});
+
 test('registry benchmark canonicalisation sorts object keys recursively', function () {
   const value = {
     z: 3,
