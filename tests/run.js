@@ -11,7 +11,9 @@ const chatgptExportShards =
 const chatgptExportManifest =
   require('./chatgpt-export-manifest');
 const chatgptZipFixture =
-  require('./chatgpt-zip');  
+  require('./chatgpt-zip');
+const registerChatgptZipRealTests =
+  require('./chatgpt-zip-real');
 
 const ASK_EVALUATION_NOW = Date.UTC(2026, 10, 17, 12, 0, 0, 0);
 let activeTestNow = null;
@@ -27008,6 +27010,8 @@ function printAskEvaluationSummary() {
     'are regression assertions, not a representative accuracy sample.'
   );
 }
+
+registerChatgptZipRealTests(test, boot);
 
 (async function () {
   let failed = 0;
