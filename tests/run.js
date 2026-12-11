@@ -4,6 +4,8 @@ const fs = require('fs'),
   crypto = require('crypto');
 const loadAskEvaluationCorpus = require('./ask-evaluation-50');
 const registryWorkload = require('./schema-v4-registry-workload');
+const vaultRepositoryConformance =
+  require('./vault-repository-conformance');
 
 const ASK_EVALUATION_NOW = Date.UTC(2026, 10, 17, 12, 0, 0, 0);
 let activeTestNow = null;
@@ -25586,6 +25588,42 @@ test('legacy vault provider supports closing and reopening', async function () {
   const second = await repository.readSnapshot();
 
   assert.strictEqual(second.value.entries.length, 0);
+});
+
+test('vault repository provider conformance verifies atomic revisions and snapshot isolation', async function () {
+  const w = boot();
+
+  const backend =
+    vaultRepositoryConformance.createMemoryBackend({
+      entries: []
+    });
+
+  function createRepository() {
+    const provider =
+      vaultRepositoryConformance.createInMemoryProvider(
+        backend
+      );
+
+    return w.Mopapa.vaultRepositoryContract.create(
+      provider
+    );
+  }
+
+  const result =
+    await vaultRepositoryConformance.run(
+      createRepository,
+      assert
+    );
+
+  assert.strictEqual(
+    result.snapshotIsolationChecks,
+    1
+  );
+
+  assert.strictEqual(
+    result.atomicRevisionChecks,
+    1
+  );
 });
 
 function printAskEvaluationSummary() {
