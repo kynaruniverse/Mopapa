@@ -165,7 +165,11 @@ Mopapa.chatgptImport = (function () {
         node: node,
         identity: validId(node.id) ? node.id : key,
         parentRecord: null,
-        childRecords: []
+        childRecords: [],
+        hasChildren: Object.prototype.hasOwnProperty.call(
+          node,
+          'children'
+        )
       };
 
       if (Object.prototype.hasOwnProperty.call(byKey, key)) {
@@ -227,11 +231,18 @@ Mopapa.chatgptImport = (function () {
     });
 
     records.forEach(function (record) {
-      if (
-        record.parentRecord &&
-        record.parentRecord.childRecords.indexOf(record) === -1
-      ) {
-        throw new Error('invalid-source-graph');
+      if (record.parentRecord) {
+        if (record.parentRecord.hasChildren) {
+          if (
+            record.parentRecord.childRecords.indexOf(record) === -1
+          ) {
+            throw new Error('invalid-source-graph');
+          }
+        } else if (
+          record.parentRecord.childRecords.indexOf(record) === -1
+        ) {
+          record.parentRecord.childRecords.push(record);
+        }
       }
 
       record.childRecords.forEach(function (child) {

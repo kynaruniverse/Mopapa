@@ -1508,6 +1508,62 @@ test('ChatGPT importer rejects child references that disagree with the child par
   );
 });
 
+test('ChatGPT importer reconstructs child relationships when source nodes omit children lists', function () {
+  const w = boot({});
+
+  const result = w.Mopapa.chatgptImport.parse(
+    [{
+      id: 'parent-only-source-graph',
+      mapping: {
+        root: {
+          id: 'root',
+          parent: null,
+          message: null
+        },
+        child: {
+          id: 'child',
+          parent: 'root',
+          message: {
+            id: 'parent-only-message',
+            author: { role: 'user' },
+            content: {
+              content_type: 'text',
+              parts: ['Fixture']
+            }
+          }
+        }
+      }
+    }],
+    '2026-12-04T12:00:00.000Z'
+  );
+
+  assert.strictEqual(result.ok, true);
+
+  const graph =
+    result.conversations[0].conversation.origin.sourceGraph;
+
+  const root = graph.nodes.find(function (node) {
+    return node.sourceNodeId === 'root';
+  });
+
+  const child = graph.nodes.find(function (node) {
+    return node.sourceNodeId === 'child';
+  });
+
+  assert.ok(root);
+  assert.ok(child);
+
+  assert.deepStrictEqual(
+    Array.from(root.childNodeIds),
+    ['child']
+  );
+
+  assert.strictEqual(
+    child.parentNodeId,
+    'root'
+  );
+});
+
 test('registry benchmark canonicalisation sorts object keys recursively', function () {
   const value = {
     z: 3,
