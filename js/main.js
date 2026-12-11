@@ -669,7 +669,13 @@
         M.store.load();
         M.store.migrate();
 
-        return M.store.data();
+        return M.vaultRepositoryBootstrap
+          .verifyLegacySnapshot(M.store)
+          .then(function (result) {
+            M.legacyVaultRepositoryStatus = result;
+
+            return M.store.data();
+          });
       },
 
       activate: function () {
@@ -680,6 +686,8 @@
         var current = M.store.data();
 
         if (
+          !M.legacyVaultRepositoryStatus ||
+          !M.legacyVaultRepositoryStatus.ok ||
           M.store.migrationBlocked() ||
           current.storageUnavailable ||
           current.corrupt ||

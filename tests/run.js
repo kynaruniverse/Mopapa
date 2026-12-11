@@ -79,6 +79,7 @@ function boot(storage, storageApi) {
     'store/archive-repository',
     'store',
     'core/legacy-vault-readonly-provider',
+    'core/vault-repository-bootstrap',
     'archive/integrity',
     'store/archive-migration',
     'store/archive-persistence-boundary',
@@ -25639,6 +25640,83 @@ test('vault repository provider conformance verifies atomic revisions and snapsh
   assert.strictEqual(
     result.postFailureRecoveryChecks,
     1
+  );
+});
+
+
+test('vault repository bootstrap verifies the real legacy store snapshot without changing storage', async function () {
+  const w = boot();
+
+  w.Mopapa.store.load();
+  w.Mopapa.store.migrate();
+
+  const originalData = w.Mopapa.store.data();
+  const originalRaw = w.localStorage.getItem('mopapa.v1');
+
+  const result =
+    await w.Mopapa.vaultRepositoryBootstrap
+      .verifyLegacySnapshot(w.Mopapa.store);
+
+  assert.strictEqual(result.ok, true);
+
+  assert.strictEqual(
+    result.providerId,
+    'legacy-localstorage-readonly'
+  );
+
+  assert.strictEqual(
+    typeof result.revision,
+    'string'
+  );
+
+  assert.strictEqual(result.schemaVersion, 3);
+  assert.strictEqual(result.entryCount, 0);
+  assert.strictEqual(result.conversationCount, 0);
+  assert.strictEqual(result.messageCount, 0);
+
+  assert.strictEqual(
+    result.capabilities.atomicCommit,
+    false
+  );
+
+  assert.strictEqual(
+    result.capabilities.durableCommits,
+    false
+  );
+
+  assert.strictEqual(
+    w.Mopapa.store.data(),
+    originalData
+  );
+
+  assert.strictEqual(
+    w.localStorage.getItem('mopapa.v1'),
+    originalRaw
+  );
+});
+
+test('vault repository bootstrap rejects a persisted snapshot changed outside the loaded store', async function () {
+  const w = boot();
+
+  w.Mopapa.store.load();
+  w.Mopapa.store.migrate();
+
+  w.localStorage.setItem(
+    'mopapa.v1',
+    JSON.stringify({
+      externallyChanged: true
+    })
+  );
+
+  const result =
+    await w.Mopapa.vaultRepositoryBootstrap
+      .verifyLegacySnapshot(w.Mopapa.store);
+
+  assert.strictEqual(result.ok, false);
+
+  assert.strictEqual(
+    result.reason,
+    'snapshot-unavailable'
   );
 });
 
