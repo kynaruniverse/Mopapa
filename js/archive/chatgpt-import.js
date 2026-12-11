@@ -227,6 +227,21 @@ Mopapa.chatgptImport = (function () {
     });
 
     records.forEach(function (record) {
+      if (
+        record.parentRecord &&
+        record.parentRecord.childRecords.indexOf(record) === -1
+      ) {
+        throw new Error('invalid-source-graph');
+      }
+
+      record.childRecords.forEach(function (child) {
+        if (child.parentRecord !== record) {
+          throw new Error('invalid-source-graph');
+        }
+      });
+    });
+
+    records.forEach(function (record) {
       var current = record;
       var visited = Object.create(null);
 

@@ -1432,6 +1432,82 @@ test('ChatGPT importer rejects unresolved source graph references', function () 
   assert.strictEqual(result.reason, 'invalid-source-graph');
 });
 
+test('ChatGPT importer rejects parent references missing from the parent children list', function () {
+  const w = boot({});
+
+  const result = w.Mopapa.chatgptImport.parse(
+    [{
+      id: 'parent-child-mismatch',
+      mapping: {
+        root: {
+          id: 'root',
+          parent: null,
+          children: [],
+          message: null
+        },
+        child: {
+          id: 'child',
+          parent: 'root',
+          children: [],
+          message: {
+            id: 'mismatched-child-message',
+            author: { role: 'user' },
+            content: {
+              content_type: 'text',
+              parts: ['Fixture']
+            }
+          }
+        }
+      }
+    }],
+    '2026-12-04T12:00:00.000Z'
+  );
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(
+    result.reason,
+    'invalid-source-graph'
+  );
+});
+
+test('ChatGPT importer rejects child references that disagree with the child parent', function () {
+  const w = boot({});
+
+  const result = w.Mopapa.chatgptImport.parse(
+    [{
+      id: 'child-parent-mismatch',
+      mapping: {
+        root: {
+          id: 'root',
+          parent: null,
+          children: ['child'],
+          message: null
+        },
+        child: {
+          id: 'child',
+          parent: null,
+          children: [],
+          message: {
+            id: 'mismatched-parent-message',
+            author: { role: 'user' },
+            content: {
+              content_type: 'text',
+              parts: ['Fixture']
+            }
+          }
+        }
+      }
+    }],
+    '2026-12-04T12:00:00.000Z'
+  );
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(
+    result.reason,
+    'invalid-source-graph'
+  );
+});
+
 test('registry benchmark canonicalisation sorts object keys recursively', function () {
   const value = {
     z: 3,
