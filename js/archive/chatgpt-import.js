@@ -131,6 +131,155 @@ Mopapa.chatgptImport = (function () {
     return clone(metadata);
   }
 
+  function buildSourceGraph(source) {
+    var mappingKeys = Object.keys(source.mapping);
+    var records = [];
+    var byKey = Object.create(null);
+    var byAlias = Object.create(null);
+
+    function addAlias(alias, record) {
+      if (!validId(alias)) {
+        throw new Error('invalid-source-graph');
+      }
+
+      if (
+        Object.prototype.hasOwnProperty.call(byAlias, alias) &&
+        byAlias[alias] !== record
+      ) {
+        throw new Error('invalid-source-graph');
+      }
+
+      byAlias[alias] = record;
+    }
+
+    mappingKeys.forEach(function (key, index) {
+      var node = source.mapping[key];
+
+      if (!validId(key) || !isObject(node)) {
+        throw new Error('invalid-source-graph');
+      }
+
+      var record = {
+        key: key,
+        index: index,
+        node: node,
+        identity: validId(node.id) ? node.id : key,
+        parentRecord: null,
+        childRecords: []
+      };
+
+      if (Object.prototype.hasOwnProperty.call(byKey, key)) {
+        throw new Error('invalid-source-graph');
+      }
+
+      byKey[key] = record;
+      records.push(record);
+
+      addAlias(key, record);
+
+      if (validId(node.id)) {
+        addAlias(node.id, record);
+      }
+    });
+
+    function resolveReference(value) {
+      if (!validId(value)) {
+        return null;
+      }
+
+      return byAlias[value] || null;
+    }
+
+    records.forEach(function (record) {
+      var node = record.node;
+
+      if (
+        node.parent !== null &&
+        node.parent !== undefined
+      ) {
+        record.parentRecord = resolveReference(node.parent);
+
+        if (!record.parentRecord) {
+          throw new Error('invalid-source-graph');
+        }
+      }
+
+      var children = node.children === undefined
+        ? []
+        : node.children;
+
+      if (!Array.isArray(children)) {
+        throw new Error('invalid-source-graph');
+      }
+
+      var seenChildren = Object.create(null);
+
+      children.forEach(function (childId) {
+        var child = resolveReference(childId);
+
+        if (!child || seenChildren[child.key]) {
+          throw new Error('invalid-source-graph');
+        }
+
+        seenChildren[child.key] = true;
+        record.childRecords.push(child);
+      });
+    });
+
+    records.forEach(function (record) {
+      var current = record;
+      var visited = Object.create(null);
+
+      while (current) {
+        if (visited[current.key]) {
+          throw new Error('invalid-source-graph');
+        }
+
+        visited[current.key] = true;
+        current = current.parentRecord;
+      }
+    });
+
+    var graphNodes = records.map(function (record) {
+      var message = record.node.message;
+
+      return {
+        sourceNodeId: record.key,
+        sourceNodeIdentity: record.identity,
+        sourceOrder: record.index,
+        parentNodeId: record.parentRecord
+          ? record.parentRecord.key
+          : null,
+        childNodeIds: record.childRecords.map(
+          function (child) {
+            return child.key;
+          }
+        ),
+        hasMessage:
+          message !== null &&
+          message !== undefined,
+        sourceMessageId:
+          isObject(message) && validId(message.id)
+            ? message.id
+            : null
+      };
+    });
+
+    return {
+      byKey: byKey,
+      graph: {
+        nodes: graphNodes,
+        rootNodeIds: graphNodes.filter(
+          function (node) {
+            return node.parentNodeId === null;
+          }
+        ).map(function (node) {
+          return node.sourceNodeId;
+        })
+      }
+    };
+  }
+  
   function compareNodes(a, b) {
     var aTime = validTime(a.message.create_time)
       ? a.message.create_time
@@ -239,13 +388,10 @@ Mopapa.chatgptImport = (function () {
 
     var nodes = [];
     var seenMessageIds = Object.create(null);
+    var sourceGraph = buildSourceGraph(source);
 
     Object.keys(source.mapping).forEach(function (nodeId) {
       var node = source.mapping[nodeId];
-
-      if (!isObject(node)) {
-        throw new TypeError('invalid-node');
-      }
 
       if (node.message === null ||
           node.message === undefined) {
@@ -276,7 +422,8 @@ Mopapa.chatgptImport = (function () {
         nodeId: nodeId,
         node: node,
         message: node.message,
-        sourceMessageId: sourceMessageId
+        sourceMessageId: sourceMessageId,
+        sourceOrder: sourceGraph.byKey[nodeId].index
       });
     });
 
@@ -296,8 +443,10 @@ Mopapa.chatgptImport = (function () {
         sourceId: source.id,
         label: 'ChatGPT conversation export',
         sourceConversationMetadata:
-          sourceConversationMetadata(source)
+          sourceConversationMetadata(source),
+        sourceGraph: sourceGraph.graph
       },
+      
       status: 'active',
       participants: participants,
       createdAt: isoTime(source.create_time),
@@ -346,6 +495,17 @@ Mopapa.chatgptImport = (function () {
           sourceConversationId: source.id,
           sourceMessageId: item.sourceMessageId,
           sourceNodeId: item.nodeId,
+          sourceOrder: item.sourceOrder,
+          sourceParentNodeId:
+            sourceGraph.byKey[item.nodeId].parentRecord
+              ? sourceGraph.byKey[item.nodeId].parentRecord.key
+              : null,
+          sourceChildNodeIds:
+            sourceGraph.byKey[item.nodeId].childRecords.map(
+              function (child) {
+                return child.key;
+              }
+            ),
           sourcePayload: clone(item.node),
           containsNonTextContent: hasNonTextContent(
             sourceMessage.content
@@ -426,11 +586,15 @@ Mopapa.chatgptImport = (function () {
         totalMessages += result.messages.length;
       }
     } catch (error) {
-      return fail(
-        error.message === 'duplicate-message-id'
-          ? 'duplicate-message-id'
-          : 'invalid-conversation-content'
-      );
+      if (error.message === 'duplicate-message-id') {
+        return fail('duplicate-message-id');
+      }
+
+      if (error.message === 'invalid-source-graph') {
+        return fail('invalid-source-graph');
+      }
+
+      return fail('invalid-conversation-content');
     }
 
     return {
@@ -466,7 +630,20 @@ Mopapa.chatgptImport = (function () {
             ).length;
           },
           0
-        )
+        ),
+        structuralNodes: conversations.reduce(
+          function (total, item) {
+            var graph =
+              item.conversation.origin.sourceGraph;
+
+            return total + graph.nodes.filter(
+              function (node) {
+                return !node.hasMessage;
+              }
+            ).length;
+          },
+          0
+        ),        
       }
     };
   }

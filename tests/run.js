@@ -6,6 +6,8 @@ const loadAskEvaluationCorpus = require('./ask-evaluation-50');
 const registryWorkload = require('./schema-v4-registry-workload');
 const vaultRepositoryConformance =
   require('./vault-repository-conformance');
+const chatgptExportShards =
+  require('./chatgpt-export-shards');  
 
 const ASK_EVALUATION_NOW = Date.UTC(2026, 10, 17, 12, 0, 0, 0);
 let activeTestNow = null;
@@ -1316,6 +1318,118 @@ test('ChatGPT importer produces stable source identities and timestamp uncertain
     first.conversations[0].messages[0].timestamp,
     null
   );
+});
+
+test('ChatGPT importer preserves structural nodes and graph relationships across combined shards', function () {
+  const w = boot({});
+
+  const combined = chatgptExportShards.shardA.concat(
+    chatgptExportShards.shardB
+  );
+
+  const result = w.Mopapa.chatgptImport.parse(
+    combined,
+    '2026-12-04T12:00:00.000Z'
+  );
+
+  assert.strictEqual(result.ok, true);
+  assert.strictEqual(result.stats.conversations, 2);
+  assert.strictEqual(result.stats.messages, 3);
+  assert.strictEqual(result.stats.structuralNodes, 1);
+
+  const first = result.conversations[0];
+  const graph = first.conversation.origin.sourceGraph;
+
+  assert.deepStrictEqual(
+    Array.from(graph.rootNodeIds),
+    ['root']
+  );
+
+  const root = graph.nodes.find(function (node) {
+    return node.sourceNodeId === 'root';
+  });
+
+  assert.ok(root);
+  assert.strictEqual(root.hasMessage, false);
+
+  assert.deepStrictEqual(
+    Array.from(root.childNodeIds),
+    ['branch_a', 'branch_b']
+  );
+
+  const branchA = first.messages.find(function (message) {
+    return message.origin.sourceMessageId ===
+      'fixture-message-a';
+  });
+
+  const branchB = first.messages.find(function (message) {
+    return message.origin.sourceMessageId ===
+      'fixture-message-b';
+  });
+
+  assert.ok(branchA);
+  assert.ok(branchB);
+
+  assert.strictEqual(
+    branchA.origin.sourceParentNodeId,
+    'root'
+  );
+
+  assert.strictEqual(
+    branchB.origin.sourceParentNodeId,
+    'root'
+  );
+
+  assert.strictEqual(
+    branchA.origin.sourceOrder,
+    1
+  );
+
+  assert.strictEqual(
+    branchB.origin.sourceOrder,
+    2
+  );
+
+  assert.strictEqual(
+    branchB.origin.sourcePayload.message.content.parts[1].asset_pointer,
+    'fixture-asset-reference'
+  );
+
+  assert.strictEqual(
+    result.conversations[1].conversation.origin.sourceId,
+    'fixture-second-conversation'
+  );
+});
+
+test('ChatGPT importer rejects unresolved source graph references', function () {
+  const w = boot({});
+
+  const source = [{
+    id: 'invalid-graph-conversation',
+    mapping: {
+      child: {
+        id: 'child',
+        parent: 'missing-parent',
+        children: [],
+        message: {
+          id: 'invalid-graph-message',
+          author: { role: 'user' },
+          content: {
+            content_type: 'text',
+            parts: ['Fixture']
+          }
+        }
+      }
+    }
+  }];
+
+  const result = w.Mopapa.chatgptImport.parse(
+    source,
+    '2026-12-04T12:00:00.000Z'
+  );
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(result.reason, 'invalid-source-graph');
 });
 
 test('registry benchmark canonicalisation sorts object keys recursively', function () {
