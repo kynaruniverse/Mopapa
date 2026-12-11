@@ -25368,16 +25368,14 @@ test('legacy vault provider declares no unsupported persistence guarantees', asy
 
   assert.strictEqual(opened.ok, true);
 
-  assert.deepStrictEqual(
-    repository.capabilities(),
-    {
-      atomicCommit: false,
-      consistentSnapshots: false,
-      revisionPreconditions: false,
-      durableCommits: false,
-      crossContextCoordination: false
-    }
-  );
+  const capabilities = repository.capabilities();
+
+  assert.strictEqual(capabilities.atomicCommit, false);
+  assert.strictEqual(capabilities.consistentSnapshots, false);
+  assert.strictEqual(capabilities.revisionPreconditions, false);
+  assert.strictEqual(capabilities.durableCommits, false);
+  assert.strictEqual(capabilities.crossContextCoordination, false);
+  assert.strictEqual(Object.keys(capabilities).length, 5);
 });
 
 test('legacy vault provider requires the store to load before reading', async function () {
