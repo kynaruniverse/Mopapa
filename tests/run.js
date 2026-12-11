@@ -1704,7 +1704,7 @@ test('ChatGPT shard boundary combines conversations in deterministic source orde
   assert.strictEqual(result.conversations[1], second);
 
   assert.deepStrictEqual(
-    result.provenance,
+    JSON.parse(JSON.stringify(result.provenance)),
     [
       {
         conversationId: 'fixture-branch-conversation',
