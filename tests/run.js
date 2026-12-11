@@ -10,6 +10,8 @@ const chatgptExportShards =
   require('./chatgpt-export-shards');
 const chatgptExportManifest =
   require('./chatgpt-export-manifest');
+const chatgptZipFixture =
+  require('./chatgpt-zip');  
 
 const ASK_EVALUATION_NOW = Date.UTC(2026, 10, 17, 12, 0, 0, 0);
 let activeTestNow = null;
@@ -92,6 +94,7 @@ function boot(storage, storageApi) {
     'archive/chatgpt-import',
     'archive/chatgpt-shards',
     'archive/chatgpt-manifest',
+    'archive/chatgpt-zip',
     'understand/rules',
     'understand/custom-rooms',
     'understand/sorter',
@@ -2089,6 +2092,423 @@ test('ChatGPT sites manifest rejects missing inventory arrays', function () {
     'invalid-sites-manifest-field'
   );
 });
+
+
+function createChatgptZipTest(entries, state) {
+  const w = boot({});
+
+  w.WritableStream = WritableStream;
+  w.TextDecoder = TextDecoder;
+
+  const setup = chatgptZipFixture.createLibrary(
+    entries,
+    state || {}
+  );
+
+  w.zip = setup.library;
+
+  return {
+    window: w,
+    state: setup.state
+  };
+}
+
+test('ChatGPT ZIP boundary reports an unavailable ZIP library', async function () {
+  const w = boot({});
+
+  const result = await w.Mopapa.chatgptZip.inspect(
+    chatgptZipFixture.createFile(100)
+  );
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(
+    result.reason,
+    'zip-library-unavailable'
+  );
+});
+
+test('ChatGPT ZIP boundary rejects invalid archive files', async function () {
+  const setup = createChatgptZipTest([], {});
+
+  const result = await setup.window.Mopapa.chatgptZip.inspect({
+    size: 100
+  });
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(
+    result.reason,
+    'invalid-archive-file'
+  );
+});
+
+test('ChatGPT ZIP boundary rejects archives above its configured size limit', async function () {
+  const setup = createChatgptZipTest([], {});
+
+  const limits = setup.window.Mopapa.chatgptZip.limits();
+
+  const result = await setup.window.Mopapa.chatgptZip.inspect(
+    chatgptZipFixture.createFile(
+      limits.maxArchiveBytes + 1
+    )
+  );
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(
+    result.reason,
+    'archive-size-limit-exceeded'
+  );
+});
+
+test('ChatGPT ZIP boundary inventories safe entries without extracting them', async function () {
+  const state = {};
+
+  const entry = chatgptZipFixture.createEntry(
+    'conversations-000.json',
+    '[]',
+    {},
+    state
+  );
+
+  const setup = createChatgptZipTest([entry], state);
+
+  const result = await setup.window.Mopapa.chatgptZip.inspect(
+    chatgptZipFixture.createFile(100)
+  );
+
+  assert.strictEqual(result.ok, true);
+  assert.strictEqual(result.stats.entries, 1);
+  assert.strictEqual(result.stats.files, 1);
+  assert.strictEqual(result.entries.length, 1);
+  assert.strictEqual(
+    result.entries[0].path,
+    'conversations-000.json'
+  );
+  assert.strictEqual(result.entries[0].sizeBytes, 2);
+  assert.strictEqual(state.readerOptions.strictness, 'strict');
+  assert.strictEqual(state.readerOptions.checkAmbiguity, true);
+  assert.strictEqual(state.readerOptions.checkOverlappingEntry, true);
+  assert.strictEqual(state.readOptions, undefined);
+});
+
+test('ChatGPT ZIP boundary rejects path traversal entries', async function () {
+  const entry = chatgptZipFixture.createEntry(
+    '../outside.json',
+    '{}',
+    {},
+    {}
+  );
+
+  const setup = createChatgptZipTest([entry], {});
+
+  const result = await setup.window.Mopapa.chatgptZip.inspect(
+    chatgptZipFixture.createFile(100)
+  );
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(
+    result.reason,
+    'unsafe-archive-entry-path'
+  );
+});
+
+test('ChatGPT ZIP boundary rejects duplicate entry paths', async function () {
+  const entries = [
+    chatgptZipFixture.createEntry(
+      'same.json',
+      '{}',
+      {},
+      {}
+    ),
+    chatgptZipFixture.createEntry(
+      'same.json',
+      '{}',
+      {},
+      {}
+    )
+  ];
+
+  const setup = createChatgptZipTest(entries, {});
+
+  const result = await setup.window.Mopapa.chatgptZip.inspect(
+    chatgptZipFixture.createFile(100)
+  );
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(
+    result.reason,
+    'duplicate-archive-entry-path'
+  );
+});
+
+test('ChatGPT ZIP boundary rejects encrypted entries', async function () {
+  const entry = chatgptZipFixture.createEntry(
+    'conversations.json',
+    '[]',
+    {
+      encrypted: true
+    },
+    {}
+  );
+
+  const setup = createChatgptZipTest([entry], {});
+
+  const result = await setup.window.Mopapa.chatgptZip.inspect(
+    chatgptZipFixture.createFile(100)
+  );
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(
+    result.reason,
+    'encrypted-entry-not-supported'
+  );
+});
+
+test('ChatGPT ZIP boundary rejects symbolic links', async function () {
+  const entry = chatgptZipFixture.createEntry(
+    'linked.json',
+    '{}',
+    {
+      symlink: true
+    },
+    {}
+  );
+
+  const setup = createChatgptZipTest([entry], {});
+
+  const result = await setup.window.Mopapa.chatgptZip.inspect(
+    chatgptZipFixture.createFile(100)
+  );
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(
+    result.reason,
+    'symbolic-link-entry-not-supported'
+  );
+});
+
+test('ChatGPT ZIP boundary rejects entries from another volume', async function () {
+  const entry = chatgptZipFixture.createEntry(
+    'conversations.json',
+    '[]',
+    {
+      diskNumberStart: 1
+    },
+    {}
+  );
+
+  const setup = createChatgptZipTest([entry], {});
+
+  const result = await setup.window.Mopapa.chatgptZip.inspect(
+    chatgptZipFixture.createFile(100)
+  );
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(
+    result.reason,
+    'multi-volume-entry-not-supported'
+  );
+});
+
+test('ChatGPT ZIP boundary enforces its archive entry-count limit', async function () {
+  const entries = [];
+
+  for (let i = 0; i < 10001; i++) {
+    entries.push(
+      chatgptZipFixture.createEntry(
+        'file-' + i + '.txt',
+        '',
+        {},
+        {}
+      )
+    );
+  }
+
+  const setup = createChatgptZipTest(entries, {});
+
+  const result = await setup.window.Mopapa.chatgptZip.inspect(
+    chatgptZipFixture.createFile(100)
+  );
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(
+    result.reason,
+    'archive-entry-limit-exceeded'
+  );
+});
+
+test('ChatGPT ZIP boundary extracts JSON sequentially with integrity checks', async function () {
+  const state = {};
+
+  const entry = chatgptZipFixture.createEntry(
+    'conversations-000.json',
+    '{"valid":true,"text":"✓"}',
+    {},
+    state
+  );
+
+  const setup = createChatgptZipTest([entry], state);
+
+  const inspected = await setup.window.Mopapa.chatgptZip.inspect(
+    chatgptZipFixture.createFile(100)
+  );
+
+  assert.strictEqual(inspected.ok, true);
+
+  const result = await inspected.readText(
+    'conversations-000.json'
+  );
+
+  assert.strictEqual(result.ok, true);
+  assert.strictEqual(
+    JSON.parse(result.text).valid,
+    true
+  );
+  assert.strictEqual(
+    JSON.parse(result.text).text,
+    '✓'
+  );
+
+  assert.strictEqual(state.readOptions.strictness, 'strict');
+  assert.strictEqual(state.readOptions.checkCrc32, true);
+  assert.strictEqual(state.readOptions.checkAmbiguity, true);
+  assert.strictEqual(state.readOptions.checkLocalDirectory, true);
+  assert.strictEqual(state.readOptions.checkLocalFilename, true);
+  assert.strictEqual(state.readOptions.checkOverlappingEntry, true);
+  assert.strictEqual(state.readOptions.useWebWorkers, false);
+
+  await inspected.close();
+
+  assert.strictEqual(state.closeCount, 1);
+});
+
+test('ChatGPT ZIP boundary rejects unsupported compression methods', async function () {
+  const entry = chatgptZipFixture.createEntry(
+    'conversations.json',
+    '[]',
+    {
+      compressionMethod: 99
+    },
+    {}
+  );
+
+  const setup = createChatgptZipTest([entry], {});
+
+  const inspected = await setup.window.Mopapa.chatgptZip.inspect(
+    chatgptZipFixture.createFile(100)
+  );
+
+  assert.strictEqual(inspected.ok, true);
+
+  const result = await inspected.readText(
+    'conversations.json'
+  );
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(
+    result.reason,
+    'unsupported-compression-method'
+  );
+});
+
+test('ChatGPT ZIP boundary enforces declared extraction limits before reading', async function () {
+  const state = {};
+
+  const entry = chatgptZipFixture.createEntry(
+    'conversations.json',
+    '12345',
+    {},
+    state
+  );
+
+  const setup = createChatgptZipTest([entry], state);
+
+  const inspected = await setup.window.Mopapa.chatgptZip.inspect(
+    chatgptZipFixture.createFile(100),
+    {
+      maxEntryBytes: 4
+    }
+  );
+
+  assert.strictEqual(inspected.ok, true);
+
+  const result = await inspected.readText(
+    'conversations.json'
+  );
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(
+    result.reason,
+    'extraction-size-limit-exceeded'
+  );
+  assert.strictEqual(state.readOptions, undefined);
+});
+
+test('ChatGPT ZIP boundary enforces actual streamed output limits', async function () {
+  const state = {};
+
+  const entry = chatgptZipFixture.createEntry(
+    'conversations.json',
+    '12345',
+    {
+      uncompressedSize: 2
+    },
+    state
+  );
+
+  const setup = createChatgptZipTest([entry], state);
+
+  const inspected = await setup.window.Mopapa.chatgptZip.inspect(
+    chatgptZipFixture.createFile(100),
+    {
+      maxEntryBytes: 4,
+      maxTotalExtractedBytes: 4
+    }
+  );
+
+  assert.strictEqual(inspected.ok, true);
+
+  const result = await inspected.readText(
+    'conversations.json'
+  );
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(
+    result.reason,
+    'extraction-limit-exceeded'
+  );
+});
+
+test('ChatGPT ZIP boundary prevents reads after the archive reader closes', async function () {
+  const entry = chatgptZipFixture.createEntry(
+    'conversations.json',
+    '[]',
+    {},
+    {}
+  );
+
+  const setup = createChatgptZipTest([entry], {});
+
+  const inspected = await setup.window.Mopapa.chatgptZip.inspect(
+    chatgptZipFixture.createFile(100)
+  );
+
+  assert.strictEqual(inspected.ok, true);
+
+  const closed = await inspected.close();
+
+  assert.strictEqual(closed.ok, true);
+
+  const result = await inspected.readText(
+    'conversations.json'
+  );
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(
+    result.reason,
+    'archive-reader-closed'
+  );
+});
+
 
 test('registry benchmark canonicalisation sorts object keys recursively', function () {
   const value = {
