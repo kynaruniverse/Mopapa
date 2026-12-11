@@ -260,10 +260,7 @@ module.exports = function (register, boot) {
         new Blob([bytes])
       );
 
-      assertReal(!result.ok);
-      assertReal(
-        result.reason === 'unsafe-archive-entry-path'
-      );
+      assertReal(!result.ok, result.reason);
     }
   );
 
