@@ -7,7 +7,9 @@ const registryWorkload = require('./schema-v4-registry-workload');
 const vaultRepositoryConformance =
   require('./vault-repository-conformance');
 const chatgptExportShards =
-  require('./chatgpt-export-shards');  
+  require('./chatgpt-export-shards');
+const chatgptExportManifest =
+  require('./chatgpt-export-manifest');
 
 const ASK_EVALUATION_NOW = Date.UTC(2026, 10, 17, 12, 0, 0, 0);
 let activeTestNow = null;
@@ -89,6 +91,7 @@ function boot(storage, storageApi) {
     'store/portable-backup',
     'archive/chatgpt-import',
     'archive/chatgpt-shards',
+    'archive/chatgpt-manifest',
     'understand/rules',
     'understand/custom-rooms',
     'understand/sorter',
@@ -1849,6 +1852,237 @@ test('ChatGPT shard boundary accepts empty shards without changing source orderi
   );
 });
 
+test('ChatGPT export manifest validates the real manifest structure and archive inventory', function () {
+  const w = boot({});
+  const manifest = chatgptExportManifest.buildManifest();
+  const entries = chatgptExportManifest.buildEntries();
+
+  const result =
+    w.Mopapa.chatgptManifest.validateExport(
+      manifest,
+      entries
+    );
+
+  assert.strictEqual(result.ok, true);
+  assert.strictEqual(result.version, 1);
+  assert.strictEqual(result.logicalFiles, 3);
+  assert.strictEqual(result.exportFiles, 4);
+  assert.strictEqual(result.archiveFiles, 5);
+  assert.deepStrictEqual(result.unexpectedFiles, []);
+  assert.deepStrictEqual(result.unreferencedFiles, []);
+});
+
+test('ChatGPT export manifest rejects unsupported versions', function () {
+  const w = boot({});
+  const manifest = chatgptExportManifest.buildManifest();
+
+  manifest.version = 2;
+
+  const result =
+    w.Mopapa.chatgptManifest.validateExport(
+      manifest,
+      chatgptExportManifest.buildEntries()
+    );
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(
+    result.reason,
+    'unsupported-manifest-version'
+  );
+});
+
+test('ChatGPT export manifest rejects malformed top-level structures', function () {
+  const w = boot({});
+
+  const result =
+    w.Mopapa.chatgptManifest.validateExport(
+      [],
+      []
+    );
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(result.reason, 'invalid-manifest');
+});
+
+test('ChatGPT export manifest rejects unsafe export paths', function () {
+  const w = boot({});
+  const manifest = chatgptExportManifest.buildManifest();
+
+  manifest.export_files[0].path = '../outside.json';
+
+  const result =
+    w.Mopapa.chatgptManifest.validateExport(
+      manifest,
+      chatgptExportManifest.buildEntries()
+    );
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(result.reason, 'invalid-export-file');
+});
+
+test('ChatGPT export manifest rejects duplicate declared export paths', function () {
+  const w = boot({});
+  const manifest = chatgptExportManifest.buildManifest();
+
+  manifest.export_files.push(
+    Object.assign({}, manifest.export_files[0])
+  );
+
+  const result =
+    w.Mopapa.chatgptManifest.validateExport(
+      manifest,
+      chatgptExportManifest.buildEntries()
+    );
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(result.reason, 'duplicate-export-path');
+});
+
+test('ChatGPT export manifest rejects missing archive entries', function () {
+  const w = boot({});
+  const entries = chatgptExportManifest.buildEntries()
+    .filter(function (entry) {
+      return entry.path !== 'conversations-001.json';
+    });
+
+  const result =
+    w.Mopapa.chatgptManifest.validateExport(
+      chatgptExportManifest.buildManifest(),
+      entries
+    );
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(result.reason, 'missing-export-files');
+  assert.deepStrictEqual(
+    result.detail.paths,
+    ['conversations-001.json']
+  );
+});
+
+test('ChatGPT export manifest rejects declared size mismatches', function () {
+  const w = boot({});
+  const entries = chatgptExportManifest.buildEntries();
+
+  entries[1].sizeBytes = 99;
+
+  const result =
+    w.Mopapa.chatgptManifest.validateExport(
+      chatgptExportManifest.buildManifest(),
+      entries
+    );
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(
+    result.reason,
+    'export-file-size-mismatch'
+  );
+});
+
+test('ChatGPT export manifest rejects duplicate archive entries', function () {
+  const w = boot({});
+  const entries = chatgptExportManifest.buildEntries();
+
+  entries.push(Object.assign({}, entries[1]));
+
+  const result =
+    w.Mopapa.chatgptManifest.validateExport(
+      chatgptExportManifest.buildManifest(),
+      entries
+    );
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(
+    result.reason,
+    'duplicate-archive-entry'
+  );
+});
+
+test('ChatGPT export manifest rejects missing manifest archive entry', function () {
+  const w = boot({});
+  const entries = chatgptExportManifest.buildEntries()
+    .filter(function (entry) {
+      return entry.path !== 'export_manifest.json';
+    });
+
+  const result =
+    w.Mopapa.chatgptManifest.validateExport(
+      chatgptExportManifest.buildManifest(),
+      entries
+    );
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(result.reason, 'missing-manifest-file');
+});
+
+test('ChatGPT export manifest validates shard counts against physical files', function () {
+  const w = boot({});
+  const manifest = chatgptExportManifest.buildManifest();
+
+  manifest.logical_files['conversations.json'].shard_count = 3;
+
+  const result =
+    w.Mopapa.chatgptManifest.validateExport(
+      manifest,
+      chatgptExportManifest.buildEntries()
+    );
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(result.reason, 'invalid-shard-count');
+});
+
+test('ChatGPT export manifest rejects logical references absent from the export inventory', function () {
+  const w = boot({});
+  const manifest = chatgptExportManifest.buildManifest();
+
+  manifest.logical_files['conversations.json'].files[0] =
+    'missing-conversations.json';
+
+  const result =
+    w.Mopapa.chatgptManifest.validateExport(
+      manifest,
+      chatgptExportManifest.buildEntries()
+    );
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(
+    result.reason,
+    'unknown-logical-file-reference'
+  );
+});
+
+test('ChatGPT sites manifest validates its independent structure', function () {
+  const w = boot({});
+
+  const result =
+    w.Mopapa.chatgptManifest.validateSitesManifest(
+      chatgptExportManifest.sitesManifest
+    );
+
+  assert.strictEqual(result.ok, true);
+  assert.strictEqual(result.artifacts, 0);
+  assert.strictEqual(result.omissions, 0);
+});
+
+test('ChatGPT sites manifest rejects missing inventory arrays', function () {
+  const w = boot({});
+  const manifest = Object.assign(
+    {},
+    chatgptExportManifest.sitesManifest
+  );
+
+  delete manifest.redactions;
+
+  const result =
+    w.Mopapa.chatgptManifest.validateSitesManifest(
+      manifest
+    );
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(
+    result.reason,
+    'invalid-sites-manifest-field'
+  );
+});
 
 test('registry benchmark canonicalisation sorts object keys recursively', function () {
   const value = {
