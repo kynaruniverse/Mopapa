@@ -1868,8 +1868,14 @@ test('ChatGPT export manifest validates the real manifest structure and archive 
   assert.strictEqual(result.logicalFiles, 3);
   assert.strictEqual(result.exportFiles, 4);
   assert.strictEqual(result.archiveFiles, 5);
-  assert.deepStrictEqual(result.unexpectedFiles, []);
-  assert.deepStrictEqual(result.unreferencedFiles, []);
+    assert.strictEqual(
+    JSON.stringify(result.unexpectedFiles),
+    '[]'
+  );
+  assert.strictEqual(
+    JSON.stringify(result.unreferencedFiles),
+    '[]'
+  );
 });
 
 test('ChatGPT export manifest rejects unsupported versions', function () {
@@ -1953,9 +1959,9 @@ test('ChatGPT export manifest rejects missing archive entries', function () {
 
   assert.strictEqual(result.ok, false);
   assert.strictEqual(result.reason, 'missing-export-files');
-  assert.deepStrictEqual(
-    result.detail.paths,
-    ['conversations-001.json']
+  assert.strictEqual(
+    JSON.stringify(result.detail.paths),
+    '["conversations-001.json"]'
   );
 });
 
