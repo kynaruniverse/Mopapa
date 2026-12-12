@@ -27399,7 +27399,8 @@ test('domain repository contract rejects staged imports when the provider does n
 
   await assert.rejects(
     repository.startImport({
-      source: 'test'
+      source: 'test',
+      idempotencyKey: 'test-import-session-1'
     }),
     /not supported/
   );
@@ -27450,12 +27451,19 @@ test('domain repository contract waits for opening and active operations before 
 
   let resolveOpen;
   let resolveRead;
+  let openCalls = 0;
   let closeCalls = 0;
 
   const repository =
     w.Mopapa.vaultDomainRepository.create(
       createDomainTestProvider({
         open: function () {
+          openCalls++;
+
+          if (openCalls > 1) {
+            return Promise.resolve({ ok: true });
+          }
+
           return new Promise(function (resolve) {
             resolveOpen = resolve;
           });
@@ -27478,6 +27486,10 @@ test('domain repository contract waits for opening and active operations before 
   const opening = repository.open();
   const closing = repository.close();
 
+  await Promise.resolve();
+
+  assert.strictEqual(typeof resolveOpen, 'function');
+
   resolveOpen({ ok: true });
 
   await opening;
@@ -27494,6 +27506,10 @@ test('domain repository contract waits for opening and active operations before 
 
   const reading = repository.get('entries', 'entry-1');
   const closingAgain = repository.close();
+
+  await Promise.resolve();
+
+  assert.strictEqual(typeof resolveRead, 'function');
 
   resolveRead({
     ok: true,
