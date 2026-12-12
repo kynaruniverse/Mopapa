@@ -264,6 +264,7 @@ async function run(createProvider, assert) {
     crossCollectionBatch: 0,
     updateAndDelete: 0,
     exactQuery: 0,
+    queryDirection: 0,
     boundedQuery: 0
   };
 
@@ -616,6 +617,17 @@ async function run(createProvider, assert) {
             room: 'work',
             text: 'Different index value'
           }
+        },
+        {
+          type: 'create',
+          collection: 'entries',
+          id: 'query-d',
+          expectedRevision: null,
+          record: {
+            id: 'query-d',
+            room: 'ideas-extra',
+            text: 'Must not match ideas'
+          }
         }
       ]
     });
@@ -633,11 +645,38 @@ async function run(createProvider, assert) {
 
     assert.strictEqual(exact.records.length, 2);
 
+    assert.deepStrictEqual(
+      exact.records.map(function (item) {
+        return item.record.id;
+      }),
+      ['query-a', 'query-b']
+    );
+
     exact.records.forEach(function (item) {
       assert.strictEqual(item.record.room, 'ideas');
     });
 
     results.exactQuery++;
+
+    var previous = await provider.queryRecords(
+      'entries',
+      {
+        index: 'room',
+        equals: 'ideas',
+        direction: 'previous',
+        limit: 10,
+        cursor: null
+      }
+    );
+
+    assert.deepStrictEqual(
+      previous.records.map(function (item) {
+        return item.record.id;
+      }),
+      ['query-b', 'query-a']
+    );
+
+    results.queryDirection++;
 
     var bounded = await provider.queryRecords(
       'entries',
