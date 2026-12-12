@@ -490,81 +490,6 @@ async function run(createProvider, assert) {
 
     results.atomicFailure++;
     
-    var conflictEntryBefore = await provider.getRecord(
-      'entries',
-      'cross-entry'
-    );
-
-    var conflictConversationBefore =
-      await provider.getRecord(
-        'conversations',
-        'cross-conversation'
-      );
-
-    var atomicConflict = await provider.commitBatch({
-      operations: [
-        {
-          type: 'update',
-          collection: 'entries',
-          id: 'cross-entry',
-          expectedRevision: conflictEntryBefore.revision,
-          record: {
-            id: 'cross-entry',
-            text: 'This update must not partially commit'
-          }
-        },
-        {
-          type: 'update',
-          collection: 'conversations',
-          id: 'cross-conversation',
-          expectedRevision: 'deliberately-stale-revision',
-          record: {
-            id: 'cross-conversation',
-            title: 'This update must also not commit'
-          }
-        }
-      ]
-    });
-
-    assert.strictEqual(atomicConflict.ok, false);
-    assert.strictEqual(
-      atomicConflict.reason,
-      'revision-conflict'
-    );
-
-    var conflictEntryAfter = await provider.getRecord(
-      'entries',
-      'cross-entry'
-    );
-
-    var conflictConversationAfter =
-      await provider.getRecord(
-        'conversations',
-        'cross-conversation'
-      );
-
-    assert.strictEqual(
-      conflictEntryAfter.record.text,
-      'Personal record'
-    );
-
-    assert.strictEqual(
-      conflictEntryAfter.revision,
-      conflictEntryBefore.revision
-    );
-
-    assert.strictEqual(
-      conflictConversationAfter.record.title,
-      'Archived conversation'
-    );
-
-    assert.strictEqual(
-      conflictConversationAfter.revision,
-      conflictConversationBefore.revision
-    );
-
-    results.atomicRevisionConflict++;
-    
     results.revisionSequenceStability++;
 
     var update = await provider.commitBatch({
@@ -660,6 +585,81 @@ async function run(createProvider, assert) {
 
     results.crossCollectionBatch++;
 
+    var conflictEntryBefore = await provider.getRecord(
+      'entries',
+      'cross-entry'
+    );
+
+    var conflictConversationBefore =
+      await provider.getRecord(
+        'conversations',
+        'cross-conversation'
+      );
+
+    var atomicConflict = await provider.commitBatch({
+      operations: [
+        {
+          type: 'update',
+          collection: 'entries',
+          id: 'cross-entry',
+          expectedRevision: conflictEntryBefore.revision,
+          record: {
+            id: 'cross-entry',
+            text: 'This update must not partially commit'
+          }
+        },
+        {
+          type: 'update',
+          collection: 'conversations',
+          id: 'cross-conversation',
+          expectedRevision: 'deliberately-stale-revision',
+          record: {
+            id: 'cross-conversation',
+            title: 'This update must also not commit'
+          }
+        }
+      ]
+    });
+
+    assert.strictEqual(atomicConflict.ok, false);
+    assert.strictEqual(
+      atomicConflict.reason,
+      'revision-conflict'
+    );
+
+    var conflictEntryAfter = await provider.getRecord(
+      'entries',
+      'cross-entry'
+    );
+
+    var conflictConversationAfter =
+      await provider.getRecord(
+        'conversations',
+        'cross-conversation'
+      );
+
+    assert.strictEqual(
+      conflictEntryAfter.record.text,
+      'Personal record'
+    );
+
+    assert.strictEqual(
+      conflictEntryAfter.revision,
+      conflictEntryBefore.revision
+    );
+
+    assert.strictEqual(
+      conflictConversationAfter.record.title,
+      'Archived conversation'
+    );
+
+    assert.strictEqual(
+      conflictConversationAfter.revision,
+      conflictConversationBefore.revision
+    );
+
+    results.atomicRevisionConflict++;
+    
     await provider.commitBatch({
       operations: [
         {
