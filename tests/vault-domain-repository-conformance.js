@@ -204,29 +204,35 @@ function createReferenceProvider(backend) {
         results: results
       };
     },
+  };
+}
 
-    testControls: {
-      failAfterStagedOperations: function (count) {
-        if (
-          !Number.isInteger(count) ||
-          count < 1
-        ) {
-          throw new TypeError(
-            'Failure stage count must be a positive integer'
-          );
-        }
+function createReferenceTestAdapter(backend) {
+  if (!backend) {
+    throw new TypeError('A reference backend is required');
+  }
 
-        backend.failAfterStageCount = count;
-      },
-
-      revisionSequence: function () {
-        return backend.sequence;
+  return {
+    failAfterStagedOperations: function (count) {
+      if (
+        !Number.isInteger(count) ||
+        count < 1
+      ) {
+        throw new TypeError(
+          'Failure stage count must be a positive integer'
+        );
       }
+
+      backend.failAfterStageCount = count;
+    },
+
+    revisionSequence: function () {
+      return backend.sequence;
     }
   };
 }
 
-async function run(createProvider, assert) {
+async function run(createProvider, assert, testAdapter) {
   if (
     typeof createProvider !== 'function' ||
     !assert
@@ -309,7 +315,7 @@ async function run(createProvider, assert) {
     results.createAndRead++;
 
     var sequenceBeforeDuplicate =
-      provider.testControls.revisionSequence();
+      testAdapter.revisionSequence();
 
     var duplicate = await provider.commitBatch({
       operations: [{
@@ -344,7 +350,7 @@ async function run(createProvider, assert) {
     );
 
     assert.strictEqual(
-      provider.testControls.revisionSequence(),
+      testAdapter.revisionSequence(),
       sequenceBeforeDuplicate
     );
 
@@ -362,7 +368,7 @@ async function run(createProvider, assert) {
     results.detachedRecords++;
 
     var sequenceBeforeStale =
-      provider.testControls.revisionSequence();
+      testAdapter.revisionSequence();
 
     var stale = await provider.commitBatch({
       operations: [{
@@ -423,7 +429,7 @@ async function run(createProvider, assert) {
     var sequenceBeforeFailure =
       provider.testControls.revisionSequence();
 
-    provider.testControls.failAfterStagedOperations(2);
+    testAdapter.failAfterStagedOperations(2);
 
     var failed = await provider.commitBatch({
       operations: [
@@ -787,5 +793,6 @@ async function run(createProvider, assert) {
 module.exports = {
   createBackend: createBackend,
   createReferenceProvider: createReferenceProvider,
+  createReferenceTestAdapter: createReferenceTestAdapter,
   run: run
 };

@@ -26843,13 +26843,14 @@ test('vault repository provider conformance verifies atomic revisions and snapsh
 test('domain provider conformance harness self-tests against its reference provider', async function () {
   const suite = vaultDomainRepositoryConformance;
 
+  const backend = suite.createBackend();
+
   const result = await suite.run(
     function () {
-      return suite.createReferenceProvider(
-        suite.createBackend()
-      );
+      return suite.createReferenceProvider(backend);
     },
-    assert
+    assert,
+    suite.createReferenceTestAdapter(backend)
   );
 
   assert.strictEqual(result.lifecycle, 1);
