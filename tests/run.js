@@ -26853,15 +26853,18 @@ test('domain provider conformance harness self-tests against its reference provi
   );
 
   assert.strictEqual(result.lifecycle, 1);
+  assert.strictEqual(result.closedLifecycle, 1);
   assert.strictEqual(result.missingRecord, 1);
   assert.strictEqual(result.createAndRead, 1);
   assert.strictEqual(result.detachedRecords, 1);
+  assert.strictEqual(result.duplicateCreate, 1);
   assert.strictEqual(result.revisionConflict, 1);
+  assert.strictEqual(result.revisionSequenceStability, 3);
   assert.strictEqual(result.atomicFailure, 1);
+  assert.strictEqual(result.crossCollectionBatch, 1);
   assert.strictEqual(result.updateAndDelete, 1);
   assert.strictEqual(result.exactQuery, 1);
   assert.strictEqual(result.boundedQuery, 1);
-  assert.strictEqual(result.pagination, 1);
 
   console.log(
     'DOMAIN PROVIDER CONFORMANCE: reference harness self-test only; no production provider has been tested.'

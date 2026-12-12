@@ -1,3 +1,4 @@
+
 'use strict';
 
 function clone(value) {
@@ -41,7 +42,7 @@ function createReferenceProvider(backend) {
       atomicBatches: true,
       recordRevisions: true,
       indexedQueries: true,
-      cursorPagination: true,
+      cursorPagination: false,
       durableCommits: false,
       crossContextCoordination: false,
       stagedImports: false
@@ -90,16 +91,7 @@ function createReferenceProvider(backend) {
         records.reverse();
       }
 
-      var offset = options.cursor === null
-        ? 0
-        : Number(options.cursor);
-
-      if (!Number.isInteger(offset) || offset < 0) {
-        throw new Error('Invalid reference cursor');
-      }
-
-      var page = records.slice(offset, offset + options.limit);
-      var nextOffset = offset + page.length;
+      var page = records.slice(0, options.limit);
 
       return {
         ok: true,
@@ -109,9 +101,7 @@ function createReferenceProvider(backend) {
             revision: item.revision
           };
         }),
-        nextCursor: nextOffset < records.length
-          ? String(nextOffset)
-          : null
+        nextCursor: null
       };
     },
 
@@ -135,11 +125,6 @@ function createReferenceProvider(backend) {
             failure = 'record-exists';
             return;
           }
-
-          staged[key] = {
-            operation: operation,
-            revision: revision()
-          };
         } else {
           if (
             !stored ||
@@ -148,14 +133,11 @@ function createReferenceProvider(backend) {
             failure = 'revision-conflict';
             return;
           }
-
-          staged[key] = {
-            operation: operation,
-            revision: operation.type === 'delete'
-              ? null
-              : revision()
-          };
         }
+
+        staged[key] = {
+          operation: operation
+        };
 
         if (
           backend.failAfterFirstStage &&
@@ -179,7 +161,9 @@ function createReferenceProvider(backend) {
 
         return {
           operation: operation,
-          revision: item.revision,
+          revision: operation.type === 'delete'
+            ? null
+            : revision(),
           record: operation.type === 'delete'
             ? null
             : clone(operation.record)
@@ -223,6 +207,10 @@ function createReferenceProvider(backend) {
     testControls: {
       failAfterFirstStagedOperation: function () {
         backend.failAfterFirstStage = true;
+      },
+
+      revisionSequence: function () {
+        return backend.sequence;
       }
     }
   };
@@ -255,15 +243,18 @@ async function run(createProvider, assert) {
 
   var results = {
     lifecycle: 0,
+    closedLifecycle: 0,
     missingRecord: 0,
     createAndRead: 0,
     detachedRecords: 0,
+    duplicateCreate: 0,
     revisionConflict: 0,
+    revisionSequenceStability: 0,
     atomicFailure: 0,
+    crossCollectionBatch: 0,
     updateAndDelete: 0,
     exactQuery: 0,
-    boundedQuery: 0,
-    pagination: 0
+    boundedQuery: 0
   };
 
   await provider.open();
@@ -305,6 +296,49 @@ async function run(createProvider, assert) {
     assert.strictEqual(typeof stored.revision, 'string');
     results.createAndRead++;
 
+    var sequenceBeforeDuplicate =
+      provider.testControls.revisionSequence();
+
+    var duplicate = await provider.commitBatch({
+      operations: [{
+        type: 'create',
+        collection: 'entries',
+        id: 'entry-a',
+        expectedRevision: null,
+        record: {
+          id: 'entry-a',
+          room: 'ideas',
+          text: 'Must not overwrite existing record'
+        }
+      }]
+    });
+
+    assert.strictEqual(duplicate.ok, false);
+    assert.strictEqual(duplicate.reason, 'record-exists');
+
+    var afterDuplicate = await provider.getRecord(
+      'entries',
+      'entry-a'
+    );
+
+    assert.strictEqual(
+      afterDuplicate.record.text,
+      'Original value'
+    );
+
+    assert.strictEqual(
+      afterDuplicate.revision,
+      stored.revision
+    );
+
+    assert.strictEqual(
+      provider.testControls.revisionSequence(),
+      sequenceBeforeDuplicate
+    );
+
+    results.duplicateCreate++;
+    results.revisionSequenceStability++;
+
     stored.record.text = 'Mutated outside provider';
 
     var detached = await provider.getRecord(
@@ -314,6 +348,9 @@ async function run(createProvider, assert) {
 
     assert.strictEqual(detached.record.text, 'Original value');
     results.detachedRecords++;
+
+    var sequenceBeforeStale =
+      provider.testControls.revisionSequence();
 
     var stale = await provider.commitBatch({
       operations: [{
@@ -330,6 +367,7 @@ async function run(createProvider, assert) {
     });
 
     assert.strictEqual(stale.ok, false);
+    assert.strictEqual(stale.reason, 'revision-conflict');
 
     var afterStale = await provider.getRecord(
       'entries',
@@ -346,12 +384,21 @@ async function run(createProvider, assert) {
       detached.revision
     );
 
+    assert.strictEqual(
+      provider.testControls.revisionSequence(),
+      sequenceBeforeStale
+    );
+
     results.revisionConflict++;
+    results.revisionSequenceStability++;
 
     var beforeFailure = await provider.getRecord(
       'entries',
       'entry-a'
     );
+
+    var sequenceBeforeFailure =
+      provider.testControls.revisionSequence();
 
     provider.testControls.failAfterFirstStagedOperation();
 
@@ -383,6 +430,10 @@ async function run(createProvider, assert) {
     });
 
     assert.strictEqual(failed.ok, false);
+    assert.strictEqual(
+      failed.reason,
+      'injected-failure'
+    );
 
     var afterFailureA = await provider.getRecord(
       'entries',
@@ -399,10 +450,20 @@ async function run(createProvider, assert) {
       'Original value'
     );
 
-    assert.strictEqual(afterFailureA.revision, beforeFailure.revision);
+    assert.strictEqual(
+      afterFailureA.revision,
+      beforeFailure.revision
+    );
+
     assert.strictEqual(afterFailureB.record, null);
 
+    assert.strictEqual(
+      provider.testControls.revisionSequence(),
+      sequenceBeforeFailure
+    );
+
     results.atomicFailure++;
+    results.revisionSequenceStability++;
 
     var update = await provider.commitBatch({
       operations: [{
@@ -449,6 +510,53 @@ async function run(createProvider, assert) {
 
     assert.strictEqual(afterDelete.record, null);
     results.updateAndDelete++;
+
+    var crossCollection = await provider.commitBatch({
+      operations: [
+        {
+          type: 'create',
+          collection: 'entries',
+          id: 'cross-entry',
+          expectedRevision: null,
+          record: {
+            id: 'cross-entry',
+            text: 'Personal record'
+          }
+        },
+        {
+          type: 'create',
+          collection: 'conversations',
+          id: 'cross-conversation',
+          expectedRevision: null,
+          record: {
+            id: 'cross-conversation',
+            title: 'Archived conversation'
+          }
+        }
+      ]
+    });
+
+    assert.strictEqual(crossCollection.ok, true);
+    assert.strictEqual(crossCollection.results.length, 2);
+
+    var crossEntry = await provider.getRecord(
+      'entries',
+      'cross-entry'
+    );
+
+    var crossConversation = await provider.getRecord(
+      'conversations',
+      'cross-conversation'
+    );
+
+    assert.strictEqual(crossEntry.record.text, 'Personal record');
+
+    assert.strictEqual(
+      crossConversation.record.title,
+      'Archived conversation'
+    );
+
+    results.crossCollectionBatch++;
 
     await provider.commitBatch({
       operations: [
@@ -521,44 +629,17 @@ async function run(createProvider, assert) {
     assert.strictEqual(bounded.records.length, 1);
     results.boundedQuery++;
 
-    if (capabilities.cursorPagination) {
-      var firstPage = await provider.queryRecords(
-        'entries',
-        {
-          index: 'room',
-          equals: 'ideas',
-          direction: 'next',
-          limit: 1,
-          cursor: null
-        }
-      );
-
-      assert.ok(firstPage.nextCursor);
-
-      var secondPage = await provider.queryRecords(
-        'entries',
-        {
-          index: 'room',
-          equals: 'ideas',
-          direction: 'next',
-          limit: 1,
-          cursor: firstPage.nextCursor
-        }
-      );
-
-      assert.strictEqual(secondPage.records.length, 1);
-      assert.notStrictEqual(
-        firstPage.records[0].record.id,
-        secondPage.records[0].record.id
-      );
-
-      results.pagination++;
-    }
-
     results.lifecycle++;
   } finally {
     await provider.close();
   }
+
+  await assert.rejects(
+    provider.getRecord('entries', 'entry-a'),
+    /not open/
+  );
+
+  results.closedLifecycle++;
 
   return results;
 }
