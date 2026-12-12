@@ -9,7 +9,7 @@ function createBackend() {
   return {
     collections: Object.create(null),
     sequence: 0,
-    failAfterFirstStage: false
+    failAfterStageCount: 0
   };
 }
 
@@ -140,10 +140,11 @@ function createReferenceProvider(backend) {
         };
 
         if (
-          backend.failAfterFirstStage &&
-          index === 0
+          backend.failAfterStageCount > 0 &&
+          Object.keys(staged).length ===
+            backend.failAfterStageCount
         ) {
-          backend.failAfterFirstStage = false;
+          backend.failAfterStageCount = 0;
           failure = 'injected-failure';
         }
       });
@@ -205,8 +206,17 @@ function createReferenceProvider(backend) {
     },
 
     testControls: {
-      failAfterFirstStagedOperation: function () {
-        backend.failAfterFirstStage = true;
+      failAfterStagedOperations: function (count) {
+        if (
+          !Number.isInteger(count) ||
+          count < 1
+        ) {
+          throw new TypeError(
+            'Failure stage count must be a positive integer'
+          );
+        }
+
+        backend.failAfterStageCount = count;
       },
 
       revisionSequence: function () {
@@ -397,10 +407,21 @@ async function run(createProvider, assert) {
       'entry-a'
     );
 
+    var beforeFailureConversation =
+      await provider.getRecord(
+        'conversations',
+        'failure-conversation'
+      );
+
+    assert.strictEqual(
+      beforeFailureConversation.record,
+      null
+    );
+
     var sequenceBeforeFailure =
       provider.testControls.revisionSequence();
 
-    provider.testControls.failAfterFirstStagedOperation();
+    provider.testControls.failAfterStagedOperations(2);
 
     var failed = await provider.commitBatch({
       operations: [
@@ -417,13 +438,12 @@ async function run(createProvider, assert) {
         },
         {
           type: 'create',
-          collection: 'entries',
-          id: 'entry-b',
+          collection: 'conversations',
+          id: 'failure-conversation',
           expectedRevision: null,
           record: {
-            id: 'entry-b',
-            room: 'ideas',
-            text: 'Partial create must not appear'
+            id: 'failure-conversation',
+            title: 'Partial cross-collection create must not appear'
           }
         }
       ]
@@ -440,10 +460,11 @@ async function run(createProvider, assert) {
       'entry-a'
     );
 
-    var afterFailureB = await provider.getRecord(
-      'entries',
-      'entry-b'
-    );
+    var afterFailureConversation =
+      await provider.getRecord(
+        'conversations',
+        'failure-conversation'
+      );
 
     assert.strictEqual(
       afterFailureA.record.text,
@@ -455,7 +476,10 @@ async function run(createProvider, assert) {
       beforeFailure.revision
     );
 
-    assert.strictEqual(afterFailureB.record, null);
+    assert.strictEqual(
+      afterFailureConversation.record,
+      null
+    );
 
     assert.strictEqual(
       provider.testControls.revisionSequence(),
