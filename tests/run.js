@@ -6,6 +6,8 @@ const loadAskEvaluationCorpus = require('./ask-evaluation-50');
 const registryWorkload = require('./schema-v4-registry-workload');
 const vaultRepositoryConformance =
   require('./vault-repository-conformance');
+const vaultDomainRepositoryConformance =
+  require('./vault-domain-repository-conformance');  
 const chatgptExportShards =
   require('./chatgpt-export-shards');
 const chatgptExportManifest =
@@ -26835,6 +26837,34 @@ test('vault repository provider conformance verifies atomic revisions and snapsh
   assert.strictEqual(
     result.postFailureRecoveryChecks,
     1
+  );
+});
+
+test('domain provider conformance harness self-tests against its reference provider', async function () {
+  const suite = vaultDomainRepositoryConformance;
+
+  const result = await suite.run(
+    function () {
+      return suite.createReferenceProvider(
+        suite.createBackend()
+      );
+    },
+    assert
+  );
+
+  assert.strictEqual(result.lifecycle, 1);
+  assert.strictEqual(result.missingRecord, 1);
+  assert.strictEqual(result.createAndRead, 1);
+  assert.strictEqual(result.detachedRecords, 1);
+  assert.strictEqual(result.revisionConflict, 1);
+  assert.strictEqual(result.atomicFailure, 1);
+  assert.strictEqual(result.updateAndDelete, 1);
+  assert.strictEqual(result.exactQuery, 1);
+  assert.strictEqual(result.boundedQuery, 1);
+  assert.strictEqual(result.pagination, 1);
+
+  console.log(
+    'DOMAIN PROVIDER CONFORMANCE: reference harness self-test only; no production provider has been tested.'
   );
 });
 

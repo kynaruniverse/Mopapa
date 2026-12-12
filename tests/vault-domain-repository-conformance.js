@@ -1,0 +1,544 @@
+'use strict';
+
+function clone(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+
+function createBackend() {
+  return {
+    collections: Object.create(null),
+    sequence: 0,
+    failNextBatch: false
+  };
+}
+
+function collectionFor(backend, name) {
+  if (!backend.collections[name]) {
+    backend.collections[name] = Object.create(null);
+  }
+
+  return backend.collections[name];
+}
+
+function createReferenceProvider(backend) {
+  backend = backend || createBackend();
+
+  var opened = false;
+
+  function revision() {
+    backend.sequence++;
+    return 'reference-revision-' + backend.sequence;
+  }
+
+  function getStored(collection, id) {
+    return collectionFor(backend, collection)[id] || null;
+  }
+
+  return {
+    id: 'domain-reference-provider',
+
+    capabilities: {
+      atomicBatches: true,
+      recordRevisions: true,
+      indexedQueries: true,
+      cursorPagination: true,
+      durableCommits: false,
+      crossContextCoordination: false,
+      stagedImports: false
+    },
+
+    open: async function () {
+      opened = true;
+      return { ok: true };
+    },
+
+    close: async function () {
+      opened = false;
+    },
+
+    getRecord: async function (collection, id) {
+      if (!opened) throw new Error('Provider is not open');
+
+      var stored = getStored(collection, id);
+
+      return {
+        ok: true,
+        record: stored ? clone(stored.record) : null,
+        revision: stored ? stored.revision : null
+      };
+    },
+
+    queryRecords: async function (collection, options) {
+      if (!opened) throw new Error('Provider is not open');
+
+      var records = Object.keys(collectionFor(backend, collection))
+        .map(function (id) {
+          return collectionFor(backend, collection)[id];
+        })
+        .filter(function (item) {
+          return Object.prototype.hasOwnProperty.call(
+            item.record,
+            options.index
+          ) && JSON.stringify(item.record[options.index]) ===
+            JSON.stringify(options.equals);
+        })
+        .sort(function (a, b) {
+          return a.record.id.localeCompare(b.record.id);
+        });
+
+      if (options.direction === 'previous') {
+        records.reverse();
+      }
+
+      var offset = options.cursor === null
+        ? 0
+        : Number(options.cursor);
+
+      if (!Number.isInteger(offset) || offset < 0) {
+        throw new Error('Invalid reference cursor');
+      }
+
+      var page = records.slice(offset, offset + options.limit);
+      var nextOffset = offset + page.length;
+
+      return {
+        ok: true,
+        records: page.map(function (item) {
+          return {
+            record: clone(item.record),
+            revision: item.revision
+          };
+        }),
+        nextCursor: nextOffset < records.length
+          ? String(nextOffset)
+          : null
+      };
+    },
+
+    commitBatch: async function (batch) {
+      if (!opened) throw new Error('Provider is not open');
+
+      if (backend.failNextBatch) {
+        backend.failNextBatch = false;
+
+        return {
+          ok: false,
+          reason: 'injected-failure'
+        };
+      }
+
+      var staged = Object.create(null);
+      var results = [];
+
+      batch.operations.forEach(function (operation) {
+        var key = operation.collection + '\u0000' + operation.id;
+        var stored = getStored(
+          operation.collection,
+          operation.id
+        );
+
+        if (operation.type === 'create') {
+          if (stored) {
+            throw new Error('Record already exists');
+          }
+
+          staged[key] = {
+            operation: operation,
+            revision: revision()
+          };
+        } else {
+          if (
+            !stored ||
+            stored.revision !== operation.expectedRevision
+          ) {
+            throw new Error('revision-conflict');
+          }
+
+          staged[key] = {
+            operation: operation,
+            revision: operation.type === 'delete'
+              ? null
+              : revision()
+          };
+        }
+      });
+
+      Object.keys(staged).forEach(function (key) {
+        var item = staged[key];
+        var operation = item.operation;
+        var target = collectionFor(
+          backend,
+          operation.collection
+        );
+
+        if (operation.type === 'delete') {
+          delete target[operation.id];
+        } else {
+          target[operation.id] = {
+            record: clone(operation.record),
+            revision: item.revision
+          };
+        }
+
+        results.push({
+          collection: operation.collection,
+          id: operation.id,
+          revision: item.revision
+        });
+      });
+
+      return {
+        ok: true,
+        commitRevision: revision(),
+        results: results
+      };
+    },
+
+    testControls: {
+      failNextBatch: function () {
+        backend.failNextBatch = true;
+      }
+    }
+  };
+}
+
+async function run(createProvider, assert) {
+  if (
+    typeof createProvider !== 'function' ||
+    !assert
+  ) {
+    throw new TypeError(
+      'A provider factory and assertion library are required'
+    );
+  }
+
+  var provider = createProvider();
+
+  var capabilities = provider.capabilities;
+
+  if (
+    !capabilities ||
+    capabilities.atomicBatches !== true ||
+    capabilities.recordRevisions !== true ||
+    capabilities.indexedQueries !== true
+  ) {
+    throw new Error(
+      'The core conformance suite requires atomic batches, record revisions and indexed queries'
+    );
+  }
+
+  var results = {
+    lifecycle: 0,
+    missingRecord: 0,
+    createAndRead: 0,
+    detachedRecords: 0,
+    revisionConflict: 0,
+    atomicFailure: 0,
+    updateAndDelete: 0,
+    exactQuery: 0,
+    boundedQuery: 0,
+    pagination: 0
+  };
+
+  await provider.open();
+
+  try {
+    var missing = await provider.getRecord(
+      'entries',
+      'missing-entry'
+    );
+
+    assert.strictEqual(missing.ok, true);
+    assert.strictEqual(missing.record, null);
+    assert.strictEqual(missing.revision, null);
+    results.missingRecord++;
+
+    var createResult = await provider.commitBatch({
+      operations: [{
+        type: 'create',
+        collection: 'entries',
+        id: 'entry-a',
+        expectedRevision: null,
+        record: {
+          id: 'entry-a',
+          room: 'ideas',
+          text: 'Original value'
+        }
+      }]
+    });
+
+    assert.strictEqual(createResult.ok, true);
+    assert.strictEqual(createResult.results.length, 1);
+
+    var stored = await provider.getRecord(
+      'entries',
+      'entry-a'
+    );
+
+    assert.strictEqual(stored.record.text, 'Original value');
+    assert.strictEqual(typeof stored.revision, 'string');
+    results.createAndRead++;
+
+    stored.record.text = 'Mutated outside provider';
+
+    var detached = await provider.getRecord(
+      'entries',
+      'entry-a'
+    );
+
+    assert.strictEqual(detached.record.text, 'Original value');
+    results.detachedRecords++;
+
+    var stale = await provider.commitBatch({
+      operations: [{
+        type: 'update',
+        collection: 'entries',
+        id: 'entry-a',
+        expectedRevision: 'stale-revision',
+        record: {
+          id: 'entry-a',
+          room: 'ideas',
+          text: 'Must not be written'
+        }
+      }]
+    });
+
+    assert.strictEqual(stale.ok, false);
+
+    var afterStale = await provider.getRecord(
+      'entries',
+      'entry-a'
+    );
+
+    assert.strictEqual(
+      afterStale.record.text,
+      'Original value'
+    );
+
+    assert.strictEqual(
+      afterStale.revision,
+      detached.revision
+    );
+
+    results.revisionConflict++;
+
+    var beforeFailure = await provider.getRecord(
+      'entries',
+      'entry-a'
+    );
+
+    provider.testControls.failNextBatch();
+
+    var failed = await provider.commitBatch({
+      operations: [
+        {
+          type: 'update',
+          collection: 'entries',
+          id: 'entry-a',
+          expectedRevision: beforeFailure.revision,
+          record: {
+            id: 'entry-a',
+            room: 'ideas',
+            text: 'Partial update must not appear'
+          }
+        },
+        {
+          type: 'create',
+          collection: 'entries',
+          id: 'entry-b',
+          expectedRevision: null,
+          record: {
+            id: 'entry-b',
+            room: 'ideas',
+            text: 'Partial create must not appear'
+          }
+        }
+      ]
+    });
+
+    assert.strictEqual(failed.ok, false);
+
+    var afterFailureA = await provider.getRecord(
+      'entries',
+      'entry-a'
+    );
+
+    var afterFailureB = await provider.getRecord(
+      'entries',
+      'entry-b'
+    );
+
+    assert.strictEqual(
+      afterFailureA.record.text,
+      'Original value'
+    );
+
+    assert.strictEqual(afterFailureA.revision, beforeFailure.revision);
+    assert.strictEqual(afterFailureB.record, null);
+
+    results.atomicFailure++;
+
+    var update = await provider.commitBatch({
+      operations: [{
+        type: 'update',
+        collection: 'entries',
+        id: 'entry-a',
+        expectedRevision: beforeFailure.revision,
+        record: {
+          id: 'entry-a',
+          room: 'ideas',
+          text: 'Updated value'
+        }
+      }]
+    });
+
+    assert.strictEqual(update.ok, true);
+    assert.notStrictEqual(
+      update.results[0].revision,
+      beforeFailure.revision
+    );
+
+    var updated = await provider.getRecord(
+      'entries',
+      'entry-a'
+    );
+
+    assert.strictEqual(updated.record.text, 'Updated value');
+
+    var deleted = await provider.commitBatch({
+      operations: [{
+        type: 'delete',
+        collection: 'entries',
+        id: 'entry-a',
+        expectedRevision: updated.revision
+      }]
+    });
+
+    assert.strictEqual(deleted.ok, true);
+
+    var afterDelete = await provider.getRecord(
+      'entries',
+      'entry-a'
+    );
+
+    assert.strictEqual(afterDelete.record, null);
+    results.updateAndDelete++;
+
+    await provider.commitBatch({
+      operations: [
+        {
+          type: 'create',
+          collection: 'entries',
+          id: 'query-a',
+          expectedRevision: null,
+          record: {
+            id: 'query-a',
+            room: 'ideas',
+            text: 'First'
+          }
+        },
+        {
+          type: 'create',
+          collection: 'entries',
+          id: 'query-b',
+          expectedRevision: null,
+          record: {
+            id: 'query-b',
+            room: 'ideas',
+            text: 'Second'
+          }
+        },
+        {
+          type: 'create',
+          collection: 'entries',
+          id: 'query-c',
+          expectedRevision: null,
+          record: {
+            id: 'query-c',
+            room: 'work',
+            text: 'Different index value'
+          }
+        }
+      ]
+    });
+
+    var exact = await provider.queryRecords(
+      'entries',
+      {
+        index: 'room',
+        equals: 'ideas',
+        direction: 'next',
+        limit: 10,
+        cursor: null
+      }
+    );
+
+    assert.strictEqual(exact.records.length, 2);
+
+    exact.records.forEach(function (item) {
+      assert.strictEqual(item.record.room, 'ideas');
+    });
+
+    results.exactQuery++;
+
+    var bounded = await provider.queryRecords(
+      'entries',
+      {
+        index: 'room',
+        equals: 'ideas',
+        direction: 'next',
+        limit: 1,
+        cursor: null
+      }
+    );
+
+    assert.strictEqual(bounded.records.length, 1);
+    results.boundedQuery++;
+
+    if (capabilities.cursorPagination) {
+      var firstPage = await provider.queryRecords(
+        'entries',
+        {
+          index: 'room',
+          equals: 'ideas',
+          direction: 'next',
+          limit: 1,
+          cursor: null
+        }
+      );
+
+      assert.ok(firstPage.nextCursor);
+
+      var secondPage = await provider.queryRecords(
+        'entries',
+        {
+          index: 'room',
+          equals: 'ideas',
+          direction: 'next',
+          limit: 1,
+          cursor: firstPage.nextCursor
+        }
+      );
+
+      assert.strictEqual(secondPage.records.length, 1);
+      assert.notStrictEqual(
+        firstPage.records[0].record.id,
+        secondPage.records[0].record.id
+      );
+
+      results.pagination++;
+    }
+
+    results.lifecycle++;
+  } finally {
+    await provider.close();
+  }
+
+  return results;
+}
+
+module.exports = {
+  createBackend: createBackend,
+  createReferenceProvider: createReferenceProvider,
+  run: run
+};
