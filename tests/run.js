@@ -78,6 +78,7 @@ function boot(storage, storageApi) {
   [
     'understand/rooms',
     'core/vault-repository-contract',
+    'core/vault-domain-repository-contract',
     'app/application-lifecycle',
     'store/utilities',
     'store/archive-validation',
@@ -26837,6 +26838,569 @@ test('vault repository provider conformance verifies atomic revisions and snapsh
   );
 });
 
+function createDomainTestProvider(overrides) {
+  overrides = overrides || {};
+
+  var provider = {
+    id: 'domain-test-provider',
+
+    capabilities: {
+      atomicBatches: true,
+      recordRevisions: true,
+      indexedQueries: true,
+      cursorPagination: true,
+      durableCommits: false,
+      crossContextCoordination: false,
+      stagedImports: true
+    },
+
+    open: function () {
+      return Promise.resolve({ ok: true });
+    },
+
+    close: function () {
+      return Promise.resolve();
+    },
+
+    getRecord: function (collection, id) {
+      return Promise.resolve({
+        ok: true,
+        record: { id: id, value: 'stored' },
+        revision: 'record-revision-1'
+      });
+    },
+
+    queryRecords: function () {
+      return Promise.resolve({
+        ok: true,
+        records: [],
+        nextCursor: null
+      });
+    },
+
+    commitBatch: function (batch) {
+      return Promise.resolve({
+        ok: true,
+        commitRevision: 'commit-revision-1',
+        results: batch.operations.map(function (operation) {
+          return {
+            collection: operation.collection,
+            id: operation.id,
+            revision: operation.type === 'delete'
+              ? null
+              : 'record-revision-2'
+          };
+        })
+      });
+    },
+
+    startImport: function () {
+      return Promise.resolve({
+        ok: true,
+        importId: 'import-1'
+      });
+    },
+
+    appendImport: function () {
+      return Promise.resolve({ ok: true });
+    },
+
+    finalizeImport: function () {
+      return Promise.resolve({
+        ok: true,
+        commitRevision: 'import-commit-1'
+      });
+    },
+
+    abortImport: function () {
+      return Promise.resolve({ ok: true });
+    }
+  };
+
+  Object.keys(overrides).forEach(function (key) {
+    provider[key] = overrides[key];
+  });
+
+  return provider;
+}
+
+test('domain repository contract rejects incomplete providers and capabilities', function () {
+  const w = boot();
+
+  assert.throws(function () {
+    w.Mopapa.vaultDomainRepository.create({});
+  }, /valid repository provider/);
+
+  const provider = createDomainTestProvider({
+    capabilities: {
+      atomicBatches: true
+    }
+  });
+
+  assert.throws(function () {
+    w.Mopapa.vaultDomainRepository.create(provider);
+  }, /capabilities are incomplete/);
+});
+
+test('domain repository contract requires opening before operations', async function () {
+  const w = boot();
+
+  const repository =
+    w.Mopapa.vaultDomainRepository.create(
+      createDomainTestProvider()
+    );
+
+  await assert.rejects(
+    repository.get('entries', 'entry-1'),
+    /not open/
+  );
+
+  await assert.rejects(
+    repository.query('entries', {
+      index: 'room',
+      equals: 'ideas',
+      limit: 20
+    }),
+    /not open/
+  );
+
+  await repository.open();
+
+  const result = await repository.get('entries', 'entry-1');
+
+  assert.strictEqual(result.record.id, 'entry-1');
+  assert.strictEqual(result.revision, 'record-revision-1');
+
+  await repository.close();
+
+  await assert.rejects(
+    repository.get('entries', 'entry-1'),
+    /not open/
+  );
+});
+
+test('domain repository contract returns detached records and query results', async function () {
+  const w = boot();
+
+  const stored = {
+    id: 'entry-1',
+    value: 'original'
+  };
+
+  const repository =
+    w.Mopapa.vaultDomainRepository.create(
+      createDomainTestProvider({
+        getRecord: function () {
+          return Promise.resolve({
+            ok: true,
+            record: stored,
+            revision: 'revision-1'
+          });
+        },
+
+        queryRecords: function () {
+          return Promise.resolve({
+            ok: true,
+            records: [{
+              record: stored,
+              revision: 'revision-1'
+            }],
+            nextCursor: 'cursor-2'
+          });
+        }
+      })
+    );
+
+  await repository.open();
+
+  const result = await repository.get('entries', 'entry-1');
+  result.record.value = 'changed';
+
+  assert.strictEqual(stored.value, 'original');
+
+  const page = await repository.query('entries', {
+    index: 'room',
+    equals: 'ideas',
+    direction: 'next',
+    limit: 10,
+    cursor: null
+  });
+
+  assert.strictEqual(page.records.length, 1);
+  assert.strictEqual(page.records[0].record.value, 'original');
+  assert.strictEqual(page.nextCursor, 'cursor-2');
+
+  page.records[0].record.value = 'changed again';
+
+  assert.strictEqual(stored.value, 'original');
+
+  await repository.close();
+});
+
+test('domain repository contract rejects unbounded and malformed queries', async function () {
+  const w = boot();
+
+  const repository =
+    w.Mopapa.vaultDomainRepository.create(
+      createDomainTestProvider({
+        capabilities: {
+          atomicBatches: true,
+          recordRevisions: true,
+          indexedQueries: true,
+          cursorPagination: false,
+          durableCommits: false,
+          crossContextCoordination: false,
+          stagedImports: true
+        }
+      })
+    );
+
+  await repository.open();
+
+  const invalidQueries = [
+    {},
+    {
+      index: 'room',
+      equals: 'ideas',
+      limit: 0
+    },
+    {
+      index: 'room',
+      equals: 'ideas',
+      limit: 101
+    },
+    {
+      index: 'room',
+      equals: 'ideas',
+      limit: 1.5
+    },
+    {
+      index: 'room',
+      equals: 'ideas',
+      limit: 10,
+      direction: 'sideways'
+    },
+    {
+      index: 'room',
+      equals: 'ideas',
+      limit: 10,
+      cursor: ' invalid '
+    }
+  ];
+
+  for (const query of invalidQueries) {
+    await assert.rejects(
+      repository.query('entries', query)
+    );
+  }
+
+  await assert.rejects(
+    repository.query('entries', {
+      index: 'room',
+      equals: 'ideas',
+      limit: 10,
+      cursor: 'cursor-1'
+    }),
+    /not supported/
+  );
+
+  await repository.close();
+});
+
+test('domain repository contract validates and detaches atomic batches', async function () {
+  const w = boot();
+
+  var submitted = null;
+
+  const repository =
+    w.Mopapa.vaultDomainRepository.create(
+      createDomainTestProvider({
+        commitBatch: function (batch) {
+          submitted = batch;
+
+          return Promise.resolve({
+            ok: true,
+            commitRevision: 'commit-2',
+            results: batch.operations.map(function (operation) {
+              return {
+                collection: operation.collection,
+                id: operation.id,
+                revision: 'new-revision'
+              };
+            })
+          });
+        }
+      })
+    );
+
+  await repository.open();
+
+  const batch = {
+    operations: [{
+      type: 'create',
+      collection: 'entries',
+      id: 'entry-1',
+      expectedRevision: null,
+      record: {
+        id: 'entry-1',
+        text: 'Original'
+      }
+    }]
+  };
+
+  const pending = repository.commitBatch(batch);
+
+  batch.operations[0].record.text = 'Changed after submission';
+
+  const result = await pending;
+
+  assert.strictEqual(result.ok, true);
+  assert.strictEqual(result.commitRevision, 'commit-2');
+  assert.strictEqual(submitted.operations[0].record.text, 'Original');
+
+  await repository.close();
+});
+
+test('domain repository contract rejects unsafe and ambiguous batches', async function () {
+  const w = boot();
+  var providerCalls = 0;
+
+  const repository =
+    w.Mopapa.vaultDomainRepository.create(
+      createDomainTestProvider({
+        commitBatch: function () {
+          providerCalls++;
+          return Promise.resolve({
+            ok: true,
+            commitRevision: 'commit-1',
+            results: []
+          });
+        }
+      })
+    );
+
+  await repository.open();
+
+  const invalidBatches = [
+    { operations: [] },
+    {
+      operations: [{
+        type: 'create',
+        collection: 'entries',
+        id: 'entry-1',
+        expectedRevision: 'unexpected',
+        record: { id: 'entry-1' }
+      }]
+    },
+    {
+      operations: [{
+        type: 'update',
+        collection: 'entries',
+        id: 'entry-1',
+        expectedRevision: null,
+        record: { id: 'entry-1' }
+      }]
+    },
+    {
+      operations: [{
+        type: 'delete',
+        collection: 'entries',
+        id: 'entry-1',
+        expectedRevision: null
+      }]
+    },
+    {
+      operations: [{
+        type: 'update',
+        collection: 'entries',
+        id: 'entry-1',
+        expectedRevision: 'revision-1',
+        record: { id: 'different-id' }
+      }]
+    },
+    {
+      operations: [
+        {
+          type: 'delete',
+          collection: 'entries',
+          id: 'entry-1',
+          expectedRevision: 'revision-1'
+        },
+        {
+          type: 'delete',
+          collection: 'entries',
+          id: 'entry-1',
+          expectedRevision: 'revision-1'
+        }
+      ]
+    },
+    {
+      operations: [{
+        type: 'delete',
+        collection: '../entries',
+        id: 'entry-1',
+        expectedRevision: 'revision-1'
+      }]
+    }
+  ];
+
+  for (const batch of invalidBatches) {
+    await assert.rejects(
+      repository.commitBatch(batch)
+    );
+  }
+
+  assert.strictEqual(providerCalls, 0);
+
+  await repository.close();
+});
+
+test('domain repository contract rejects malformed provider batch results', async function () {
+  const w = boot();
+
+  const repository =
+    w.Mopapa.vaultDomainRepository.create(
+      createDomainTestProvider({
+        commitBatch: function () {
+          return Promise.resolve({
+            ok: true,
+            commitRevision: 'commit-1',
+            results: []
+          });
+        }
+      })
+    );
+
+  await repository.open();
+
+  await assert.rejects(
+    repository.commitBatch({
+      operations: [{
+        type: 'create',
+        collection: 'entries',
+        id: 'entry-1',
+        expectedRevision: null,
+        record: { id: 'entry-1' }
+      }]
+    }),
+    /invalid committed batch/
+  );
+
+  await repository.close();
+});
+
+test('domain repository contract stages and finalises imports through explicit operations', async function () {
+  const w = boot();
+  const calls = [];
+
+  const repository =
+    w.Mopapa.vaultDomainRepository.create(
+      createDomainTestProvider({
+        startImport: function (metadata) {
+          calls.push(['start', metadata.source]);
+
+          return Promise.resolve({
+            ok: true,
+            importId: 'import-1'
+          });
+        },
+
+        appendImport: function (id, records) {
+          calls.push(['append', id, records.length]);
+
+          return Promise.resolve({ ok: true });
+        },
+
+        finalizeImport: function (id) {
+          calls.push(['finalize', id]);
+
+          return Promise.resolve({
+            ok: true,
+            commitRevision: 'import-commit-1'
+          });
+        },
+
+        abortImport: function (id) {
+          calls.push(['abort', id]);
+
+          return Promise.resolve({ ok: true });
+        }
+      })
+    );
+
+  await repository.open();
+
+  const started = await repository.startImport({
+    source: 'chatgpt-export'
+  });
+
+  assert.strictEqual(started.importId, 'import-1');
+
+  const records = [{
+    id: 'conversation-1',
+    title: 'Original conversation'
+  }];
+
+  await repository.appendImport(started.importId, records);
+
+  records[0].title = 'Changed after submission';
+
+  const finalised = await repository.finalizeImport(
+    started.importId
+  );
+
+  assert.strictEqual(finalised.ok, true);
+  assert.strictEqual(
+    finalised.commitRevision,
+    'import-commit-1'
+  );
+
+  await repository.abortImport(started.importId);
+
+  assert.deepStrictEqual(
+    calls,
+    [
+      ['start', 'chatgpt-export'],
+      ['append', 'import-1', 1],
+      ['finalize', 'import-1'],
+      ['abort', 'import-1']
+    ]
+  );
+
+  await repository.close();
+});
+
+test('domain repository contract rejects staged imports when the provider does not support them', async function () {
+  const w = boot();
+
+  const capabilities = {
+    atomicBatches: true,
+    recordRevisions: true,
+    indexedQueries: true,
+    cursorPagination: true,
+    durableCommits: false,
+    crossContextCoordination: false,
+    stagedImports: false
+  };
+
+  const repository =
+    w.Mopapa.vaultDomainRepository.create(
+      createDomainTestProvider({
+        capabilities: capabilities
+      })
+    );
+
+  await repository.open();
+
+  await assert.rejects(
+    repository.startImport({
+      source: 'test'
+    }),
+    /not supported/
+  );
+
+  await repository.close();
+});
 
 test('vault repository bootstrap verifies the real legacy store snapshot without changing storage', async function () {
   const w = boot();
