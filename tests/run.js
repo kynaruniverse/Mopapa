@@ -27305,8 +27305,8 @@ test('domain repository contract stages and finalises imports through explicit o
           });
         },
 
-        appendImport: function (id, records) {
-          calls.push(['append', id, records.length]);
+        appendImport: function (id, chunkId, records) {
+          calls.push(['append', id, chunkId, records.length]);
 
           return Promise.resolve({ ok: true });
         },
@@ -27331,7 +27331,8 @@ test('domain repository contract stages and finalises imports through explicit o
   await repository.open();
 
   const started = await repository.startImport({
-    source: 'chatgpt-export'
+    source: 'chatgpt-export',
+    idempotencyKey: 'chatgpt-export-session-1'
   });
 
   assert.strictEqual(started.importId, 'import-1');
@@ -27341,8 +27342,12 @@ test('domain repository contract stages and finalises imports through explicit o
     title: 'Original conversation'
   }];
 
-  await repository.appendImport(started.importId, records);
-
+  await repository.appendImport(
+    started.importId,
+    'chunk-1',
+    records
+  );
+  
   records[0].title = 'Changed after submission';
 
   const finalised = await repository.finalizeImport(
@@ -27361,7 +27366,7 @@ test('domain repository contract stages and finalises imports through explicit o
     calls,
     [
       ['start', 'chatgpt-export'],
-      ['append', 'import-1', 1],
+      ['append', 'import-1', 'chunk-1', 1],
       ['finalize', 'import-1'],
       ['abort', 'import-1']
     ]
@@ -27397,6 +27402,172 @@ test('domain repository contract rejects staged imports when the provider does n
       source: 'test'
     }),
     /not supported/
+  );
+
+  await repository.close();
+});
+
+test('domain repository contract requires stable import and chunk identities', async function () {
+  const w = boot();
+
+  const repository =
+    w.Mopapa.vaultDomainRepository.create(
+      createDomainTestProvider()
+    );
+
+  await repository.open();
+
+  await assert.rejects(
+    repository.startImport({
+      source: 'chatgpt-export'
+    }),
+    /idempotency key/
+  );
+
+  await assert.rejects(
+    repository.appendImport(
+      'import-1',
+      '',
+      [{ id: 'record-1' }]
+    ),
+    /Invalid import chunk/
+  );
+
+  await assert.rejects(
+    repository.appendImport(
+      'import-1',
+      'chunk-1',
+      []
+    ),
+    /Invalid import chunk/
+  );
+
+  await repository.close();
+});
+
+test('domain repository contract waits for opening and active operations before closing', async function () {
+  const w = boot();
+
+  let resolveOpen;
+  let resolveRead;
+  let closeCalls = 0;
+
+  const repository =
+    w.Mopapa.vaultDomainRepository.create(
+      createDomainTestProvider({
+        open: function () {
+          return new Promise(function (resolve) {
+            resolveOpen = resolve;
+          });
+        },
+
+        getRecord: function () {
+          return new Promise(function (resolve) {
+            resolveRead = resolve;
+          });
+        },
+
+        close: function () {
+          closeCalls++;
+
+          return Promise.resolve();
+        }
+      })
+    );
+
+  const opening = repository.open();
+  const closing = repository.close();
+
+  resolveOpen({ ok: true });
+
+  await opening;
+  await closing;
+
+  assert.strictEqual(closeCalls, 1);
+
+  await assert.rejects(
+    repository.get('entries', 'entry-1'),
+    /not open/
+  );
+
+  await repository.open();
+
+  const reading = repository.get('entries', 'entry-1');
+  const closingAgain = repository.close();
+
+  resolveRead({
+    ok: true,
+    record: {
+      id: 'entry-1',
+      value: 'stored'
+    },
+    revision: 'revision-1'
+  });
+
+  const result = await reading;
+  await closingAgain;
+
+  assert.strictEqual(result.record.id, 'entry-1');
+  assert.strictEqual(closeCalls, 2);
+});
+
+test('domain repository contract rejects provider records with mismatched IDs', async function () {
+  const w = boot();
+
+  const repository =
+    w.Mopapa.vaultDomainRepository.create(
+      createDomainTestProvider({
+        getRecord: function () {
+          return Promise.resolve({
+            ok: true,
+            record: {
+              id: 'different-entry',
+              value: 'stored'
+            },
+            revision: 'revision-1'
+          });
+        }
+      })
+    );
+
+  await repository.open();
+
+  await assert.rejects(
+    repository.get('entries', 'entry-1'),
+    /wrong ID/
+  );
+
+  await repository.close();
+});
+
+test('domain repository contract accepts opaque pagination cursors', async function () {
+  const w = boot();
+
+  const repository =
+    w.Mopapa.vaultDomainRepository.create(
+      createDomainTestProvider({
+        queryRecords: function () {
+          return Promise.resolve({
+            ok: true,
+            records: [],
+            nextCursor: 'eyJrZXkiOiJ2YWx1ZSJ9+/='
+          });
+        }
+      })
+    );
+
+  await repository.open();
+
+  const page = await repository.query('entries', {
+    index: 'room',
+    equals: 'ideas',
+    limit: 10,
+    cursor: null
+  });
+
+  assert.strictEqual(
+    page.nextCursor,
+    'eyJrZXkiOiJ2YWx1ZSJ9+/='
   );
 
   await repository.close();

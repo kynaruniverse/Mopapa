@@ -47,6 +47,12 @@ Mopapa.vaultDomainRepository = (function () {
       COLLECTION_PATTERN.test(value);
   }
 
+  function validCursor(value) {
+    return typeof value === 'string' &&
+      value.length > 0 &&
+      value.length <= 4096;
+  }
+
   function validRevision(value, allowNull) {
     return (
       allowNull &&
@@ -158,7 +164,7 @@ Mopapa.vaultDomainRepository = (function () {
     if (
       options.cursor !== undefined &&
       options.cursor !== null &&
-      !validId(options.cursor)
+      !validCursor(options.cursor)
     ) {
       throw new TypeError('Invalid query cursor');
     }
@@ -363,6 +369,8 @@ Mopapa.vaultDomainRepository = (function () {
     var opened = false;
     var opening = null;
     var closing = null;
+    var activeCalls = 0;
+    var drainWaiters = [];
 
     function requireOpen() {
       if (!opened || closing) {
@@ -372,13 +380,53 @@ Mopapa.vaultDomainRepository = (function () {
       }
     }
 
-    function providerCall(method, args) {
-      return Promise.resolve().then(function () {
-        return provider[method].apply(provider, args);
+    function notifyDrained() {
+      if (activeCalls !== 0) return;
+
+      var waiters = drainWaiters;
+      drainWaiters = [];
+
+      waiters.forEach(function (resolve) {
+        resolve();
       });
     }
 
+    function waitForDrain() {
+      if (activeCalls === 0) {
+        return Promise.resolve();
+      }
+
+      return new Promise(function (resolve) {
+        drainWaiters.push(resolve);
+      });
+    }
+
+    function providerCall(method, args) {
+      activeCalls++;
+
+      return Promise.resolve()
+        .then(function () {
+          return provider[method].apply(provider, args);
+        })
+        .then(
+          function (result) {
+            activeCalls--;
+            notifyDrained();
+            return result;
+          },
+          function (error) {
+            activeCalls--;
+            notifyDrained();
+            throw error;
+          }
+        );
+    }
+
     function open() {
+      if (closing) {
+        return closing.then(open);
+      }
+
       if (opened) {
         return Promise.resolve({
           ok: true,
@@ -417,6 +465,48 @@ Mopapa.vaultDomainRepository = (function () {
       return opening;
     }
 
+    function closeOpened() {
+      return waitForDrain().then(function () {
+        return Promise.resolve().then(function () {
+          return provider.close();
+        });
+      }).then(function () {
+        opened = false;
+      });
+    }
+
+    function close() {
+      if (closing) return closing;
+
+      if (opening) {
+        closing = opening.then(
+          function () {
+            return closeOpened();
+          },
+          function () {
+            return undefined;
+          }
+        );
+      } else if (opened) {
+        closing = closeOpened();
+      } else {
+        return Promise.resolve();
+      }
+
+      closing = closing.then(
+        function (result) {
+          closing = null;
+          return result;
+        },
+        function (error) {
+          closing = null;
+          throw error;
+        }
+      );
+
+      return closing;
+    }
+
     function get(collection, id) {
       var unavailable = requireOpen();
       if (unavailable) return unavailable;
@@ -428,7 +518,20 @@ Mopapa.vaultDomainRepository = (function () {
       }
 
       return providerCall('getRecord', [collection, id])
-        .then(validateRecordResult);
+        .then(function (result) {
+          var validated = validateRecordResult(result);
+
+          if (
+            validated.record !== null &&
+            validated.record.id !== id
+          ) {
+            throw new TypeError(
+              'Provider returned a record with the wrong ID'
+            );
+          }
+
+          return validated;
+        });
     }
 
     function query(collection, options) {
@@ -475,7 +578,7 @@ Mopapa.vaultDomainRepository = (function () {
           result.records.length > queryOptions.limit ||
           (
             result.nextCursor !== null &&
-            !validId(result.nextCursor)
+            !validCursor(result.nextCursor)
           )
         ) {
           throw new TypeError('Provider returned an invalid query result');
@@ -576,8 +679,9 @@ Mopapa.vaultDomainRepository = (function () {
               item.collection !== submitted.operations[index].collection ||
               item.id !== submitted.operations[index].id ||
               (
-                submitted.operations[index].type !== 'delete' &&
-                !validRevision(item.revision, false)
+                submitted.operations[index].type === 'delete'
+                  ? item.revision !== null
+                  : !validRevision(item.revision, false)
               )
             ) {
               throw new TypeError(
@@ -616,26 +720,41 @@ Mopapa.vaultDomainRepository = (function () {
     }
 
     function startImport(metadata) {
-      if (!isObject(metadata)) {
+      if (
+        !isObject(metadata) ||
+        !validId(metadata.idempotencyKey)
+      ) {
         return Promise.reject(
-          new TypeError('Import metadata is required')
+          new TypeError(
+            'Import metadata requires a valid idempotency key'
+          )
         );
       }
 
       return importCall('startImport', [clone(metadata)])
         .then(function (result) {
-          if (!isObject(result) || result.ok !== true ||
-              !validId(result.importId)) {
-            throw new TypeError('Provider returned an invalid import handle');
+          if (
+            !isObject(result) ||
+            result.ok !== true ||
+            !validId(result.importId)
+          ) {
+            throw new TypeError(
+              'Provider returned an invalid import handle'
+            );
           }
 
           return { importId: result.importId };
         });
     }
 
-    function appendImport(importId, records) {
-      if (!validId(importId) || !Array.isArray(records) ||
-          !records.length || records.length > 500) {
+    function appendImport(importId, chunkId, records) {
+      if (
+        !validId(importId) ||
+        !validId(chunkId) ||
+        !Array.isArray(records) ||
+        !records.length ||
+        records.length > 500
+      ) {
         return Promise.reject(
           new TypeError('Invalid import chunk')
         );
@@ -651,7 +770,7 @@ Mopapa.vaultDomainRepository = (function () {
 
       return importCall(
         'appendImport',
-        [importId, copied]
+        [importId, chunkId, copied]
       ).then(function (result) {
         if (!isObject(result) || result.ok !== true) {
           throw new Error('Import chunk was not accepted');
@@ -703,21 +822,6 @@ Mopapa.vaultDomainRepository = (function () {
 
           return { ok: true };
         });
-    }
-
-    function close() {
-      if (closing) return closing;
-      if (!opened) return Promise.resolve();
-
-      closing = providerCall('close', []).then(function () {
-        opened = false;
-        closing = null;
-      }, function (error) {
-        closing = null;
-        throw error;
-      });
-
-      return closing;
     }
 
     return {
