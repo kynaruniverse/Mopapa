@@ -8,7 +8,7 @@ function createBackend() {
   return {
     collections: Object.create(null),
     sequence: 0,
-    failNextBatch: false
+    failAfterFirstStage: false
   };
 }
 
@@ -118,19 +118,12 @@ function createReferenceProvider(backend) {
     commitBatch: async function (batch) {
       if (!opened) throw new Error('Provider is not open');
 
-      if (backend.failNextBatch) {
-        backend.failNextBatch = false;
-
-        return {
-          ok: false,
-          reason: 'injected-failure'
-        };
-      }
-
       var staged = Object.create(null);
-      var results = [];
+      var failure = null;
 
-      batch.operations.forEach(function (operation) {
+      batch.operations.forEach(function (operation, index) {
+        if (failure) return;
+
         var key = operation.collection + '\u0000' + operation.id;
         var stored = getStored(
           operation.collection,
@@ -139,7 +132,8 @@ function createReferenceProvider(backend) {
 
         if (operation.type === 'create') {
           if (stored) {
-            throw new Error('Record already exists');
+            failure = 'record-exists';
+            return;
           }
 
           staged[key] = {
@@ -151,7 +145,8 @@ function createReferenceProvider(backend) {
             !stored ||
             stored.revision !== operation.expectedRevision
           ) {
-            throw new Error('revision-conflict');
+            failure = 'revision-conflict';
+            return;
           }
 
           staged[key] = {
@@ -161,10 +156,47 @@ function createReferenceProvider(backend) {
               : revision()
           };
         }
+
+        if (
+          backend.failAfterFirstStage &&
+          index === 0
+        ) {
+          backend.failAfterFirstStage = false;
+          failure = 'injected-failure';
+        }
       });
 
-      Object.keys(staged).forEach(function (key) {
+      if (failure) {
+        return {
+          ok: false,
+          reason: failure
+        };
+      }
+
+      var prepared = Object.keys(staged).map(function (key) {
         var item = staged[key];
+        var operation = item.operation;
+
+        return {
+          operation: operation,
+          revision: item.revision,
+          record: operation.type === 'delete'
+            ? null
+            : clone(operation.record)
+        };
+      });
+
+      var results = prepared.map(function (item) {
+        var operation = item.operation;
+
+        return {
+          collection: operation.collection,
+          id: operation.id,
+          revision: item.revision
+        };
+      });
+
+      prepared.forEach(function (item) {
         var operation = item.operation;
         var target = collectionFor(
           backend,
@@ -175,16 +207,10 @@ function createReferenceProvider(backend) {
           delete target[operation.id];
         } else {
           target[operation.id] = {
-            record: clone(operation.record),
+            record: item.record,
             revision: item.revision
           };
         }
-
-        results.push({
-          collection: operation.collection,
-          id: operation.id,
-          revision: item.revision
-        });
       });
 
       return {
@@ -195,8 +221,8 @@ function createReferenceProvider(backend) {
     },
 
     testControls: {
-      failNextBatch: function () {
-        backend.failNextBatch = true;
+      failAfterFirstStagedOperation: function () {
+        backend.failAfterFirstStage = true;
       }
     }
   };
@@ -327,7 +353,7 @@ async function run(createProvider, assert) {
       'entry-a'
     );
 
-    provider.testControls.failNextBatch();
+    provider.testControls.failAfterFirstStagedOperation();
 
     var failed = await provider.commitBatch({
       operations: [
