@@ -26861,6 +26861,7 @@ test('domain provider conformance harness self-tests against its reference provi
   assert.strictEqual(result.revisionConflict, 1);
   assert.strictEqual(result.revisionSequenceStability, 3);
   assert.strictEqual(result.atomicFailure, 1);
+  assert.strictEqual(result.atomicRevisionConflict, 1);
   assert.strictEqual(result.crossCollectionBatch, 1);
   assert.strictEqual(result.updateAndDelete, 1);
   assert.strictEqual(result.exactQuery, 1);
