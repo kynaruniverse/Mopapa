@@ -482,7 +482,25 @@ Mopapa.vaultDomainRepository = (function () {
         }
 
         return {
-          records: result.records.map(validateRecordResult),
+          records: result.records.map(function (item) {
+            if (
+              !isObject(item) ||
+              !Object.prototype.hasOwnProperty.call(item, 'record') ||
+              !Object.prototype.hasOwnProperty.call(item, 'revision') ||
+              !isObject(item.record) ||
+              !validId(item.record.id) ||
+              !validRevision(item.revision, false)
+            ) {
+              throw new TypeError(
+                'Provider returned an invalid query record'
+              );
+            }
+
+            return {
+              record: clone(item.record),
+              revision: item.revision
+            };
+          }),
           nextCursor: result.nextCursor
         };
       });
