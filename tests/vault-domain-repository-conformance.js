@@ -314,8 +314,9 @@ async function run(createProvider, assert, testAdapter) {
     assert.strictEqual(typeof stored.revision, 'string');
     results.createAndRead++;
 
-    var sequenceBeforeDuplicate =
-      testAdapter.revisionSequence();
+    var sequenceBeforeDuplicate = testAdapter
+      ? testAdapter.revisionSequence()
+      : null;
 
     var duplicate = await provider.commitBatch({
       operations: [{
@@ -349,13 +350,16 @@ async function run(createProvider, assert, testAdapter) {
       stored.revision
     );
 
-    assert.strictEqual(
-      testAdapter.revisionSequence(),
-      sequenceBeforeDuplicate
-    );
+    if (testAdapter) {
+      assert.strictEqual(
+        testAdapter.revisionSequence(),
+        sequenceBeforeDuplicate
+      );
+
+      results.revisionSequenceStability++;
+    }
 
     results.duplicateCreate++;
-    results.revisionSequenceStability++;
 
     stored.record.text = 'Mutated outside provider';
 
@@ -367,8 +371,9 @@ async function run(createProvider, assert, testAdapter) {
     assert.strictEqual(detached.record.text, 'Original value');
     results.detachedRecords++;
 
-    var sequenceBeforeStale =
-      testAdapter.revisionSequence();
+    var sequenceBeforeStale = testAdapter
+      ? testAdapter.revisionSequence()
+      : null;
 
     var stale = await provider.commitBatch({
       operations: [{
@@ -402,101 +407,105 @@ async function run(createProvider, assert, testAdapter) {
       detached.revision
     );
 
-    assert.strictEqual(
-      provider.testControls.revisionSequence(),
-      sequenceBeforeStale
-    );
+    if (testAdapter) {
+      assert.strictEqual(
+        testAdapter.revisionSequence(),
+        sequenceBeforeStale
+      );
+
+      results.revisionSequenceStability++;
+    }
 
     results.revisionConflict++;
-    results.revisionSequenceStability++;
 
     var beforeFailure = await provider.getRecord(
       'entries',
       'entry-a'
     );
 
-    var beforeFailureConversation =
-      await provider.getRecord(
-        'conversations',
-        'failure-conversation'
+    if (testAdapter) {
+      var beforeFailureConversation =
+        await provider.getRecord(
+          'conversations',
+          'failure-conversation'
+        );
+
+      assert.strictEqual(
+        beforeFailureConversation.record,
+        null
       );
 
-    assert.strictEqual(
-      beforeFailureConversation.record,
-      null
-    );
+      var sequenceBeforeFailure =
+        testAdapter.revisionSequence();
 
-    var sequenceBeforeFailure =
-      provider.testControls.revisionSequence();
+      testAdapter.failAfterStagedOperations(2);
 
-    testAdapter.failAfterStagedOperations(2);
-
-    var failed = await provider.commitBatch({
-      operations: [
-        {
-          type: 'update',
-          collection: 'entries',
-          id: 'entry-a',
-          expectedRevision: beforeFailure.revision,
-          record: {
+      var failed = await provider.commitBatch({
+        operations: [
+          {
+            type: 'update',
+            collection: 'entries',
             id: 'entry-a',
-            room: 'ideas',
-            text: 'Partial update must not appear'
-          }
-        },
-        {
-          type: 'create',
-          collection: 'conversations',
-          id: 'failure-conversation',
-          expectedRevision: null,
-          record: {
+            expectedRevision: beforeFailure.revision,
+            record: {
+              id: 'entry-a',
+              room: 'ideas',
+              text: 'Partial update must not appear'
+            }
+          },
+          {
+            type: 'create',
+            collection: 'conversations',
             id: 'failure-conversation',
-            title: 'Partial cross-collection create must not appear'
+            expectedRevision: null,
+            record: {
+              id: 'failure-conversation',
+              title: 'Partial cross-collection create must not appear'
+            }
           }
-        }
-      ]
-    });
+        ]
+      });
 
-    assert.strictEqual(failed.ok, false);
-    assert.strictEqual(
-      failed.reason,
-      'injected-failure'
-    );
-
-    var afterFailureA = await provider.getRecord(
-      'entries',
-      'entry-a'
-    );
-
-    var afterFailureConversation =
-      await provider.getRecord(
-        'conversations',
-        'failure-conversation'
+      assert.strictEqual(failed.ok, false);
+      assert.strictEqual(
+        failed.reason,
+        'injected-failure'
       );
 
-    assert.strictEqual(
-      afterFailureA.record.text,
-      'Original value'
-    );
+      var afterFailureA = await provider.getRecord(
+        'entries',
+        'entry-a'
+      );
 
-    assert.strictEqual(
-      afterFailureA.revision,
-      beforeFailure.revision
-    );
+      var afterFailureConversation =
+        await provider.getRecord(
+          'conversations',
+          'failure-conversation'
+        );
 
-    assert.strictEqual(
-      afterFailureConversation.record,
-      null
-    );
+      assert.strictEqual(
+        afterFailureA.record.text,
+        'Original value'
+      );
 
-    assert.strictEqual(
-      provider.testControls.revisionSequence(),
-      sequenceBeforeFailure
-    );
+      assert.strictEqual(
+        afterFailureA.revision,
+        beforeFailure.revision
+      );
 
-    results.atomicFailure++;
-    
-    results.revisionSequenceStability++;
+      assert.strictEqual(
+        afterFailureConversation.record,
+        null
+      );
+
+      assert.strictEqual(
+        testAdapter.revisionSequence(),
+        sequenceBeforeFailure
+      );
+
+      results.atomicFailure++;
+      results.revisionSequenceStability++;
+    }
 
     var update = await provider.commitBatch({
       operations: [{
