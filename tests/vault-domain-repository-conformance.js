@@ -95,7 +95,10 @@ function createReferenceProvider(backend) {
       var cursorPrefix = 'reference-cursor:';
 
       if (options.cursor !== null) {
-        if (options.cursor.indexOf(cursorPrefix) !== 0) {
+        if (
+          typeof options.cursor !== 'string' ||
+          options.cursor.indexOf(cursorPrefix) !== 0
+        ) {
           throw new Error('Invalid reference cursor');
         }
 
