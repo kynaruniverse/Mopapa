@@ -4,6 +4,8 @@
 
 **Current relevance:** Selected principles concerning original evidence, provenance, memory lifecycle, temporal information and user governance may inform GREGOIR's Personal Memory Vault and Evidence-Backed Knowledge Ledger. Any reuse requires review against the current root documentation.
 
+This document preserves the predecessor project's architectural reasoning and historical technical decisions. It does not establish current GREGOIR requirements, approve implementation work or override newer engineering decisions. Where its statements conflict with current GREGOIR documentation or verified implementation, the current documentation and verified repository state take precedence.
+
 **Authority:** Superseded for current product direction and implementation decisions by `PRODUCT.md`, `ENGINEERING.md` and `ROADMAP.md`. Historical approval statements in this document do not authorise current work.
 
 Purpose: Define what Mopapa is intended to become, how its major components relate, and the principles that govern its development.
@@ -90,7 +92,9 @@ Its established characteristics include:
 - Backup, restore and recovery functionality.
 - Automated unit and browser tests.
 
-The current live schema version is 3. The native conversation and message archive is implemented. The `conversations` and `messages` collections support source-independent preservation of original message evidence. The `memories`, `memorySources` and `memoryRelations` collections remain empty.
+At the time this reference was written, the live schema version was 3. The native conversation and message archive had been implemented, and the `conversations` and `messages` collections supported source-independent preservation of original message evidence. The `memories`, `memorySources` and `memoryRelations` collections were recorded as empty at that historical checkpoint.
+
+These statements describe the predecessor project's recorded state and must not be treated as a verified description of the current GREGOIR repository or database. Current schema versions, collection contents and implementation status must be established from the repository and applicable verification results.
 
 The application now provides a separate conversation archive interface. Users can create conversations and add messages while preserving their original text, including whitespace and line breaks. Conversation-local participants and message attribution are represented separately from quoted speakers.
 
@@ -226,13 +230,13 @@ When Mopapa cannot establish an answer from available evidence, it should say so
 
 10. Storage and data safety
 
-The current localStorage implementation remains the production baseline.
+At the time this reference was written, the existing localStorage implementation was the production baseline.
 
-IndexedDB is a possible future option, not an approved migration.
+Subsequent GREGOIR development has introduced a dedicated IndexedDB domain repository, which has been implemented and independently tested in real browsers. It remains separate from the live application's LocalStorage persistence.
 
-A storage change must be supported by evidence that the existing approach is no longer suitable for realistic usage.
+This implementation does not establish that a production migration has been approved or completed.
 
-Any future migration must include:
+Any future storage transition must be supported by evidence and include:
 
 - A defined migration process.
 - Preservation of existing user data.
@@ -254,7 +258,13 @@ The application backup remains the complete restore representation for Mopapa's 
 
 The portable format must preserve original evidence, stable record identity, provenance and the distinction between original statements and derived information. It must not require a Mopapa account, hosted service or external AI system to inspect or verify its integrity.
 
-The format, package structure, integrity model, signature model and import-conflict policy remain design work. No portable archive implementation is currently authorised.
+Subsequent GREGOIR development has produced a portable archive specification and validation work covering BagIt packaging, SHA-512 integrity, canonical JSON and dataset identity.
+
+This work does not yet constitute a complete production application import/export capability.
+
+The archive specification, validation implementation and domain data model must be reconciled before production import and export are completed. Existing archive work and its validation evidence must be preserved unless a concrete defect or incompatibility justifies a change.
+
+The archive must remain independently inspectable and verifiable without requiring a Gregoir account or external AI service.
 
 11. Privacy, control and deletion
 
@@ -340,7 +350,7 @@ Defer
 - Automated voice processing.
 - Procedural memory.
 - More advanced identity resolution.
-- IndexedDB migration.
+- Production migration from LocalStorage to the IndexedDB domain repository.
 - Sophisticated background processing.
 
 Not approved
@@ -358,22 +368,20 @@ These boundaries may be reconsidered through documented decisions and the approv
 
 15. Document authority
 
-Mopapa's authoritative documentation is organised around six master documents.
+This section records the predecessor project's historical documentation structure. It is not the current GREGOIR documentation hierarchy.
 
-- "README.md" provides the documentation entry point, reading order and current project position.
-- "personal-memory-architecture.md" defines product purpose, architectural principles, capabilities and boundaries.
-- "personal-memory-record-specification.md" defines the canonical technical record model, relationships, governance and validation requirements.
-- "personal-memory-build-plan.md" defines implementation stages, acceptance criteria, approval gates and verified progress.
-- "personal-memory-research-review.md" records supporting research, benchmark findings and architectural rationale.
-- "personal-memory-evaluation.md" defines evaluation requirements and preserves the existing Ask regression and diagnostic evaluation material.
+GREGOIR uses four governing root documents:
 
-Supporting and historical documents are reference material. They must not create competing implementation authorities or override the six master documents.
+- `README.md` provides the project overview and documentation entry point.
+- `PRODUCT.md` defines the product vision, intended capabilities and governing principles.
+- `ENGINEERING.md` defines architecture, technical constraints, engineering standards and implementation requirements.
+- `ROADMAP.md` defines implementation sequence, priorities, current status and verified completion criteria.
 
-Where a technical record requirement is involved, the record specification takes precedence over this architecture overview.
+Supporting specifications, research, evaluations, archive documentation and historical design references may remain in the repository where they preserve useful technical detail or evidence.
 
-Where implementation order, acceptance or approval is involved, the build plan takes precedence.
+They must not create competing governing authorities or override the four root documents.
 
-The research review explains the evidence behind the architectural direction. The evaluation document defines how existing and future capabilities are tested. Neither independently authorises implementation.
+Historical documents, including this reference, provide context and reusable design principles only. Any proposed reuse must be checked against current GREGOIR requirements and implementation status.
 
 16. Final architectural position
 
