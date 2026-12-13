@@ -263,8 +263,6 @@ Mopapa.indexedDBDomainRepository = (function () {
       var entries = [];
 
       Object.keys(record).forEach(function (field) {
-        if (field === 'id') return;
-
         entries.push({
           collection: collection,
           index: field,

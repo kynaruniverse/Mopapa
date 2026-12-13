@@ -309,6 +309,7 @@ async function run(createProvider, assert, testAdapter) {
     crossCollectionBatch: 0,
     updateAndDelete: 0,
     exactQuery: 0,
+    idQuery: 0,
     queryDirection: 0,
     boundedQuery: 0,
     cursorPagination: 0
@@ -788,6 +789,25 @@ async function run(createProvider, assert, testAdapter) {
     });
 
     results.exactQuery++;
+
+    var idQuery = await provider.queryRecords(
+      'entries',
+      {
+        index: 'id',
+        equals: 'query-b',
+        direction: 'next',
+        limit: 10,
+        cursor: null
+      }
+    );
+
+    assert.strictEqual(idQuery.records.length, 1);
+    assert.strictEqual(
+      idQuery.records[0].record.id,
+      'query-b'
+    );
+
+    results.idQuery++;
 
     var previous = await provider.queryRecords(
       'entries',

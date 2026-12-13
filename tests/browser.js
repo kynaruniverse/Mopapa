@@ -8434,6 +8434,16 @@ async function run() {
           }
         );
 
+        var idQuery = await repository.query(
+          'entries',
+          {
+            index: 'id',
+            equals: 'entry-b',
+            direction: 'next',
+            limit: 10
+          }
+        );
+
         var secondPage = await repository.query(
           'entries',
           {
@@ -8596,6 +8606,9 @@ async function run() {
           firstPageIds: firstPage.records.map(function (item) {
             return item.record.id;
           }),
+          idQueryIds: idQuery.records.map(function (item) {
+            return item.record.id;
+          }),
           secondPageIds: secondPage.records.map(function (item) {
             return item.record.id;
           }),
@@ -8664,6 +8677,11 @@ async function run() {
     assert.deepStrictEqual(
       result.firstPageIds,
       ['entry-a', 'entry-b']
+    );
+
+    assert.deepStrictEqual(
+      result.idQueryIds,
+      ['entry-b']
     );
 
     assert.deepStrictEqual(
