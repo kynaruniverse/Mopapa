@@ -148,38 +148,69 @@ The known architecture is:
 
 - Vanilla JavaScript, HTML and CSS.
 - No bundler or package manager.
-- IIFE modules exposed through "window.Gregoir".
+- Existing IIFE modules exposed through "window.Mopapa".
 - Script loading controlled by "index.html".
-- Browser localStorage persistence under "Gregoir.v1".
-- A large store module that has been undergoing extraction.
+- Existing live application persistence under the "mopapa.v1" localStorage key.
+- Store responsibilities progressively extracted into separate modules.
 - Separate Ask modules.
+- A dedicated IndexedDB domain repository implemented and tested, but not yet connected to the live application.
+- A separate conversation archive repository.
 - GitHub Actions for automated verification.
 - Vercel deployment.
+
+The existing code identities "window.Mopapa" and "mopapa.v1" are compatibility boundaries. They must not be renamed merely to align internal branding with Gregoir. Any future migration must be deliberate, tested and preserve existing user data.
+
+The current architecture is transitional. The IndexedDB domain repository is an isolated storage implementation, not evidence that the live application has migrated away from localStorage.
 
 The architecture is not yet approved as the final platform architecture.
 
 3.3 Recent verified implementation work
 
-The latest known completed checkpoints are:
+The following is the latest verified implementation checkpoint currently recorded in this roadmap review. It must be checked against GitHub before further implementation begins.
 
-Batch| Work| Known result
-1| Store utilities extraction| Complete
-2| Archive validation extraction| Complete
-3| Dataset ID generation extraction| Complete
-4| Memory collection validation extraction| Prepared, push not yet confirmed
+IndexedDB domain repository:
 
-At the Batch 3 checkpoint:
+- Dedicated provider implemented in "js/store/indexeddb-domain-repository.js".
+- Provider supports record retrieval, indexed queries, cursor pagination and atomic batch commits.
+- Record revisions and optimistic concurrency checks are implemented.
+- Index entries store metadata rather than duplicating complete record payloads.
+- Database version 2 includes migration handling for the earlier index-entry structure.
+- Concurrent opens and orderly closing are covered by browser tests.
+- Independent repository instances are tested for revision conflicts.
+- The provider remains separate from the live application's LocalStorage persistence.
 
-- Unit tests: 700 passed.
-- Browser tests: 111 passed.
-- GitHub Actions verification: successful.
-- Commit: "ef80e795a9c843b8fafa0f3d254fbba30e4a1fdd".
+Latest known verified commit:
 
-These figures are historical checkpoint results, not an assertion about the current repository HEAD.
+"7887a507a8d2d5cd71d718ab75ca4afac1aefbc7"
+
+Latest known GitHub Actions verification:
+
+- Workflow run: 49175632459.
+- Workflow conclusion: success.
+- Browser tests: 103/103 passed.
+- Syntax checks and unit tests completed successfully.
+- Browser verification included Chromium and Firefox.
+- Firefox disposable storage benchmarking completed.
+
+These results establish that the tested provider behaviour works under the tested conditions. They do not establish that the live application has migrated to IndexedDB or that the complete production vault is finished.
+
+Known provider capability boundaries:
+
+- Atomic batches: supported.
+- Record revisions: supported.
+- Indexed queries: supported.
+- Cursor pagination: supported.
+- Durable commit guarantees: not established.
+- Cross-context coordination: not established.
+- Staged imports: not implemented.
+
+The earlier store extraction and validation work remains part of the development history. Its current status must be established from the repository rather than inferred from older checkpoint totals.
+
+All commit references, test totals and workflow results in this section are historical evidence. Before relying on them for a new development decision, verify the current GitHub HEAD and latest relevant workflow.
 
 3.4 Existing archive and integrity foundations
 
-Gregoir has a portable archive specification and validation work covering:
+Gregoir has an existing portable archive specification and validation work covering:
 
 - BagIt packaging.
 - SHA-512 integrity.
@@ -190,34 +221,46 @@ Gregoir has a portable archive specification and validation work covering:
 - Dataset identity.
 - Protection against accidental deletion through incomplete imports.
 
+This archive work is a separate foundation from the IndexedDB domain repository. Neither should be assumed to provide the complete production vault independently.
+
+The archive specification must be reconciled with the canonical domain data model before production import and export are implemented.
+
+The domain repository must provide the record-level storage operations required by the application. The portable archive must provide a verifiable representation of supported records that can be exported, inspected, validated and restored independently.
+
 The format is not yet a complete working application import/export capability.
 
-The archive design and implementation must be reconciled before it becomes the foundation of the production vault.
+Existing archive validation and integrity work must be preserved and extended where necessary. Do not replace established format decisions without identifying a concrete defect or incompatibility.
 
 3.5 Known product gaps
 
 The following capabilities are not established as complete:
 
-- Full conversation ingestion.
+- Full conversation ingestion from supported AI exports.
 - Additional import formats.
-- Durable portable export and import.
+- Production-ready portable export and import.
+- A canonical domain model covering original records, messages, derived memories and evidence relationships.
 - Candidate memory extraction.
 - Memory review and approval.
 - Full memory lifecycle.
-- Evidence relationships.
-- Temporal reasoning.
-- Reliable real-world Ask performance.
+- Evidence relationships and provenance.
+- Temporal reasoning and contradiction handling.
+- Reliable real-world Ask performance against a representative evaluation corpus.
+- Production migration from the existing LocalStorage application to the selected domain storage provider.
+- Durable commit guarantees and cross-context storage coordination.
+- Staged imports and reliable import recovery.
 - Cross-AI context delivery.
 - Context Contracts.
-- Permission enforcement.
-- Agent identity and trust.
+- Permission enforcement at controlled disclosure boundaries.
+- Agent identity and trust mechanisms.
 - Action Contracts.
 - Controlled action execution.
 - Accountable action records.
 - Emergency revocation.
 - Agent behavioural assessment.
-- Production-grade storage and recovery.
-- Platform-independent core engine.
+- Production-grade backup, restore and recovery across supported platforms.
+- A proven platform-independent core engine.
+
+The IndexedDB domain repository is an implemented and browser-tested technical foundation. Its existence must not be confused with completion of the production storage migration or the complete personal vault.
 
 Each must be verified against the current repository before implementation is planned at file level.
 
@@ -256,8 +299,9 @@ Before further feature implementation, establish the exact state of the applicat
 5.1 Verify the repository
 
 - Identify the current GitHub HEAD commit.
-- Confirm whether Batch 4 has been pushed.
-- Verify the latest GitHub Actions run.
+- Verify the current GitHub HEAD against the latest known IndexedDB domain repository commit.
+- Verify the latest relevant GitHub Actions run, including its conclusion and test results.
+- Establish the current status of all outstanding store extraction work from the actual repository.
 - Inspect test totals and workflow logs.
 - Inspect the current file structure and script loading order.
 - Identify completed store extractions.
@@ -364,36 +408,39 @@ Begin separating:
 
 The browser application should increasingly become one client of the Gregoir engine rather than the place where all product logic lives.
 
-6.3 Storage assessment
+6.3 Storage assessment and migration
 
-The current localStorage approach is not sufficient as the unquestioned long-term storage strategy for a growing personal vault.
+The existing live application uses localStorage. A dedicated IndexedDB domain repository has since been implemented and tested independently.
 
-Evaluate storage options using actual data and workload requirements.
+The next storage objective is not to start another general evaluation or immediately replace localStorage. It is to establish whether the existing IndexedDB provider can safely become the production domain storage layer.
 
-Candidates include:
+The work must establish:
 
-- IndexedDB for browser storage.
-- SQLite for native or desktop environments.
-- SQLite-backed native Android storage.
-- OPFS or SQLite WASM where appropriate.
+- Whether the current domain repository contract covers the actual application requirements.
+- Whether all required collections and relationships can be represented.
+- Whether transaction and revision behaviour is sufficient for real application operations.
+- How existing localStorage data will be migrated without loss.
+- How interrupted migrations and failed writes will be recovered.
+- How backups and portable archives interact with the domain repository.
+- How multiple application contexts are coordinated.
+- How browser storage limitations and eviction risks are communicated and handled.
+- Whether attachment storage requires a separate design.
 
-Assess:
+The current provider's unimplemented or unverified capabilities must remain explicit:
 
-- Transactional behaviour.
-- Data integrity.
-- Recovery.
-- Large archive imports.
-- Attachments.
-- Query performance.
-- Storage limits.
-- Migration.
-- Portability.
-- Offline operation.
-- Device security.
+- Durable commit guarantees.
+- Cross-context coordination.
+- Staged imports.
 
-Do not perform a blind replacement of localStorage.
+Do not claim these capabilities until they have been implemented and tested.
 
-The selected storage approach must be supported by a migration plan and repeatable tests.
+SQLite, OPFS, SQLite WASM and native Android storage remain possible future platform choices. They must be evaluated against demonstrated requirements, not introduced as parallel storage projects prematurely.
+
+Do not connect the provider to the live application until the domain contract, migration strategy, failure recovery and compatibility requirements have been verified.
+
+Do not remove or rename the existing LocalStorage implementation merely because the IndexedDB provider exists.
+
+The selected production storage architecture must be supported by repeatable tests, a recoverable migration plan and verified data preservation.
 
 6.4 Local privacy baseline
 
@@ -784,9 +831,11 @@ Then introduce controlled operations as the governance system becomes reliable.
 
 Implement against the current official specification at the time of development, not outdated tutorials.
 
-10.4 HCP
+10.4 Human-governed context interoperability
 
-Monitor the Human Context Protocol work and adopt useful principles such as:
+Monitor relevant work on human-governed context interoperability, including the Human Context Protocol where applicable.
+
+Evaluate useful principles such as:
 
 - Person-governed context.
 - Explicit authorisation.
@@ -796,7 +845,11 @@ Monitor the Human Context Protocol work and adopt useful principles such as:
 - Disclosure transparency.
 - Portability.
 
-Do not make a changing draft wire format a production dependency.
+Do not make an evolving draft, experimental protocol or unverified wire format a production dependency.
+
+Adopt a protocol only when its specification, maturity, security model and practical interoperability have been assessed against Gregoir's requirements.
+
+MCP remains the initial implementation target unless evidence establishes a better-supported approach.
 
 10.5 A2A
 
@@ -1159,9 +1212,15 @@ Deliverable: A governed and accountable agent environment.
 
 ---
 
-14. Stage 9: Complete Product Surfaces and Portability
+14. Platform Expansion and Portability
 
-Priority: Product completion
+Priority: After the core product foundations and governance capabilities are proven
+
+The core product must have a dependable supported user-facing surface and a portable data model.
+
+Additional platform surfaces are important to the wider product vision, but they must not delay completion of the essential vault, knowledge, retrieval and governance capabilities.
+
+Platform expansion must follow demonstrated requirements and preserve consistent data and permission semantics.
 
 14.1 Android experience
 
@@ -1444,11 +1503,13 @@ Trust and accountability
 Portability and platform
 
 29. The core engine is not dependent on a single user interface.
-30. Supported platform surfaces can access the same governed personal context.
+30. The core engine and its data model can operate independently of a particular user interface, and the initial supported application surface can access the same governed personal context through the established domain boundaries.
 31. Personal information and relevant governance records can be exported in portable formats.
 32. The core product remains usable without paid inference or mandatory hosted services.
 
-A checklist item is complete only when its behaviour has been demonstrated and verified.
+A checklist item is complete only when its behaviour has been demonstrated and verified against its stated requirements.
+
+The core product completion checklist defines the essential product capabilities. Additional platform surfaces and optional extensions remain governed by their own roadmap stages and must not be treated as completed merely because the core product is complete.
 
 ---
 
