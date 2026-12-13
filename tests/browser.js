@@ -8333,6 +8333,7 @@ async function run() {
           window.Mopapa.vaultDomainRepository.create(provider);
 
         var opened = await repository.open();
+        var longIndexValue = new Array(6002).join('x');
 
         var created = await repository.commitBatch({
           operations: [
@@ -8367,6 +8368,18 @@ async function run() {
             operation('create', 'ordering', 'case-a', null, {
               id: 'case-a',
               category: 'case-order'
+            }),
+            operation('create', 'long-index', 'long-a', null, {
+              id: 'long-a',
+              marker: longIndexValue
+            }),
+            operation('create', 'long-index', 'long-b', null, {
+              id: 'long-b',
+              marker: longIndexValue
+            }),
+            operation('create', 'long-index', 'long-c', null, {
+              id: 'long-c',
+              marker: longIndexValue
             })
           ]
         });
@@ -8459,6 +8472,27 @@ async function run() {
             equals: 'case-order',
             direction: 'next',
             limit: 10
+          }
+        );
+
+        var longValueFirstPage = await repository.query(
+          'long-index',
+          {
+            index: 'marker',
+            equals: longIndexValue,
+            direction: 'next',
+            limit: 1
+          }
+        );
+
+        var longValueSecondPage = await repository.query(
+          'long-index',
+          {
+            index: 'marker',
+            equals: longIndexValue,
+            direction: 'next',
+            limit: 1,
+            cursor: longValueFirstPage.nextCursor
           }
         );
 
@@ -8630,6 +8664,16 @@ async function run() {
           caseOrderIds: caseOrder.records.map(function (item) {
             return item.record.id;
           }),
+          longValueFirstPageIds:
+            longValueFirstPage.records.map(function (item) {
+              return item.record.id;
+            }),
+          longValueSecondPageIds:
+            longValueSecondPage.records.map(function (item) {
+              return item.record.id;
+            }),
+          longValueCursorLength:
+            longValueFirstPage.nextCursor.length,
           secondPageIds: secondPage.records.map(function (item) {
             return item.record.id;
           }),
@@ -8708,6 +8752,21 @@ async function run() {
     assert.deepStrictEqual(
       result.caseOrderIds,
       ['case-A', 'case-a']
+    );
+
+    assert.deepStrictEqual(
+      result.longValueFirstPageIds,
+      ['long-a']
+    );
+
+    assert.deepStrictEqual(
+      result.longValueSecondPageIds,
+      ['long-b']
+    );
+
+    assert.ok(
+      result.longValueCursorLength < 512,
+      'Long indexed values must not produce oversized pagination cursors'
     );
 
     assert.deepStrictEqual(

@@ -341,13 +341,10 @@ Mopapa.indexedDBDomainRepository = (function () {
       );
     }
 
-    function encodeCursor(collection, options, id) {
+    function encodeCursor(direction, id) {
       var cursor = encodeURIComponent(JSON.stringify({
         version: 1,
-        collection: collection,
-        index: options.index,
-        equals: valueKey(options.equals),
-        direction: options.direction,
+        direction: direction,
         id: id
       }));
 
@@ -358,7 +355,7 @@ Mopapa.indexedDBDomainRepository = (function () {
       return cursor;
     }
 
-    function decodeCursor(cursor, collection, options) {
+    function decodeCursor(cursor, options) {
       var decoded;
 
       try {
@@ -370,19 +367,17 @@ Mopapa.indexedDBDomainRepository = (function () {
       if (
         !isObject(decoded) ||
         decoded.version !== 1 ||
-        decoded.collection !== collection ||
-        decoded.index !== options.index ||
-        decoded.equals !== valueKey(options.equals) ||
         decoded.direction !== options.direction ||
         typeof decoded.id !== 'string' ||
-        !decoded.id.length
+        !decoded.id.length ||
+        decoded.id.length > 256
       ) {
         throw new TypeError('Pagination cursor does not match this query');
       }
 
       return decoded.id;
     }
-
+    
     function queryRecords(collection, options) {
       var encodedValue;
 
@@ -398,7 +393,6 @@ Mopapa.indexedDBDomainRepository = (function () {
         try {
           afterId = decodeCursor(
             options.cursor,
-            collection,
             options
           );
         } catch (error) {
@@ -427,77 +421,97 @@ Mopapa.indexedDBDomainRepository = (function () {
           var direction = options.direction;
           var cursorRange = range;
 
-          if (afterId !== null) {
-            var boundary = [
-              collection,
-              options.index,
-              encodedValue,
-              afterId
-            ];
+          function openQueryCursor() {
+            var request = store.openCursor(
+              cursorRange,
+              direction === 'previous' ? 'prev' : 'next'
+            );
+            var records = [];
+            var lastId = null;
+
+            request.onerror = function () {
+              fail(request.error);
+            };
+
+            request.onsuccess = function () {
+              var cursor = request.result;
+
+              if (!cursor) {
+                setResult({
+                  ok: true,
+                  records: records,
+                  nextCursor: null
+                });
+                return;
+              }
+
+              var entry = cursor.value;
+
+              if (
+                entry.collection !== collection ||
+                entry.index !== options.index ||
+                entry.valueKey !== encodedValue
+              ) {
+                cursor.continue();
+                return;
+              }
+
+              if (records.length === options.limit) {
+                setResult({
+                  ok: true,
+                  records: records,
+                  nextCursor: encodeCursor(
+                    direction,
+                    lastId
+                  )
+                });
+
+                return;
+              }
+
+              records.push({
+                record: clone(entry.record),
+                revision: entry.revision
+              });
+
+              lastId = entry.id;
+              cursor.continue();
+            };
+          }
+
+          if (afterId === null) {
+            openQueryCursor();
+            return;
+          }
+
+          var boundary = [
+            collection,
+            options.index,
+            encodedValue,
+            afterId
+          ];
+
+          var boundaryRequest = store.get(boundary);
+
+          boundaryRequest.onerror = function () {
+            fail(boundaryRequest.error);
+          };
+
+          boundaryRequest.onsuccess = function () {
+            if (!boundaryRequest.result) {
+              fail(
+                new TypeError(
+                  'Pagination cursor does not match this query'
+                )
+              );
+              return;
+            }
 
             cursorRange = direction === 'previous'
               ? host.IDBKeyRange.upperBound(boundary, true)
               : host.IDBKeyRange.lowerBound(boundary, true);
-          }
 
-          var request = store.openCursor(
-            cursorRange,
-            direction === 'previous' ? 'prev' : 'next'
-          );
-          var records = [];
-          var lastId = null;
-          var hasMore = false;
-
-          request.onerror = function () {
-            fail(request.error);
-          };
-
-          request.onsuccess = function () {
-            var cursor = request.result;
-
-            if (!cursor) {
-              setResult({
-                ok: true,
-                records: records,
-                nextCursor: null
-              });
-              return;
-            }
-
-            var entry = cursor.value;
-
-            if (
-              entry.collection !== collection ||
-              entry.index !== options.index ||
-              entry.valueKey !== encodedValue
-            ) {
-              cursor.continue();
-              return;
-            }
-
-            if (records.length === options.limit) {
-              hasMore = true;
-
-              setResult({
-                ok: true,
-                records: records,
-                nextCursor: encodeCursor(
-                  collection,
-                  options,
-                  lastId
-                )
-              });
-
-              return;
-            }
-
-            records.push({
-              record: clone(entry.record),
-              revision: entry.revision
-            });
-
-            lastId = entry.id;
-            cursor.continue();
+            openQueryCursor();
           };
         }
       );
