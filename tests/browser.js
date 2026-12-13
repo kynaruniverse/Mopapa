@@ -9151,6 +9151,214 @@ async function run() {
       'Reads must be rejected after close completes'
     );
   });
+
+  await check('IndexedDB domain repository enforces revision conflicts across independent instances', async function (page) {
+    var result = await page.evaluate(async function () {
+      var databaseName =
+        'gregoir-domain-concurrency-test-' +
+        Date.now() +
+        '-' +
+        Math.floor(Math.random() * 1000000);
+
+      var firstProvider =
+        window.Mopapa.indexedDBDomainRepository.create(
+          window,
+          {
+            databaseName: databaseName
+          }
+        );
+
+      var secondProvider =
+        window.Mopapa.indexedDBDomainRepository.create(
+          window,
+          {
+            databaseName: databaseName
+          }
+        );
+
+      var firstRepository =
+        window.Mopapa.vaultDomainRepository.create(
+          firstProvider
+        );
+
+      var secondRepository =
+        window.Mopapa.vaultDomainRepository.create(
+          secondProvider
+        );
+
+      try {
+        var opened = await Promise.all([
+          firstRepository.open(),
+          secondRepository.open()
+        ]);
+
+        var created = await firstRepository.commitBatch({
+          operations: [{
+            type: 'create',
+            collection: 'concurrency',
+            id: 'shared-record',
+            expectedRevision: null,
+            record: {
+              id: 'shared-record',
+              text: 'Original value'
+            }
+          }]
+        });
+
+        var originalRevision =
+          created.results[0].revision;
+
+        var competingWrites = await Promise.all([
+          firstRepository.commitBatch({
+            operations: [{
+              type: 'update',
+              collection: 'concurrency',
+              id: 'shared-record',
+              expectedRevision: originalRevision,
+              record: {
+                id: 'shared-record',
+                text: 'Written by first instance'
+              }
+            }]
+          }),
+
+          secondRepository.commitBatch({
+            operations: [{
+              type: 'update',
+              collection: 'concurrency',
+              id: 'shared-record',
+              expectedRevision: originalRevision,
+              record: {
+                id: 'shared-record',
+                text: 'Written by second instance'
+              }
+            }]
+          })
+        ]);
+
+        var firstRead = await firstRepository.get(
+          'concurrency',
+          'shared-record'
+        );
+
+        var secondRead = await secondRepository.get(
+          'concurrency',
+          'shared-record'
+        );
+
+        return {
+          bothInstancesOpened:
+            opened.every(function (item) {
+              return item.ok === true;
+            }),
+
+          initialCreateSucceeded:
+            created.ok === true,
+
+          successfulWrites:
+            competingWrites.filter(function (item) {
+              return item.ok === true;
+            }).length,
+
+          failedWrites:
+            competingWrites.filter(function (item) {
+              return item.ok === false;
+            }).length,
+
+          failureReasons:
+            competingWrites.filter(function (item) {
+              return item.ok === false;
+            }).map(function (item) {
+              return item.reason;
+            }),
+
+          winningWrite:
+            competingWrites.filter(function (item) {
+              return item.ok === true;
+            })[0],
+
+          winningText:
+            competingWrites[0].ok === true
+              ? 'Written by first instance'
+              : 'Written by second instance',
+
+          finalFirstText: firstRead.record.text,
+          finalSecondText: secondRead.record.text,
+          finalFirstRevision: firstRead.revision,
+          finalSecondRevision: secondRead.revision,
+          originalRevision: originalRevision
+        };
+      } finally {
+        await Promise.all([
+          firstRepository.close(),
+          secondRepository.close()
+        ]);
+
+        await new Promise(function (resolve, reject) {
+          var request = window.indexedDB.deleteDatabase(
+            databaseName
+          );
+
+          request.onsuccess = resolve;
+
+          request.onerror = function () {
+            reject(request.error);
+          };
+
+          request.onblocked = function () {
+            reject(
+              new Error(
+                'Concurrency test database deletion was blocked'
+              )
+            );
+          };
+        });
+      }
+    });
+
+    assert.strictEqual(result.bothInstancesOpened, true);
+    assert.strictEqual(result.initialCreateSucceeded, true);
+
+    assert.strictEqual(
+      result.successfulWrites,
+      1,
+      'Exactly one competing write must succeed'
+    );
+
+    assert.strictEqual(
+      result.failedWrites,
+      1,
+      'Exactly one competing write must be rejected'
+    );
+
+    assert.deepStrictEqual(
+      result.failureReasons,
+      ['revision-conflict']
+    );
+
+    assert.notStrictEqual(
+      result.winningWrite.results[0].revision,
+      result.originalRevision
+    );
+
+    assert.strictEqual(
+      result.finalFirstText,
+      result.finalSecondText,
+      'Both instances must observe the same committed record'
+    );
+
+    assert.strictEqual(
+      result.finalFirstRevision,
+      result.finalSecondRevision,
+      'Both instances must observe the same committed revision'
+    );
+
+    assert.strictEqual(
+      result.finalFirstText,
+      result.winningText,
+      'The surviving record must match the successful write'
+    );
+  });
   
   await check('IndexedDB backend recovers after a blocked upgrade and shares records across instances', async function (page) {
     var result = await page.evaluate(async function () {
