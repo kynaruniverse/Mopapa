@@ -42,7 +42,7 @@ function createReferenceProvider(backend) {
       atomicBatches: true,
       recordRevisions: true,
       indexedQueries: true,
-      cursorPagination: false,
+      cursorPagination: true,
       durableCommits: false,
       crossContextCoordination: false,
       stagedImports: false
@@ -91,7 +91,40 @@ function createReferenceProvider(backend) {
         records.reverse();
       }
 
-      var page = records.slice(0, options.limit);
+      var start = 0;
+      var cursorPrefix = 'reference-cursor:';
+
+      if (options.cursor !== null) {
+        if (options.cursor.indexOf(cursorPrefix) !== 0) {
+          throw new Error('Invalid reference cursor');
+        }
+
+        var cursorId = options.cursor.slice(
+          cursorPrefix.length
+        );
+
+        var cursorIndex = -1;
+
+        for (var i = 0; i < records.length; i++) {
+          if (records[i].record.id === cursorId) {
+            cursorIndex = i;
+            break;
+          }
+        }
+
+        if (cursorIndex === -1) {
+          throw new Error('Unknown reference cursor');
+        }
+
+        start = cursorIndex + 1;
+      }
+
+      var page = records.slice(
+        start,
+        start + options.limit
+      );
+
+      var hasMore = start + page.length < records.length;
 
       return {
         ok: true,
@@ -101,7 +134,9 @@ function createReferenceProvider(backend) {
             revision: item.revision
           };
         }),
-        nextCursor: null
+        nextCursor: hasMore && page.length
+          ? cursorPrefix + page[page.length - 1].record.id
+          : null
       };
     },
 
@@ -272,7 +307,8 @@ async function run(createProvider, assert, testAdapter) {
     updateAndDelete: 0,
     exactQuery: 0,
     queryDirection: 0,
-    boundedQuery: 0
+    boundedQuery: 0,
+    cursorPagination: 0
   };
 
   await provider.open();
@@ -782,7 +818,36 @@ async function run(createProvider, assert, testAdapter) {
     );
 
     assert.strictEqual(bounded.records.length, 1);
+    assert.strictEqual(
+      bounded.records[0].record.id,
+      'query-a'
+    );
+    assert.strictEqual(
+      bounded.nextCursor,
+      'reference-cursor:query-a'
+    );
+
     results.boundedQuery++;
+
+    var secondPage = await provider.queryRecords(
+      'entries',
+      {
+        index: 'room',
+        equals: 'ideas',
+        direction: 'next',
+        limit: 1,
+        cursor: bounded.nextCursor
+      }
+    );
+
+    assert.strictEqual(secondPage.records.length, 1);
+    assert.strictEqual(
+      secondPage.records[0].record.id,
+      'query-b'
+    );
+    assert.strictEqual(secondPage.nextCursor, null);
+
+    results.cursorPagination++;
 
     results.lifecycle++;
   } finally {
