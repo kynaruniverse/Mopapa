@@ -8271,6 +8271,452 @@ async function run() {
     );
   });
 
+  await check('IndexedDB domain repository passes production contract, atomicity, indexing and pagination checks', async function (page) {
+    var result = await page.evaluate(async function () {
+      var databaseName =
+        'gregoir-domain-provider-test-' +
+        Date.now() +
+        '-' +
+        Math.floor(Math.random() * 1000000);
+
+      var repository = null;
+      var reopenedRepository = null;
+
+      function operation(type, collection, id, expectedRevision, record) {
+        var item = {
+          type: type,
+          collection: collection,
+          id: id,
+          expectedRevision: expectedRevision
+        };
+
+        if (record !== undefined) {
+          item.record = record;
+        }
+
+        return item;
+      }
+
+      async function deleteDatabase() {
+        await new Promise(function (resolve, reject) {
+          var request = window.indexedDB.deleteDatabase(
+            databaseName
+          );
+
+          request.onsuccess = resolve;
+
+          request.onerror = function () {
+            reject(
+              request.error ||
+              new Error('Test database could not be deleted')
+            );
+          };
+
+          request.onblocked = function () {
+            reject(
+              new Error('Test database deletion was blocked')
+            );
+          };
+        });
+      }
+
+      try {
+        var provider =
+          window.Mopapa.indexedDBDomainRepository.create(
+            window,
+            {
+              databaseName: databaseName
+            }
+          );
+
+        repository =
+          window.Mopapa.vaultDomainRepository.create(provider);
+
+        var opened = await repository.open();
+
+        var created = await repository.commitBatch({
+          operations: [
+            operation('create', 'entries', 'entry-a', null, {
+              id: 'entry-a',
+              category: 'shared',
+              text: 'First record'
+            }),
+            operation('create', 'entries', 'entry-b', null, {
+              id: 'entry-b',
+              category: 'shared',
+              text: 'Second record'
+            }),
+            operation('create', 'entries', 'entry-c', null, {
+              id: 'entry-c',
+              category: 'shared',
+              text: 'Third record'
+            }),
+            operation('create', 'entries', 'entry-d', null, {
+              id: 'entry-d',
+              category: 'shared',
+              text: 'Fourth record'
+            }),
+            operation('create', 'profiles', 'profile-a', null, {
+              id: 'profile-a',
+              status: 'active'
+            })
+          ]
+        });
+
+        var first = await repository.get(
+          'entries',
+          'entry-a'
+        );
+
+        var duplicate = await repository.commitBatch({
+          operations: [
+            operation('create', 'entries', 'entry-a', null, {
+              id: 'entry-a',
+              category: 'shared',
+              text: 'Must not replace the original'
+            })
+          ]
+        });
+
+        var afterDuplicate = await repository.get(
+          'entries',
+          'entry-a'
+        );
+
+        var profile = await repository.get(
+          'profiles',
+          'profile-a'
+        );
+
+        var atomicConflict = await repository.commitBatch({
+          operations: [
+            operation(
+              'update',
+              'entries',
+              'entry-a',
+              first.revision,
+              {
+                id: 'entry-a',
+                category: 'changed',
+                text: 'Must not partially commit'
+              }
+            ),
+            operation(
+              'update',
+              'profiles',
+              'profile-a',
+              'stale-profile-revision',
+              {
+                id: 'profile-a',
+                status: 'must-not-commit'
+              }
+            )
+          ]
+        });
+
+        var afterAtomicConflict = await repository.get(
+          'entries',
+          'entry-a'
+        );
+
+        var profileAfterConflict = await repository.get(
+          'profiles',
+          'profile-a'
+        );
+
+        var firstPage = await repository.query(
+          'entries',
+          {
+            index: 'category',
+            equals: 'shared',
+            direction: 'next',
+            limit: 2
+          }
+        );
+
+        var secondPage = await repository.query(
+          'entries',
+          {
+            index: 'category',
+            equals: 'shared',
+            direction: 'next',
+            limit: 2,
+            cursor: firstPage.nextCursor
+          }
+        );
+
+        var previousPage = await repository.query(
+          'entries',
+          {
+            index: 'category',
+            equals: 'shared',
+            direction: 'previous',
+            limit: 2
+          }
+        );
+
+        var malformedCursorRejected = false;
+
+        try {
+          await repository.query(
+            'entries',
+            {
+              index: 'category',
+              equals: 'shared',
+              direction: 'next',
+              limit: 2,
+              cursor: 'not-a-valid-provider-cursor'
+            }
+          );
+        } catch (error) {
+          malformedCursorRejected = true;
+        }
+
+        var mismatchedCursorRejected = false;
+
+        try {
+          await repository.query(
+            'entries',
+            {
+              index: 'category',
+              equals: 'different-value',
+              direction: 'next',
+              limit: 2,
+              cursor: firstPage.nextCursor
+            }
+          );
+        } catch (error) {
+          mismatchedCursorRejected = true;
+        }
+
+        var updated = await repository.commitBatch({
+          operations: [
+            operation(
+              'update',
+              'entries',
+              'entry-a',
+              first.revision,
+              {
+                id: 'entry-a',
+                category: 'changed',
+                text: 'Updated first record'
+              }
+            )
+          ]
+        });
+
+        var oldIndexAfterUpdate = await repository.query(
+          'entries',
+          {
+            index: 'category',
+            equals: 'shared',
+            direction: 'next',
+            limit: 10
+          }
+        );
+
+        var newIndexAfterUpdate = await repository.query(
+          'entries',
+          {
+            index: 'category',
+            equals: 'changed',
+            direction: 'next',
+            limit: 10
+          }
+        );
+
+        var entryD = await repository.get(
+          'entries',
+          'entry-d'
+        );
+
+        var deleted = await repository.commitBatch({
+          operations: [
+            operation(
+              'delete',
+              'entries',
+              'entry-d',
+              entryD.revision
+            )
+          ]
+        });
+
+        var oldIndexAfterDelete = await repository.query(
+          'entries',
+          {
+            index: 'category',
+            equals: 'shared',
+            direction: 'next',
+            limit: 10
+          }
+        );
+
+        await repository.close();
+        repository = null;
+
+        reopenedRepository =
+          window.Mopapa.vaultDomainRepository.create(
+            window.Mopapa.indexedDBDomainRepository.create(
+              window,
+              {
+                databaseName: databaseName
+              }
+            )
+          );
+
+        await reopenedRepository.open();
+
+        var persistedEntry = await reopenedRepository.get(
+          'entries',
+          'entry-a'
+        );
+
+        var persistedProfile = await reopenedRepository.get(
+          'profiles',
+          'profile-a'
+        );
+
+        await reopenedRepository.close();
+        reopenedRepository = null;
+
+        return {
+          opened: opened.ok,
+          created: created.ok,
+          firstRecord: first.record,
+          firstRevision: first.revision,
+          duplicateOk: duplicate.ok,
+          duplicateReason: duplicate.reason,
+          duplicatePreservedText: afterDuplicate.record.text,
+          atomicConflictOk: atomicConflict.ok,
+          atomicConflictReason: atomicConflict.reason,
+          atomicConflictPreservedText:
+            afterAtomicConflict.record.text,
+          profileStatusAfterConflict:
+            profileAfterConflict.record.status,
+          firstPageIds: firstPage.records.map(function (item) {
+            return item.record.id;
+          }),
+          secondPageIds: secondPage.records.map(function (item) {
+            return item.record.id;
+          }),
+          firstPageHasCursor: typeof firstPage.nextCursor === 'string',
+          secondPageHasNoCursor: secondPage.nextCursor === null,
+          previousPageIds: previousPage.records.map(function (item) {
+            return item.record.id;
+          }),
+          malformedCursorRejected: malformedCursorRejected,
+          mismatchedCursorRejected: mismatchedCursorRejected,
+          updated: updated.ok,
+          oldIndexIds: oldIndexAfterUpdate.records.map(function (item) {
+            return item.record.id;
+          }),
+          newIndexIds: newIndexAfterUpdate.records.map(function (item) {
+            return item.record.id;
+          }),
+          deleted: deleted.ok,
+          oldIndexIdsAfterDelete:
+            oldIndexAfterDelete.records.map(function (item) {
+              return item.record.id;
+            }),
+          persistedText: persistedEntry.record.text,
+          persistedCategory: persistedEntry.record.category,
+          persistedProfileStatus: persistedProfile.record.status
+        };
+      } finally {
+        if (repository) {
+          await repository.close();
+        }
+
+        if (reopenedRepository) {
+          await reopenedRepository.close();
+        }
+
+        await deleteDatabase();
+      }
+    });
+
+    assert.strictEqual(result.opened, true);
+    assert.strictEqual(result.created, true);
+    assert.strictEqual(result.firstRecord.text, 'First record');
+    assert.strictEqual(typeof result.firstRevision, 'string');
+
+    assert.strictEqual(result.duplicateOk, false);
+    assert.strictEqual(result.duplicateReason, 'record-exists');
+    assert.strictEqual(
+      result.duplicatePreservedText,
+      'First record'
+    );
+
+    assert.strictEqual(result.atomicConflictOk, false);
+    assert.strictEqual(
+      result.atomicConflictReason,
+      'revision-conflict'
+    );
+    assert.strictEqual(
+      result.atomicConflictPreservedText,
+      'First record'
+    );
+    assert.strictEqual(
+      result.profileStatusAfterConflict,
+      'active'
+    );
+
+    assert.deepStrictEqual(
+      result.firstPageIds,
+      ['entry-a', 'entry-b']
+    );
+
+    assert.deepStrictEqual(
+      result.secondPageIds,
+      ['entry-c', 'entry-d']
+    );
+
+    assert.strictEqual(result.firstPageHasCursor, true);
+    assert.strictEqual(result.secondPageHasNoCursor, true);
+
+    assert.deepStrictEqual(
+      result.previousPageIds,
+      ['entry-d', 'entry-c']
+    );
+
+    assert.strictEqual(result.malformedCursorRejected, true);
+    assert.strictEqual(result.mismatchedCursorRejected, true);
+
+    assert.strictEqual(result.updated, true);
+
+    assert.deepStrictEqual(
+      result.oldIndexIds,
+      ['entry-b', 'entry-c', 'entry-d']
+    );
+
+    assert.deepStrictEqual(
+      result.newIndexIds,
+      ['entry-a']
+    );
+
+    assert.strictEqual(result.deleted, true);
+
+    assert.deepStrictEqual(
+      result.oldIndexIdsAfterDelete,
+      ['entry-b', 'entry-c']
+    );
+
+    assert.strictEqual(
+      result.persistedText,
+      'Updated first record'
+    );
+
+    assert.strictEqual(
+      result.persistedCategory,
+      'changed'
+    );
+
+    assert.strictEqual(
+      result.persistedProfileStatus,
+      'active'
+    );
+  });
+  
   await check('IndexedDB backend recovers after a blocked upgrade and shares records across instances', async function (page) {
     var result = await page.evaluate(async function () {
       var databaseName =
