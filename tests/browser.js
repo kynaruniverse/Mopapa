@@ -8980,6 +8980,177 @@ async function run() {
       'active'
     );
   });
+
+  await check('IndexedDB domain repository coalesces concurrent opens and drains active reads before close', async function (page) {
+    var result = await page.evaluate(async function () {
+      var databaseName =
+        'gregoir-domain-lifecycle-test-' +
+        Date.now() +
+        '-' +
+        Math.floor(Math.random() * 1000000);
+
+      var startedResolve;
+      var releaseResolve;
+      var openCalls = 0;
+      var closeFinished = false;
+      var started = new Promise(function (resolve) {
+        startedResolve = resolve;
+      });
+      var gate = new Promise(function (resolve) {
+        releaseResolve = resolve;
+      });
+
+      var rawProvider =
+        window.Mopapa.indexedDBDomainRepository.create(
+          window,
+          {
+            databaseName: databaseName
+          }
+        );
+
+      var wrappedProvider = {
+        id: rawProvider.id,
+        capabilities: rawProvider.capabilities,
+
+        open: function () {
+          openCalls++;
+          return rawProvider.open();
+        },
+
+        close: function () {
+          return rawProvider.close();
+        },
+
+        getRecord: function (collection, id) {
+          startedResolve();
+
+          return gate.then(function () {
+            return rawProvider.getRecord(collection, id);
+          });
+        },
+
+        queryRecords: rawProvider.queryRecords,
+        commitBatch: rawProvider.commitBatch
+      };
+
+      var repository =
+        window.Mopapa.vaultDomainRepository.create(
+          wrappedProvider
+        );
+
+      try {
+        var opened = await Promise.all([
+          repository.open(),
+          repository.open()
+        ]);
+
+        await repository.commitBatch({
+          operations: [{
+            type: 'create',
+            collection: 'lifecycle',
+            id: 'lifecycle-record',
+            expectedRevision: null,
+            record: {
+              id: 'lifecycle-record',
+              text: 'Lifecycle test record'
+            }
+          }]
+        });
+
+        var pendingRead = repository.get(
+          'lifecycle',
+          'lifecycle-record'
+        );
+
+        await started;
+
+        var closing = repository.close().then(function () {
+          closeFinished = true;
+        });
+
+        await Promise.resolve();
+
+        var closeFinishedBeforeRelease = closeFinished;
+
+        releaseResolve();
+
+        var read = await pendingRead;
+        await closing;
+
+        var readAfterCloseRejected = false;
+
+        try {
+          await repository.get(
+            'lifecycle',
+            'lifecycle-record'
+          );
+        } catch (error) {
+          readAfterCloseRejected =
+            /not open/.test(error.message);
+        }
+
+        return {
+          bothOpensSucceeded:
+            opened.every(function (item) {
+              return item.ok === true;
+            }),
+          openCalls: openCalls,
+          readText: read.record.text,
+          closeFinishedBeforeRelease:
+            closeFinishedBeforeRelease,
+          closeFinishedAfterRelease: closeFinished,
+          readAfterCloseRejected:
+            readAfterCloseRejected
+        };
+      } finally {
+        releaseResolve();
+        await repository.close();
+
+        await new Promise(function (resolve, reject) {
+          var request = window.indexedDB.deleteDatabase(
+            databaseName
+          );
+
+          request.onsuccess = resolve;
+
+          request.onerror = function () {
+            reject(request.error);
+          };
+
+          request.onblocked = function () {
+            reject(
+              new Error('Lifecycle test database deletion was blocked')
+            );
+          };
+        });
+      }
+    });
+
+    assert.strictEqual(result.bothOpensSucceeded, true);
+    assert.strictEqual(result.openCalls, 1);
+
+    assert.strictEqual(
+      result.readText,
+      'Lifecycle test record'
+    );
+
+    assert.strictEqual(
+      result.closeFinishedBeforeRelease,
+      false,
+      'Close must wait for the active read to finish'
+    );
+
+    assert.strictEqual(
+      result.closeFinishedAfterRelease,
+      true
+    );
+
+    assert.strictEqual(
+      result.readAfterCloseRejected,
+      true,
+      'Reads must be rejected after close completes'
+    );
+  });
   
   await check('IndexedDB backend recovers after a blocked upgrade and shares records across instances', async function (page) {
     var result = await page.evaluate(async function () {
