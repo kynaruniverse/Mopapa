@@ -442,7 +442,10 @@ Mopapa.indexedDBDomainRepository = (function () {
               : host.IDBKeyRange.lowerBound(boundary, true);
           }
 
-          var request = store.openCursor(cursorRange, direction);
+          var request = store.openCursor(
+            cursorRange,
+            direction === 'previous' ? 'prev' : 'next'
+          );
           var records = [];
           var lastId = null;
           var hasMore = false;
