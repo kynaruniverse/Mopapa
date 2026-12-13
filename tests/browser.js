@@ -8320,6 +8320,131 @@ async function run() {
         });
       }
 
+      async function seedLegacyDatabase() {
+        await new Promise(function (resolve, reject) {
+          var request = window.indexedDB.open(
+            databaseName,
+            1
+          );
+
+          request.onupgradeneeded = function () {
+            var db = request.result;
+
+            var records = db.createObjectStore('records', {
+              keyPath: ['collection', 'id']
+            });
+
+            var indexes = db.createObjectStore('indexEntries', {
+              keyPath: ['collection', 'index', 'valueKey', 'id']
+            });
+
+            indexes.createIndex(
+              'byRecord',
+              ['collection', 'id'],
+              { unique: false }
+            );
+
+            db.createObjectStore('metadata', {
+              keyPath: 'key'
+            });
+
+            var record = {
+              id: 'legacy-a',
+              label: 'Legacy record'
+            };
+
+            records.put({
+              collection: 'legacy',
+              id: 'legacy-a',
+              record: record,
+              revision: 'legacy-revision'
+            });
+
+            indexes.put({
+              collection: 'legacy',
+              index: 'id',
+              valueKey: JSON.stringify('legacy-a'),
+              id: 'legacy-a',
+              revision: 'legacy-revision',
+              record: record
+            });
+
+            indexes.put({
+              collection: 'legacy',
+              index: 'label',
+              valueKey: JSON.stringify('Legacy record'),
+              id: 'legacy-a',
+              revision: 'legacy-revision',
+              record: record
+            });
+          };
+
+          request.onsuccess = function () {
+            request.result.close();
+            resolve();
+          };
+
+          request.onerror = function () {
+            reject(request.error);
+          };
+        });
+      }
+      
+      async function inspectIndexEntries() {
+        return new Promise(function (resolve, reject) {
+          var request = window.indexedDB.open(databaseName);
+
+          request.onerror = function () {
+            reject(request.error);
+          };
+
+          request.onsuccess = function () {
+            var db = request.result;
+            var tx = db.transaction(
+              ['indexEntries'],
+              'readonly'
+            );
+
+            var entries = null;
+            var read = tx.objectStore('indexEntries').getAll();
+
+            read.onerror = function () {
+              reject(read.error);
+            };
+
+            read.onsuccess = function () {
+              entries = read.result;
+            };
+
+            tx.oncomplete = function () {
+              db.close();
+
+              resolve({
+                count: entries.length,
+                containsRecordPayload: entries.some(
+                  function (entry) {
+                    return Object.prototype.hasOwnProperty.call(
+                      entry,
+                      'record'
+                    );
+                  }
+                )
+              });
+            };
+
+            tx.onabort = function () {
+              db.close();
+              reject(
+                tx.error ||
+                new Error('Index inspection transaction aborted')
+              );
+            };
+          };
+        });
+      }
+
+      await seedLegacyDatabase();
+
       try {
         var provider =
           window.Mopapa.indexedDBDomainRepository.create(
@@ -8335,6 +8460,16 @@ async function run() {
         var opened = await repository.open();
         var longIndexValue = new Array(6002).join('x');
 
+        var legacyQuery = await repository.query(
+          'legacy',
+          {
+            index: 'label',
+            equals: 'Legacy record',
+            direction: 'next',
+            limit: 10
+          }
+        );
+        
         var created = await repository.commitBatch({
           operations: [
             operation('create', 'entries', 'entry-a', null, {
@@ -8383,6 +8518,8 @@ async function run() {
             })
           ]
         });
+
+        var indexInspection = await inspectIndexEntries();
 
         var first = await repository.get(
           'entries',
@@ -8644,6 +8781,12 @@ async function run() {
         return {
           opened: opened.ok,
           created: created.ok,
+          legacyRecordLabel:
+            legacyQuery.records[0].record.label,
+          legacyQueryCount: legacyQuery.records.length,
+          indexEntryCount: indexInspection.count,
+          indexEntriesContainRecord:
+            indexInspection.containsRecordPayload,
           firstRecord: first.record,
           firstRevision: first.revision,
           duplicateOk: duplicate.ok,
@@ -8715,6 +8858,24 @@ async function run() {
 
     assert.strictEqual(result.opened, true);
     assert.strictEqual(result.created, true);
+
+    assert.strictEqual(result.legacyQueryCount, 1);
+    assert.strictEqual(
+      result.legacyRecordLabel,
+      'Legacy record'
+    );
+
+    assert.strictEqual(
+      result.indexEntryCount,
+      26
+    );
+
+    assert.strictEqual(
+      result.indexEntriesContainRecord,
+      false,
+      'Index entries must not contain duplicated record payloads'
+    );
+
     assert.strictEqual(result.firstRecord.text, 'First record');
     assert.strictEqual(typeof result.firstRevision, 'string');
 

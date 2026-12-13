@@ -5,7 +5,7 @@ var Mopapa = window.Mopapa = window.Mopapa || {};
 
 Mopapa.indexedDBDomainRepository = (function () {
   var DEFAULT_DATABASE = 'gregoir-domain-vault';
-  var DEFAULT_VERSION = 1;
+  var DEFAULT_VERSION = 2;
 
   function isObject(value) {
     return !!value &&
@@ -124,6 +124,41 @@ Mopapa.indexedDBDomainRepository = (function () {
             db.createObjectStore('metadata', {
               keyPath: 'key'
             });
+          }
+
+          if (
+            request.oldVersion < 2 &&
+            db.objectStoreNames.contains('indexEntries')
+          ) {
+            var legacyIndexes =
+              request.transaction.objectStore('indexEntries');
+
+            var legacyCursorRequest =
+              legacyIndexes.openCursor();
+
+            legacyCursorRequest.onerror = function () {
+              request.transaction.abort();
+            };
+
+            legacyCursorRequest.onsuccess = function () {
+              var cursor = legacyCursorRequest.result;
+
+              if (!cursor) return;
+
+              var entry = cursor.value;
+
+              if (
+                Object.prototype.hasOwnProperty.call(
+                  entry,
+                  'record'
+                )
+              ) {
+                delete entry.record;
+                cursor.update(entry);
+              }
+
+              cursor.continue();
+            };
           }
 
           records = request.transaction.objectStore('records');
@@ -268,8 +303,7 @@ Mopapa.indexedDBDomainRepository = (function () {
           index: field,
           valueKey: valueKey(record[field]),
           id: record.id,
-          revision: revision,
-          record: clone(record)
+          revision: revision
         });
       });
 
@@ -401,10 +435,11 @@ Mopapa.indexedDBDomainRepository = (function () {
       }
 
       return transaction(
-        ['indexEntries'],
+        ['indexEntries', 'records'],
         'readonly',
         function (tx, setResult, fail) {
           var store = tx.objectStore('indexEntries');
+          var recordsStore = tx.objectStore('records');
           var lower = [
             collection,
             options.index,
@@ -469,13 +504,39 @@ Mopapa.indexedDBDomainRepository = (function () {
                 return;
               }
 
-              records.push({
-                record: clone(entry.record),
-                revision: entry.revision
-              });
+              var recordRequest = recordsStore.get([
+                collection,
+                entry.id
+              ]);
 
-              lastId = entry.id;
-              cursor.continue();
+              recordRequest.onerror = function () {
+                fail(recordRequest.error);
+              };
+
+              recordRequest.onsuccess = function () {
+                var stored = recordRequest.result;
+
+                if (
+                  !stored ||
+                  stored.revision !== entry.revision ||
+                  stored.id !== entry.id
+                ) {
+                  fail(
+                    new Error(
+                      'IndexedDB index entry does not match its record'
+                    )
+                  );
+                  return;
+                }
+
+                records.push({
+                  record: clone(stored.record),
+                  revision: stored.revision
+                });
+
+                lastId = entry.id;
+                cursor.continue();
+              };
             };
           }
 
