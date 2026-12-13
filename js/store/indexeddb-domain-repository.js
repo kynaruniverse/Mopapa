@@ -87,7 +87,7 @@ Mopapa.indexedDBDomainRepository = (function () {
 
         var settled = false;
 
-        request.onupgradeneeded = function () {
+        request.onupgradeneeded = function (event) {
           var db = request.result;
           var records;
           var indexes;
@@ -127,7 +127,7 @@ Mopapa.indexedDBDomainRepository = (function () {
           }
 
           if (
-            request.oldVersion < 2 &&
+            event.oldVersion < 2 &&
             db.objectStoreNames.contains('indexEntries')
           ) {
             var legacyIndexes =
