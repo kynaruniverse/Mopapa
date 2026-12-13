@@ -8359,6 +8359,14 @@ async function run() {
             operation('create', 'profiles', 'profile-a', null, {
               id: 'profile-a',
               status: 'active'
+            }),
+            operation('create', 'ordering', 'case-A', null, {
+              id: 'case-A',
+              category: 'case-order'
+            }),
+            operation('create', 'ordering', 'case-a', null, {
+              id: 'case-a',
+              category: 'case-order'
             })
           ]
         });
@@ -8439,6 +8447,16 @@ async function run() {
           {
             index: 'id',
             equals: 'entry-b',
+            direction: 'next',
+            limit: 10
+          }
+        );
+
+        var caseOrder = await repository.query(
+          'ordering',
+          {
+            index: 'category',
+            equals: 'case-order',
             direction: 'next',
             limit: 10
           }
@@ -8609,6 +8627,9 @@ async function run() {
           idQueryIds: idQuery.records.map(function (item) {
             return item.record.id;
           }),
+          caseOrderIds: caseOrder.records.map(function (item) {
+            return item.record.id;
+          }),
           secondPageIds: secondPage.records.map(function (item) {
             return item.record.id;
           }),
@@ -8682,6 +8703,11 @@ async function run() {
     assert.deepStrictEqual(
       result.idQueryIds,
       ['entry-b']
+    );
+
+    assert.deepStrictEqual(
+      result.caseOrderIds,
+      ['case-A', 'case-a']
     );
 
     assert.deepStrictEqual(

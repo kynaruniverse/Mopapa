@@ -84,7 +84,9 @@ function createReferenceProvider(backend) {
             JSON.stringify(options.equals);
         })
         .sort(function (a, b) {
-          return a.record.id.localeCompare(b.record.id);
+          if (a.record.id < b.record.id) return -1;
+          if (a.record.id > b.record.id) return 1;
+          return 0;
         });
 
       if (options.direction === 'previous') {
@@ -760,6 +762,26 @@ async function run(createProvider, assert, testAdapter) {
             room: 'ideas-extra',
             text: 'Must not match ideas'
           }
+        },
+        {
+          type: 'create',
+          collection: 'ordering',
+          id: 'case-A',
+          expectedRevision: null,
+          record: {
+            id: 'case-A',
+            category: 'case-order'
+          }
+        },
+        {
+          type: 'create',
+          collection: 'ordering',
+          id: 'case-a',
+          expectedRevision: null,
+          record: {
+            id: 'case-a',
+            category: 'case-order'
+          }
         }
       ]
     });
@@ -808,6 +830,26 @@ async function run(createProvider, assert, testAdapter) {
     );
 
     results.idQuery++;
+
+    var caseOrder = await provider.queryRecords(
+      'ordering',
+      {
+        index: 'category',
+        equals: 'case-order',
+        direction: 'next',
+        limit: 10,
+        cursor: null
+      }
+    );
+
+    assert.deepStrictEqual(
+      caseOrder.records.map(function (item) {
+        return item.record.id;
+      }),
+      ['case-A', 'case-a']
+    );
+
+    results.caseSensitiveOrdering++;
 
     var previous = await provider.queryRecords(
       'entries',
