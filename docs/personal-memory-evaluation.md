@@ -1303,11 +1303,17 @@ A high aggregate benchmark score cannot compensate for these failures.
 
 No final numerical accuracy threshold, minimum benchmark score, acceptable false-positive rate, or Android performance acceptance threshold is approved by this document.
 
-Those thresholds require explicit decisions recorded in the build plan, supported by representative fixtures and measured evidence.
+Those thresholds require explicit decisions recorded in the current governing documentation, supported by representative fixtures and measured evidence. `PRODUCT.md` governs product requirements, `ENGINEERING.md` governs technical and verification requirements, and `ROADMAP.md` governs implementation priorities and delivery sequencing.
 
 ---
 
-## 7. Evaluation maintenance and next work
+## 7. Evaluation maintenance and deferred work
+
+The checklists in this section preserve evaluation work identified during the predecessor project. They are evaluation-specific reference material, not current GREGOIR implementation commitments, approved release requirements or a separate delivery backlog.
+
+Any item proposed for reuse must first be assessed against the current product definition, engineering requirements, implementation roadmap and existing test coverage. Approval and implementation sequencing remain the responsibility of the current governing documents.
+
+Uncompleted items remain deferred unless separately prioritised through the current roadmap.
 
 ### Existing Ask regression
 
