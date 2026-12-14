@@ -10,7 +10,7 @@
 
 ## 1. Evaluation boundaries
 
-Mopapa has several distinct evaluation responsibilities. They must not be combined into one misleading score.
+The predecessor Mopapa project used several distinct evaluation responsibilities. They must not be combined into one misleading score.
 
 | Evaluation area | What it checks |
 |---|---|
@@ -18,7 +18,7 @@ Application regression| Existing application functionality continues to work.
 Ask regression| Existing deterministic retrieval, answer selection, clarification, abstention and source grounding remain correct.
 Ask diagnostic benchmark| Performance on a controlled 50-question dataset.
 Personal-memory evaluation| Future extraction, evidence, provenance, identity, temporal, governance, deletion, restore and retrieval behaviour.
-External research| Published research and external datasets provide supporting context, not a substitute for Mopapa-specific tests.
+External research| Published research and external datasets provide supporting context, not a substitute for project-specific tests.
 
 A passing result in one area does not establish that another area is correct.
 
@@ -649,7 +649,7 @@ These are benchmark requirements, not a claim that every item has been independe
 
 ---
 
-## 4. Future Personal Memory Companion evaluation
+## 4. Future personal-memory evaluation
 
 The 50-question Ask benchmark does not evaluate the proposed conversation and personal-memory architecture.
 
@@ -1345,35 +1345,71 @@ These are future evaluation tasks, not claims that the proposed personal-memory 
 
 ---
 
+
 ## 8. Document authority and maintenance
 
-This document defines evaluation methods, fixtures and reporting requirements.
+This document is a historical supporting evaluation reference from the predecessor Mopapa Personal Memory Companion project.
 
-The other master documents retain their separate authority:
+It preserves evaluation methods, fixtures, historical results and research crosswalks that may remain useful to GREGOIR.
 
-- "personal-memory-architecture.md": product direction and architectural principles.
-- "personal-memory-record-specification.md": canonical technical data and lifecycle requirements.
-- "personal-memory-build-plan.md": implementation order, approval gates and verified engineering progress.
-- "personal-memory-research-review.md": supporting research and rationale.
+It is not a current product specification, engineering authority, implementation roadmap or approval to begin work.
 
-The technical specification defines what must be correct. This evaluation document defines how those properties should be tested. The build plan determines when implementation and verification are authorised.
+GREGOIR's governing documents retain their separate responsibilities:
 
-Do not duplicate the canonical data model or create a second implementation roadmap here.
+- `README.md`: project overview and entry point.
+- `PRODUCT.md`: current product purpose, principles, intended behaviour and boundaries.
+- `ENGINEERING.md`: current architecture, technical decisions, security requirements and engineering constraints.
+- `ROADMAP.md`: implementation sequence, verified progress and delivery priorities.
+- `GREGOIR-COMPLETION-CHECKLIST.md`: working tracker for verified implementation batches and outstanding completion criteria.
 
-Current position: Stage 1 schema version 2 and Stage 2 schema version 3 are implemented and verified. The live application uses schema version 3. Native conversation and message preservation has passed 615/615 unit tests, 109/109 browser tests, successful GitHub Actions and Vercel status, representative CI Chromium archive benchmarks, and the documented Android functional check. The Stage 2 results are recorded in this document and the build plan. Existing deterministic Ask regression coverage and the separate 50-question diagnostic corpus remain independent evaluation assets. The next activity is design-only work on a portable memory archive format. No portable-format implementation, automatic extraction, external platform import, deletion-aware archive operation, IndexedDB migration or external AI processing is authorised by this status.
+The five legacy personal-memory documents remain supporting historical references:
 
----
+- `personal-memory-architecture.md`
+- `personal-memory-build-plan.md`
+- `personal-memory-evaluation.md`
+- `personal-memory-record-specification.md`
+- `personal-memory-research-review.md`
+
+They preserve predecessor design work and technical evidence concerning original information, evidence provenance, candidate memories, temporal reasoning, identity, governance, retrieval, evaluation, integrity and recovery.
+
+Their historical requirements, approval statements, implementation stages, priorities and completion claims do not automatically apply to GREGOIR.
+
+The evaluation responsibilities are distinct:
+
+- `PRODUCT.md` determines what GREGOIR is intended to do.
+- `ENGINEERING.md` determines the current technical architecture, constraints and verification standards.
+- `ROADMAP.md` determines when capabilities are intended to be implemented and how their completion is verified.
+- `GREGOIR-COMPLETION-CHECKLIST.md` tracks implementation evidence and outstanding work.
+- This document preserves historical evaluation methods and potential evaluation material.
+
+The evaluation document must not duplicate the current data model, define a competing implementation sequence or introduce new product requirements.
+
+Historical test results must remain attributed to their original commits, test suites and workflows. They must not be presented as current verification without checking the relevant repository state and CI evidence.
+
+Historical implementation status must not be used to describe the current GREGOIR architecture or production capabilities.
+
+Before reusing any evaluation fixture, benchmark, threshold or proposed test requirement, check it against the current product definition, engineering constraints, roadmap and existing test coverage.
+
+Preserve useful evaluation evidence. Update, defer or retire individual methods only after their relevance and existing coverage have been assessed.
+
+
 
 ## 9. External research benchmark crosswalk
 
-External benchmarks must inform Mopapa's evaluation design without being confused with existing Mopapa test results.
+This section preserves the predecessor project's research crosswalk as a historical reference.
+
+The listed benchmarks and research resources may inform GREGOIR's future evaluation programme where they support the current product direction.
+
+They are potential evaluation resources, not approved implementation requirements, completed evaluations or evidence of GREGOIR capability.
+
+Their current availability, findings, versions, licences and commercial-use conditions must be checked before adoption.
 
 They measure different capabilities and must remain separate evaluation tracks.
 
-| Research | Mopapa evaluation responsibility | Intended stage |
+| Research | Potential GREGOIR evaluation relevance | Potential evaluation area |
 |---|---|---|
 | LoCoMo | Single-hop, multi-hop, temporal, open-domain and adversarial long-term recall | Retrieval and answering |
-| LongMemEval Oracle | Evidence interpretation when relevant evidence is already supplied | Extraction and reasoning |
+| LongMemEval Oracle | Evidence interpretation when relevant evidence is already supplied | Evidence interpretation and reasoning |
 | LongMemEval S | Retrieval across substantial histories containing relevant and irrelevant information | Retrieval |
 | LongMemEval M | Retrieval at larger history scale | Later scalability evaluation |
 | TimlMemBench | Write, revoke, supersede, preserve, scope, provenance, boundary, activation and proactive governance | Memory lifecycle and governance |
@@ -1396,13 +1432,13 @@ Oracle evaluation supplies the evidence so that interpretation and reasoning can
 
 S and M evaluate retrieval over increasingly large histories.
 
-Mopapa must retain these as separate measurements.
+GREGOIR evaluation must retain these as separate measurements if the corresponding evaluation interfaces and capabilities are implemented.
 
 Do not combine Oracle, S and M into one score that hides whether a failure came from evidence interpretation or retrieval.
 
 ### 9.2 Independent failure measurement
 
-Personal-memory evaluation must distinguish at least:
+Personal-memory evaluation should distinguish at least:
 
 1. Source capture failure.
 2. Original evidence preservation failure.
@@ -1419,21 +1455,25 @@ Personal-memory evaluation must distinguish at least:
 13. Backup, restore or migration failure.
 14. Performance or resource failure.
 
-A correct final answer must not conceal an unsafe intermediate memory or governance failure.
+A correct final answer must not conceal an unsafe intermediate memory, evidence or governance failure.
+
+These categories are evaluation dimensions. They do not establish that the corresponding GREGOIR capabilities have been implemented.
 
 ### 9.3 Evaluation sequence
 
-External benchmark work must follow implementation readiness.
+External benchmark work must follow implementation readiness and the delivery priorities in `ROADMAP.md`.
 
-1. Preserve the existing deterministic Ask regression suite.
-2. Verify the existing 50-question diagnostic corpus separately.
-3. Create Mopapa-authored fictional fixtures for evidence preservation and attribution.
-4. Evaluate candidate extraction and rejection.
-5. Evaluate provenance, identity and temporal handling.
-6. Evaluate governance, restriction propagation and revocation.
-7. Evaluate deletion, re-import and recovery.
-8. Evaluate retrieval and answer grounding.
-9. Introduce relevant external benchmark subsets when the corresponding ingestion and evaluation interfaces exist.
+The historical evaluation sequence provides the following reusable principles:
+
+1. Preserve existing deterministic Ask regression coverage.
+2. Verify the separate 50-question diagnostic corpus against the current implementation.
+3. Create project-authored fictional fixtures for evidence preservation and attribution.
+4. Evaluate candidate extraction and rejection when extraction is implemented.
+5. Evaluate provenance, identity and temporal handling against the approved data model.
+6. Evaluate governance, restriction propagation and revocation when the relevant controls exist.
+7. Evaluate deletion, re-import and recovery against implemented archive and lifecycle behaviour.
+8. Evaluate retrieval and answer grounding against approved personal knowledge.
+9. Introduce relevant external benchmark subsets only when the corresponding ingestion and evaluation interfaces exist.
 10. Evaluate large-history performance only after the underlying system can process representative archives.
 
 The LongMemEval Oracle subset must remain distinct from retrieval testing.
@@ -1442,6 +1482,8 @@ LongMemEval S and M must not be claimed as completed until meaningful retrieval 
 
 TimlMemBench governance cases must not be replaced by ordinary factual question answering.
 
+The exact implementation order remains governed by `ROADMAP.md`, not this historical evaluation reference.
+
 ### 9.4 Benchmark limitations and permissions
 
 Before using an external dataset:
@@ -1449,13 +1491,13 @@ Before using an external dataset:
 - Inspect its licence.
 - Check redistribution and commercial-use conditions.
 - Check whether derivative fixtures are permitted.
-- Keep original benchmark material separate from Mopapa-authored tests.
+- Keep original benchmark material separate from project-authored tests.
 - Record dataset versions and source references.
 - Do not commit large datasets unnecessarily.
 - Never use real private conversation exports as public fixtures.
 
-Published benchmark scores are not direct proof of Mopapa performance.
+Published benchmark scores are not direct proof of GREGOIR performance.
 
-No numerical benchmark threshold, acceptable false-positive rate or Android performance threshold is approved by this section.
+No numerical benchmark threshold, acceptable false-positive rate or Android performance threshold is approved by this historical document.
 
-Those thresholds require explicit decisions in the build plan and measured evidence.
+Any future thresholds require explicit decisions recorded in the current governing documentation and must be supported by representative fixtures and measured evidence.
