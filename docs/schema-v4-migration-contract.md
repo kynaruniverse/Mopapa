@@ -1,14 +1,23 @@
+# Historical Mopapa Schema v4 and Migration Contract
 
-# Mopapa Schema v4 and Migration Contract
+**Status:** Historical schema-v4 design proposal
+**Original date:** 29 November 2026
+**Scope:** Persistent dataset identity, portable-import identity tracking, application backup compatibility, and proposed schema-v3-to-v4 migration.
+**Authority:** Historical technical reference only. This document does not define the current GREGOIR architecture, establish current implementation status, authorise production changes or create a current delivery commitment.
 
-**Status:** Design proposal  
-**Date:** 29 November 2026  
-**Scope:** Persistent dataset identity, portable-import identity tracking, application backup compatibility, and schema-v3-to-v4 migration.  
-**Implementation authority:** None. Production implementation requires separate explicit approval.
+The current product authority is `PRODUCT.md`. Current architecture and technical decisions are governed by `ENGINEERING.md`. Current implementation priorities and sequencing are governed by `ROADMAP.md`.
 
 ## 1. Purpose
 
-Schema v4 will introduce the minimum persistent metadata needed to support the Portable Memory Archive format.
+This document preserves a detailed technical proposal developed for the predecessor Mopapa application.
+
+Its requirements, migration procedures, acceptance criteria, identity rules and security controls describe the proposed schema-v4 design at the time it was written. They are not independently approved GREGOIR requirements or evidence that any described capability has been implemented.
+
+The current production application remains on schema v3. Schema-v4 material is retained as historical technical evidence and must be assessed against the current GREGOIR product definition, engineering authority, roadmap and actual implementation before any part is reused.
+
+The detailed procedures below must not be treated as a live implementation specification or a separate delivery backlog.
+
+The original proposal described schema v4 as introducing the minimum persistent metadata intended to support the Portable Memory Archive format.
 
 It must do so without:
 - Changing the meaning or content of existing conversation or message records.
@@ -20,15 +29,15 @@ It must do so without:
 
 The existing application storage key remains `mopapa.v1`. The key name is a storage identifier, not the application schema version.
 
-## 2. Current baseline
+## 2. Production baseline recorded in the proposal
 
-The current application uses:
+At the time this proposal was prepared, the application used:
 - `SCHEMA_VERSION = 3`.
 - The `mopapa.v1` localStorage key.
 - Conversations and messages as supported archive collections.
 - The existing `load()`, `migrate()`, `save()`, `importJSON()`, and recovery-copy mechanisms in `js/store.js`.
 
-The current loader reconstructs recognised root-level properties. Unknown root-level properties are not a reliable persistence mechanism.
+The loader examined for this proposal reconstructed recognised root-level properties. Unknown root-level properties were therefore not considered a reliable persistence mechanism.
 
 Consequently, schema-v4 metadata must be explicitly added to the application data model, validation, loading, saving, backup export, and backup import paths.
 
@@ -606,7 +615,11 @@ That operation is outside this contract and requires separate design and approva
 
 The application must not silently fork a dataset during ordinary restore or backup import.
 
-## 12. Validation and test requirements
+## 12. Historical validation and test requirements
+
+The following test requirements preserve the proposed verification design. They are not evidence that these tests exist, have passed or remain outstanding in the current repository.
+
+Any future reuse must be checked against existing implementation and regression coverage to avoid creating duplicate tests or assuming that historical gaps still exist.
 
 Implementation must include deterministic tests for the following cases.
 
@@ -779,7 +792,9 @@ Every replacement test must assert the exact persisted primary value, in-memory 
 - Recovery-copy deletion does not modify the active dataset or identity registry.
 - No current conversation/message deletion API is assumed to exist.
 
-## 13. Migration state model
+## 13. Historical migration state model
+
+This state model records the transitions proposed for the original schema-v4 migration design. It is retained as technical reference material and does not establish that these states exist in the current application or are approved for implementation.
 
 Migration must expose explicit, testable states. Internal implementation may use another representation, but observable outcomes and permitted transitions must be equivalent.
 
@@ -891,9 +906,11 @@ This contract does not authorise:
 - Deletion receipt implementation.
 - New memory, memory-source, or memory-relation record semantics.
 
-## 16. Resolved design decisions and remaining implementation requirements
+## 16. Historical design decisions and review items
 
-The following decisions are fixed for the first schema-v4 profile:
+The following decisions were recorded for the proposed first schema-v4 profile.
+
+They preserve the reasoning and intended constraints of the original design. They are historical design decisions, not independently approved current GREGOIR requirements or authority to implement the proposed behaviour.
 
 1. **Root metadata:** Exactly two new root properties: `datasetId` and `importedRecordIdentities`.
 2. **Portable identity key:** `(sourceDatasetId, sourceRecordType, sourceRecordId)`.
@@ -912,27 +929,28 @@ The following decisions are fixed for the first schema-v4 profile:
 15. **Storage guarantees:** Use verified writes and best-effort rollback. Never claim database-grade atomicity or guaranteed restoration.
 16. **Concurrency:** Use existing write authority, writable-tab coordination, and baseline checks. Do not invent a second locking mechanism.
 
-The following Gate B deliverables remain before implementation approval:
+### 16.1 Review items recorded at the time
 
-**Completed design artifacts:**
+The original proposal identified the following areas for further evidence or review:
 
-- Schema-v4 metadata JSON Schema covering `datasetId` and `importedRecordIdentities`.
-- Semantic validation contract defining registry fields, identity comparison, references, suppression, record preservation and validation outcomes.
-- Migration state model and permitted transitions.
-- Application backup export, restore and compatibility rules.
-- Migration and backup failure-test requirements.
-
-**Remaining decisions and evidence:**
-
-- Explicit user-facing recovery behaviour when secure dataset identity generation fails during first-run creation or migration.
 - Measured maximum registry size and performance limits using representative Android and desktop browsers.
-- Detailed deletion integration requirements for every operation that can remove conversations or messages, including related imported identities.
-- Final consistency review of all frozen contract documents and their exact versions.
-- A final review of the implementation boundary to ensure no requirement depends on an undocumented assumption.
+- Detailed deletion integration requirements for operations that can remove conversations or messages, including related imported identities.
+- Consistency review of the schema, semantic-validation, migration and test-design documents.
+- Review of the implementation boundary to identify requirements dependent on undocumented assumptions.
 
-No implementation-critical rule may be silently invented during coding. Any proposed change to a resolved decision requires a documented design revision and approval.
+These items are preserved as historical review notes. They must not be interpreted as a verified list of current outstanding work.
 
-## 17. Approval gates
+The secure identity generation failure behaviour was described in Section 3.1.1 of this proposal. Its appearance in this document does not establish that the behaviour has been implemented.
+
+Any future reuse of these decisions or review items must be checked against the actual repository, existing tests and current governing documents.
+
+No historical decision in this document independently authorises production implementation.
+
+## 17. Historical approval-gate model
+
+The following gates record the approval sequence proposed when this document was written.
+
+They are retained to explain the original design and implementation-control reasoning. They are not a current project workflow, verified gate status or independent source of implementation authority.
 
 ### Gate A: Design review
 Review this contract against:
@@ -956,4 +974,8 @@ Obtain explicit user approval before changing production code, schema constants,
 ### Gate D: Implementation verification
 Implement in small, reviewable phases. Run the complete unit and browser suites, migration failure tests, backup compatibility tests, and repository CI. Verify actual persisted data and rollback behaviour.
 
-**Current status: Gate A design review is complete. Gate B contract freeze remains in progress. No production implementation is authorised.**
+The gate status recorded in the original proposal is historical and must not be used to determine current project progress.
+
+This document does not establish whether any historical gate remains open, has been completed or is applicable to GREGOIR.
+
+The current production data model remains schema v3. No production schema-v4 implementation is authorised by this historical document. Current implementation priorities and any approval requirements are governed by `PRODUCT.md`, `ENGINEERING.md` and `ROADMAP.md`.
