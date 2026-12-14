@@ -201,13 +201,13 @@ Batch| Work| Status
 28| Promise-based archive service boundary| Verified
 29–30| Live archive UI migration to the Promise-based service and asynchronous browser verification| Verified
 
-Latest verified implementation checkpoint:
+Latest verified implementation-change checkpoint:
 
 Commit: "bac25f3b17d1741aa30b1e9df624d0ecf28b66c0"
 
 GitHub Actions push run #731, run ID "48675395531", completed successfully on 10 December 2026.
 
-Verified results:
+Verified results at that implementation-change checkpoint:
 
 - Unit tests: 741/741 passed.
 - Browser tests: 100/100 passed.
@@ -215,13 +215,22 @@ Verified results:
 - Browser smoke-test job: passed.
 - Firefox disposable storage benchmark: completed.
 
-The verified archive UI integration routes archive activation, conversation creation, participant updates, message creation, import inspection and import confirmation through the Promise-based archive service.
+The implementation-change checkpoint completed the live archive UI migration to the Promise-based archive service. The integration routes archive activation, conversation creation, participant updates, message creation, import inspection and import confirmation through the service.
 
 The UI reads detached snapshots and refreshes its state after successful writes. The browser suite verifies asynchronous archive behaviour, import preview, duplicate detection, backup/restore and failure/recovery paths.
 
-The cleanup in this checkpoint removes an obsolete duplicate import-preview renderer. The active asynchronous preview path remains in place and the complete browser suite passed after the cleanup.
+The cleanup in this checkpoint removes an obsolete duplicate import-preview renderer. The active asynchronous preview path remains in place.
 
-The service still delegates to synchronous LocalStorage. This does not establish an IndexedDB production migration.
+Latest repository verification:
+
+Repository HEAD: "ecbbc517018903b70e2914c20da3b9a24a13e93c"
+
+GitHub Actions push run #790 completed successfully.
+
+- Unit tests: 821/821 passed.
+- Browser tests: 103/103 passed.
+
+The later repository verification does not change the identity of the last implementation-change checkpoint. The live archive UI continues to use the Promise-based service boundary, and the service still delegates to synchronous LocalStorage.
 
 The Firefox benchmark is synthetic CI evidence. Its 5,000-identity-entry / 4,500-generated-message scenario encountered a quota error during warm-up. This is not a physical Android measurement or a production storage limit.
 
@@ -253,17 +262,19 @@ Its tested API includes:
 
 The repository supports generic validation and an explicit strict "schema-v3" validation mode. Strict mode validates candidate conversation/message collections within the relevant write transactions. The validation work covers record shape, conversation/message relationships, participant references, message ownership and sequence integrity.
 
-The IndexedDB archive repository remains isolated. The live archive UI does not yet use it. Existing schema-v3 conversation and message data has not been migrated out of "mopapa.v1". The main application lifecycle has not been converted to asynchronous persistence.
+The IndexedDB archive repository remains isolated. The live archive UI does not use it. Existing schema-v3 conversation and message data has not been migrated out of "mopapa.v1". The main application persistence lifecycle has not been converted to IndexedDB.
 
 Do not describe IndexedDB as the live production store or claim that the application has completed its storage migration.
 
 A Promise-based archive service boundary exists in "js/store/archive-service.js". It delegates to the existing synchronous LocalStorage store and returns detached archive snapshots.
 
-The live archive UI integration is now being completed through this boundary. The integration covers asynchronous loading and rendering, archive activation, conversation creation, participant updates, message creation, import inspection and import confirmation. Successful writes must be followed by a refreshed archive snapshot before the UI displays the updated state.
+The live archive UI migration to this service is complete and verified. The integration covers asynchronous loading and rendering, archive activation, conversation creation, participant updates, message creation, import inspection and import confirmation. Successful writes are followed by a refreshed archive snapshot before the updated state is rendered.
 
-The service contract does not make LocalStorage asynchronous. IndexedDB remains inactive, and the existing application data has not been migrated out of "mopapa.v1".
+The service contract does not make LocalStorage asynchronous. IndexedDB remains inactive as the live application persistence provider, and the existing application data has not been migrated out of "mopapa.v1".
 
-The UI integration is not complete until the full browser suite verifies the asynchronous lifecycle, import duplicate handling, backup/restore and failure paths. The existing LocalStorage provider remains authoritative until the complete migration, backup and recovery requirements have been verified.
+A separate IndexedDB domain repository also exists in "js/store/indexeddb-domain-repository.js". It is an isolated domain-storage foundation, not the live application persistence system. Its database, object stores, capability flags and conformance coverage are documented in "ENGINEERING.md".
+
+The existing LocalStorage provider remains authoritative until a complete migration, backup and recovery strategy has been implemented and independently verified.
 
 3.5 Portable archive and schema status
 
@@ -416,7 +427,8 @@ Deliverable: A verified starting point for implementation.
 6. Stage 1: Stabilise and Extract the Core
 
 Priority: Critical foundation
-Status: In progress. Batches 1–27 verified. The live application has not migrated to asynchronous persistence or IndexedDB.
+
+Status: In progress. Batches 1–31 verified. The live archive UI has migrated to the Promise-based archive service, but the underlying service still delegates to synchronous LocalStorage. The live application has not migrated to IndexedDB.
 
 6.1 Complete the storage and store transition
 

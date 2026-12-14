@@ -198,13 +198,54 @@ The live archive UI has no direct Mopapa.store calls. Successful writes are foll
 
 Import preview is displayed only after service-side inspection succeeds. Import confirmation uses the service import operation.
 
-The existing browser suite verifies asynchronous loading, archive writes, import preview, duplicate handling, backup/restore and failure/recovery behaviour. The latest verified checkpoint is commit "bac25f3b17d1741aa30b1e9df624d0ecf28b66c0", with 741/741 unit tests and 100/100 browser tests passing in GitHub Actions push run #731 (run ID "48675395531").
+The existing browser suite verifies asynchronous loading, archive writes, import preview, duplicate handling, backup/restore and failure/recovery behaviour.
+
+The latest verified implementation-change checkpoint remains commit "bac25f3b17d1741aa30b1e9df624d0ecf28b66c0". GitHub Actions push run #731 (run ID "48675395531") verified that implementation change with 741/741 unit tests and 100/100 browser tests passing.
+
+The latest repository verification is newer and includes subsequent changes and documentation-only commits. At the time of this engineering review, repository HEAD is commit "ecbbc517018903b70e2914c20da3b9a24a13e93c". GitHub Actions push run #790 passed 821/821 unit tests and 103/103 browser tests. The live execution tracker records the current repository verification.
 
 The verified cleanup in that commit removes an obsolete duplicate synchronous import-preview renderer. The active Promise-based import-preview path remains in place. The complete browser suite passed after this cleanup.
 
 This completes the live UI migration to the Promise-based service boundary. It does not complete the IndexedDB migration.
 
 The service still delegates to the synchronous LocalStorage-backed store. The current production provider remains LocalStorage. IndexedDB remains inactive. No archive migration, dual-write behaviour or replacement of the live application store is introduced by this integration.
+
+4.4.4 Separate IndexedDB domain repository
+
+"js/store/indexeddb-domain-repository.js" provides a separate IndexedDB domain repository. It is distinct from both the conversation archive repository described above and the live application's LocalStorage-backed store.
+
+Its database is "gregoir-domain-vault", version 2. It creates three object stores:
+
+- "records".
+- "indexEntries".
+- "metadata".
+
+Its implemented capabilities include:
+
+- Domain record operations.
+- Indexed queries.
+- Cursor-based pagination.
+- Atomic batch commits.
+- Record revisions.
+- Optimistic concurrency checks.
+
+The repository advertises the following capabilities:
+
+- "atomicBatches: true".
+- "recordRevisions: true".
+- "indexedQueries: true".
+- "cursorPagination: true".
+- "durableCommits: false".
+- "crossContextCoordination: false".
+- "stagedImports: false".
+
+The capability flags are important. Atomic batch support and record revisions must not be interpreted as proof of durable commits, cross-context coordination or staged-import support.
+
+The repository is loaded by "index.html", but it is not the live application's production persistence system. Its existence does not mean that the application has migrated to the domain repository or that production records are being stored in it.
+
+"tests/vault-domain-repository-conformance.js" provides shared conformance coverage. Browser verification exercises the provider contract, atomicity, indexed queries, cursor pagination, concurrent database opens and revision conflicts across repository instances.
+
+This domain repository is a separate technical foundation. Do not conflate it with "js/store/archive-repository.js", the Promise-based archive service, or the synchronous LocalStorage-backed production store.
 
 4.5 Why a direct replacement is unsafe
 

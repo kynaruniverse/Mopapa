@@ -27,6 +27,8 @@ These root documents take precedence over historical proposals and predecessor-p
 
 The current storage architecture and technical decisions are governed by `ENGINEERING.md`. Historical benchmark results must be interpreted according to their original test environments, dates and limitations.
 
+`ENGINEERING.md` also documents the separate IndexedDB domain repository in `js/store/indexeddb-domain-repository.js`. This is distinct from the IndexedDB archive repository and is not the live application persistence system.
+
 ### Schema-v4 research and design
 
 The following files preserve schema-v4 proposals, validation work and implementation evidence:
@@ -75,25 +77,6 @@ These documents are historical supporting references, not current GREGOIR produc
 Their personal-memory concepts may inform the Personal Memory Vault and Evidence-Backed Knowledge Ledger foundations where they remain relevant. They must be reviewed against the current GREGOIR architecture before implementation.
 
 Their historical approval statements, stage numbers, roadmap priorities and product descriptions do not constitute current approval.
-
-### Superseded GREGOIR planning documents under review
-
-The following documents contain earlier GREGOIR product and transformation planning material:
-
-- `Gregoir Product Definition and Governing Vision.md`
-- `Gregoir Product Transformation and Build Roadmap.md`
-
-They are not current governing authorities.
-
-Their earlier governing-status statements and recommendations are superseded by the maintained root documents:
-
-- `PRODUCT.md`
-- `ENGINEERING.md`
-- `ROADMAP.md`
-
-They are retained temporarily for individual review. Their useful material must be assessed before deciding whether each document should be deleted, merged into a current authority, or retained as clearly labelled historical material.
-
-Until that review is complete, they must not be used to establish current product requirements, engineering decisions or implementation priorities.
 
 ## Portable archive
 

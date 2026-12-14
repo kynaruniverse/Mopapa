@@ -50,9 +50,9 @@ The following capabilities remain development objectives rather than completed p
 
 See "ROADMAP.md" for verified progress and implementation sequencing.
 
-The latest verified repository checkpoint is commit "d28021a7ca5dc992ed61a37ff643b653a3cd2abf". GitHub Actions push run #724 passed 741 unit tests and 160 browser tests. The run also passed JavaScript syntax checks, Chromium and Firefox browser tests, and the Firefox disposable storage benchmark. See "ROADMAP.md" for the verification record and "GREGOIR-COMPLETION-CHECKLIST.md" for the live execution tracker.
+The latest repository verification, including its commit, workflow and test results, is recorded in "GREGOIR-COMPLETION-CHECKLIST.md". The latest implementation-change checkpoint is distinguished from later repository-wide verification in "ENGINEERING.md" and "ROADMAP.md".
 
-The IndexedDB archive repository is implemented and tested in isolation. The live application still uses synchronous localStorage and has not migrated its archive data.
+The repository contains separate IndexedDB archive and domain-repository foundations, both tested in isolation. The live archive UI uses a Promise-based service boundary, but that service still delegates to synchronous localStorage. The live application has not migrated its archive data or production persistence to IndexedDB.
 
 ## Product boundaries
 
@@ -132,7 +132,7 @@ The existing JavaScript architecture is being evolved incrementally. A wholesale
 
 ## Project documentation
 
-The four maintained root documents govern the current project:
+The four governing root documents define the current project:
 
 | File | Authority |
 |---|---|

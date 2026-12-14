@@ -5,6 +5,8 @@ Product Definition and Governing Vision
 Version: 2.0
 Status: Authoritative governing product definition
 Supersedes: Version 1.0
+Purpose: Defines what GREGOIR is, what it does, and the principles governing its intended identity.
+
 This document defines the intended product, not its current implementation status. A capability described here must not be considered implemented, available or verified until it has been built and independently checked against its relevant requirements.
 
 ---

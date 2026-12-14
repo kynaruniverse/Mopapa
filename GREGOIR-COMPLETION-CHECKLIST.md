@@ -28,8 +28,8 @@
 | Item | Verified position |
 |---|---|
 | Repository | `kynaruniverse/Mopapa` |
-| Latest repository commit | `aa045f17499e6646d78162234a8b97a3cefbf38f` |
-| Latest repository push workflow | GitHub Actions run 49294937649 (#787) |
+| Latest repository commit | `ecbbc517018903b70e2914c20da3b9a24a13e93c` |
+| Latest repository push workflow | GitHub Actions push run #790 |
 | Workflow result | Successful |
 | Verification date | 14 December 2026 |
 | Latest verified implementation-change checkpoint | `bac25f3b17d1741aa30b1e9df624d0ecf28b66c0` |
@@ -46,7 +46,7 @@
 | Portable archive independent-validation workflow | Run #9 passed on 3 December 2026. Its workflow and ZIP fixture Git blob SHAs match the recorded validation. This does not establish complete production format reconciliation. |
 | Real ChatGPT export inspection | Not completed; the previously reported 233-file export has not been supplied for verified inspection |
 
-The latest repository commit is a documentation-only update. The latest verified implementation change remains commit `bac25f3b17d1741aa30b1e9df624d0ecf28b66c0`, which removed the obsolete duplicate import-preview renderer. Its active asynchronous preview implementation remains in place. The live archive UI migration to the Promise-based archive service was verified in workflow #730 and remained verified in workflow #731. The complete browser suite also passed in workflow #787.
+The latest repository commit is a documentation-only update. The latest verified implementation change remains commit `bac25f3b17d1741aa30b1e9df624d0ecf28b66c0`, which removed the obsolete duplicate import-preview renderer. Its active asynchronous preview implementation remains in place. The live archive UI migration to the Promise-based archive service was verified in workflow #730 and remained verified in workflow #731. The complete browser suite passed again in the latest repository verification, workflow #790.
 
 The portable archive independent-validation workflow passed run #9 (3 December 2026). It validated the ZIP fixture whose Git blob SHA is `6cbb4336af096c44e7a10d99d840869906a7fcf3`, using the unchanged workflow blob `094e259d0f0b348af92bb88abc6975d19fe71827`. This verifies the package checks covered by that workflow, not complete production format reconciliation. The known conformance-document digest discrepancy remains open in Stage 2.
 
@@ -84,7 +84,7 @@ These are foundations. They do not establish the full portable vault, approved k
 - [x] Read the uploaded `Gregoir Product Definition and Governing Vision` v2.0.
 - [x] Read the uploaded `Gregoir Product Transformation and Build Roadmap` v1.0.
 - [x] Confirm that repository `PRODUCT.md` is the current v2.0 product authority.
-- [x] Identify the uploaded roadmap v1.0 as superseded by repository `ROADMAP.md` v2.0.
+- [x] Identify the uploaded roadmap v1.0 as superseded by repository `ROADMAP.md` v2.1.
 - [x] Identify historical and proposal documents that must remain supporting references rather than current authorities.
 - [x] Update `ROADMAP.md` with verified progress through Batch 27 and current test evidence.
 - [x] Update `ENGINEERING.md` with the archive repository, strict schema-v3 mode and current verification baseline.
@@ -142,6 +142,12 @@ All items below are verified complete against the project history and the corres
 - [x] Promise-based storage contract exists in `js/store/async-storage-adapter.js`.
 - [x] Isolated IndexedDB backend exists in `js/store/indexeddb-storage-adapter.js`.
 - [x] IndexedDB archive repository exists in `js/store/archive-repository.js`.
+- [x] Separate IndexedDB domain repository exists in `js/store/indexeddb-domain-repository.js`.
+- [x] Domain repository uses database `gregoir-domain-vault`, version 2, with `records`, `indexEntries` and `metadata` object stores.
+- [x] Domain repository supports atomic batches, record revisions, indexed queries and cursor pagination.
+- [x] Domain repository capability flags explicitly report that durable commits, cross-context coordination and staged imports are not supported.
+- [x] Domain repository conformance coverage exists in `tests/vault-domain-repository-conformance.js`.
+- [x] Domain repository remains separate from the live application persistence system.
 - [x] Archive repository supports `loadAll`, `loadConversation`, `replaceAll`, `putConversation`, `putMessage`, `replaceConversation`, `getMetadata` and `deleteConversation`.
 - [x] Archive repository uses separate `conversations`, `messages` and `metadata` object stores.
 - [x] Generic validation mode remains available.
