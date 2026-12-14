@@ -16,11 +16,15 @@
 
 1. Purpose
 
-This document records research into long-term conversational memory, personal information management, memory governance, retrieval, local execution and evaluation.
+This document preserves research into long-term conversational memory, personal information management, evidence preservation, provenance, retrieval, temporal reasoning, memory governance, local execution and evaluation.
 
-Its purpose is to establish what Mopapa should become before further production engineering begins.
+It originates from the predecessor Mopapa Personal Memory Companion project.
 
-The objective is not to reproduce an existing research system. It is to identify the capabilities, architectural principles and failure protections required for a reliable personal memory companion.
+Its purpose within GREGOIR is to preserve useful research findings, identify relevant technical principles, record limitations and provide traceable sources for future engineering decisions.
+
+It does not define what GREGOIR should become. That responsibility belongs to `PRODUCT.md`.
+
+It does not establish the current architecture, approve technical decisions or define implementation order. Those responsibilities belong to `ENGINEERING.md` and `ROADMAP.md`.
 
 The research must inform decisions without turning every published technique into a product requirement.
 
@@ -28,38 +32,45 @@ This document distinguishes:
 
 - Published research findings.
 - Benchmark capabilities and limitations.
-- Architectural recommendations.
-- Architectural recommendations and decisions, with their current approval status recorded in the architecture and data-model specifications.
+- Research-derived architectural principles.
+- Potential relevance to GREGOIR.
+- Technical decisions recorded in the current engineering documentation.
 - Features that have actually been implemented.
 
-A benchmark result is not proof that Mopapa will achieve equivalent performance. Research systems frequently use different models, hardware, prompts, datasets and evaluation methods.
+A benchmark result is not proof that GREGOIR will achieve equivalent performance. Research systems frequently use different models, hardware, prompts, datasets and evaluation methods.
 
-2. Product objective
+Historical recommendations and approval statements must not be treated as current implementation authority.
 
-Mopapa should evolve into a personal information and memory system with a conversational interface.
+2. Research relevance to GREGOIR
 
-It should eventually:
+GREGOIR's current product purpose is defined in `PRODUCT.md`.
 
-- Capture authorised information with minimal manual effort.
-- Preserve original conversations and evidence.
-- Identify potentially useful personal memories.
-- Understand people, events, preferences and relationships.
-- Recognise changes over time.
-- Retrieve relevant information across separate conversations.
-- Use memories appropriately in ordinary conversation.
-- Explain the evidence supporting an answer.
-- Recognise uncertainty and abstain when necessary.
-- Give the user control over inspection, correction, restriction and deletion.
+This research remains relevant where it helps inform:
 
-The objective is dependable personal memory, not maximum data collection or maximum answer rate.
+- Preservation of original personal information and evidence.
+- Creation and management of evidence-backed knowledge.
+- Attribution of statements to their actual sources and subjects.
+- Temporal reasoning and changes in personal circumstances.
+- Retrieval of relevant information across separate conversations.
+- Appropriate use of personal context.
+- Context permissions and governance.
+- Delegated AI authority and accountability.
+- Inspection, correction, restriction and deletion.
+- Independent evaluation of system behaviour.
 
-3. Non-negotiable economic and privacy constraints
+The research must be considered in the context of GREGOIR's wider purpose as a user-owned Personal AI Control Plane.
 
-3.1 Zero-cost development requirement
+A benchmark or research system that addresses only memory retrieval may provide useful evidence without defining the wider product.
 
-Mopapa must not acquire a recurring financial obligation before the product can support it through revenue.
+Research relevance does not automatically establish implementation priority.
 
-Not approved before a separate explicit decision:
+3. Historical economic and privacy constraints
+
+3.1 Economic constraints
+
+The predecessor project established a zero-recurring-cost development requirement.
+
+The following were not approved without a separate explicit decision:
 
 - Paid AI APIs.
 - Hosted language-model inference.
@@ -71,28 +82,37 @@ Not approved before a separate explicit decision:
 - Hidden paid fallbacks.
 - External services that introduce unavoidable usage charges.
 
-Permitted for investigation:
+Permitted areas of investigation included:
 
 - Free and appropriately licensed open-source software.
 - Deterministic algorithms.
-- Local browser processing.
+- Local processing.
 - Free benchmark datasets, subject to their individual licences and conditions.
 - Existing free development and CI allowances.
 - User-controlled imports and exports.
 
 Free software does not mean free operation. Hardware, battery use, storage, maintenance, compatibility and licensing must be considered.
 
-A free cloud tier must not be treated as a permanent architectural guarantee.
+These historical constraints remain useful context. Current economic and technical requirements are governed by `PRODUCT.md`, `ENGINEERING.md` and `ROADMAP.md`.
 
-3.2 Privacy requirement
+3.2 Historical privacy assumptions
 
-Personal information must remain on the user's device by default.
+The predecessor project favoured local-first processing and user-controlled information capture.
 
-No cloud processing, synchronisation, account requirement or external AI processing is authorised by this research review.
+Its assumptions included:
 
-Automatic capture means capturing information the user provides to Mopapa or explicitly authorises it to import. It does not mean silently reading other Android applications.
+- Personal information remaining on the user's device by default.
+- No mandatory cloud processing.
+- No mandatory synchronisation.
+- No mandatory account requirement.
+- No automatic access to other Android applications.
+- External information sources requiring explicit authorisation.
 
-Any future external source or integration requires a separate privacy, security, permission and cost review.
+These statements describe the predecessor project's research assumptions. They are not a complete specification of GREGOIR's current interoperability model.
+
+GREGOIR's current privacy, security, information access and external integration boundaries are governed by `PRODUCT.md` and `ENGINEERING.md`.
+
+Any proposed external source, AI integration or processing arrangement must be assessed against those current requirements, including its security, permission and cost implications.
 
 4. Benchmark research
 
@@ -129,7 +149,7 @@ LoCoMo is a benchmark built from constructed conversational scenarios, not a rep
 
 Its multimodal tasks are not an immediate requirement for Mopapa.
 
-Mopapa application
+Potential GREGOIR relevance
 
 Use LoCoMo as a major external retrieval and reasoning evaluation source. Prioritise text, chronology, multi-session recall and abstention initially.
 
@@ -161,7 +181,7 @@ A system can fail because it did not preserve information, failed to retrieve it
 
 These failure types must be measured separately.
 
-Mopapa application
+Potential GREGOIR relevance
 
 Keep the existing Oracle subset separate from retrieval evaluation. Add S and M evaluation only after the ingestion and retrieval interfaces can support a meaningful comparison.
 
@@ -207,7 +227,7 @@ Information may have been revoked, superseded, restricted to a context or render
 
 A system must also know when not to surface information.
 
-Mopapa application
+Potential GREGOIR relevance
 
 Treat memory governance as a core architectural requirement, not an optional privacy feature.
 
@@ -236,7 +256,7 @@ Incorrect memories can be introduced during extraction, reinforced during update
 
 End-to-end answer accuracy alone cannot identify where the error originated.
 
-Mopapa application
+Potential GREGOIR relevance
 
 Create independent evaluation gates for:
 
@@ -272,7 +292,7 @@ The benchmark uses simulated users and generated histories. Its results should n
 
 A life event does not necessarily prove that a preference has changed.
 
-Mopapa application
+Potential GREGOIR relevance
 
 Represent preferences with time, context and evidence. Distinguish explicit changes from uncertain inferences. Ask for confirmation when a change cannot safely be established.
 
@@ -299,7 +319,7 @@ On-device execution does not remove the need for careful memory governance.
 
 A system can retrieve information accurately but disclose it incorrectly, or fail to disclose information that it is permitted to use.
 
-Mopapa application
+Potential GREGOIR relevance
 
 This is a high-priority benchmark for the eventual local-first product.
 
@@ -333,7 +353,7 @@ A statement's speaker is not necessarily the person it concerns.
 
 The system must not merge every statement in a group conversation into a single undifferentiated user profile.
 
-Mopapa application
+Potential GREGOIR relevance
 
 Preserve participant identity and message authorship separately from the subject of a memory.
 
@@ -360,7 +380,7 @@ Memory quality must be tested while new information is arriving and existing kno
 
 Selective forgetting must be evaluated as a controlled behaviour, not simply as deletion of old information.
 
-Mopapa application
+Potential GREGOIR relevance
 
 Test repeated ingestion, updates, corrections, revocation and retrieval across successive interactions.
 
@@ -389,7 +409,7 @@ A companion must identify relevant history even when the user does not explicitl
 
 It must also recognise false premises and combine multiple memories without losing their evidence.
 
-Mopapa application
+Potential GREGOIR relevance
 
 Create a separate conversational-use evaluation set. Include natural, indirect requests and false recollections.
 
@@ -408,7 +428,7 @@ What it reveals
 
 Remembering a fact is not always sufficient. The system may need to retain the reason or constraint that makes the fact relevant.
 
-Mopapa application
+Potential GREGOIR relevance
 
 Preserve important context when supported by evidence.
 
@@ -432,7 +452,7 @@ Even very large context windows can struggle with long histories.
 
 A layered memory approach can help, but this does not establish that every system needs a complex multi-agent architecture.
 
-Mopapa application
+Potential GREGOIR relevance
 
 Use BEAM as a later scalability and long-context research reference. Do not make its scale an initial product requirement.
 
@@ -450,7 +470,7 @@ What it reveals
 
 A system can perform well at static memory question answering and still fail to apply what it learned in a later situation.
 
-Mopapa application
+Potential GREGOIR relevance
 
 Treat task-oriented memory as a later-stage capability. Mopapa should not become an autonomous agent merely to improve a benchmark score.
 
@@ -466,7 +486,7 @@ What it reveals
 
 Memory quality must be considered alongside operational efficiency.
 
-Mopapa application
+Potential GREGOIR relevance
 
 Use cost, latency and resource consumption as evaluation dimensions if local model execution is eventually investigated.
 
@@ -647,23 +667,25 @@ Useful idea: selective retention and memory management.
 
 Caution: age-based forgetting must not become a substitute for explicit deletion, revocation or retention rules.
 
-8. Proposed target architecture
+8. Research-derived architecture principles
 
-The research supports a layered architecture.
+The reviewed research identifies several architectural patterns that may be relevant to GREGOIR.
+
+These patterns are research findings, not a competing target architecture or an approval to implement additional systems.
+
+The research commonly distinguishes:
 
 1. Authorised information sources.
-2. Immutable original evidence archive.
+2. Original evidence preservation.
 3. Memory formation and validation.
-4. Episodic, semantic and relational memory.
+4. Episodic, semantic and relational information.
 5. Memory governance and lifecycle.
 6. Search and retrieval indexes.
-7. Context assembly.
-8. Evidence-grounded response.
+7. Temporary context assembly.
+8. Evidence-grounded responses.
 9. User inspection and control.
 
-Procedural memory and advanced proactive behaviour should be later capabilities.
-
-The system should separate:
+The research also supports keeping separate:
 
 - Original information.
 - Extracted interpretations.
@@ -672,7 +694,11 @@ The system should separate:
 - Temporary working context.
 - Derived indexes.
 
-The system must never treat a derived index or summary as the sole authoritative record.
+A derived index or summary should not become the sole authoritative record when original evidence must be preserved.
+
+Procedural memory and advanced proactive behaviour are additional research areas. Their relevance and implementation priority must be assessed against the current GREGOIR product definition and roadmap.
+
+The current GREGOIR architecture is defined by `ENGINEERING.md`, not this research-derived list.
 
 9. Local-first and storage research
 
@@ -716,7 +742,13 @@ Do not begin a migration immediately.
 
 The existing application has working persistence, validation, recovery and backup behaviour. These should not be discarded.
 
-IndexedDB remains a candidate for a future storage review. The completed Stage 2 archive benchmark provides new evidence: 2,000 messages passed in CI Chromium, while the 10,000-message workload exceeded the browser storage quota. This establishes a scalability boundary in the tested configuration, but it does not by itself establish that IndexedDB is the correct replacement.
+The current storage implementation, isolated IndexedDB work and verified benchmark results are recorded in `ENGINEERING.md`.
+
+Historical benchmark results must remain attributed to their original test configurations and workflows.
+
+A benchmark result does not establish a universal browser storage limit, prove suitability for physical Android devices or independently approve a production storage migration.
+
+Any storage recommendation must be based on the current engineering evidence, representative workloads and verified recovery requirements.
 
 The existing storage implementation, recovery behaviour and backup compatibility must be considered alongside any alternative. A migration proposal requires a separate evidence-based review and explicit approval.
 
@@ -762,11 +794,11 @@ Evaluation must include:
 - Update accuracy.
 - Performance on real devices.
 
-No local model is approved for integration at this stage.
+This research review does not approve a local model for integration. Any future proposal must be assessed against the current product requirements, engineering constraints, actual device performance, resource consumption and licensing conditions.
 
 9.5 Deterministic memory processing
 
-Mopapa should investigate what can be achieved without language models.
+The research supports investigating which capabilities can be achieved without language models.
 
 Potential capabilities include:
 
@@ -817,9 +849,11 @@ The original six requirements are insufficient. The target architecture should a
 27. Rebuildable search indexes.
 28. Transparent processing status and failure reporting.
 
-11. Critical distinctions the data model must support
+11. Research-derived distinctions for personal memory models
 
-The following concepts must not be collapsed into one status field.
+The predecessor research identified several concepts that should remain distinguishable when designing a personal memory model.
+
+The following are proposed conceptual distinctions, not a declaration of the current GREGOIR production schema or approved lifecycle enums.
 
 Memory lifecycle
 
@@ -863,166 +897,78 @@ Revocation changes permitted use. It must not be confused with deletion.
 
 Restriction is a governance rule, not evidence that a memory is false or inactive.
 
-These distinctions have different implications for retrieval, retention, export, recovery and future ingestion. The detailed proposed rules are defined in the personal-memory governance and deletion specifications.
+These distinctions have different implications for retrieval, retention, export, recovery and future ingestion.
 
-12. Proposed evaluation framework
+Their application to GREGOIR must be assessed against `PRODUCT.md`, `ENGINEERING.md`, `ROADMAP.md` and the actual implemented data model. The historical proposals in this section do not establish that these states or operations have been implemented.
 
-Mopapa should maintain separate evaluation suites.
+12. Evaluation research
 
-Existing regression suite
+The research reviewed in this document identifies several distinct areas of evaluation:
 
-Preserve all existing unit and browser tests.
+- Source capture and evidence preservation.
+- Memory extraction and updating.
+- Retrieval and source attribution.
+- Temporal reasoning and preference evolution.
+- Permission and governance compliance.
+- Answer correctness and abstention.
+- Deletion, revocation and selective forgetting.
+- Processing reliability and resource consumption.
 
-Do not weaken existing assertions to improve new evaluation results.
+These dimensions must not be collapsed into a single answer-accuracy score.
 
-Existing 50-question note evaluation
+A system can retrieve the correct information and still use it inappropriately. It can produce a correct answer despite having introduced an incorrect intermediate memory. It can also fail to preserve evidence even when its final answer happens to be correct.
 
-Keep the current note-based evaluation independent.
+The detailed historical evaluation methods, benchmark crosswalk, diagnostic corpus, test requirements and evaluation sequence are preserved in `personal-memory-evaluation.md`.
 
-It remains useful for ensuring that existing Ask behaviour does not regress.
+That document remains a supporting historical evaluation reference. Current evaluation priorities and implementation requirements are governed by `ENGINEERING.md` and `ROADMAP.md`.
 
-External benchmark evaluation
+External benchmark datasets must be checked for availability, version, licence, redistribution conditions and suitability before use.
 
-Use the relevant subsets of:
+Research findings do not establish that GREGOIR has achieved the corresponding capabilities or benchmark results.
 
-- LongMemEval Oracle.
-- LongMemEval-S.
-- LongMemEval-M.
-- LoCoMo.
-- TimlMemBench.
-- HaluMem.
-- HorizonBench.
-- MemArena-L.
-- GroupMemBench.
-- MemoryAgentBench.
-- LoCoMo-Conv.
-- LoCoMo-Plus.
-- BEAM.
+13. Research implications and implementation boundaries
 
-Do not attempt to run every benchmark immediately.
+The reviewed research supports several principles:
 
-Prioritise the benchmarks that test capabilities Mopapa is actually implementing.
+Preserve original evidence.
 
-Mopapa-native evaluation
+- Retain original source information.
+- Maintain meaningful source attribution.
+- Preserve historical distinctions.
+- Avoid replacing original evidence with summaries.
 
-Create a controlled dataset containing:
+Maintain clear knowledge boundaries.
 
-- Multiple conversations.
-- Multiple people.
-- Explicit and implicit preferences.
-- Preference changes.
-- Historical facts.
-- Contradictions.
-- Corrections.
-- Hypothetical statements.
-- Uncertain information.
-- Deleted memories.
-- Revoked memories.
-- Restricted information.
-- Duplicate imports.
-- Interrupted ingestion.
-- Questions with no answer.
-- Natural conversational requests.
+- Distinguish original statements from interpretations.
+- Distinguish confirmed information from uncertain information.
+- Preserve the difference between current and historical facts.
+- Keep temporary context separate from persistent knowledge.
 
-The dataset should include both answerable and deliberately unanswerable questions.
+Govern information use.
 
-Required metrics
+- Consider permissions and scope before retrieval or disclosure.
+- Preserve corrections and restrictions.
+- Distinguish deletion from revocation.
+- Prevent inappropriate reintroduction of removed information.
 
-Measure independently:
+Evaluate independently.
 
-- Capture completeness.
-- Extraction precision.
-- Extraction recall.
-- False-memory rate.
-- Duplicate rate.
-- Update accuracy.
-- Historical-state accuracy.
-- Retrieval precision.
-- Retrieval recall.
-- Source attribution accuracy.
-- Evidence support.
-- Answer correctness.
-- Abstention quality.
-- Scope and boundary compliance.
-- Deletion and revocation compliance.
-- Processing latency.
-- Storage growth.
-- Backup and restore reliability.
-- Resource consumption.
+- Measure capture, extraction, updating, retrieval and answering separately.
+- Test governance and privacy failures independently.
+- Include failure and recovery behaviour.
+- Measure operational costs and resource constraints.
 
-Do not combine all metrics into a single score that hides critical failures.
+Avoid unnecessary complexity.
 
-A serious privacy, deletion or provenance failure must not be offset by a high answer-accuracy score.
+- Do not assume that a vector database, graph database or multi-agent architecture is required.
+- Do not assume that local model inference is suitable for ordinary Android hardware.
+- Do not introduce paid dependencies without an explicit decision.
+- Do not replace deterministic behaviour without evidence that a proposed alternative improves the product.
+- Do not treat benchmark performance as a substitute for real implementation verification.
 
-Benchmark licensing and data handling
+These are research-derived principles, not a new implementation sequence.
 
-Before importing any benchmark dataset into the repository:
-
-1. Inspect its licence.
-2. Check redistribution conditions.
-3. Check whether the benchmark permits local derivative test fixtures.
-4. Keep original benchmark data separate from Mopapa's own authored tests.
-5. Record dataset versions and source URLs.
-6. Avoid committing large datasets unnecessarily.
-7. Never use real private conversation exports as public test fixtures.
-
-13. Revised architectural direction
-
-Preserve
-
-- Existing vanilla JavaScript application.
-- Current manual Keep functionality.
-- Deterministic Ask as the initial response engine.
-- Source-backed answers.
-- Existing room and entry functionality.
-- Backup and restore safeguards.
-- Recovery-copy handling.
-- Existing regression tests.
-
-Reconsider
-
-- Long-term primary storage.
-- Conversation archive representation.
-- Message and participant attribution.
-- Memory lifecycle.
-- Search and indexing strategy.
-- Automatic memory processing boundaries.
-
-Extend
-
-- Conversation and message records.
-- Episodic, semantic and relational memory.
-- Provenance and source evidence.
-- Temporal relationships.
-- Scope and permissions.
-- User correction and deletion.
-- Cross-conversation retrieval.
-- Evaluation coverage.
-
-Defer
-
-- Local language-model integration.
-- Embeddings and vector search.
-- Procedural memory.
-- Advanced proactive behaviour.
-- Multimodal ingestion.
-- Multi-user or shared household memory.
-- Cloud synchronisation.
-- Accounts.
-- Autonomous task execution.
-- Major interface redesign.
-
-Reject as default direction
-
-- Replacing deterministic Ask with ungrounded generation.
-- Treating a whole conversation as one memory.
-- Discarding original evidence after extraction.
-- Silently overwriting history.
-- Treating assistant statements as user facts.
-- Automatically inferring sensitive personal facts.
-- Building a complex graph database without measured need.
-- Introducing paid dependencies before revenue.
-- Rewriting reliable systems without evidence.
+The current product boundaries and implementation priorities remain governed by `PRODUCT.md`, `ENGINEERING.md` and `ROADMAP.md`.
 
 14. Research limitations
 
@@ -1035,31 +981,38 @@ Not all research has the same evidence status.
 - Results using large hosted models do not establish that equivalent performance is achievable on local mobile hardware.
 - Benchmark scores are not directly comparable across different datasets and evaluation methods.
 - Repository availability does not guarantee that a dataset is licensed for redistribution or commercial use.
-- Research systems may rely on infrastructure or costs that are unsuitable for Mopapa.
+- Research systems may rely on infrastructure, models or operational costs that are unsuitable for GREGOIR.
 
-Every future architecture decision must record these limitations.
+Future engineering decisions must assess these limitations and record relevant decisions in the current governing documentation.
 
 15. Research conclusion
 
-The research supports a structured, evidence-preserving memory architecture with explicit lifecycle and governance rules.
+The research supports the importance of evidence preservation, reliable personal knowledge, temporal reasoning, appropriate information use and independent evaluation.
 
-It does not establish that Mopapa needs a hosted LLM, vector database, knowledge graph platform or multi-agent architecture.
+It demonstrates that long-term memory is not simply a retrieval problem.
 
-The strongest direction is:
+Failures can occur during capture, extraction, updating, attribution, retrieval, governance and answering. These failures must be understood and evaluated separately.
+
+The research does not establish that GREGOIR requires a hosted LLM, vector database, dedicated graph database, multi-agent architecture or any particular research system.
+
+The strongest reusable principles are:
 
 - Preserve original evidence.
-- Form independently addressable memories.
-- Keep episodic, semantic and relational information distinct.
-- Track source, time, subject and scope.
-- Make updates and deletion explicit.
-- Retrieve evidence through rebuildable indexes.
-- Keep the answer layer grounded.
-- Evaluate each memory operation independently.
-- Maintain local control and zero recurring costs during development.
+- Keep extracted interpretations distinguishable from original information.
+- Retain source, time, subject and scope.
+- Make changes and corrections traceable.
+- Distinguish historical truth from current validity.
+- Govern information use independently of retrieval quality.
+- Keep derived indexes rebuildable.
+- Ground answers in supporting evidence.
+- Evaluate each important operation independently.
+- Consider privacy, security, interoperability and operational cost.
 
-The existing application should not be discarded without evidence. However, its storage and data architecture should be reconsidered before large-scale conversation capture is implemented.
+These findings support GREGOIR's direction as a user-owned Personal AI Control Plane. They do not independently define its product scope or approve additional implementation.
 
-Research recommendation: complete the target architecture, data model, storage decision and evaluation plan before production memory-ingestion work begins.
+The current product definition, engineering decisions and implementation sequence remain governed by `PRODUCT.md`, `ENGINEERING.md` and `ROADMAP.md`.
+
+Research recommendation: use these findings to inform decisions when the corresponding capability is reached in the current roadmap. Do not create a competing architecture or implementation programme from this historical research document.
 
 ---
 
@@ -1159,15 +1112,21 @@ Research interpretation:
 
 These findings reinforce the existing approved architecture direction. They do not independently authorise new production capabilities, a local model, a storage migration or a change to deterministic Ask.
 
-15.1 Portable archive and independent verification standards
+15.2 Portable archive and independent verification standards
 
-The following standards are candidates for the design-only portable memory archive investigation. Their inclusion does not constitute an implementation decision.
+This subsection preserves the standards research that informed the predecessor project's portable archive investigation.
+
+The current portable archive format decisions are recorded in `ENGINEERING.md`, Section 8.
+
+The following standards remain relevant to understanding those decisions.
 
 BagIt, RFC 8493:
 
 https://www.rfc-editor.org/rfc/rfc8493
 
-BagIt defines a hierarchical package convention containing payload files, metadata and checksum manifests. It is published as an informational RFC, not an Internet Standards Track specification. Its package model is a candidate for portable archive distribution and independent payload verification.
+BagIt defines a hierarchical package convention containing payload files, metadata and checksum manifests. It is published as an informational RFC, not an Internet Standards Track specification.
+
+The current GREGOIR portable archive specification records BagIt 1.0 package structure.
 
 JSON Canonicalization Scheme, RFC 8785:
 
@@ -1175,23 +1134,39 @@ https://www.rfc-editor.org/rfc/rfc8785
 
 JCS defines deterministic JSON serialization for cryptographic operations. It uses the I-JSON subset, deterministic property ordering and UTF-8 output. It is an informational RFC rather than an Internet Standards Track specification.
 
-JCS can support repeatable hashing or signing while leaving the original JSON representation available separately. Its constraints, including number representation and preservation of Unicode strings without normalisation, must be assessed against Mopapa's records.
+The current portable archive specification records RFC 8785 as its canonical JSON method.
+
+JCS supports repeatable hashing while leaving the original JSON representation available separately. Its constraints, including number representation and preservation of Unicode strings without normalisation, remain relevant when validating records.
 
 ITU-T X.590, JSON Signature Scheme:
 
 https://www.itu.int/rec/T-REC-X.590-202310-I/en
 
-ITU-T X.590 defines a method for signing and countersigning JSON objects while retaining JSON as the data representation. It is an in-force ITU-T Recommendation. Its supported signature algorithms and key-management requirements must be evaluated before selection.
+ITU-T X.590 defines a method for signing and countersigning JSON objects while retaining JSON as the data representation. It is an in-force ITU-T Recommendation.
 
-Integrity model research:
+Its inclusion here records historical standards research. It does not mean that X.590 has been selected for the current portable archive format.
 
-The portable-format design must compare per-record hashes, package manifests, hash chains and Merkle trees. No one model is selected in advance. The comparison must be based on the required verification properties, package update behaviour, partial verification, ordering, deletion, implementation complexity and interoperability.
+Integrity model:
+
+The current portable archive format records SHA-512 as its default file and record integrity algorithm.
+
+It uses record digests and BagIt manifests.
+
+A hash chain or Merkle tree is not required by the current format.
+
+Signatures are optional and are not required for archive validity.
 
 Security interpretation:
 
-A hash can establish correspondence with a previously established digest. A digital signature can establish that a particular private key signed covered data. Neither proves that a source statement is true or that the person named in a message actually authored it. Key ownership and trust must be treated as separate questions.
+A hash can establish correspondence with a previously established digest. A digital signature can establish that a particular private key signed covered data.
 
-These standards are design inputs only. They do not authorise production code, a new backup format, signature-key generation, MCP access or external processing.
+Neither proves that a source statement is true or that the person named in a message actually authored it. Key ownership and trust must be treated as separate questions.
+
+These distinctions remain important when interpreting archive verification results.
+
+Current portable archive implementation status and outstanding conformance issues are recorded in `ENGINEERING.md` and `ROADMAP.md`.
+
+This historical research subsection does not authorise changes to the portable format, production backup, signature-key management, MCP access or external processing.
 
 16. Primary research and technical source index
 
