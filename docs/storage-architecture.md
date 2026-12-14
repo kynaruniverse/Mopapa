@@ -192,7 +192,7 @@ On import, invalid supported fields or malformed learning structures cause the b
 
 Legacy monetary values beginning with a pound sign can be converted to numeric values using the associated memory text.
 
-This section describes the current implementation. It is not a promise that future schema changes will preserve every field without an explicit migration and compatibility test.
+This section records the implementation at the historical schema-v2 review baseline. It must not be read as a description of the current production implementation. Future schema changes require explicit migration and compatibility testing.
 
 ### Stage 2 implementation alignment observations
 
@@ -213,8 +213,15 @@ The following are verified properties and limitations of the current code:
 
 These findings document the pre-Stage-2 implementation at the reviewed commit. They must not be read as describing the current application. Stage 2 schema-v3 migration and native conversation and message archive support have since been implemented and verified. The current implementation status and archive benchmark results are recorded in the opening decision and final benchmark section of this document.
 
-The canonical record specification governs the required migration, restore and validation behaviour. The build plan governs the implementation sequence and approval gate. No production change is authorised by this supporting review.
+These findings are historical implementation evidence only. Current application architecture, migration constraints and validation requirements are governed by `ENGINEERING.md`. Implementation sequencing and outstanding work are governed by `ROADMAP.md` and tracked in `GREGOIR-COMPLETION-CHECKLIST.md`.
 
+The predecessor record specification and build plan preserve historical design evidence. Neither document authorises current production changes or overrides the governing GREGOIR documents.
+
+The remaining technical descriptions, failure matrices, recovery policies, quota observations, benchmark measurements, latency targets and storage recommendations in this document are preserved as historical implementation evidence from their respective review dates.
+
+They must not be treated as a complete current specification or as approval to change production persistence. Where implementation details have changed, the repository and current governing engineering documentation take precedence.
+
+Current persistence architecture and the status of the isolated IndexedDB components are documented in `ENGINEERING.md`. Current implementation sequencing and outstanding work are documented in `ROADMAP.md`.
 
 ## Write and rollback guarantees
 
@@ -854,13 +861,17 @@ No maximum archive size is declared by the current benchmark. No IndexedDB migra
 
 ### Portable memory archive distinction
 
-The future portable memory archive is separate from the existing Mopapa application backup.
+The portable memory archive is separate from the existing application backup.
 
-The application backup remains the complete restore representation for Mopapa. The portable memory archive is a proposed interoperability package intended for independent inspection and verification.
+The application backup remains the application's restore representation. The portable archive is a separately specified interoperability format intended for independent inspection and verification.
 
-BagIt RFC 8493, JCS RFC 8785 and ITU-T X.590 are candidates for the portable-format design. They do not change the current storage decision or authorise a new export implementation.
+The historical design discussion below records the standards considered during the November 2026 review. It does not define the current format or authorise a change to its specification or implementation.
 
-The canonical technical requirements and unresolved design decisions are recorded in Section 22 of `personal-memory-record-specification.md`.
+Current portable archive format decisions, compatibility constraints, conformance issues and technical limitations are governed by `ENGINEERING.md`, Section 8.
+
+Current implementation sequencing and completion requirements are governed by `ROADMAP.md`.
+
+The existence of a specified format and independently validated package does not establish that complete production archive import, export, restore or migration has been implemented.
 
 **Historical outcome (29 November 2026):** The review retained localStorage and recommended further evidence before considering a migration. This was the position at that review date, not a permanent or current architectural decision.
 
