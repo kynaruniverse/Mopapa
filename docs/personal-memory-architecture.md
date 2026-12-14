@@ -8,15 +8,17 @@ This document preserves the predecessor project's architectural reasoning and hi
 
 **Authority:** Superseded for current product direction and implementation decisions by `PRODUCT.md`, `ENGINEERING.md` and `ROADMAP.md`. Historical approval statements in this document do not authorise current work.
 
-Purpose: Define what Mopapa is intended to become, how its major components relate, and the principles that govern its development.
+Purpose: Preserve the predecessor project's intended personal-memory architecture and the reasoning behind its proposed components. This purpose is historical and does not define GREGOIR's current product architecture.
 
-1. Product purpose
+1. Predecessor product purpose
 
-Mopapa is a personal memory companion designed to help people preserve, organise, retrieve and use information from their own lives.
+The predecessor project, Mopapa, was conceived as a personal memory companion designed to help people preserve, organise, retrieve and use information from their own lives.
 
-Its long-term purpose is to make useful personal information available when it is needed, without requiring users to remember where they originally recorded it.
+Its intended purpose was to make useful personal information available when needed, without requiring users to remember where they originally recorded it.
 
-Mopapa should develop from its existing manual Keep and Ask experience into a system capable of building and maintaining a useful personal memory over time.
+The proposed development direction was to evolve its manual Keep and Ask experience into a system capable of building and maintaining structured personal memory over time.
+
+This describes the predecessor project's historical ambition. GREGOIR's current product purpose is defined exclusively by `PRODUCT.md`.
 
 The product must prioritise:
 
@@ -34,7 +36,7 @@ Personal information should remain under the user's control.
 
 Local storage is the current foundation. Any future storage change must demonstrate a measurable benefit and preserve data integrity, portability, backup and recovery.
 
-Cloud accounts, synchronisation and external processing are not approved by this document.
+This predecessor architecture did not approve cloud accounts, synchronisation or external processing. This historical restriction does not define GREGOIR's current interoperability model or prohibit appropriately governed external AI connections. Current decisions are governed by `PRODUCT.md` and `ENGINEERING.md`.
 
 2.2 Automatic, but controllable
 
@@ -72,7 +74,7 @@ A wholesale rewrite is not justified merely because the target architecture is m
 
 The architecture must not depend on paid APIs, subscriptions, hosted AI or other recurring costs before the product has demonstrated a sustainable reason to incur them.
 
-No external AI service or paid processing dependency is approved.
+The predecessor architecture did not approve external AI services or paid processing dependencies. GREGOIR's current approach to external AI interoperability is defined by `PRODUCT.md`. Mandatory paid inference and paid processing dependencies remain subject to the current product's cost constraints.
 
 3. Existing application and current baseline
 
@@ -106,9 +108,13 @@ The canonical technical specification defines the detailed fields, validation ru
 
 No additional persistent collection should be introduced without an explicit architectural decision.
 
-5. Architectural layers
+5. Predecessor architectural layers
 
-The intended system has six cooperating layers.
+The predecessor personal-memory design proposed six cooperating layers.
+
+These layers are preserved as historical design reasoning. They are not a complete description of GREGOIR's architecture, which also includes Context Governance, Action Governance, agent identity, permissions, approvals and accountability.
+
+Any proposed reuse must be assessed against the current four foundations in `PRODUCT.md` and the technical boundaries in `ENGINEERING.md`.
 
 5.1 Original evidence
 
@@ -252,19 +258,17 @@ Storage decisions must be based on measured requirements rather than assumptions
 
 ### Portable memory and interoperability
 
-Mopapa's application backup and its future portable memory archive are separate concepts.
+The predecessor project distinguished application backups from a separately designed portable memory archive.
 
-The application backup remains the complete restore representation for Mopapa's own supported dataset. A portable memory archive is a separately designed interoperability format intended to allow a user to transfer and independently verify supported records using other compatible tools.
+That distinction remains relevant, but this document is not the authority for GREGOIR's portable archive format or implementation.
 
-The portable format must preserve original evidence, stable record identity, provenance and the distinction between original statements and derived information. It must not require a Mopapa account, hosted service or external AI system to inspect or verify its integrity.
+Current format decisions, package structure, integrity rules, canonicalisation, identity requirements, compatibility issues and validation limitations are maintained in `ENGINEERING.md`, Section 8.
 
-Subsequent GREGOIR development has produced a portable archive specification and validation work covering BagIt packaging, SHA-512 integrity, canonical JSON and dataset identity.
+Current implementation sequencing and completion requirements are maintained in `ROADMAP.md`.
 
-This work does not yet constitute a complete production application import/export capability.
+The existence of a portable archive specification or independent validation does not establish that production import, export, restore or migration is complete.
 
-The archive specification, validation implementation and domain data model must be reconciled before production import and export are completed. Existing archive work and its validation evidence must be preserved unless a concrete defect or incompatibility justifies a change.
-
-The archive must remain independently inspectable and verifiable without requiring a Gregoir account or external AI service.
+This historical architecture does not authorise changes to the current archive specification or its implementation.
 
 11. Privacy, control and deletion
 
@@ -308,74 +312,60 @@ Optimisation must address demonstrated bottlenecks rather than introducing unnec
 
 13. Evaluation
 
-Mopapa must be evaluated at multiple levels.
+The predecessor project identified several distinct levels of evaluation. These remain historical evaluation principles and do not define GREGOIR's current completion criteria.
 
 These must remain distinct:
 
 1. Application regression: existing functionality continues to work.
 2. Ask regression: established retrieval and answering behaviour remains correct.
 3. Personal-memory evaluation: the new memory lifecycle correctly stores, updates, retrieves and governs personal information.
-4. External research benchmarks: research datasets and published evaluations provide additional evidence, but do not replace testing against Mopapa's own requirements.
+4. External research benchmarks: research datasets and published evaluations provide additional evidence, but do not replace testing against the requirements of the product being evaluated.
 
-The existing Ask regression suite and its separate 50-question diagnostic corpus must not be combined into one misleading score.
+The predecessor project's Ask regression suite and its separate 50-question diagnostic corpus must not be combined into one misleading score. This historical evaluation distinction does not replace the current GREGOIR verification and completion requirements.
 
 Evaluation must identify individual failure categories, not conceal weaknesses behind an aggregate result.
 
-14. Architectural boundaries
+14. Predecessor architectural boundaries
 
-Preserve
+The following boundaries record the predecessor project's historical decisions. They are retained to explain the reasoning behind its proposed development direction, not to establish current GREGOIR approvals or restrictions.
 
-- Local-first operation.
-- Existing Keep and Ask functionality.
-- Deterministic retrieval as the initial answering foundation.
-- Existing backup and recovery guarantees.
-- The current lightweight application architecture where practical.
-- Evidence-based engineering decisions.
+Preserved principles
 
-Extend
+- Preserve original evidence.
+- Maintain source attribution and provenance.
+- Distinguish facts from inference.
+- Preserve meaningful historical information.
+- Apply explicit privacy and lifecycle controls.
+- Prefer measurable engineering decisions.
+- Protect existing data and functionality during changes.
 
-- Structured personal memory.
-- Source attribution and provenance.
-- Temporal history.
-- Memory relationships.
-- Automated candidate extraction.
-- Controlled memory updates.
+Historical proposals
+
+- Structured personal-memory storage.
+- Candidate extraction and controlled memory updates.
+- Temporal history and memory relationships.
 - Retrieval across accumulated personal information.
-- Privacy and lifecycle governance.
+- Local language models and advanced semantic retrieval.
+- More advanced identity resolution and background processing.
+- A future transition from LocalStorage to another storage architecture.
 
-Defer
+These proposals do not constitute current implementation commitments.
 
-- Advanced semantic retrieval.
-- Local language models.
-- Automated voice processing.
-- Procedural memory.
-- More advanced identity resolution.
-- Production migration from LocalStorage to the IndexedDB domain repository.
-- Sophisticated background processing.
+Current product capabilities, approved architecture, security requirements, technical constraints and delivery priorities are defined by `PRODUCT.md`, `ENGINEERING.md` and `ROADMAP.md`.
 
-Not approved
-
-- Replacing Ask with an unrestricted language model.
-- Paid AI APIs or recurring external processing costs.
-- Cloud synchronisation or mandatory accounts.
-- A sixth persistent collection without an explicit decision.
-- A storage migration without measured justification.
-- A wholesale rewrite without evidence.
-- Automatic merging of uncertain identities.
-- Silent deletion or overwriting of historical information.
-
-These boundaries may be reconsidered through documented decisions and the approval process in the build plan.
+No historical preserve, extend, defer or not-approved statement in this section overrides those documents.
 
 15. Document authority
 
 This section records the predecessor project's historical documentation structure. It is not the current GREGOIR documentation hierarchy.
 
-GREGOIR uses four governing root documents:
+GREGOIR maintains four governing root documents and a separate working completion checklist:
 
 - `README.md` provides the project overview and documentation entry point.
 - `PRODUCT.md` defines the product vision, intended capabilities and governing principles.
 - `ENGINEERING.md` defines architecture, technical constraints, engineering standards and implementation requirements.
 - `ROADMAP.md` defines implementation sequence, priorities, current status and verified completion criteria.
+- `GREGOIR-COMPLETION-CHECKLIST.md` tracks verified work and outstanding completion criteria. It is an execution tracker, not a separate product or engineering authority.
 
 Supporting specifications, research, evaluations, archive documentation and historical design references may remain in the repository where they preserve useful technical detail or evidence.
 
@@ -383,14 +373,14 @@ They must not create competing governing authorities or override the four root d
 
 Historical documents, including this reference, provide context and reusable design principles only. Any proposed reuse must be checked against current GREGOIR requirements and implementation status.
 
-16. Final architectural position
+16. Historical architectural conclusion
 
-Mopapa is being developed towards a local-first personal memory companion that can progressively build a structured, evidence-grounded understanding of information supplied by its user.
+The predecessor Mopapa project sought to evolve a local-first personal memory companion into a structured system for preserving, retrieving and maintaining evidence-grounded personal information.
 
-The target is broader than a notes application or keyword search tool.
+Its architectural reasoning concerning original evidence, provenance, temporal information, memory relationships, retrieval, privacy and lifecycle management is retained as historical supporting material.
 
-However, the system must earn each new capability through reliable implementation and measurable evaluation.
+GREGOIR has a broader and separately governed product definition. Its purpose, architecture, technical constraints, implementation sequence and completion requirements are established by the current root documentation.
 
-The architecture direction is established. Individual implementation stages, schema changes, storage changes and new processing capabilities remain subject to their explicit approval gates.
+This document does not establish GREGOIR's final architecture, approve implementation work or authorise changes to the current product.
 
-The governing principle is simple: build a dependable personal memory system, not a demonstration of artificial intelligence.
+Its continuing value is as a record of earlier design reasoning that may be consulted where relevant and where consistent with current governing decisions.
