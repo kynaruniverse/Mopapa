@@ -1,14 +1,24 @@
+# Historical Mopapa Schema v4 Migration and Backup Test Matrix
 
-# Mopapa Schema v4 Migration and Backup Acceptance Matrix
+**Status:** Historical schema-v4 test-design proposal
+**Original date:** 30 November 2026
+**Scope:** Proposed schema-v3-to-v4 migration, first-run dataset creation, application-backup export and restore, recovery, rollback and record preservation.
+**Related historical documents:** `schema-v4-migration-contract.md`, `schema-v4-semantic-validation.md` and `schema-v4-metadata.schema.json`
+**Authority:** Historical technical reference only. This matrix does not define current GREGOIR acceptance criteria, establish test coverage or implementation status, authorise production changes or create a delivery commitment.
 
-**Status:** Gate B test-design proposal  
-**Date:** 30 November 2026  
-**Depends on:** `schema-v4-migration-contract.md`, `schema-v4-semantic-validation.md`, and `schema-v4-metadata.schema.json`  
-**Implementation authority:** None. This matrix defines acceptance evidence; it does not authorise production implementation.
+This document preserves a proposed acceptance-test design developed for the predecessor Mopapa application.
 
-## 1. Purpose and scope
+Its test cases, expected outcomes, execution order and approval gates describe the historical schema-v4 proposal. They are not evidence that the proposed functionality has been implemented, that the tests exist or pass, or that the requirements have been approved for GREGOIR.
 
-This matrix converts the schema-v3-to-v4 migration and application-backup contracts into observable acceptance tests.
+The current production application remains on schema v3. Current product requirements are governed by `PRODUCT.md`, current architecture and technical decisions by `ENGINEERING.md`, and implementation priorities and sequencing by `ROADMAP.md`.
+
+Any future reuse of this matrix must first be assessed against the current governing documents, actual repository implementation and existing regression coverage.
+
+## 1. Historical purpose and scope
+
+The original matrix was designed to convert the proposed schema-v3-to-v4 migration and application-backup contracts into observable acceptance tests.
+
+The following scope records the intended coverage of that historical proposal. It does not define an approved GREGOIR implementation scope or current release requirements.
 
 It covers:
 
@@ -190,9 +200,11 @@ For every rejected, blocked or conflicted operation:
 - The result must state which dataset remains active, or that primary state is uncertain and recovery is required.
 - No ordinary write may proceed while recovery-blocked.
 
-## 9. Required test execution order
+## 9. Historical proposed test execution order
 
-The implementation test suite should be built and executed in this order:
+The original proposal identified the following order for building and executing its implementation test suite.
+
+This sequence is historical test-design guidance. It is not a current GREGOIR implementation plan, approved delivery sequence or evidence that any stage has been completed.
 
 1. Pure schema-v4 metadata structural and semantic validation tests.
 2. Schema-v3 migration candidate construction and record-preservation tests, without storage writes.
@@ -209,9 +221,11 @@ The implementation test suite should be built and executed in this order:
 
 A later stage must not be treated as passed merely because earlier pure validation tests pass.
 
-## 10. Evidence required before acceptance
+## 10. Historical proposed acceptance evidence
 
-For each matrix row, retain:
+The original proposal specified the following evidence requirements for each matrix row.
+
+They are preserved as historical test-design criteria, not as evidence that the tests or acceptance records currently exist.
 
 - Stable test ID.
 - Fixture identifier or deterministic fixture-generation description.
@@ -226,9 +240,11 @@ Any unimplemented or untestable row must be marked **not tested**, not assumed t
 
 The acceptance report must list all failed, skipped and not-tested rows. A passing aggregate test count must not conceal a missing failure-path test.
 
-## 11. Gate B exit criteria
+## 11. Historical design-gate exit criteria
 
-Gate B may be proposed for closure only when:
+The original schema-v4 proposal used Gate B as a design-review milestone.
+
+The following criteria are preserved to explain the proposed gate's intended purpose. Gate B is not a current GREGOIR roadmap stage or an active approval process.
 
 1. The migration and backup contracts, metadata schema, semantic validation contract and this matrix agree.
 2. Every matrix row has an unambiguous expected result.
@@ -239,9 +255,9 @@ Gate B may be proposed for closure only when:
 
 Passing this design gate does not authorise production implementation. Production implementation requires a separate explicit approval after the full test design and implementation plan are reviewed.
 
-## 12. Approval boundary
+## 12. Historical approval boundary
 
-This document is a test-design and acceptance proposal only.
+This document preserves a test-design and acceptance proposal from the predecessor Mopapa application.
 
 It does not authorise:
 - Changes to `js/store.js` or other production files.
@@ -251,4 +267,8 @@ It does not authorise:
 - Registry limits or storage architecture changes.
 - Changes to recovery-copy policy.
 
-Any change to the identity, record-preservation, conflict, suppression, backup or rollback rules must be documented and reviewed before implementation.
+The matrix does not establish that any proposed test has been implemented, passed, failed or remains outstanding.
+
+The current production application remains on schema v3. Any future proposal to reuse these tests or requirements must be reviewed against `PRODUCT.md`, `ENGINEERING.md`, `ROADMAP.md`, the actual implementation and existing regression coverage.
+
+No historical test case, acceptance outcome or design-gate criterion in this document independently authorises production implementation.
