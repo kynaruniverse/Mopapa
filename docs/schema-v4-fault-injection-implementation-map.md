@@ -1,12 +1,20 @@
 Schema v4 Fault-Injection and Implementation Mapping
 
-Status: Gate B implementation-mapping proposal
-Date: 1 December 2026
-Depends on: "schema-v4-migration-contract.md", "schema-v4-semantic-validation.md", "schema-v4-migration-test-matrix.md", and "storage-architecture.md"
+Status: Historical schema-v4 implementation-mapping review
+Review date: 1 December 2026
 Reviewed production baseline: schema v3 at commit "5d770d6840f5a20faa3df67ed7d002583fdf02a7"
-Implementation authority: None. This document records the current implementation and test gaps. It does not authorise production changes.
+Dependencies reviewed at that date: "schema-v4-migration-contract.md", "schema-v4-semantic-validation.md", "schema-v4-migration-test-matrix.md", and "storage-architecture.md"
+Authority: None. This document preserves a dated assessment of the predecessor implementation and its proposed schema-v4 migration test requirements. It is not a current implementation assessment, approved delivery plan or authority for production changes.
 
 1. Purpose
+
+This review records the implementation and test gaps identified at the stated review baseline. Repository implementation, test coverage and governing decisions may have changed since that date.
+
+The mappings, risks and proposed test requirements below must therefore be treated as historical evidence, not as verified descriptions of the current repository or a live list of outstanding work.
+
+Schema-v4 proposals remain subject to the current product definition, engineering authority and roadmap. Any future proposal to reuse this work must first be checked against the actual implementation and existing regression coverage.
+
+Current architecture and technical decisions are governed by `ENGINEERING.md`. Current implementation priorities and sequencing are governed by `ROADMAP.md`. The completion checklist tracks approved execution work.
 
 This document maps the schema-v4 migration and backup acceptance matrix to the actual storage, recovery and backup implementation.
 
@@ -20,7 +28,7 @@ It distinguishes:
 
 The reviewed application is schema v3. The proposed schema-v4 migration is not implemented.
 
-2. Current production baseline
+2. Production baseline reviewed on 1 December 2026
 
 2.1 Schema and loading
 
@@ -66,7 +74,7 @@ The existing primary storage key is "mopapa.v1".
 
 The v4 design retains this single authoritative key. It does not authorise a second primary store.
 
-3. Current transaction risks
+3. Transaction risks identified at the review baseline
 
 3.1 Generic save rollback is not sufficiently guarded
 
@@ -132,9 +140,9 @@ There is an additional state-propagation concern: if the failed save marks the i
 
 The v4 backup restore path must use the same guarded transaction contract as migration. It must not create a separate, weaker replacement mechanism.
 
-## 4. Matrix-to-implementation mapping
+## 4. Historical matrix-to-implementation mapping
 
-The following mapping describes the current baseline, not completed v4 coverage.
+The following mapping records the relationship between the proposed test matrix and the implementation inspected on 1 December 2026. It does not establish current implementation status or current outstanding test coverage.
 
 - **Matrix IDs: M01–M03**
   - Existing implementation: `load()`, `validSchemaV3Envelope()`, and candidate construction patterns.
@@ -208,7 +216,7 @@ The following mapping describes the current baseline, not completed v4 coverage.
 
 No row in this table should be marked passed for v4 merely because a related schema-v3 test passes.
 
-## 5. Test-harness fault-injection requirements
+## 5. Historical test-harness fault-injection requirements
 
 The current `boot()` helper in `tests/run.js` provides a localStorage test double with:
 
@@ -238,7 +246,7 @@ The test harness must make the injection point explicit. Tests must not depend o
 
 These controls must remain in tests. They must not become production configuration switches.
 
-6. Required guarded transaction test sequence
+6. Proposed guarded transaction test sequence
 
 The v4 transaction tests should exercise these stages independently:
 
@@ -274,7 +282,7 @@ Rollback tests must separately cover:
 
 A recovery copy is not proof of primary rollback.
 
-7. Backup-specific mapping
+7. Historical backup-specific mapping
 
 7.1 Export
 
@@ -306,7 +314,7 @@ For v4, restore must additionally:
 
 Schema-v3 backup restore must create a new secure local dataset identity and an empty imported-identity registry, as specified by the migration contract.
 
-8. Required test evidence
+8. Proposed test evidence requirements
 
 Each v4 acceptance test must retain:
 
@@ -323,9 +331,9 @@ Each v4 acceptance test must retain:
 
 A passing aggregate test count is not sufficient evidence if a named matrix row has not been exercised.
 
-9. Open implementation risks
+9. Risks recorded at the review baseline
 
-The following must be resolved before Gate B can close:
+The following risks were recorded at the 1 December 2026 review baseline. They must not be assumed to remain unresolved without checking the current implementation and test coverage:
 
 1. Replace or isolate the unguarded generic rollback behaviour for the v4 transaction path.
 2. Define explicit recovery-required state propagation through backup restore.
