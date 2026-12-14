@@ -1,10 +1,9 @@
+# Historical Mopapa Schema v4 Test Coverage Baseline
 
-# Mopapa Schema v4 Test Coverage Baseline
-
-**Status:** Gate B evidence document  
-**Date:** 1 December 2026  
-**Baseline commit:** `c42fe73a120da7f866f18c52e2eb2c2e67b6f8e8`  
-**Related documents:**
+**Status:** Historical test-coverage baseline
+**Original date:** 1 December 2026
+**Baseline commit:** `c42fe73a120da7f866f18c52e2eb2c2e67b6f8e8`
+**Related historical documents:**
 - `schema-v4-migration-contract.md`
 - `schema-v4-semantic-validation.md`
 - `schema-v4-metadata.schema.json`
@@ -12,25 +11,29 @@
 - `schema-v4-fault-injection-implementation-map.md`
 - `schema-v4-registry-benchmark-protocol.md`
 
-**Implementation authority:** None. This document records existing test evidence and missing coverage. It does not authorise production implementation.
+**Authority:** Historical technical and test evidence only. This document records the test coverage and implementation boundaries observed at the stated baseline commit. It does not establish current repository status, define current acceptance criteria, authorise production implementation or create a delivery commitment.
 
-## 1. Purpose
+The current product authority is `PRODUCT.md`. Current architecture and technical decisions are governed by `ENGINEERING.md`. Current implementation priorities and sequencing are governed by `ROADMAP.md`.
 
-This document establishes the test-coverage baseline before schema-v4 implementation.
+## 1. Historical purpose and scope
 
-It prevents three things from being confused:
+This document records a test-coverage baseline for the predecessor Mopapa application's proposed schema-v4 implementation, as observed at the stated baseline commit.
 
-1. Existing schema-v3 tests that exercise related behaviour.
-2. Existing generic storage and recovery tests that provide reusable regression coverage.
-3. New schema-v4 acceptance tests that must be written and pass before v4 migration or backup functionality can be accepted.
+It preserves distinctions between:
 
-A related schema-v3 test is not a passing schema-v4 acceptance test.
+1. Existing schema-v3 tests that exercised related behaviour at that baseline.
+2. Existing generic storage and recovery tests that provided potentially reusable regression coverage.
+3. Proposed schema-v4 acceptance tests that were identified as necessary by the historical design work.
 
-The acceptance IDs in `schema-v4-migration-test-matrix.md` remain authoritative.
+A related schema-v3 test was not evidence of a passing schema-v4 acceptance test.
 
-## 2. Current implementation boundary
+The acceptance IDs and test cases recorded in `schema-v4-migration-test-matrix.md` belong to the historical schema-v4 proposal. That matrix is itself a historical test-design document and does not establish current GREGOIR acceptance requirements or implementation priorities.
 
-At the baseline commit:
+The classifications in this document must be interpreted against the original baseline commit. They must not be used as a current assessment of repository coverage or as a live list of outstanding work.
+
+## 2. Historical implementation boundary
+
+The following statements describe the repository at the recorded baseline commit, not the current implementation:
 
 - The production store uses `SCHEMA_VERSION = 3`.
 - The existing primary storage key remains `mopapa.v1`.
@@ -42,11 +45,15 @@ At the baseline commit:
 - The registry workload and benchmark code is test-only.
 - No v4 dataset creation, migration, registry or backup acceptance test can currently be considered passed.
 
-The existing storage, recovery and schema-v3 tests remain valuable regression evidence. They do not establish that the proposed v4 contract has been implemented.
+The existing storage, recovery and schema-v3 tests recorded here were relevant regression evidence at the historical baseline. They did not establish that the proposed v4 contract had been implemented.
 
-## 3. Existing relevant test evidence
+Subsequent repository development has introduced `datasetId` handling within the schema-v3 application store. This is a schema-v3 capability and must not be confused with implementation of the proposed schema-v4 metadata, imported-record identity registry, migration or backup contract.
 
-The following tests exist in `tests/run.js` at the baseline commit.
+The baseline commit and its test classifications remain historical evidence. Current implementation status must be established from the current source code, tests and governing engineering documentation.
+
+## 3. Relevant test evidence recorded at the baseline
+
+The following test names and classifications describe `tests/run.js` at the recorded baseline commit. They are retained as historical evidence and must not be assumed to describe the current test suite without checking the repository.
 
 ### 3.1 Migration and preflight
 
@@ -194,9 +201,11 @@ They do not validate a production v4 registry, v4 metadata semantics, imported i
 
 The benchmark fixtures and their digest generation must not be presented as production v4 validation.
 
-## 4. Acceptance matrix coverage classification
+## 4. Historical acceptance-matrix coverage classification
 
-The following classifications apply to the matrix in `schema-v4-migration-test-matrix.md`.
+The following table records how the original baseline assessment mapped existing test evidence against the proposed matrix in `schema-v4-migration-test-matrix.md`.
+
+The matrix and its IDs are historical design references. The classifications below are not current coverage measurements, approved GREGOIR acceptance criteria or a list of outstanding implementation tasks.
 
 | Matrix group | Existing related evidence | New v4 acceptance tests required |
 |---|---|---|
@@ -215,17 +224,19 @@ The following classifications apply to the matrix in `schema-v4-migration-test-m
 | R4-01–R4-11 | No v4 backup restore tests | All eleven |
 | R3-01–R3-07 | Existing schema-v3 and legacy backup restore tests | All seven for schema-v3 backup conversion into v4 |
 
-**No v4 acceptance ID is currently passed.**
+At the recorded baseline commit, no schema-v4 acceptance ID was considered passed.
 
-Existing related evidence can be reused as regression coverage, but the new tests must assert the v4-specific contract.
+This is a historical result, not a statement about current repository coverage.
 
-## 5. Required test-harness capabilities
+Existing related evidence may provide useful regression coverage if the relevant work is ever reconsidered. Any future test requirements must first be reviewed against the current implementation, existing regression suite and governing GREGOIR documentation. The historical matrix does not independently require those tests to be implemented.
+
+## 5. Historical proposed test-harness capabilities
 
 The current `boot()` helper in `tests/run.js` already provides general storage failure controls and direct access to the test storage backing object.
 
-The fault-injection implementation map specifies the additional deterministic controls required.
+The historical fault-injection implementation map described additional deterministic controls for the proposed v4 transaction tests.
 
-Before v4 transaction acceptance tests are written, the test harness must be able to control:
+The original proposal identified the following capabilities:
 
 - Read failure by storage key and call number.
 - Write failure by storage key and call number.
@@ -244,9 +255,11 @@ Fault injection must be deterministic. Tests must not depend on arbitrary timing
 
 Test-only controls must not leak into production behaviour.
 
-## 6. Required new test layers
+## 6. Historical proposed test layers
 
-The implementation test suite must be developed in the following order.
+The original schema-v4 proposal identified the following test layers and suggested implementation order.
+
+They are retained as test-design evidence, not as a current GREGOIR implementation sequence or delivery commitment.
 
 ### Layer 1: Pure metadata validation
 
@@ -307,9 +320,9 @@ The implementation test suite must be developed in the following order.
 
 Run the existing complete unit and browser suites after the new v4 tests. Existing schema-v3 behaviour must remain intact unless a separately approved migration change explicitly changes it.
 
-## 7. Acceptance evidence requirements
+## 7. Historical proposed acceptance evidence
 
-Every new v4 test must record or assert:
+The original proposal specified that each new v4 acceptance test should record or assert:
 
 1. Stable matrix test ID.
 2. Deterministic fixture description.
@@ -328,9 +341,11 @@ A test must not label an operation `rolled_back` without exact verification of t
 
 A test must not label an operation `committed` without exact candidate read-back and complete validation.
 
-## 8. Gate B exit criteria
+## 8. Historical Gate B design criteria
 
-Gate B test design is ready for implementation review only when:
+The original proposal identified the following conditions for considering its Gate B test design ready for implementation review.
+
+These criteria describe the predecessor project's historical design gate. They do not establish a current GREGOIR gate, approval requirement or outstanding-work list.
 
 - Every matrix ID has an explicit test case or a documented reason it is not applicable.
 - Every failure outcome has a deterministic injection point.
@@ -344,15 +359,15 @@ Gate B test design is ready for implementation review only when:
 
 Passing existing regression tests alone does not satisfy these criteria.
 
-## 9. Explicit approval boundary
+## 9. Historical approval boundary
 
-This baseline is documentation and test planning only.
+This document preserves test-coverage evidence and implementation planning from the predecessor Mopapa schema-v4 proposal.
 
 It does not authorise:
 
 - Changes to `js/store.js`.
 - Schema version 4 implementation.
-- Dataset ID or imported identity registry production code.
+- Dataset identity or imported identity registry production changes.
 - A new storage key or storage engine.
 - IndexedDB migration.
 - Production registry size limits.
@@ -361,4 +376,8 @@ It does not authorise:
 - MCP integration.
 - Signatures or cryptographic identity claims.
 
-Production implementation requires a separate explicit approval after the Gate B design and test requirements have been reviewed.
+The historical Gate B process does not establish a current GREGOIR approval gate.
+
+Any future proposal to reuse schema-v4 work must be assessed against `PRODUCT.md`, `ENGINEERING.md`, `ROADMAP.md`, the actual repository implementation and existing regression coverage.
+
+No historical test case, acceptance ID, design criterion or coverage classification independently authorises production implementation.
