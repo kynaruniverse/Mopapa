@@ -16,9 +16,9 @@ Its original product descriptions, document hierarchy and authority statements a
 
 1. Purpose and authority
 
-This is the authoritative implementation roadmap and ongoing engineering record for Mopapa's Personal Memory Companion.
+This section records the original purpose and authority of the predecessor Mopapa build plan. Those statements are historical and do not establish this document as the current GREGOIR implementation roadmap.
 
-It defines:
+The original plan defined:
 
 - The implementation sequence.
 - The prerequisites for each stage.
@@ -26,35 +26,24 @@ It defines:
 - The remaining decisions that genuinely block implementation.
 - The rules for recording completed work.
 
-The six master documents have distinct responsibilities:
+The six-document hierarchy described below was the predecessor project's documentation structure. It has been superseded for current GREGOIR work.
 
-1. "docs/README.md"
-   Documentation entry point, current project position and reading order.
+GREGOIR uses four governing root documents:
 
-2. "docs/personal-memory-architecture.md"
-   Product purpose, intended capabilities, architecture and non-negotiable boundaries.
+1. `README.md` provides the project overview and documentation entry point.
+2. `PRODUCT.md` defines the product vision, intended capabilities and governing principles.
+3. `ENGINEERING.md` defines architecture, technical constraints, engineering standards and implementation requirements.
+4. `ROADMAP.md` defines implementation sequence, priorities, current status and verified completion criteria.
 
-3. "docs/personal-memory-record-specification.md"
-   Canonical technical specification for records, fields, relationships, governance, validation and data integrity.
+Supporting specifications, research, evaluations, archive documentation and historical engineering records may remain where they preserve useful technical detail or evidence. They must not create competing governing authorities or override the four root documents.
 
-4. "docs/personal-memory-build-plan.md"
-   Implementation order, acceptance criteria, approval gates and verified engineering history.
-
-5. "docs/personal-memory-research-review.md"
-   Supporting research, benchmark findings, limitations and architectural rationale.
-
-6. "docs/personal-memory-evaluation.md"
-   Existing Ask regression coverage, the separate 50-question diagnostic corpus and future personal-memory evaluation requirements.
-
-The README provides navigation. The architecture defines what Mopapa is intended to become. The record specification defines how its proposed information is represented. The build plan governs implementation and verification. The research review explains the evidence behind the direction. The evaluation document defines how quality and safety are measured.
-
-The historical design and engineering documents have been reconciled into the six master documents and retired from the active documentation set. The only retained supporting engineering reference is "docs/storage-architecture.md". It records the existing storage implementation and does not create a competing implementation authority.
-
-Where a conflict is discovered, record it as a specific issue and resolve it in the appropriate master document. Do not create another parallel specification.
+This document preserves the predecessor project's implementation plan and verification history. It does not authorise current implementation work or override current GREGOIR decisions.
 
 2. Product objective
 
-Mopapa is intended to become a local-first Personal Memory Companion that can progressively preserve, organise and retrieve useful information from conversations and other sources explicitly supplied or authorised by the user.
+The predecessor Mopapa project was intended to become a local-first Personal Memory Companion that could progressively preserve, organise and retrieve useful information from conversations and other sources explicitly supplied or authorised by the user.
+
+This objective records the predecessor product direction. It is not the current GREGOIR product definition, which is governed by `PRODUCT.md`.
 
 The long-term product must support:
 
@@ -75,7 +64,11 @@ Automatic memory formation is a central product objective, not an optional note-
 
 However, information must not be collected indiscriminately or converted into established facts without adequate evidence.
 
-3. Non-negotiable engineering boundaries
+3. Historical engineering boundaries
+
+The constraints in this section record decisions made for the predecessor Mopapa project. They must not automatically be treated as current GREGOIR requirements.
+
+Current cost, infrastructure, privacy, interoperability and implementation constraints are governed by `ENGINEERING.md` and the current approved roadmap.
 
 Cost and infrastructure
 
@@ -127,9 +120,11 @@ Evidence and reliability
 - Unsupported memories must not be presented as established facts.
 - Failed writes, imports, restores and deletions must not be reported as successful.
 
-4. Current implementation baseline
+4. Historical implementation baseline
 
-The existing application uses:
+The following table records the predecessor application's implementation responsibilities at the time this plan was maintained. It is not a verified description of the current GREGOIR architecture.
+
+The predecessor application used:
 
 Responsibility| Current owner
 Persistence, validation, backup and restore| "js/store.js"
@@ -140,7 +135,7 @@ Application loading| "index.html"
 Unit tests| "tests/run.js"
 Browser tests| "tests/browser.js"
 
-The proposed personal-memory model introduces exactly five additional collections:
+The predecessor personal-memory model proposed exactly five additional collections:
 
 - "conversations"
 - "messages"
@@ -152,7 +147,7 @@ Existing manual entries remain separate.
 
 No sixth collection or persistent import ledger is approved.
 
-The five proposed collections are present in the live schema as empty arrays following the verified Stage 1 implementation. Their non-empty record functionality and associated capabilities remain unimplemented.
+At the historical Stage 1 checkpoint, the five proposed collections were present in the live schema as empty arrays. Stage 2 subsequently enabled native conversation and message records. These statements describe the predecessor implementation and must not be used to infer the current GREGOIR schema, repository state or production capabilities.
 
 Before the first production change, record a fresh baseline against the exact current "main" commit:
 
@@ -167,9 +162,11 @@ Before the first production change, record a fresh baseline against the exact cu
 
 Historical test counts must not be presented as current results.
 
-5. Canonical design decisions
+5. Historical canonical design decisions
 
-The following direction has been established in the master technical specification:
+The following decisions were established for the predecessor Mopapa personal-memory model in its then-current technical specification.
+
+They remain useful historical design evidence, but they do not automatically define the current GREGOIR canonical data model. Any reuse must be reconciled with current `ENGINEERING.md`, the applicable technical specifications and the verified repository implementation.
 
 1. Original evidence, candidate extraction, stored memory, governance and retrieval remain separate responsibilities.
 2. The proposed model contains exactly five new collections.
@@ -526,11 +523,15 @@ Stage 2 is complete. Its production implementation must not be repeated or reope
 
 No automatic memory extraction is introduced until evidence preservation is reliable and the relevant later-stage requirements have been approved.
 
-Portable memory archive format: design phase
+Portable memory archive format: historical design activity
 
 Purpose: Define a user-owned, independently verifiable archive format for interoperability with other compatible applications and tools.
 
-This is a design-only activity following the completed Stage 2 archive implementation.
+This section records the predecessor project's design requirements and the transition from the native conversation archive towards a portable archive specification.
+
+Subsequent GREGOIR development produced a portable archive specification and validation work covering BagIt packaging, SHA-512 integrity, canonical JSON and dataset identity. That work is separate from the native conversation archive and the IndexedDB domain repository.
+
+The specification and validation work do not, by themselves, establish that production application import and export are complete. The archive specification, validation implementation and current domain data model must be reconciled before production import and export are accepted.
 
 Work:
 
@@ -557,7 +558,7 @@ Acceptance:
 - The specification includes a threat analysis, limitations and test requirements.
 - No production code, new persistent collection, external processing, MCP access or storage migration is introduced.
 
-Exit: A complete design proposal is reviewed and explicitly approved before any portable-format implementation begins.
+Historical exit criterion: A complete design proposal was to be reviewed and explicitly approved before portable-format implementation. Subsequent specification and validation work is recorded separately; this historical criterion is not the current GREGOIR implementation gate.
 
 Stage 3: Deterministic candidate extraction
 
@@ -821,76 +822,32 @@ Verification:
 - Tests: unchanged.
 - Live schema: unchanged.
 
-12. Current position and next action
+12. Historical closeout and relationship to current GREGOIR work
 
-The target architecture direction and logical data-model direction are approved.
+This section records the final position represented by this predecessor build plan. It is not a current implementation status report or a current roadmap.
 
-The six master documents are established as the authoritative documentation structure:
+The predecessor project's principal documented milestones included:
 
-1. README and navigation.
-2. Personal memory architecture.
-3. Canonical personal-memory record specification.
-4. Build plan and verified engineering record.
-5. Research review.
-6. Evaluation specification.
+- Completion of the initial personal-memory design-readiness review.
+- Definition of the proposed five-collection personal-memory model.
+- Completion of the schema and storage foundation.
+- Implementation and verification of native conversation and message preservation.
+- Definition of evidence, attribution, temporal, provenance and recovery requirements.
+- Development of a portable archive specification and associated validation work.
 
-The technical requirements have been consolidated into the canonical record specification, build plan and evaluation document.
+The Stage 1 and Stage 2 outcomes, historical test results, commit identifiers and verification records above are retained as evidence of the work performed at those checkpoints. Their test counts and implementation claims must not be presented as current results without fresh verification against the relevant commit and repository state.
 
-The historical-document reconciliation and reference audit are complete. The redundant historical specifications and engineering records have been retired from the active documentation set. Their historical commits remain available in Git history.
+Subsequent GREGOIR development has moved beyond this predecessor plan. In particular:
 
-"docs/storage-architecture.md" is the only retained supporting engineering reference. It records the existing localStorage implementation and its measured limitations. Those measurements do not establish that localStorage will be sufficient for a future conversation archive.
+- GREGOIR's current product direction is governed by `PRODUCT.md`.
+- Current architecture and engineering decisions are governed by `ENGINEERING.md`.
+- Current implementation order, priorities and verified progress are governed by `ROADMAP.md`.
+- The dedicated IndexedDB domain repository is a separate development component and must not be confused with the predecessor application's live LocalStorage persistence.
+- The portable archive specification and validation work must be reconciled with the current domain model before production import and export are considered complete.
+- The predecessor's five-collection model and stage sequence must not be assumed to define the complete GREGOIR architecture or delivery plan.
 
-This build plan is the authoritative location for current implementation sequencing, outstanding decisions and verified engineering progress.
+This document remains available to preserve the predecessor project's implementation reasoning, acceptance criteria, historical verification evidence and engineering decisions.
 
-The Stage 2 readiness review has established the direction of native, source-independent conversation and message preservation.
+It does not authorise production changes, establish current completion status, or supersede current GREGOIR documentation.
 
-The architecture, canonical record model, source-independent authorship rules, timestamp preservation, quotation handling, schema-v2-to-v3 migration, backup compatibility and recovery requirements are documented.
-
-The code-alignment review against the existing storage, startup, interface and script-loading implementation is complete. Its findings and required implementation order are recorded above.
-
-The Stage 2 evaluation specification defines the required synthetic fixtures, negative cases, failure scenarios, migration checks, backup round trips and regression boundaries. Executable unit and browser tests must be written alongside implementation, before the corresponding production behaviour is accepted. Existing tests must be extended where appropriate rather than duplicated.
-
-The representative archive benchmark methodology is documented in `storage-architecture.md`. It defines diagnostic message-count workloads, message-size distributions, required measurements, repetition requirements and the distinction between CI Chromium and real Android measurements. Benchmark results must be collected once a working archive exists; diagnostic workload sizes must not be treated as supported archive limits.
-
-### Fresh pre-implementation baseline
-
-**Baseline commit:** `94d704d54d108e1da72d9ad1fe00de8f96d0a8a1`
-
-**Verification date:** 27 November 2026
-
-**GitHub Actions:** Run #490, ID `46072880520`, completed successfully.
-
-**Vercel:** Combined commit status successful.
-
-**Automated results:**
-
-| Check | Result |
-|---|---:|
-| JavaScript syntax check | Passed |
-| Unit tests | 592/592 passed |
-| Browser tests | 104/104 passed |
-| GitHub Actions job | Successful |
-| Vercel deployment status | Successful |
-
-The automated suites include coverage for existing Keep and Ask behaviour, migration, backup export and restore, recovery-copy preservation, corrupt and partially rejected data, failed-write rollback, storage conflicts, mobile layout and multi-tab write ownership.
-
-**Live storage state:**
-
-- Production schema version: 2.
-- Primary storage key: `mopapa.v1`.
-- The five proposed personal-memory collections exist as empty arrays.
-- Non-empty conversations and messages are not yet supported.
-- `memories`, `memorySources` and `memoryRelations` must remain empty throughout Stage 2.
-- The existing 5 MiB backup-import limit remains unchanged.
-
-**Benchmark discrepancy discovered during baseline verification:**
-
-The latest CI benchmark output does not support the older documentation claim that 3,000 entries containing 1,000 characters each were successfully saved in the latest run. The current run successfully saved the 1,000-entry long-text workload, but the 1,500-entry and larger workloads returned a `recovery` error. The benchmark uses one browser storage context and accumulates protected recovery copies between workloads. The result is consistent with the 10 MiB protected recovery-copy ceiling being reached, rather than establishing a direct LocalStorage capacity limit. The detailed measurements and interpretation are recorded in `storage-architecture.md`.
-
-This was the pre-Stage-2 CI Chromium baseline. It is retained as historical evidence and must not be confused with the completed Stage 2 implementation results.
-
-The later Stage 2 implementation and verification are recorded in the Stage 2 implementation and verification record above. The archive benchmark results and Android functional check are recorded separately.
-
-The baseline inspection made no production changes. Stage 2 was subsequently implemented and verified against commit `8abf8389b36edd6bde89a6710f3943d87e19f5b3`.
-
-The current next activity is a design-only portable memory archive specification. Production implementation remains prohibited until that design has been completed and explicitly approved.
+Any reuse of its requirements must be assessed against the current product definition, engineering decisions, roadmap and verified repository state.
