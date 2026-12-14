@@ -2433,111 +2433,14 @@ Historical research rationale belongs in `personal-memory-research-review.md`.
 
 Historical evaluation methods and benchmark material belong in `personal-memory-evaluation.md`.
 
-Current position:
+22. Portable archive authority
 
-The production application uses schema version 3 and browser LocalStorage under the existing `mopapa.v1` key.
+The portable archive is a separate format and engineering workstream. This historical record specification does not define its current package structure, canonicalisation, integrity rules, identity model, import behaviour, export behaviour, conformance requirements or implementation status.
 
-The native conversation and message archive is part of the schema-v3 application dataset. The live archive UI uses the Promise-based archive service, which currently delegates to the synchronous LocalStorage-backed store.
+Current portable archive technical decisions and unresolved conformance issues are maintained in `ENGINEERING.md`, Section 8.
 
-The separate IndexedDB archive repository remains isolated. The production application has not completed an IndexedDB migration.
+Current implementation sequencing and completion criteria are maintained in `ROADMAP.md`.
 
-The portable archive format has progressed beyond the original design investigation. Its current format decisions and outstanding conformance issues are recorded in `ENGINEERING.md` and the corresponding roadmap section.
+The existence of a separately specified or independently validated archive format does not establish that production import, export, restore or migration is implemented.
 
-The current GREGOIR roadmap places portable vault implementation in Stage 2 and evidence-backed memory and knowledge-ledger implementation in Stage 3.
-
-The historical Mopapa stage references elsewhere in this document must not be treated as the current GREGOIR implementation sequence.
-
-22. Portable memory archive: historical design and current authority
-
-22.1 Status
-
-This section preserves the predecessor project's portable archive design requirements.
-
-The original investigation has since progressed into a separately specified portable archive format.
-
-This document is no longer the authority for that format's structure, canonicalisation, integrity rules, identity model, import behaviour or conformance requirements.
-
-The current portable archive decisions are recorded in `ENGINEERING.md`, Section 8.
-
-The implementation sequence and remaining delivery requirements are recorded in `ROADMAP.md`, Stage 2.
-
-22.2 Recorded format decisions
-
-The current engineering reference records the following portable archive decisions:
-
-- BagIt 1.0 package structure.
-- ZIP as a possible container for the BagIt package.
-- SHA-512 as the default file and record integrity algorithm.
-- RFC 8785 JSON Canonicalization Scheme for canonical JSON.
-- The specified envelope and digest-input version 1.
-- Five record collections defined by the format.
-- Format version 1.0.0 populates conversations and messages; the remaining collections are reserved.
-- Record identity is the tuple `(datasetId, recordId)`.
-- Messages use fully qualified conversation references.
-- Integrity uses record digests and BagIt manifests.
-- A hash chain or Merkle tree is not required by the current format.
-- Signatures are optional and are not required for archive validity.
-- An import with the same identity and the same digest is idempotent.
-- An import with the same identity and a different digest is a conflict.
-- Absence from an archive does not authorise deletion.
-- Deleting a local record cannot remotely erase an external copy.
-- Verification reports separate result dimensions rather than collapsing all checks into one generic validity result.
-
-These are format-level decisions. They do not establish that the application has completed portable archive import, export or restore.
-
-22.3 Outstanding conformance issues
-
-The current engineering reference records two issues that must remain visible.
-
-First, the portable archive descriptor permits a non-empty string dataset ID, while the schema-v4 application metadata design requires a UUIDv4 dataset ID.
-
-Portable format validity and compatibility with a particular application schema must remain separate checks until this difference is resolved.
-
-Second, the portable archive package previously contained a discrepancy between the digest printed in `CONFORMANCE.md` for vector 001 and the digest in `vectors/vector-001.expected.txt`.
-
-Independent canonicalisation and SHA-512 reproduction supported the expected vector file's value, but the packaged conformance text contained an obsolete digest.
-
-The validation workflow does not automatically reconcile every statement in the conformance document against the expected vector.
-
-The package must not be described as fully reconciled until the discrepancy has been corrected and independently checked.
-
-The exact package must be independently validated after any repository change affecting it.
-
-22.4 Application implementation boundary
-
-A separately specified portable archive format is not the same as a working application capability.
-
-The current roadmap still requires:
-
-- Working portable export.
-- Working portable import.
-- Complete integrity validation.
-- Duplicate and conflict handling.
-- Safe recovery and rollback.
-- Preservation of original source information.
-- Verification through export and re-import.
-- Clear reporting of unsupported or invalid archive content.
-
-The existing plain JSON application backup remains separate from the portable archive format.
-
-The portable archive must not silently replace the existing application backup or alter the current production schema.
-
-22.5 Future compatibility
-
-The portable archive must remain independently inspectable and verifiable without requiring the GREGOIR application.
-
-Future format changes must preserve explicit versioning, compatibility rules and integrity verification.
-
-Import must not silently merge conflicting records, overwrite original evidence or interpret absence as permission to delete.
-
-The format must distinguish integrity verification from authorship, factual truth, identity and source authenticity.
-
-22.6 Authority and approval
-
-`ENGINEERING.md` is the current authority for recorded portable archive technical decisions.
-
-`ROADMAP.md` determines the implementation sequence and completion criteria.
-
-This historical specification does not authorise portable archive implementation, schema migration, additional persistent collections or changes to the production backup format.
-
-Implementation must follow the current roadmap and receive the required approval.
+This document does not authorise changes to the portable archive, application schema, production persistence or backup behaviour.
