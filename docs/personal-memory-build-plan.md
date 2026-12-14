@@ -1,8 +1,8 @@
 # Legacy Personal Memory Build Plan and Verification History
 
-**Status:** Historical implementation roadmap and verification record from the predecessor Mopapa project. Its stage sequence, approval gates, test counts and priorities are historical, not the current GREGOIR roadmap.
+**Status:** Historical implementation roadmap and verification record from the predecessor Mopapa project. Its stage sequence, approval gates, exclusions, acceptance criteria, test counts and priorities are historical. None of its outstanding stages or checklist items constitutes a current GREGOIR implementation commitment.
 
-**Current relevance:** Retained as evidence of previous engineering decisions, implementation requirements and verification work. Individual technical requirements may be reused only after review against the current GREGOIR architecture.
+**Current relevance:** Retained as historical evidence of previous engineering decisions, implementation requirements and verification work. The document may inform future technical decisions, but it is not a live backlog, implementation plan, approval record or source of current completion requirements. Any proposed reuse must be assessed against the current GREGOIR product definition, engineering authority, roadmap and verified implementation.
 
 **Authority:** This document is not the current implementation roadmap. `ROADMAP.md` governs current delivery sequencing and verified progress. `ENGINEERING.md` governs current technical decisions.
 
@@ -187,9 +187,13 @@ They remain useful historical design evidence, but they do not automatically def
 These are proposed implementation rules, not claims about existing production behaviour.
 
 
-## 6. Implementation-readiness decisions
+## 6. Historical implementation-readiness decisions
 
-The initial design-readiness review is complete.
+The following decisions, exclusions, stage gates and readiness statements belong to the predecessor Mopapa project.
+
+They are preserved to explain the original implementation decisions and the reasoning behind them. They do not establish current GREGOIR requirements, approvals, implementation gates or outstanding work.
+
+The initial design-readiness review described below was a predecessor-project milestone. It does not establish that GREGOIR has completed or approved an equivalent review.
 
 The canonical decision register is Section 21.2 of `personal-memory-record-specification.md`. It assigns every previously open decision to one of three outcomes:
 
@@ -272,7 +276,7 @@ Deletion-aware recovery sanitisation is a Stage 4 requirement. Stage 1 must not 
 
 ### 6.5 Evaluation and release policy
 
-The evaluation document remains the authority for fixtures and reporting methods.
+The predecessor evaluation document preserves historical fixtures, evaluation methods and reporting decisions. It is not the current authority for GREGOIR evaluation or release requirements. Current technical verification requirements are governed by `ENGINEERING.md`, while implementation priorities and completion criteria are governed by `ROADMAP.md`. Historical evaluation material may be reused only after review and approval against those current authorities.
 
 The following are release-blocking failures for the capabilities concerned:
 
@@ -302,9 +306,15 @@ Stage 0 design closure is complete when:
 Exit from Stage 0 does not authorise Stage 1 production changes. The user must explicitly approve the Stage 1 implementation proposal after reviewing its exact file scope and verification plan.
 
 
-7. Consolidated implementation sequence
+7. Historical predecessor implementation sequence
 
-The build is divided into eight stages. Completing one stage does not automatically authorise the next.
+The following stages record the predecessor Mopapa project's proposed implementation sequence and subsequent historical outcomes.
+
+They are not GREGOIR's current implementation stages, delivery priorities or outstanding task list. Some work described here was completed in the predecessor application, some was specified but not implemented, and some has since been superseded by GREGOIR's broader product direction.
+
+No stage, acceptance criterion or exit condition in this section authorises current implementation work.
+
+GREGOIR's current implementation sequence and completion requirements are maintained exclusively in `ROADMAP.md` and the working `GREGOIR-COMPLETION-CHECKLIST.md`.
 
 
 Stage 0: Design closure and baseline
@@ -523,42 +533,17 @@ Stage 2 is complete. Its production implementation must not be repeated or reope
 
 No automatic memory extraction is introduced until evidence preservation is reliable and the relevant later-stage requirements have been approved.
 
-Portable memory archive format: historical design activity
+### Portable memory archive: historical design activity
 
-Purpose: Define a user-owned, independently verifiable archive format for interoperability with other compatible applications and tools.
+The predecessor project identified the need to distinguish its application backup from a separately specified portable archive format.
 
-This section records the predecessor project's design requirements and the transition from the native conversation archive towards a portable archive specification.
+Its historical design work considered package structure, canonicalisation, cryptographic integrity, record identity, import conflicts, signatures, deletion and interoperability.
 
-Subsequent GREGOIR development produced a portable archive specification and validation work covering BagIt packaging, SHA-512 integrity, canonical JSON and dataset identity. That work is separate from the native conversation archive and the IndexedDB domain repository.
+Subsequent GREGOIR development produced a separate portable archive specification and validation work.
 
-The specification and validation work do not, by themselves, establish that production application import and export are complete. The archive specification, validation implementation and current domain data model must be reconciled before production import and export are accepted.
+The current technical authority for the portable archive is `ENGINEERING.md`, Section 8. Its implementation status, known conformance issues and limitations are maintained there. Current delivery sequencing is governed by `ROADMAP.md`.
 
-Work:
-
-- Distinguish the existing Mopapa application backup from the proposed portable memory archive.
-- Define portable package requirements and format-versioning rules.
-- Evaluate BagIt RFC 8493 as a package-structure candidate.
-- Evaluate JSON Canonicalization Scheme RFC 8785 for deterministic integrity representations.
-- Evaluate ITU-T X.590 and other established signature approaches.
-- Compare per-record hashes, manifests, hash chains and Merkle trees.
-- Define stable record identity and import-conflict requirements.
-- Define signature trust, key lifecycle and verification limitations.
-- Define deletion, revocation and external-copy limitations.
-- Define the boundary between portable archives and future MCP access.
-- Specify independent verification and compatibility test vectors.
-- Record unresolved decisions in the canonical record specification.
-
-Acceptance:
-
-- The portable format is specified without changing the existing Mopapa application backup.
-- Original evidence remains unchanged and distinguishable from derived information.
-- Package layout, canonicalisation, integrity, signatures, stable identity, import and versioning are addressed.
-- Security and trust claims are limited to what the proposed mechanisms actually establish.
-- Deletion and revocation claims are limited to data under the application's control.
-- The specification includes a threat analysis, limitations and test requirements.
-- No production code, new persistent collection, external processing, MCP access or storage migration is introduced.
-
-Historical exit criterion: A complete design proposal was to be reviewed and explicitly approved before portable-format implementation. Subsequent specification and validation work is recorded separately; this historical criterion is not the current GREGOIR implementation gate.
+This historical build plan does not define the current portable archive format, approve changes to it or establish production import, export, restore or migration as complete.
 
 Stage 3: Deterministic candidate extraction
 
@@ -697,7 +682,11 @@ Later investigations may include:
 
 Each requires a separate evidence-based decision. None is automatically approved by completing earlier stages.
 
-8. Test and release policy
+8. Historical test and release principles
+
+The following principles were recorded for the predecessor project. They are retained as historical engineering guidance, not as a separate current testing or release authority.
+
+Current verification requirements and engineering procedures are governed by `ENGINEERING.md` and the current implementation roadmap.
 
 Before adding tests:
 
@@ -726,7 +715,9 @@ A passing unit suite does not prove browser storage, download, restore or real-d
 
 No test total may be reported without its associated commit.
 
-9. Critical release-blocking failures
+9. Historical release-blocking failure categories
+
+The following categories were identified during the predecessor project. They remain useful reference material, but current release-blocking requirements must be assessed against the GREGOIR product definition and current engineering authority.
 
 The following always block release of the affected capability:
 
@@ -745,7 +736,9 @@ The following always block release of the affected capability:
 
 A high aggregate benchmark score cannot compensate for any of these failures.
 
-10. Engineering workflow
+10. Historical engineering workflow
+
+This section records the predecessor project's working process. It is not a separate authority for current GREGOIR development procedures. Current engineering and verification procedures are governed by `ENGINEERING.md`, `ROADMAP.md` and the working completion checklist.
 
 The repository remains the source of truth.
 
