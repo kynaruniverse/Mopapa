@@ -1,13 +1,20 @@
-# Mopapa Schema v4 Semantic Validation Contract
+# Historical Mopapa Schema v4 Semantic Validation Contract
 
-**Status:** Gate B design proposal
-**Scope:** Cross-field, cross-record and identity-registry validation
-**Depends on:** `schema-v4-migration-contract.md` and `schema-v4-metadata.schema.json`
-**Implementation authority:** None. Production implementation requires separate approval.
+**Status:** Historical schema-v4 validation proposal
+**Original context:** Predecessor Mopapa application
+**Scope:** Proposed cross-field, cross-record and identity-registry validation
+**Related historical documents:** `schema-v4-migration-contract.md`, `schema-v4-metadata.schema.json` and `schema-v4-migration-test-matrix.md`
+**Authority:** Historical technical reference only. This document does not define current GREGOIR validation requirements, establish implementation status, authorise production changes or create a delivery commitment.
 
-## 1. Validation layers
+The current product authority is `PRODUCT.md`. Current architecture and technical decisions are governed by `ENGINEERING.md`. Current implementation priorities and sequencing are governed by `ROADMAP.md`.
 
-A schema-v4 dataset is valid only when all of these layers pass:
+## 1. Historical proposed validation layers
+
+This section preserves the validation model proposed for the predecessor application's schema-v4 design.
+
+The layers, rules and outcomes below describe that historical proposal. They are not evidence that the validation system exists in GREGOIR, that the proposed schema-v4 model has been approved, or that these rules are current production requirements.
+
+The original proposal considered a schema-v4 dataset valid only when all of these layers passed:
 
 1. JSON parsing and input-domain checks.
 2. Existing schema-v3 application and record validation, applied to the preserved records.
@@ -20,7 +27,7 @@ Passing one layer does not imply that later layers pass.
 
 Validation must not silently repair, normalise, discard or rewrite invalid metadata.
 
-## 2. Dataset identity
+## 2. Proposed dataset identity rules
 
 - `datasetId` must be a syntactically valid UUIDv4.
 - The UUID must have the version and variant bits required by UUIDv4.
@@ -31,7 +38,7 @@ Validation must not silently repair, normalise, discard or rewrite invalid metad
 - A schema-v3 restore must generate a new dataset ID through the approved secure-generation procedure.
 - Failure to generate a secure ID must prevent the operation from claiming schema-v4 success.
 
-## 3. Portable identity uniqueness
+## 3. Proposed portable identity uniqueness rules
 
 The portable identity key is the exact tuple:
 
@@ -48,7 +55,7 @@ Validation must reject:
 
 Comparison is exact and case-sensitive for record IDs. UUID comparison must be case-insensitive using the canonical lowercase UUID representation for comparison only. Uppercase and lowercase representations of the same valid UUID identify the same dataset. This rule applies consistently to dataset IDs, portable identity tuples and portable references. The original stored UUID strings must never be silently rewritten or normalised during validation, migration, import, export or backup restore. Duplicate detection must use canonical UUID comparison, including when otherwise identical references use different UUID letter casing.
 
-## 4. Local record resolution
+## 4. Proposed local record resolution rules
 
 For every registry entry:
 
@@ -64,7 +71,7 @@ The first schema-v4 implementation profile supports identity resolution only for
 
 The validator must not rewrite local record IDs to make a registry entry resolve.
 
-## 5. Digest metadata
+## 5. Proposed digest metadata rules
 
 Each entry must satisfy all of these conditions:
 
@@ -85,7 +92,7 @@ A digest is an integrity comparison, not proof of truth, authorship, source iden
 
 The registry's stored source digest must not be silently replaced when a record changes.
 
-## 6. Source references
+## 6. Proposed source-reference rules
 
 Every `sourceReferences` item identifies a portable target using:
 
@@ -112,7 +119,7 @@ The reference representation does not independently identify a record type. Its 
 
 Participants remain conversation-local. They are not promoted into global portable identities.
 
-## 7. Suppression invariants
+## 7. Proposed suppression invariants
 
 - A suppressed entry must not resolve to an active local record.
 - A suppressed identity must remain in the registry.
@@ -123,7 +130,7 @@ Participants remain conversation-local. They are not promoted into global portab
 
 If deleting a conversation also removes imported messages within it, every affected imported message identity must be suppressed as part of the same logical operation.
 
-## 8. Record preservation
+## 8. Proposed record-preservation requirements
 
 Schema-v4 validation must not modify existing conversation or message records.
 
@@ -142,7 +149,7 @@ The following must remain unchanged through migration:
 
 Validation must operate on the candidate without using a cleaning function that silently changes record content.
 
-## 9. Unknown properties and malformed input
+## 9. Proposed unknown-property and malformed-input rules
 
 - Existing record-level unknown properties remain preserved.
 - The two schema-v4 metadata structures use the exact declared property sets.
@@ -152,9 +159,11 @@ Validation must operate on the candidate without using a cleaning function that 
 - Invalid Unicode, lone surrogates, non-finite numbers and malformed JSON must be rejected where they fall outside the portable archive input domain.
 - No silent number coercion, property omission or Unicode normalisation is permitted.
 
-## 10. Validation outcomes
+## 10. Proposed validation outcomes
 
-The implementation must distinguish at least:
+The original schema-v4 proposal required an implementation to distinguish at least the following outcomes.
+
+These names and distinctions are preserved as historical design decisions. They do not establish that GREGOIR currently exposes these outcomes or that a schema-v4 validator has been implemented.
 
 - `valid`: all applicable validation layers passed.
 - `invalid_structure`: malformed root or registry structure.
@@ -166,11 +175,11 @@ The implementation must distinguish at least:
 
 The exact internal result object may be designed during implementation, but callers must be able to distinguish these failure classes without parsing human-readable error text.
 
-## 11. Performance and limits
+## 11. Historical performance and limit considerations
 
-No arbitrary maximum registry length is established by this contract.
+The original proposal did not establish a maximum registry length.
 
-Before implementation, measure:
+It identified the following measurements as necessary before any implementation of that proposed design:
 
 - Validation time at increasing registry sizes.
 - Memory overhead during parse, validation and save.
@@ -180,9 +189,15 @@ Before implementation, measure:
 
 Publish measured limits and a safety margin before setting a production maximum.
 
-## 12. Required tests
+## 12. Historical proposed test coverage
 
-Tests must cover:
+The original proposal identified the following tests as necessary to validate its schema-v4 design.
+
+This list is historical test-design material. It does not establish that these tests currently exist, pass, remain outstanding or are approved GREGOIR acceptance criteria.
+
+Any future reuse must first be compared with the actual implementation, existing regression coverage, `ENGINEERING.md` and `ROADMAP.md`.
+
+The proposed tests covered:
 
 - Valid empty registry.
 - Valid active and suppressed entries.
@@ -212,10 +227,16 @@ Tests must cover:
 
 Every negative test must assert that invalid data is rejected without silently changing the active dataset.
 
-## 13. Approval boundary
+## 13. Historical approval boundary
 
-This document and its companion JSON Schema define a proposed validation contract only.
+This document and its companion JSON Schema preserve a proposed validation contract developed for the predecessor Mopapa application.
 
 They do not authorise production changes to `store.js`, migration, backup, restore, deletion, import or export behaviour.
 
-Any change to the resolved identity, suppression, digest or record-preservation rules requires a documented design revision and explicit approval.
+The proposed identity, suppression, digest, reference and record-preservation rules are not independently approved current GREGOIR requirements.
+
+The current production application remains on schema v3. The existence of this validation proposal, its companion metadata schema or the related migration test matrix does not establish that schema v4 is implemented or approved.
+
+Any future reuse of this material must be assessed against the current product definition, engineering architecture, implementation roadmap, actual repository and existing test coverage.
+
+No historical requirement or test proposal in this document independently authorises production implementation.
