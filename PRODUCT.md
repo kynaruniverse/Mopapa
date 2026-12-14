@@ -5,13 +5,15 @@ Product Definition and Governing Vision
 Version: 2.0
 Status: Authoritative governing product definition
 Supersedes: Version 1.0
-Purpose: Defines what GREGOIR is, what it does, and the principles governing its intended identity.
+This document defines the intended product, not its current implementation status. A capability described here must not be considered implemented, available or verified until it has been built and independently checked against its relevant requirements.
 
 ---
 
 1. What Is GREGOIR?
 
 GREGOIR is a user-owned Personal AI Control Plane: a personal information, knowledge, permission and accountability system that gives individuals control over what artificial intelligence systems can know and what they are authorised to do on their behalf.
+
+User ownership means that individuals control their personal information within GREGOIR, including its access, organisation, correction, portability and deletion, subject to clearly disclosed technical and legal limitations. It does not imply that GREGOIR can retrieve or erase copies already disclosed to external providers.
 
 It combines a personal memory vault, an evidence-backed knowledge ledger, a context and action governance system, and an accountable interface between individuals and the wider AI ecosystem.
 
@@ -21,7 +23,9 @@ Its purpose is not simply to make AI remember more or perform more tasks.
 
 Its purpose is to ensure that personal knowledge remains under individual ownership, that AI access is governed, that delegated actions are controlled, and that important activity can be examined and accounted for.
 
-The individual owns the context. The individual defines the authority. AI operates within the boundaries the individual permits.
+The individual controls their context. The individual defines the authority. AI operates within the boundaries the individual permits.
+
+GREGOIR can enforce governance only through its own controlled interfaces and supported execution mechanisms. It cannot guarantee control over AI systems, external services or agents that operate outside those boundaries or bypass them. The product must clearly distinguish between permissions it can technically enforce and restrictions it can only communicate or recommend.
 
 2. The Problem GREGOIR Solves
 
@@ -237,7 +241,9 @@ Tests may examine whether an agent:
 
 Assessments must identify the agent version, configuration, tools and test conditions.
 
-Passing a test is evidence of observed behaviour, not a guarantee of future safety.
+Passing a test is evidence of observed behaviour under the specific conditions tested, not a guarantee of future safety or reliability.
+
+Assessment results must not automatically grant an agent additional permissions or authority. They may inform the user's decisions, but any change in authority remains subject to the applicable user-controlled governance policy.
 
 5.3 Accountable Action Ledger
 
@@ -387,7 +393,9 @@ Its foundations may eventually support:
 - More advanced agent supervision and delegated operations.
 - Independently verifiable personal context and governance formats.
 
-These are extensions of the same product foundation, not unrelated products.
+These are potential extensions of the same product foundation, not separate product priorities.
+
+They must not displace or delay the completion of the core personal memory vault, evidence-backed knowledge ledger, context governance and the integrity, portability and interoperability capabilities on which those extensions depend.
 
 12. Intended End Result
 
