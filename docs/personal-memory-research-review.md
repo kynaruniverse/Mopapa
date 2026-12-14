@@ -147,7 +147,7 @@ Limitations
 
 LoCoMo is a benchmark built from constructed conversational scenarios, not a representative sample of every real personal-memory use case.
 
-Its multimodal tasks are not an immediate requirement for Mopapa.
+Its multimodal tasks were not an immediate requirement for the predecessor project. Their relevance to GREGOIR must be assessed against the current product definition and roadmap.
 
 Potential GREGOIR relevance
 
@@ -185,7 +185,7 @@ Potential GREGOIR relevance
 
 Keep the existing Oracle subset separate from retrieval evaluation. Add S and M evaluation only after the ingestion and retrieval interfaces can support a meaningful comparison.
 
-Do not merge LongMemEval scores into Mopapa's existing 50-question note evaluation.
+The predecessor project's 50-question note evaluation is a separate historical evaluation set. Do not combine its scores with LongMemEval results. Any future GREGOIR comparison must preserve the distinctions between datasets, tasks and evaluation methods.
 
 4.3 TimlMemBench
 
@@ -357,7 +357,7 @@ Potential GREGOIR relevance
 
 Preserve participant identity and message authorship separately from the subject of a memory.
 
-Audience and visibility must be explicit if Mopapa ever supports shared or multi-person contexts.
+Audience and visibility must be explicit in any GREGOIR capability that supports shared or multi-person contexts.
 
 4.8 MemoryAgentBench
 
@@ -472,7 +472,7 @@ A system can perform well at static memory question answering and still fail to 
 
 Potential GREGOIR relevance
 
-Treat task-oriented memory as a later-stage capability. Mopapa should not become an autonomous agent merely to improve a benchmark score.
+Treat task-oriented memory as a later-stage capability. GREGOIR should not become an autonomous task agent merely to improve a benchmark score. Its role as a control plane for external agents remains distinct from independently carrying out tasks.
 
 4.13 DolphinBench
 
@@ -633,7 +633,7 @@ https://arxiv.org/abs/2310.08560
 
 Useful idea: separate limited working context from longer-term memory.
 
-Caution: its agent-managed context architecture is more complex than Mopapa currently requires.
+Caution: its agent-managed context architecture should not be adopted unless a specific GREGOIR requirement justifies its additional complexity.
 
 Mem0
 
@@ -649,7 +649,7 @@ https://github.com/getzep/graphiti
 
 Useful idea: temporal relationships, historical facts and explicit changes in validity.
 
-Caution: adopting a full temporal graph stack would add complexity and operational requirements. Mopapa can investigate the data principles without adopting the infrastructure.
+Caution: adopting a full temporal graph stack would add complexity and operational requirements. GREGOIR can assess the temporal data principles without adopting the full infrastructure.
 
 A-MEM
 
@@ -816,9 +816,13 @@ Deterministic processing will not solve every extraction or conversational reaso
 
 It is nevertheless a valuable foundation because it is inspectable, predictable and does not create inference costs.
 
-10. Expanded architectural requirements
+10. Research-derived capability areas
 
-The original six requirements are insufficient. The target architecture should address all of the following.
+The original six areas identified in the predecessor research did not cover all failure modes revealed by later research.
+
+The following list is a research checklist of capabilities and risks to assess as GREGOIR develops. It is not a set of approved product requirements, an implementation commitment or a competing architecture.
+
+Any item adopted must be justified and prioritised through `PRODUCT.md`, `ENGINEERING.md` and `ROADMAP.md`.
 
 1. Original evidence preservation.
 2. Source attribution.
@@ -1092,7 +1096,7 @@ DolphinBench:
 
 DolphinBench evaluates memory through task completion and requires accuracy, latency and cost to be considered together.
 
-It is relevant to future resource-efficiency evaluation, but does not justify making Mopapa an autonomous task agent.
+It is relevant to future resource-efficiency evaluation, but does not justify making GREGOIR an autonomous task agent. Agent execution remains subject to the product's control-plane and action-governance boundaries.
 
 Source:
 - https://arxiv.org/abs/2609.24971
@@ -1110,7 +1114,7 @@ Source:
 
 Research interpretation:
 
-These findings reinforce the existing approved architecture direction. They do not independently authorise new production capabilities, a local model, a storage migration or a change to deterministic Ask.
+These findings are consistent with principles documented for GREGOIR. They do not independently authorise new production capabilities, a local model, a storage migration or a change to deterministic Ask.
 
 15.2 Portable archive and independent verification standards
 
