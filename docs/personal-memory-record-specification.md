@@ -37,40 +37,55 @@ It covers:
 
 This is a design specification. It does not establish that the proposed model is implemented or that any proposed field exists in the live application.
 
-1.1 Authority hierarchy
+1.1 Current documentation authority
 
-The intended six-document target structure has distinct responsibilities:
+This document is a historical technical reference from the predecessor Mopapa Personal Memory Companion project.
 
-1. "docs/README.md" explains the documentation structure and current project position.
-2. "docs/personal-memory-architecture.md" defines product intent, principles, capabilities and system boundaries.
-3. This document defines the proposed record structures, data relationships and technical validation rules.
-4. "docs/personal-memory-build-plan.md" defines implementation stages, acceptance criteria, approvals and verified progress.
-5. "docs/personal-memory-research-review.md" records supporting research and its relevance to Mopapa.
-6. "docs/personal-memory-evaluation.md" defines the evaluation approach and retained Ask regression material.
+It does not define the current GREGOIR architecture, canonical production data model, implementation sequence or approval requirements.
 
-Supporting or historical documents may explain why a decision was made. They must not create competing field definitions or override this specification.
+The four maintained root documents govern the current project:
 
-Where a supporting document conflicts with this specification, this specification governs the proposed record model until the supporting document is reconciled or retired.
+1. `README.md` provides the project overview and entry point.
+2. `PRODUCT.md` defines GREGOIR's product purpose, principles, intended behaviour and boundaries.
+3. `ENGINEERING.md` defines the current architecture, technical decisions, security requirements and engineering constraints.
+4. `ROADMAP.md` defines the implementation sequence, verified progress and delivery priorities.
 
-1.2 Explicit non-authorisations
+`GREGOIR-COMPLETION-CHECKLIST.md` tracks verified implementation batches and outstanding completion criteria.
 
-This document does not authorise:
+The documents under `docs/` provide supporting technical evidence, historical specifications, research and implementation references. They must not create competing product or engineering authorities.
 
-- Production JavaScript changes.
-- Creation or import of non-empty conversation, message, memory, source or relationship records without the relevant stage approval.
+This specification preserves the predecessor project's proposed record structures, validation rules, data relationships and unresolved technical decisions. Those proposals may inform future GREGOIR work, but they must be assessed against the current governing documents and actual repository implementation before reuse.
+
+Where this document conflicts with a current root document, the current root document takes precedence.
+
+All references in this document to predecessor project stages, stage approvals and implementation sequencing refer to the historical Mopapa build plan. They are not GREGOIR roadmap stage numbers and do not establish current implementation approval.
+
+1.2 Historical non-authorisations
+
+The following restrictions record the boundaries established by the predecessor specification at the time it was written.
+
+They are retained as historical design context, not as a replacement for current GREGOIR decisions.
+
+The predecessor specification did not authorise:
+
+- Production JavaScript changes without separate implementation approval.
+- Creation or import of non-empty memory, provenance or relationship records without an approved implementation stage.
 - A storage-key change.
-- IndexedDB migration.
+- An IndexedDB production migration.
 - External AI processing or hosted inference.
 - Paid APIs, subscriptions or recurring dependencies.
 - Cloud synchronisation or mandatory accounts.
 - Automatic access to other applications.
-- A new persistent collection beyond the five specified here.
+- Additional persistent collections beyond those defined in its proposed model.
 - Replacement of manual entries.
 - Replacement of deterministic Ask.
 - A wholesale application rewrite.
 
-Each implementation stage requires its own explicit approval under the build plan.
+These historical restrictions must not be interpreted as a complete statement of GREGOIR's current product scope.
 
+Current technical decisions, implementation boundaries and approvals are governed by `PRODUCT.md`, `ENGINEERING.md` and `ROADMAP.md`.
+
+A proposal or historical specification does not itself authorise implementation.
 ---
 
 2. Core data principles
@@ -99,9 +114,9 @@ The model must preserve the following distinctions.
 
 3. Collections and data ownership
 
-3.1 Existing application domains
+3.1 Original application domains
 
-The current application has four existing top-level data domains:
+The predecessor application data model contained four established top-level application domains:
 
 - "entries"
 - "learned"
@@ -1861,6 +1876,8 @@ The confirmation, retention and audit behaviour for explicit reintroduction rema
 
 18. Backup, restore and migration
 
+The Stage 1 and Stage 2 references in this section describe the predecessor Mopapa implementation plan. They are historical stage labels, not the current GREGOIR roadmap stages. The current production schema and migration position are governed by `ENGINEERING.md`.
+
 18.1 Version boundaries
 
 The live application uses schema version 3 under the existing `mopapa.v1` storage key.
@@ -2398,176 +2415,129 @@ A documented proposal is not an implementation approval.
 
 Document maintenance rule
 
-This document should change only when a technical decision is resolved, a genuine inconsistency is discovered, a validation requirement changes, or verified implementation evidence requires an update.
+This document is retained as a historical technical reference.
 
-Do not recreate supporting specifications that repeat these definitions.
+Update it only when correcting historical technical evidence, recording a material clarification to a preserved design decision, or preventing a historical statement from being mistaken for current GREGOIR architecture or implementation status.
 
-Research rationale belongs in "personal-memory-research-review.md". Product direction belongs in "personal-memory-architecture.md". Implementation sequencing and verified progress belong in "personal-memory-build-plan.md". Evaluation fixtures and results belong in "personal-memory-evaluation.md".
+Do not use this document to introduce competing technical decisions, new product requirements or a separate implementation sequence.
 
-Current position: The live application uses schema version 3 and localStorage under the existing "mopapa.v1" key. Stage 2 native, source-independent conversation and message preservation is implemented and verified. Only conversations and messages may contain records; memories, memorySources and memoryRelations must remain empty. The schema-v2-to-v3 migration and application backup/restore support are implemented. The Stage 2 verification record and benchmark results are documented in the build plan and evaluation documents. The next authorised activity is the design-only portable memory archive phase described in Section 22. No portable archive implementation, IndexedDB migration, extraction, MCP integration or external processing is authorised by this design section.
+Current product direction belongs in `PRODUCT.md`.
 
----
+Current architecture, technical decisions and security requirements belong in `ENGINEERING.md`.
 
-22. Portable memory archive format: design requirements
+Implementation sequencing and verified progress belong in `ROADMAP.md`.
 
-22.1 Status and authority
+Verified implementation batches and outstanding completion criteria belong in `GREGOIR-COMPLETION-CHECKLIST.md`.
 
-This section defines a design-only investigation into a portable memory archive format.
+Historical research rationale belongs in `personal-memory-research-review.md`.
 
-It does not authorise production implementation, a change to the current application backup, a new persistent collection, a storage migration, external processing or MCP access.
+Historical evaluation methods and benchmark material belong in `personal-memory-evaluation.md`.
 
-The purpose is to define a user-owned archive that can be exported from Mopapa, inspected and verified independently, and later imported by compatible software without losing original evidence or provenance.
+Current position:
 
-The existing Mopapa application backup remains a separate format. It represents the complete supported application dataset for restoring Mopapa. The portable memory archive is intended for interoperability and must not be treated as a replacement for that backup.
+The production application uses schema version 3 and browser LocalStorage under the existing `mopapa.v1` key.
 
-22.2 Core requirements
+The native conversation and message archive is part of the schema-v3 application dataset. The live archive UI uses the Promise-based archive service, which currently delegates to the synchronous LocalStorage-backed store.
 
-A future portable memory archive must:
+The separate IndexedDB archive repository remains isolated. The production application has not completed an IndexedDB migration.
 
-- Preserve original message text exactly, including whitespace, line breaks and punctuation.
-- Preserve original supplied timestamps separately from any normalised interpretation.
-- Preserve conversation boundaries, message sequence and conversation-local participant references.
-- Preserve stable record identifiers across export and import.
-- Preserve source attribution, provenance and explicit quotation relationships.
-- Distinguish original source evidence from extracted memories, inferred information, annotations and later interpretations.
-- Identify the format version independently of the Mopapa application schema version.
-- Describe the archive's contents and the rules required to validate them.
-- Support independent integrity verification without requiring Mopapa.
-- Be usable without a Mopapa account, cloud service or external AI service.
-- Make unsupported fields, versions and record types explicit rather than silently discarding them.
-- Define deterministic import behaviour for duplicate IDs, conflicting records, unsupported versions and incomplete packages.
-- Avoid silently merging records or rewriting original evidence during import.
-- Explain which claims are verified by integrity checks and which are not.
+The portable archive format has progressed beyond the original design investigation. Its current format decisions and outstanding conformance issues are recorded in `ENGINEERING.md` and the corresponding roadmap section.
 
-22.3 Separate source representation from integrity representation
+The current GREGOIR roadmap places portable vault implementation in Stage 2 and evidence-backed memory and knowledge-ledger implementation in Stage 3.
 
-Original source records must remain the authoritative evidence representation.
+The historical Mopapa stage references elsewhere in this document must not be treated as the current GREGOIR implementation sequence.
 
-Any canonical representation used for hashing or signing must be a separate deterministic representation. It must not rewrite, trim, normalise or otherwise alter original source text.
+22. Portable memory archive: historical design and current authority
 
-The design must define exactly which fields are covered by each integrity check, how arrays and record ordering are handled, how absent and null values are distinguished, and how format-version changes affect verification.
+22.1 Status
 
-JSON Canonicalization Scheme (JCS), RFC 8785, is a candidate for canonicalising JSON before cryptographic operations. It is not yet selected. Its I-JSON constraints, number representation rules, string preservation requirements and deterministic property ordering must be assessed against the Mopapa data model.
+This section preserves the predecessor project's portable archive design requirements.
 
-A canonicalisation failure must be explicit. An implementation must not silently change a value to make it canonicalisable.
+The original investigation has since progressed into a separately specified portable archive format.
 
-22.4 Package structure
+This document is no longer the authority for that format's structure, canonicalisation, integrity rules, identity model, import behaviour or conformance requirements.
 
-BagIt, RFC 8493, is a candidate package structure for the portable archive.
+The current portable archive decisions are recorded in `ENGINEERING.md`, Section 8.
 
-The investigation must determine whether BagIt's payload and manifest model is suitable for Mopapa's record relationships, metadata, verification and transfer requirements.
+The implementation sequence and remaining delivery requirements are recorded in `ROADMAP.md`, Stage 2.
 
-The design must also decide how a BagIt-style directory package would be distributed as a single downloadable file where that is useful. A ZIP container, if considered, must not be confused with the logical package specification.
+22.2 Recorded format decisions
 
-BagIt is published as an informational RFC, not an Internet Standards Track specification. Its suitability must be judged by interoperability, implementation quality and the requirements of this format, not by the RFC number alone.
+The current engineering reference records the following portable archive decisions:
 
-22.5 Integrity model
+- BagIt 1.0 package structure.
+- ZIP as a possible container for the BagIt package.
+- SHA-512 as the default file and record integrity algorithm.
+- RFC 8785 JSON Canonicalization Scheme for canonical JSON.
+- The specified envelope and digest-input version 1.
+- Five record collections defined by the format.
+- Format version 1.0.0 populates conversations and messages; the remaining collections are reserved.
+- Record identity is the tuple `(datasetId, recordId)`.
+- Messages use fully qualified conversation references.
+- Integrity uses record digests and BagIt manifests.
+- A hash chain or Merkle tree is not required by the current format.
+- Signatures are optional and are not required for archive validity.
+- An import with the same identity and the same digest is idempotent.
+- An import with the same identity and a different digest is a conflict.
+- Absence from an archive does not authorise deletion.
+- Deleting a local record cannot remotely erase an external copy.
+- Verification reports separate result dimensions rather than collapsing all checks into one generic validity result.
 
-The design must compare:
+These are format-level decisions. They do not establish that the application has completed portable archive import, export or restore.
 
-- Per-file checksums.
-- Per-record hashes.
-- A hash chain over an explicitly ordered record sequence.
-- A Merkle tree over a defined set of records or package components.
-- A layered approach combining package manifests and record-level integrity.
+22.3 Outstanding conformance issues
 
-The comparison must cover independent verification, partial verification, update behaviour, deletion behaviour, ordering, implementation complexity, package size and compatibility.
+The current engineering reference records two issues that must remain visible.
 
-The design must not assume that a Merkle tree is inherently preferable to a simpler hash chain or manifest. The chosen model must solve a defined problem.
+First, the portable archive descriptor permits a non-empty string dataset ID, while the schema-v4 application metadata design requires a UUIDv4 dataset ID.
 
-The integrity specification must define the hash algorithm, exact input bytes, canonicalisation procedure, domain separation, record ordering, manifest coverage and versioning rules.
+Portable format validity and compatibility with a particular application schema must remain separate checks until this difference is resolved.
 
-A checksum or hash can demonstrate that data matches a previously established digest. It does not prove that the source statement was true, that the stated person authored it, or that the original source was trustworthy.
+Second, the portable archive package previously contained a discrepancy between the digest printed in `CONFORMANCE.md` for vector 001 and the digest in `vectors/vector-001.expected.txt`.
 
-22.6 Digital signatures and key management
+Independent canonicalisation and SHA-512 reproduction supported the expected vector file's value, but the packaged conformance text contained an obsolete digest.
 
-ITU-T X.590, JSON Signature Scheme (JSS), is a candidate for signing or countersigning JSON objects.
+The validation workflow does not automatically reconcile every statement in the conformance document against the expected vector.
 
-The design must compare X.590 with other established signature approaches before selecting one. Ed25519 is a candidate algorithm, not an automatic implementation decision.
+The package must not be described as fully reconciled until the discrepancy has been corrected and independently checked.
 
-The signature design must define:
+The exact package must be independently validated after any repository change affecting it.
 
-- Which exact manifest or canonical representation is signed.
-- Which algorithms and parameters are supported.
-- How public keys are represented and distributed.
-- How a verifier establishes whether a public key is trusted.
-- How private keys are generated, stored, backed up and recovered.
-- What happens when a key is lost, rotated, compromised or revoked.
-- How signatures from different archive versions are verified.
-- Whether unsigned archives remain valid and readable.
+22.4 Application implementation boundary
 
-A valid signature establishes that the corresponding private key signed the covered data. It does not prove that the original speaker authored the message or that the message is factually true.
+A separately specified portable archive format is not the same as a working application capability.
 
-The design must not claim that a signature proves a person's real-world identity unless a separate, justified identity-binding mechanism exists.
+The current roadmap still requires:
 
-22.7 Stable identity and import behaviour
+- Working portable export.
+- Working portable import.
+- Complete integrity validation.
+- Duplicate and conflict handling.
+- Safe recovery and rollback.
+- Preservation of original source information.
+- Verification through export and re-import.
+- Clear reporting of unsupported or invalid archive content.
 
-The portable format must preserve stable record identifiers.
+The existing plain JSON application backup remains separate from the portable archive format.
 
-It must distinguish identity from content equality. Two records containing identical text are not necessarily the same record. Two records with different text are not necessarily unrelated versions of the same record.
+The portable archive must not silently replace the existing application backup or alter the current production schema.
 
-The design must define:
+22.5 Future compatibility
 
-- Duplicate identifier handling.
-- Conflicting records with the same identifier.
-- Repeated import of the same archive.
-- Import of a record already present in another archive.
-- Version upgrades and unsupported fields.
-- Partial package corruption.
-- Records whose referenced parent, participant or source is missing.
-- Whether an archive can be inspected without importing it.
-- How a user can understand the effect of an import before committing it.
+The portable archive must remain independently inspectable and verifiable without requiring the GREGOIR application.
 
-No import may silently merge, overwrite or discard source evidence.
+Future format changes must preserve explicit versioning, compatibility rules and integrity verification.
 
-22.8 Deletion, revocation and external copies
+Import must not silently merge conflicting records, overwrite original evidence or interpret absence as permission to delete.
 
-The archive design must distinguish records controlled by Mopapa from copies outside Mopapa's control.
+The format must distinguish integrity verification from authorship, factual truth, identity and source authenticity.
 
-Mopapa cannot remotely erase a portable archive that a user has exported, copied or shared elsewhere.
+22.6 Authority and approval
 
-Any future deletion receipt or revocation mechanism must state its exact scope. It may describe deletion from a particular Mopapa-controlled dataset or recovery-copy set only where that action has actually been verified.
+`ENGINEERING.md` is the current authority for recorded portable archive technical decisions.
 
-A receipt must not imply that every external copy has been erased.
+`ROADMAP.md` determines the implementation sequence and completion criteria.
 
-The design must consider how an archive created before a deletion or revocation is identified and how an import process avoids silently reintroducing information that the user has since removed.
+This historical specification does not authorise portable archive implementation, schema migration, additional persistent collections or changes to the production backup format.
 
-22.9 Future tool access and MCP boundary
-
-Portable archive design must remain separate from any future MCP implementation.
-
-The future permission model should distinguish at least:
-
-- Access to explicitly approved memories.
-- Access to original conversation and message evidence.
-- Access to derived or inferred information.
-- Permission to write, modify or delete records.
-
-The initial future MCP proposal should be read-only access to explicitly approved memories, with narrow scopes, clear user authorisation, revocation and an auditable record of access.
-
-Access to original conversations, write operations and deletion operations must require separate design and approval. Possession of a portable archive must not automatically grant an external tool permission to access a user's live Mopapa data.
-
-22.10 Design decisions still open
-
-The following decisions remain unresolved and must be settled before implementation:
-
-1. Whether BagIt is the appropriate logical package structure.
-2. Whether a single-file container is required and, if so, which container.
-3. Whether JCS is the canonical JSON representation and how its constraints apply to every record type.
-4. Whether integrity is based on per-record hashes, a manifest, a chain, a Merkle tree or a layered design.
-5. Which hash algorithm and exact byte-level input rules are required.
-6. Whether X.590 is the preferred signature format or whether another established approach is more suitable.
-7. Which signature algorithms are supported and how key trust and lifecycle are managed.
-8. How stable IDs and conflicting records are handled during import.
-9. How deletion and revocation affect previously exported archives.
-10. How format evolution and backward compatibility are maintained.
-11. Which verification operations must be possible without Mopapa.
-12. How future MCP permissions remain separate from possession of an archive.
-
-22.11 Approval gate
-
-The design phase must produce one internally consistent portable-format proposal covering package layout, record representation, canonicalisation, integrity, signatures, identity, import, deletion boundaries and versioning.
-
-The proposal must include threat analysis, explicit limitations, test vectors and a compatibility strategy.
-
-No production code may be written until the proposal has been reviewed, its unresolved decisions have been closed or explicitly deferred, its evaluation requirements have been specified, and the user has explicitly approved the implementation stage.
+Implementation must follow the current roadmap and receive the required approval.
