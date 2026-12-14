@@ -28,25 +28,18 @@
 | Item | Verified position |
 |---|---|
 | Repository | `kynaruniverse/Mopapa` |
-| Latest repository commit | `ecbbc517018903b70e2914c20da3b9a24a13e93c` |
-| Latest repository push workflow | GitHub Actions push run #790 |
-| Workflow result | Successful |
-| Verification date | 14 December 2026 |
-| Latest verified implementation-change checkpoint | `bac25f3b17d1741aa30b1e9df624d0ecf28b66c0` |
+| Continuous integration | GitHub Actions runs automatically on every push. Its run history is the authoritative record of current verification results. |
+| Verification coverage | JavaScript syntax check, unit tests and browser tests. |
+| Last documented implementation-change checkpoint | `bac25f3b17d1741aa30b1e9df624d0ecf28b66c0` |
 | Implementation-change workflow | GitHub Actions run 48675395531 (#731) |
-| Unit tests on latest repository commit | 821/821 passed |
-| Browser tests on latest repository commit | 103/103 passed |
-| Named Ask evaluation tests | 33/33 passed |
-| Semantic source-support checks | 64/64 returned sources passed |
-| Syntax check | Passed |
-| Chromium and Firefox browser checks | Passed |
-| Chromium disposable storage benchmark | Synthetic schema-v3 record projection reached a quota error at 10,000 identity entries / 8,000 active messages |
-| Firefox disposable storage benchmark | Synthetic workload reached quota failure during warm-up at 5,000 identity entries / 4,500 generated messages |
-| Vercel deployment for this exact commit | Not independently reverified in this checkpoint |
+| Implementation-change checkpoint results | 741/741 unit tests and 100/100 browser tests passed. |
+| Named Ask evaluation tests | 33/33 passed at the recorded evaluation checkpoint. |
+| Semantic source-support checks | 64/64 returned sources passed at the recorded evaluation checkpoint. |
+| Storage benchmark limitations | Chromium and Firefox results are synthetic CI evidence, not measurements of a physical Android device or production storage limits. |
 | Portable archive independent-validation workflow | Run #9 passed on 3 December 2026. Its workflow and ZIP fixture Git blob SHAs match the recorded validation. This does not establish complete production format reconciliation. |
-| Real ChatGPT export inspection | Not completed; the previously reported 233-file export has not been supplied for verified inspection |
+| Real ChatGPT export inspection | Not completed; the previously reported 233-file export has not been supplied for verified inspection. |
 
-The latest repository commit is a documentation-only update. The latest verified implementation change remains commit `bac25f3b17d1741aa30b1e9df624d0ecf28b66c0`, which removed the obsolete duplicate import-preview renderer. Its active asynchronous preview implementation remains in place. The live archive UI migration to the Promise-based archive service was verified in workflow #730 and remained verified in workflow #731. The complete browser suite passed again in the latest repository verification, workflow #790.
+The last documented implementation-change checkpoint removed an obsolete duplicate synchronous import-preview renderer. Its active asynchronous preview implementation remains in place. The live archive UI migration to the Promise-based archive service was verified at implementation checkpoint #731. Subsequent documentation-only changes do not alter that implementation history. Current repository-wide verification results are available directly from the GitHub Actions workflow history and are not duplicated in this checklist.
 
 The portable archive independent-validation workflow passed run #9 (3 December 2026). It validated the ZIP fixture whose Git blob SHA is `6cbb4336af096c44e7a10d99d840869906a7fcf3`, using the unchanged workflow blob `094e259d0f0b348af92bb88abc6975d19fe71827`. This verifies the package checks covered by that workflow, not complete production format reconciliation. The known conformance-document digest discrepancy remains open in Stage 2.
 

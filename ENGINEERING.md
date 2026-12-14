@@ -202,7 +202,7 @@ The existing browser suite verifies asynchronous loading, archive writes, import
 
 The latest verified implementation-change checkpoint remains commit "bac25f3b17d1741aa30b1e9df624d0ecf28b66c0". GitHub Actions push run #731 (run ID "48675395531") verified that implementation change with 741/741 unit tests and 100/100 browser tests passing.
 
-The latest repository verification is newer and includes subsequent changes and documentation-only commits. At the time of this engineering review, repository HEAD is commit "ecbbc517018903b70e2914c20da3b9a24a13e93c". GitHub Actions push run #790 passed 821/821 unit tests and 103/103 browser tests. The live execution tracker records the current repository verification.
+Repository-wide verification is performed automatically by GitHub Actions on every push. The workflow runs the JavaScript syntax check, unit test suite and browser test suite. GitHub Actions is the authoritative live record of the latest commit's verification result. This document records engineering behaviour and architecture, not individual CI run numbers or changing test totals.
 
 The verified cleanup in that commit removes an obsolete duplicate synchronous import-preview renderer. The active Promise-based import-preview path remains in place. The complete browser suite passed after this cleanup.
 

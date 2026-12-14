@@ -221,16 +221,9 @@ The UI reads detached snapshots and refreshes its state after successful writes.
 
 The cleanup in this checkpoint removes an obsolete duplicate import-preview renderer. The active asynchronous preview path remains in place.
 
-Latest repository verification:
+Repository-wide verification is performed automatically by GitHub Actions on every push. The workflow runs the JavaScript syntax check, unit test suite and browser test suite. GitHub Actions is the authoritative live record of the latest commit's verification result. Individual workflow numbers, commit hashes and changing test totals are not maintained in this roadmap.
 
-Repository HEAD: "ecbbc517018903b70e2914c20da3b9a24a13e93c"
-
-GitHub Actions push run #790 completed successfully.
-
-- Unit tests: 821/821 passed.
-- Browser tests: 103/103 passed.
-
-The later repository verification does not change the identity of the last implementation-change checkpoint. The live archive UI continues to use the Promise-based service boundary, and the service still delegates to synchronous LocalStorage.
+The last documented implementation-change checkpoint remains the historical checkpoint recorded above. Later documentation-only commits and repository-wide verification runs do not change the identity of that implementation checkpoint. The live archive UI continues to use the Promise-based service boundary, and the service still delegates to synchronous LocalStorage.
 
 The Firefox benchmark is synthetic CI evidence. Its 5,000-identity-entry / 4,500-generated-message scenario encountered a quota error during warm-up. This is not a physical Android measurement or a production storage limit.
 
