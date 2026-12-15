@@ -44,7 +44,7 @@ jobs:
               raise SystemExit("Specification ZIP is missing")
 
           expected = (
-              "9c99eb70adb58955bddc7b49ba9881788418b6be30cee40e78859ebad19c1b42"
+              "3d887eb79e54a83773716baf6b6fff39a63eddae5f8858b58fac96eabb247fee"
           )
 
           actual = hashlib.sha256(archive.read_bytes()).hexdigest()
@@ -194,6 +194,33 @@ jobs:
                   )
 
               print(input_name + ": canonical bytes and SHA-512 passed")
+
+          conformance = (root / "CONFORMANCE.md").read_text(
+              encoding="utf-8"
+          )
+
+          conformance_digests = re.findall(
+              r"(?ms)^## 12\. Golden vector 001\s+.*?^Expected digest: `([0-9a-f]{128})`$",
+              conformance
+          )
+
+          vector_001_digest = expected_digest(
+              vectors / "vector-001.expected.txt"
+          )
+
+          if len(conformance_digests) != 1:
+              raise AssertionError(
+                  "CONFORMANCE.md must contain exactly one vector 001 digest"
+              )
+
+          if conformance_digests[0] != vector_001_digest:
+              raise AssertionError(
+                  "CONFORMANCE.md vector 001 digest differs from expected vector"
+              )
+
+          print(
+              "CONFORMANCE.md vector 001 digest matches expected vector"
+          )
 
           unicode_value = strict_load(
               vectors / "vector-003-unicode-sort-input.json"
