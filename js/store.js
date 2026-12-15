@@ -1661,6 +1661,15 @@ function migrate() {
     return true;
   }
 
+  function protectAmbiguousWrite(observedRaw) {
+    data.recoveryCopySaved =
+      observedRaw !== null &&
+      preserveRecoveryCopy(observedRaw);
+
+    data.recoveryBlocked = true;
+    saveError = 'recovery';
+  }
+  
   function save() {
     var currentRaw;
     var nextRaw;
@@ -1733,10 +1742,12 @@ function migrate() {
         return false;
       }
 
-      saveError = observedRaw === currentRaw
-        ? failureReason
-        : 'conflict';
+      if (observedRaw !== currentRaw) {
+        protectAmbiguousWrite(observedRaw);
+        return false;
+      }
 
+      saveError = failureReason;
       return false;
     }
 
@@ -1748,10 +1759,12 @@ function migrate() {
     }
 
     if (observedRaw !== nextRaw) {
-      saveError = observedRaw === currentRaw
-        ? 'storage'
-        : 'conflict';
+      if (observedRaw !== currentRaw) {
+        protectAmbiguousWrite(observedRaw);
+        return false;
+      }
 
+      saveError = 'storage';
       return false;
     }
 

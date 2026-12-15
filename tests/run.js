@@ -12768,7 +12768,9 @@ test('storage read-back mismatch does not overwrite a changed record', function 
   };
 
   assert.strictEqual(w.Mopapa.store.save(), false);
-  assert.strictEqual(w.Mopapa.store.saveError(), 'conflict');
+  assert.strictEqual(w.Mopapa.store.saveError(), 'recovery');
+  assert.strictEqual(w.Mopapa.store.data().recoveryBlocked, true);
+  assert.strictEqual(w.Mopapa.store.data().recoveryCopySaved, true);
 
   assert.strictEqual(
     w.localStorage.getItem('mopapa.v1'),
@@ -12898,7 +12900,8 @@ test('failed writes never roll back over a newer external storage value', functi
 
   assert.strictEqual(w.Mopapa.store.save(), false);
   assert.strictEqual(w.Mopapa.store.saveError(), 'conflict');
-
+  assert.strictEqual(w.Mopapa.store.data().recoveryBlocked, true);
+  assert.strictEqual(w.Mopapa.store.data().recoveryCopySaved, true);
   assert.strictEqual(
     w.localStorage.getItem('mopapa.v1'),
     externalRaw
