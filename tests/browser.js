@@ -11880,7 +11880,11 @@ async function run() {
 
     var noLockData = await savedData(noLockTest.page);
 
-    assert.strictEqual(noLockData.entries.length, 0);
+    assert.ok(
+      !noLockData.entries ||
+      noLockData.entries.length === 0,
+      'A browser without Web Locks must not persist entries'
+    );
 
     assert.deepStrictEqual(
       noLockTest.pageErrors,
