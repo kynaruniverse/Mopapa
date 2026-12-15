@@ -69,7 +69,7 @@
 
     if (writeStatus && writeMode === 'readonly') {
       writeStatus.textContent =
-        'This tab is read-only because Mopapa is already open in another tab. Close the other tab, then reload this one to make changes.';
+        'This tab is read-only because GREGOIR could not obtain exclusive write protection. Close other GREGOIR tabs, or use a browser that supports Web Locks, then reload to make changes.';
       writeStatus.hidden = false;
     } else if (writeStatus && writeMode === 'unprotected') {
       writeStatus.textContent =
@@ -766,10 +766,10 @@
       }
     ).catch(function () {
       if (!started) {
-        start('unprotected');
+        start('readonly');
       }
     });
   } else {
-    start('unprotected');
+    start('readonly');
   }
 })();

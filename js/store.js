@@ -26,7 +26,7 @@ Mopapa.store = (function () {
     memorySources: [],
     memoryRelations: []
   };
-  var writeMode = 'unprotected';
+  var writeMode = 'readonly';
 
   function capturePersistedData() {
     var copy;
@@ -96,9 +96,9 @@ Mopapa.store = (function () {
   }
   
   function setWriteMode(mode) {
-    writeMode = mode === 'owner' || mode === 'readonly'
-      ? mode
-      : 'unprotected';
+    writeMode = mode === 'owner'
+      ? 'owner'
+      : 'readonly';
   }
 
   function getWriteMode() {
@@ -1660,44 +1660,11 @@ function migrate() {
 
     return true;
   }
-  
-
-  function restoreFailedWrite(currentRaw) {
-    var restored = false;
-
-    try {
-      if (currentRaw === null) {
-        storage.removeItem(KEY);
-      } else {
-        storage.setItem(KEY, currentRaw);
-      }
-    } catch (e) {}
-
-    try {
-      restored = storage.getItem(KEY) === currentRaw;
-    } catch (readError) {
-      restored = false;
-    }
-
-    if (!restored) {
-      if (currentRaw !== null) {
-        data.recoveryCopySaved = preserveRecoveryCopy(currentRaw);
-      } else {
-        data.recoveryCopySaved = false;
-      }
-
-      data.recoveryBlocked = true;
-      saveError = 'recovery';
-      return false;
-    }
-
-    return true;
-  }
-
 
   function save() {
     var currentRaw;
     var nextRaw;
+    var observedRaw;
     var failureReason;
 
     saveError = null;
@@ -1711,7 +1678,7 @@ function migrate() {
       return false;
     }
 
-    if (writeMode === 'readonly') {
+    if (writeMode !== 'owner') {
       saveError = 'readonly';
       return false;
     }
@@ -1745,20 +1712,13 @@ function migrate() {
 
     try {
       nextRaw = JSON.stringify(data);
+    } catch (e) {
+      saveError = 'storage';
+      return false;
+    }
+
+    try {
       storage.setItem(KEY, nextRaw);
-
-      if (storage.getItem(KEY) !== nextRaw) {
-        if (!restoreFailedWrite(currentRaw)) {
-          return false;
-        }
-
-        saveError = 'storage';
-        return false;
-      }
-
-      lastKnownRaw = nextRaw;
-      capturePersistedData();
-      return true;
     } catch (e) {
       failureReason = e && (
         e.name === 'QuotaExceededError' ||
@@ -1766,13 +1726,39 @@ function migrate() {
         e.code === 1014
       ) ? 'quota' : 'storage';
 
-      if (!restoreFailedWrite(currentRaw)) {
+      try {
+        observedRaw = storage.getItem(KEY);
+      } catch (readError) {
+        saveError = 'storage';
         return false;
       }
 
-      saveError = failureReason;
+      saveError = observedRaw === currentRaw
+        ? failureReason
+        : 'conflict';
+
       return false;
     }
+
+    try {
+      observedRaw = storage.getItem(KEY);
+    } catch (e) {
+      saveError = 'storage';
+      return false;
+    }
+
+    if (observedRaw !== nextRaw) {
+      saveError = observedRaw === currentRaw
+        ? 'storage'
+        : 'conflict';
+
+      return false;
+    }
+
+    lastKnownRaw = nextRaw;
+    capturePersistedData();
+
+    return true;
   }
 
   function ensureDatasetId() {

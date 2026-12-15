@@ -136,6 +136,10 @@ function boot(storage, storageApi) {
   ].forEach(function (f) {
     vm.runInContext(fs.readFileSync(__dirname + '/../js/' + f + '.js', 'utf8'), win, { filename: f });
   });
+
+  // Unit tests exercise the store as the tab holding the write lock.
+  win.Mopapa.store.setWriteMode('owner');
+
   return win;
 }
 
@@ -12739,7 +12743,7 @@ test('silent storage write failure is detected and original data is restored', f
   assert.strictEqual(w.localStorage.getItem('mopapa.v1'), originalRaw);
 });
 
-test('storage write with altered content is rejected and original data is restored', function () {
+test('storage read-back mismatch does not overwrite a changed record', function () {
   const w = boot(stored([{
     id: 'original',
     text: 'Original memory',
@@ -12753,17 +12757,23 @@ test('storage write with altered content is rejected and original data is restor
 
   w.Mopapa.store.data().entries[0].text = 'Updated memory';
 
+  const changedRaw = originalRaw + ' ';
+
   w.localStorage.setItem = function (key, value) {
     if (key === 'mopapa.v1' && value !== originalRaw) {
-      return originalSetItem.call(this, key, value + ' ');
+      return originalSetItem.call(this, key, changedRaw);
     }
 
     return originalSetItem.call(this, key, value);
   };
 
   assert.strictEqual(w.Mopapa.store.save(), false);
-  assert.strictEqual(w.Mopapa.store.saveError(), 'storage');
-  assert.strictEqual(w.localStorage.getItem('mopapa.v1'), originalRaw);
+  assert.strictEqual(w.Mopapa.store.saveError(), 'conflict');
+
+  assert.strictEqual(
+    w.localStorage.getItem('mopapa.v1'),
+    changedRaw
+  );
 });
 
 test('failed storage writes preserve the exact saved record and can be retried', function () {
@@ -12844,6 +12854,60 @@ test('failed storage writes retain conflict protection after another tab saves',
   assert.strictEqual(
     w.localStorage.getItem('mopapa.v1'),
     externalRaw
+  );
+
+  assert.strictEqual(
+    w.Mopapa.store.data().entries[0].text,
+    'Local attempted edit'
+  );
+});
+
+test('failed writes never roll back over a newer external storage value', function () {
+  const w = boot(stored([{
+    id: 'original',
+    text: 'Original memory',
+    room: 'notes'
+  }]));
+
+  w.Mopapa.store.load();
+
+  const originalSetItem = w.localStorage.setItem;
+
+  const externalRaw = JSON.stringify({
+    schemaVersion: 1,
+    entries: [{
+      id: 'external',
+      text: 'Newer memory from another tab',
+      room: 'notes'
+    }],
+    learned: {},
+    customRooms: [],
+    ask: { aliases: [], boosts: {}, unanswered: [] }
+  });
+
+  w.Mopapa.store.data().entries[0].text = 'Local attempted edit';
+
+  w.localStorage.setItem = function (key, value) {
+    if (key === 'mopapa.v1' && value !== externalRaw) {
+      originalSetItem.call(this, key, externalRaw);
+      throw new Error('simulated concurrent external write');
+    }
+
+    return originalSetItem.call(this, key, value);
+  };
+
+  assert.strictEqual(w.Mopapa.store.save(), false);
+  assert.strictEqual(w.Mopapa.store.saveError(), 'conflict');
+
+  assert.strictEqual(
+    w.localStorage.getItem('mopapa.v1'),
+    externalRaw
+  );
+
+  assert.strictEqual(
+    JSON.parse(w.localStorage.getItem('mopapa.v1'))
+      .entries[0].text,
+    'Newer memory from another tab'
   );
 
   assert.strictEqual(

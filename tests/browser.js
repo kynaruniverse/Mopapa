@@ -11850,7 +11850,59 @@ async function run() {
         .includes('Found 1 saved entry.')
     );
   });
-  
+
+  var noLockTest = await openPage();
+
+  try {
+    await noLockTest.page.addInitScript(function () {
+      Object.defineProperty(navigator, 'locks', {
+        configurable: true,
+        value: undefined
+      });
+    });
+
+    await noLockTest.page.reload({ waitUntil: 'load' });
+
+    assert.strictEqual(
+      await noLockTest.page.locator('#write-status').isVisible(),
+      true
+    );
+
+    assert.ok(
+      (await noLockTest.page.locator('#write-status').textContent())
+        .includes('read-only')
+    );
+
+    await saveText(
+      noLockTest.page,
+      'This must not be saved without write protection'
+    );
+
+    var noLockData = await savedData(noLockTest.page);
+
+    assert.strictEqual(noLockData.entries.length, 0);
+
+    assert.deepStrictEqual(
+      noLockTest.pageErrors,
+      [],
+      'No-Web-Locks browser JavaScript errors'
+    );
+
+    passed++;
+    console.log(
+      'PASS',
+      'browsers without Web Locks remain read-only'
+    );
+  } catch (error) {
+    failures++;
+    console.error(
+      'FAIL',
+      'browsers without Web Locks remain read-only'
+    );
+    console.error(error.stack || error.message);
+  } finally {
+    await noLockTest.context.close();
+  }  
   var lockTest = await openPage();
   var secondPage = null;
   var secondPageErrors = [];
