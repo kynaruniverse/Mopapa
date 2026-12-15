@@ -149,8 +149,6 @@ It is an execution tracker, not a governing authority. It does not override `PRO
 
 Supporting technical records are retained under `docs/`. They provide historical evidence, research and technical material but do not override the current root documents.
 
-Supporting technical records are retained under "docs/". They provide historical evidence, research and technical material but do not override the current root documents.
-
 The implementation and its tests determine what is actually working. A documented proposal is not an implemented feature.
 
 ## Development principles

@@ -28,8 +28,8 @@
 | Item | Verified position |
 |---|---|
 | Repository | `kynaruniverse/Mopapa` |
-| Current repository HEAD | `36cd60aeef7448a8e57d6d105d950418edb0f409` |
-| Latest main CI run | Run #819, successful on the current repository HEAD. |
+| Current repository HEAD | `b45ddf036b18f44d553d2519ee1ad5f4d749a8ae` |
+| Latest main CI run | Run #820, successful on the current repository HEAD. |
 | Latest main CI results | JavaScript syntax passed; 823/823 unit tests, 16/16 structured scenarios and 105/105 browser tests passed. Firefox disposable storage benchmark completed. |
 | Latest application-behaviour change checkpoint | `feb3f3a92d4f8e49db038bebe0e7c2d74cc5e75a`, verified by main CI run #817. |
 | Portable archive independent validation | Run #11 passed on 15 December 2026 against repository HEAD `36cd60aeef7448a8e57d6d105d950418edb0f409`. |

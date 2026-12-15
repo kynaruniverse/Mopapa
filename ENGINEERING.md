@@ -436,8 +436,6 @@ The corrected package passed the independent validation workflow. The exact repo
 
 This verifies the package checks performed by the workflow. It does not establish complete application-level portable archive import, export or restore.
 
-A successful vector check does not resolve a separate stale digest in the conformance documentation.
-
 9. Schema v4
 
 Schema v4 remains a proposed migration and validation direction.
@@ -666,13 +664,13 @@ Do not introduce mandatory cloud synchronisation without a complete security, en
 
 The project uses automated unit, structured-scenario and browser tests.
 
-15.1 Latest verified implementation baseline
+15.1 Historical implementation checkpoint
 
-Latest verified commit:
+Implementation checkpoint commit:
 
 "bac25f3b17d1741aa30b1e9df624d0ecf28b66c0"
 
-GitHub Actions push workflow #731, run ID "48675395531", completed successfully on 10 December 2026.
+GitHub Actions push workflow #731, run ID "48675395531", completed successfully on 10 December 2026. This is historical evidence for that implementation checkpoint, not the current repository verification status.
 
 The workflow verified:
 
