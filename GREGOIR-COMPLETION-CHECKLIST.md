@@ -28,20 +28,15 @@
 | Item | Verified position |
 |---|---|
 | Repository | `kynaruniverse/Mopapa` |
-| Continuous integration | GitHub Actions runs automatically on every push. Its run history is the authoritative record of current verification results. |
-| Verification coverage | JavaScript syntax check, unit tests and browser tests. |
-| Last documented implementation-change checkpoint | `bac25f3b17d1741aa30b1e9df624d0ecf28b66c0` |
-| Implementation-change workflow | GitHub Actions run 48675395531 (#731) |
-| Implementation-change checkpoint results | 741/741 unit tests and 100/100 browser tests passed. |
+| Current repository HEAD | `36cd60aeef7448a8e57d6d105d950418edb0f409` |
+| Latest main CI run | Run #819, successful on the current repository HEAD. |
+| Latest main CI results | JavaScript syntax passed; 823/823 unit tests, 16/16 structured scenarios and 105/105 browser tests passed. Firefox disposable storage benchmark completed. |
+| Latest application-behaviour change checkpoint | `feb3f3a92d4f8e49db038bebe0e7c2d74cc5e75a`, verified by main CI run #817. |
+| Portable archive independent validation | Run #11 passed on 15 December 2026 against repository HEAD `36cd60aeef7448a8e57d6d105d950418edb0f409`. |
+| Validated portable archive package SHA-256 | `3d887eb79e54a83773716baf6b6fff39a63eddae5f8858b58fac96eabb247fee` |
 | Named Ask evaluation tests | 33/33 passed at the recorded evaluation checkpoint. |
 | Semantic source-support checks | 64/64 returned sources passed at the recorded evaluation checkpoint. |
-| Storage benchmark limitations | Chromium and Firefox results are synthetic CI evidence, not measurements of a physical Android device or production storage limits. |
-| Portable archive independent-validation workflow | Run #9 passed on 3 December 2026. Its workflow and ZIP fixture Git blob SHAs match the recorded validation. This does not establish complete production format reconciliation. |
 | Real ChatGPT export inspection | Not completed; the previously reported 233-file export has not been supplied for verified inspection. |
-
-The last documented implementation-change checkpoint removed an obsolete duplicate synchronous import-preview renderer. Its active asynchronous preview implementation remains in place. The live archive UI migration to the Promise-based archive service was verified at implementation checkpoint #731. Subsequent documentation-only changes do not alter that implementation history. Current repository-wide verification results are available directly from the GitHub Actions workflow history and are not duplicated in this checklist.
-
-The portable archive independent-validation workflow passed run #9 (3 December 2026). It validated the ZIP fixture whose Git blob SHA is `6cbb4336af096c44e7a10d99d840869906a7fcf3`, using the unchanged workflow blob `094e259d0f0b348af92bb88abc6975d19fe71827`. This verifies the package checks covered by that workflow, not complete production format reconciliation. The known conformance-document digest discrepancy remains open in Stage 2.
 
 Both storage benchmarks are synthetic CI evidence, not measurements of a physical Android device. The Chromium benchmark uses a schema-v3 record projection and does not execute production schema-v4 registry validation. The Firefox benchmark uses synthetic records and placeholder digests and does not execute production schema-v4 validation or production recovery-copy code. Neither quota result is an Android limit or a production registry limit.
 
@@ -70,7 +65,8 @@ These are foundations. They do not establish the full portable vault, approved k
 - [x] Identify the latest repository HEAD and inspect its changed files.
 - [x] Verify the latest push workflow and inspect its job steps.
 - [x] Record the latest unit and browser test totals from the actual workflow log.
-- [x] Inventory the 88 tracked repository files.
+- [x] Record the original 88-file Stage 0 repository inventory from 7 December 2026.
+- [x] Complete the subsequent repository-wide audit of 111 tracked files and sequence the identified remediation work.
 - [x] Inspect the application entry point and script-loading order.
 - [x] Inspect the current store, storage adapters, archive repository and archive validation.
 - [x] Inspect the Ask modules, memory modules, UI modules, test suites and workflow definitions.

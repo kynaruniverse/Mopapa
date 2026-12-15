@@ -4,19 +4,22 @@ This directory contains supporting technical records, historical design material
 
 The current product and engineering authorities are maintained at the repository root.
 
-## Current authoritative documents
+## Governing root documents
 
 | File | Responsibility |
 |---|---|
 | `README.md` | Project overview and navigation |
 | `PRODUCT.md` | GREGOIR product definition and governing vision |
 | `ENGINEERING.md` | Current technical architecture, security model and engineering standards |
-| `ROADMAP.md` | Implementation stages, verified progress and outstanding work |
-| `GREGOIR-COMPLETION-CHECKLIST.md` | Working execution tracker for verified batches and remaining completion criteria |
+| `ROADMAP.md` | Implementation stages, delivery priorities and outstanding work |
 
-The completion checklist is a tracking document, not a separate product or engineering authority. When it conflicts with the governing documents, `PRODUCT.md`, `ENGINEERING.md` and `ROADMAP.md` take precedence according to their defined responsibilities.
+These four documents have distinct responsibilities and take precedence over historical proposals and predecessor-product documentation.
 
-These root documents take precedence over historical proposals and predecessor-product documentation.
+## Execution tracker
+
+`GREGOIR-COMPLETION-CHECKLIST.md` records verified batches, current verification evidence and remaining completion criteria.
+
+It is a tracking document, not a separate product or engineering authority. When it conflicts with the governing documents, `PRODUCT.md`, `ENGINEERING.md` and `ROADMAP.md` take precedence.
 
 ## Supporting technical references
 
@@ -89,7 +92,7 @@ The package preserves the proposed portable format, schemas, canonicalisation ve
 
 An independent validation workflow has checked the package. That validation is limited to the checks performed by the workflow and does not establish complete production-format conformance.
 
-A known discrepancy remains between the digest printed in the packaged `CONFORMANCE.md` for vector 001 and the corresponding expected-vector file. This remains an outstanding issue recorded in `ENGINEERING.md`.
+The previously identified vector 001 digest discrepancy has been corrected. The independent validation workflow now checks that the digest in `CONFORMANCE.md` matches the expected-vector file. The corrected package passed that workflow. This confirms the checks performed by the workflow, not complete production-format or application-level import/export conformance.
 
 The package describes a proposed portable format. It does not mean that GREGOIR currently implements complete portable archive import or export.
 

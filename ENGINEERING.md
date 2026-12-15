@@ -200,11 +200,9 @@ Import preview is displayed only after service-side inspection succeeds. Import 
 
 The existing browser suite verifies asynchronous loading, archive writes, import preview, duplicate handling, backup/restore and failure/recovery behaviour.
 
-The latest verified implementation-change checkpoint remains commit "bac25f3b17d1741aa30b1e9df624d0ecf28b66c0". GitHub Actions push run #731 (run ID "48675395531") verified that implementation change with 741/741 unit tests and 100/100 browser tests passing.
-
 Repository-wide verification is performed automatically by GitHub Actions on every push. The workflow runs the JavaScript syntax check, unit test suite and browser test suite. GitHub Actions is the authoritative live record of the latest commit's verification result. This document records engineering behaviour and architecture, not individual CI run numbers or changing test totals.
 
-The verified cleanup in that commit removes an obsolete duplicate synchronous import-preview renderer. The active Promise-based import-preview path remains in place. The complete browser suite passed after this cleanup.
+A verified cleanup removed an obsolete duplicate synchronous import-preview renderer. The active Promise-based import-preview path remains in place, and the browser suite passed after the cleanup.
 
 This completes the live UI migration to the Promise-based service boundary. It does not complete the IndexedDB migration.
 
@@ -421,27 +419,22 @@ The schema-v4 application metadata design requires a UUIDv4 dataset ID.
 
 Portable format validity and compatibility with a particular application schema must remain separate checks until this difference is resolved.
 
-8.2 Conformance documentation issue
+8.2 Conformance validation status
 
-The portable archive package previously contained a discrepancy between the digest printed in "CONFORMANCE.md" for vector 001 and the digest in "vectors/vector-001.expected.txt".
+The initially uploaded v0.2 package contained a discrepancy between the digest printed in "CONFORMANCE.md" for vector 001 and the digest in "vectors/vector-001.expected.txt".
 
-Independent canonicalisation and SHA-512 reproduction supported the expected vector file's value:
+The discrepancy has been corrected. The digest in the packaged conformance document now matches the expected-vector file.
 
-"8d0f37d03476e75653cd5ef586397a8258e62b7c9a22b66bc307eafb5d644243679f07ab15863dcfe608951f3cd96e288c9882baad58a7de78621f4760a2ac40"
+The independent validation workflow now:
+- Recomputes the canonical bytes and SHA-512 digest for the applicable vectors.
+- Checks that the conformance document contains exactly one vector 001 digest.
+- Confirms that the conformance-document digest matches the expected-vector digest.
+- Verifies the package checksum and ZIP integrity.
+- Performs the independent schema and BagIt checks defined by the workflow.
 
-The packaged conformance text was identified as containing the obsolete digest:
+The corrected package passed the independent validation workflow. The exact repository checkpoint and workflow evidence are recorded in "GREGOIR-COMPLETION-CHECKLIST.md".
 
-"d0310e2b49751a4ba47b7def7f0d4c197fd8bd1b7640de246fca6f8f16bc76f4c82c85ab9ef3fc457b3383a80f4c6231642e03eb597847648a7d46c3b16fc395"
-
-The validation workflow does not automatically reconcile every statement in the conformance document against the expected vector.
-
-Do not describe the entire package as internally reconciled until the discrepancy is corrected and checked.
-
-The package checksum previously recorded for the uploaded archive was:
-
-"9c99eb70adb58955bddc7b49ba9881788418b6be30cee40e78859ebad19c1b42"
-
-The exact package must be independently validated after any repository change affecting it.
+This verifies the package checks performed by the workflow. It does not establish complete application-level portable archive import, export or restore.
 
 A successful vector check does not resolve a separate stale digest in the conformance documentation.
 

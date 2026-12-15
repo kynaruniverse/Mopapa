@@ -136,13 +136,18 @@ The four governing root documents define the current project:
 
 | File | Authority |
 |---|---|
+| `README.md` | Project overview and navigation |
 | `PRODUCT.md` | GREGOIR's product definition, purpose, principles and boundaries |
 | `ENGINEERING.md` | Current architecture, technical decisions, security and engineering standards |
-| `ROADMAP.md` | Implementation stages, verified progress and outstanding work |
-| `README.md` | Project overview and navigation |
-| "GREGOIR-COMPLETION-CHECKLIST.md" | Working checklist of verified batches, outstanding implementation work and core completion criteria |
+| `ROADMAP.md` | Implementation stages, delivery priorities and outstanding work |
 
-The checklist tracks execution but does not override the product definition, engineering authority or roadmap.
+### Execution tracker
+
+`GREGOIR-COMPLETION-CHECKLIST.md` records verified implementation batches, current verification evidence and outstanding completion criteria.
+
+It is an execution tracker, not a governing authority. It does not override `PRODUCT.md`, `ENGINEERING.md` or `ROADMAP.md`.
+
+Supporting technical records are retained under `docs/`. They provide historical evidence, research and technical material but do not override the current root documents.
 
 Supporting technical records are retained under "docs/". They provide historical evidence, research and technical material but do not override the current root documents.
 

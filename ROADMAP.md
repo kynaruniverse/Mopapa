@@ -201,29 +201,17 @@ Batch| Work| Status
 28| Promise-based archive service boundary| Verified
 29–30| Live archive UI migration to the Promise-based service and asynchronous browser verification| Verified
 
-Latest verified implementation-change checkpoint:
+Recent repository-wide audit remediation has been completed and independently verified. The work includes:
 
-Commit: "bac25f3b17d1741aa30b1e9df624d0ecf28b66c0"
+- Correcting the portable backup repeat-export failure.
+- Modernising the GitHub Actions workflows.
+- Correcting tag-explorer result navigation and focus.
+- Enforcing fail-closed multi-tab write ownership.
+- Correcting the portable archive conformance package and adding an automated consistency check.
 
-GitHub Actions push run #731, run ID "48675395531", completed successfully on 10 December 2026.
+The completion checklist records the exact commits, workflow runs and test evidence. GitHub Actions remains the authoritative record of current repository verification.
 
-Verified results at that implementation-change checkpoint:
-
-- Unit tests: 741/741 passed.
-- Browser tests: 100/100 passed.
-- JavaScript syntax check: passed.
-- Browser smoke-test job: passed.
-- Firefox disposable storage benchmark: completed.
-
-The implementation-change checkpoint completed the live archive UI migration to the Promise-based archive service. The integration routes archive activation, conversation creation, participant updates, message creation, import inspection and import confirmation through the service.
-
-The UI reads detached snapshots and refreshes its state after successful writes. The browser suite verifies asynchronous archive behaviour, import preview, duplicate detection, backup/restore and failure/recovery paths.
-
-The cleanup in this checkpoint removes an obsolete duplicate import-preview renderer. The active asynchronous preview path remains in place.
-
-Repository-wide verification is performed automatically by GitHub Actions on every push. The workflow runs the JavaScript syntax check, unit test suite and browser test suite. GitHub Actions is the authoritative live record of the latest commit's verification result. Individual workflow numbers, commit hashes and changing test totals are not maintained in this roadmap.
-
-The last documented implementation-change checkpoint remains the historical checkpoint recorded above. Later documentation-only commits and repository-wide verification runs do not change the identity of that implementation checkpoint. The live archive UI continues to use the Promise-based service boundary, and the service still delegates to synchronous LocalStorage.
+The live archive UI continues to use the Promise-based archive service boundary. That service still delegates to synchronous LocalStorage; the live persistence migration remains outstanding.
 
 The Firefox benchmark is synthetic CI evidence. Its 5,000-identity-entry / 4,500-generated-message scenario encountered a quota error during warm-up. This is not a physical Android measurement or a production storage limit.
 
@@ -275,7 +263,7 @@ The repository contains a separately specified portable archive package and an i
 
 The format work covers BagIt packaging, canonical JSON, record digests, manifests, conversation/message records, dataset identity and import identity principles.
 
-The portable package is not yet a complete application-level import/export capability. Its conformance documentation discrepancy must be resolved and independently checked before the format is described as fully reconciled.
+The previously identified conformance-document digest discrepancy has been corrected and independently checked by the portable archive validation workflow. The package-level checks are verified, but the package is not a complete application-level import/export capability.
 
 Schema v4 remains a proposed application migration and identity-registry direction. The current production application model is schema v3. Schema-v4 design documents, JSON Schema, synthetic fixtures and benchmark reports are not evidence that schema-v4 production validation, migration, registry persistence, backup or restore has been implemented.
 
