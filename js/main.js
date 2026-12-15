@@ -35,10 +35,30 @@
     var portableBackupService = null;
 
     if (indexedDBRepository) {
+      var portableBackupDatabaseSequence = 0;
+
+      function createPortableBackupRepository() {
+        portableBackupDatabaseSequence++;
+
+        var databaseName =
+          'gregoir-portable-export-' +
+          Date.now().toString(36) + '-' +
+          portableBackupDatabaseSequence.toString(36) + '-' +
+          Math.random().toString(36).slice(2);
+
+        return M.archiveRepository.create(
+          window,
+          {
+            databaseName: databaseName,
+            validationMode: 'schema-v3'
+          }
+        );
+      }
+
       try {
         portableBackupService = M.portableBackup.create({
           legacyStore: M.store,
-          indexedDBRepository: indexedDBRepository
+          createRepository: createPortableBackupRepository
         });
       } catch (portableBackupError) {
         portableBackupService = null;
@@ -303,8 +323,13 @@
             result.conversationCount +
             ' conversations and ' +
             result.messageCount +
-            ' messages. Check your Downloads folder and verify the file.';
-
+            ' messages. Check your Downloads folder and verify the file.' +
+            (
+              result.cleanupWarning
+                ? ' Warning: temporary browser storage could not be removed automatically.'
+                : ''
+            );
+            
           M.pet.say(
             'The full portable backup download has started. I cannot confirm that the file was saved. Open it and keep a verified copy outside this browser.'
           );

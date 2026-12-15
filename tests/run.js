@@ -25126,6 +25126,222 @@ test('portable backup coordinator migrates and verifies the archive before seria
   assert.strictEqual(parsed.backup.archive.metadata.length, 1);
 });
 
+test('portable backup coordinator creates a fresh verified repository for every changed export', async function () {
+  const w = boot();
+  const datasetId = '123e4567-e89b-42d3-a456-426614174000';
+
+  let conversationTitle = 'First export';
+  let repositoryCreations = 0;
+  let repositoryDestructions = 0;
+  let importCalls = 0;
+
+  function currentConversation() {
+    return {
+      id: 'con_repeat_portable_export',
+      title: conversationTitle,
+      origin: {
+        type: 'mopapa_native',
+        sourceId: null,
+        label: 'Created in Mopapa'
+      },
+      status: 'active',
+      participants: [],
+      createdAt: null,
+      updatedAt: null,
+      receivedAt: '2026-11-28T12:00:00.000Z',
+      governance: {}
+    };
+  }
+
+  function currentArchiveSnapshot() {
+    const conversations = [
+      currentConversation()
+    ];
+
+    const messages = [];
+
+    const payload = {
+      datasetId: datasetId,
+      conversations: conversations,
+      messages: messages
+    };
+
+    return {
+      ok: true,
+      formatVersion: 1,
+      datasetId: datasetId,
+      conversations: conversations,
+      messages: messages,
+      conversationCount: conversations.length,
+      messageCount: messages.length,
+      sourceCanonicalJSON:
+        w.Mopapa.archiveIntegrity.canonicalize(payload)
+    };
+  }
+
+  const legacyStore = {
+    getArchiveSnapshot: function () {
+      return currentArchiveSnapshot();
+    },
+
+    getPortableBackupSnapshot: function () {
+      const conversations = [
+        currentConversation()
+      ];
+
+      return {
+        ok: true,
+        datasetId: datasetId,
+        application: {
+          schemaVersion: 3,
+          datasetId: datasetId,
+          entries: [],
+          learned: {},
+          customRooms: [],
+          ask: {
+            aliases: [],
+            boosts: {},
+            unanswered: []
+          },
+          conversations: conversations,
+          messages: [],
+          memories: [],
+          memorySources: [],
+          memoryRelations: []
+        }
+      };
+    }
+  };
+
+  function clone(value) {
+    return JSON.parse(JSON.stringify(value));
+  }
+
+  const service = w.Mopapa.portableBackup.create({
+    legacyStore: legacyStore,
+
+    createRepository: function () {
+      repositoryCreations++;
+
+      let state = {
+        conversations: [],
+        messages: [],
+        metadata: []
+      };
+
+      return {
+        loadAll: function () {
+          return Promise.resolve({
+            conversations: clone(state.conversations),
+            messages: clone(state.messages)
+          });
+        },
+
+        loadState: function () {
+          return Promise.resolve(clone(state));
+        },
+
+        getMetadata: function () {
+          const record = state.metadata.filter(
+            function (item) {
+              return item.key === 'archive';
+            }
+          )[0];
+
+          return Promise.resolve(
+            record ? clone(record.value) : null
+          );
+        },
+
+        importSnapshot: function (
+          conversations,
+          messages,
+          metadata
+        ) {
+          importCalls++;
+
+          if (
+            state.conversations.length ||
+            state.messages.length ||
+            state.metadata.length
+          ) {
+            return Promise.resolve({
+              ok: false,
+              imported: false,
+              reason: 'destination-not-empty'
+            });
+          }
+
+          state = {
+            conversations: clone(conversations),
+            messages: clone(messages),
+            metadata: [{
+              key: 'archive',
+              value: clone(metadata)
+            }]
+          };
+
+          return Promise.resolve({
+            ok: true,
+            imported: true
+          });
+        },
+
+        destroy: function () {
+          repositoryDestructions++;
+
+          return Promise.resolve({
+            ok: true,
+            deleted: true
+          });
+        }
+      };
+    }
+  });
+
+  const first = await service.create();
+
+  assert.strictEqual(first.ok, true);
+  assert.strictEqual(first.migration.imported, true);
+
+  const firstParsed = await w.Mopapa.archiveBackup.parse(
+    first.text
+  );
+
+  assert.strictEqual(firstParsed.ok, true);
+  assert.strictEqual(
+    firstParsed.backup.archive.conversations[0].title,
+    'First export'
+  );
+
+  conversationTitle = 'Changed after first export';
+
+  const second = await service.create();
+
+  assert.strictEqual(
+    second.ok,
+    true,
+    'Second export failed: ' + JSON.stringify(second)
+  );
+
+  assert.strictEqual(second.migration.imported, true);
+
+  const secondParsed = await w.Mopapa.archiveBackup.parse(
+    second.text
+  );
+
+  assert.strictEqual(secondParsed.ok, true);
+
+  assert.strictEqual(
+    secondParsed.backup.archive.conversations[0].title,
+    'Changed after first export'
+  );
+
+  assert.strictEqual(repositoryCreations, 2);
+  assert.strictEqual(repositoryDestructions, 2);
+  assert.strictEqual(importCalls, 2);
+});
+
 test('portable backup coordinator refuses to continue when archive migration fails', async function () {
   const w = boot();
   let importCalls = 0;

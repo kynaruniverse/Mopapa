@@ -2089,6 +2089,63 @@ function replaceAll(conversations, messages, metadata) {
       );
     }
 
+    function destroy() {
+      var closePromise = databasePromise
+        ? databasePromise.then(
+          function (database) {
+            database.close();
+            databasePromise = null;
+          },
+          function () {
+            databasePromise = null;
+          }
+        )
+        : Promise.resolve();
+
+      return closePromise.then(function () {
+        return new Promise(function (resolve, reject) {
+          if (
+            !host.indexedDB ||
+            typeof host.indexedDB.deleteDatabase !== 'function'
+          ) {
+            reject(
+              new Error('IndexedDB database deletion is unavailable')
+            );
+            return;
+          }
+
+          var request;
+
+          try {
+            request = host.indexedDB.deleteDatabase(databaseName);
+          } catch (error) {
+            reject(error);
+            return;
+          }
+
+          request.onsuccess = function () {
+            resolve({
+              ok: true,
+              deleted: true
+            });
+          };
+
+          request.onerror = function () {
+            reject(
+              request.error ||
+              new Error('Temporary archive database could not be deleted')
+            );
+          };
+
+          request.onblocked = function () {
+            reject(
+              new Error('Temporary archive database deletion was blocked')
+            );
+          };
+        });
+      });
+    }
+
     return {
       loadAll: loadAll,
       loadState: loadState,
@@ -2104,7 +2161,8 @@ function replaceAll(conversations, messages, metadata) {
       getMetadataRecord: getMetadataRecord,
       putMetadataRecord: putMetadataRecord,
       deleteMetadataRecord: deleteMetadataRecord,
-      deleteConversation: deleteConversation
+      deleteConversation: deleteConversation,
+      destroy: destroy
     };
   }
 
