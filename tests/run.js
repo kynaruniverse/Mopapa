@@ -25214,7 +25214,16 @@ test('portable backup coordinator creates a fresh verified repository for every 
   };
 
   function clone(value) {
-    return JSON.parse(JSON.stringify(value));
+    w.__portableBackupTestClone = value;
+
+    const cloned = vm.runInContext(
+      'JSON.parse(JSON.stringify(__portableBackupTestClone))',
+      w
+    );
+
+    delete w.__portableBackupTestClone;
+
+    return cloned;
   }
 
   const service = w.Mopapa.portableBackup.create({
