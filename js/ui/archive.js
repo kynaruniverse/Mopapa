@@ -57,20 +57,6 @@ Mopapa.archiveUI = (function () {
     $('archive-status').textContent = message;
   }
 
-  function isUnsafe(data) {
-    return !!(
-      data.storageUnavailable ||
-      data.corrupt ||
-      data.recoveryBlocked ||
-      data.corruptCopySaved ||
-      data.recoveryCopySaved ||
-      data.rejectedEntries ||
-      data.rejectedCustomRooms ||
-      data.rejectedAsk ||
-      data.rejectedLearned
-    );
-  }
-
   function isWritable() {
     return !!(
       archiveState &&

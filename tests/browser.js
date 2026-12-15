@@ -11653,6 +11653,79 @@ async function run() {
     );
   });
 
+  await check('opening a tag explorer result navigates to and focuses the correct saved entry', async function (page) {
+    await page.evaluate(function () {
+      localStorage.setItem('mopapa.v1', JSON.stringify({
+        schemaVersion: 1,
+        entries: [
+          {
+            id: 'tag-explorer-target',
+            text: 'The spare house key is inside the blue kitchen drawer',
+            room: 'notes',
+            created: '2026-10-01T10:00:00.000Z',
+            tags: ['household']
+          },
+          {
+            id: 'tag-explorer-other',
+            text: 'The spare garden key is inside the greenhouse',
+            room: 'notes',
+            created: '2026-10-02T10:00:00.000Z',
+            tags: ['household']
+          }
+        ],
+        learned: {},
+        customRooms: [],
+        ask: { aliases: [], boosts: {}, unanswered: [] }
+      }));
+    });
+
+    await page.reload({ waitUntil: 'load' });
+
+    assert.strictEqual(
+      await page.locator('#tag-explorer-panel').isVisible(),
+      true
+    );
+
+    await page.locator('.tag-explorer-chip')
+      .filter({ hasText: 'household' })
+      .click();
+
+    var targetResult = page.locator('.tag-explorer-result')
+      .filter({ hasText: 'blue kitchen drawer' });
+
+    assert.strictEqual(await targetResult.count(), 1);
+
+    await targetResult.locator('.tag-explorer-open').click();
+
+    assert.strictEqual(
+      await page.locator('#screen-room').isVisible(),
+      true
+    );
+
+    assert.strictEqual(
+      await page.locator('#screen-home').isVisible(),
+      false
+    );
+
+    var target = page.locator('#mopapa-entry-tag-explorer-target');
+
+    assert.strictEqual(await target.count(), 1);
+    assert.strictEqual(await target.isVisible(), true);
+
+    assert.ok(
+      await target.evaluate(function (element) {
+        return element.classList.contains('entry-opened');
+      })
+    );
+
+    assert.strictEqual(
+      await page.evaluate(function () {
+        return document.activeElement.id;
+      }),
+      'mopapa-entry-tag-explorer-target'
+    );
+  });
+  
   await check('long search results do not create horizontal overflow on narrow screens', async function (page) {
     await page.setViewportSize({ width: 320, height: 800 });
 

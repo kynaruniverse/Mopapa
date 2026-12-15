@@ -87,7 +87,9 @@ Mopapa.tagExplorerUI = (function () {
       openButton.className = 'tag-explorer-open';
       openButton.textContent = 'Open';
       openButton.addEventListener('click', function () {
-        if (Mopapa.room && Mopapa.room.open) Mopapa.room.open(entry.room);
+        if (Mopapa.room && Mopapa.room.open) {
+          Mopapa.room.open(entry.room, entry.id);
+        }
       });
       li.appendChild(openButton);
       resultsList.appendChild(li);
