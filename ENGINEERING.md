@@ -689,11 +689,17 @@ The Firefox disposable benchmark is synthetic CI evidence. Its 5,000-identity-en
 
 Historical specialised Ask evaluation results were recorded at earlier checkpoints. These included 33 named evaluation tests, 64/64 semantic source-support checks and 50/50 repeatability results. They must remain attributed to the workflows that actually executed them. They are not additional results from workflow #731.
 
-The latest checkpoint verifies the results listed above only. It does not establish an IndexedDB production migration, schema-v4 production adoption, complete portable archive reconciliation or deployment verification for this exact commit.
+This historical checkpoint verifies the results listed above only. It does not establish an IndexedDB production migration, schema-v4 production adoption, complete portable archive reconciliation or deployment verification for this exact commit.
 
 15.2 Verification rules
 
 Every meaningful implementation batch should:
+
+GitHub Actions is the authoritative live record of verification for the current repository commit. Static documentation must not attempt to mirror the latest repository HEAD, workflow run number or changing test totals.
+
+The completion checklist records significant verification milestones only. A milestone should be recorded when it establishes meaningful implementation behaviour, a completed engineering stage, an important security or integrity property, or independently verified conformance.
+
+Routine documentation-only pushes, formatting changes and ordinary maintenance commits do not require checklist updates. During active development, the exact pushed commit and its relevant Actions run must still be inspected before an implementation batch is marked verified. This verification activity does not require a permanent documentation entry for every push.
 
 1. Add or update regression tests.
 2. Run relevant local or browser checks available to the project.

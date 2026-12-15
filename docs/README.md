@@ -17,7 +17,7 @@ These four documents have distinct responsibilities and take precedence over his
 
 ## Execution tracker
 
-`GREGOIR-COMPLETION-CHECKLIST.md` records verified batches, current verification evidence and remaining completion criteria.
+`GREGOIR-COMPLETION-CHECKLIST.md` records significant verified implementation milestones, supporting evidence and remaining completion criteria. It is not a live repository-status dashboard.
 
 It is a tracking document, not a separate product or engineering authority. When it conflicts with the governing documents, `PRODUCT.md`, `ENGINEERING.md` and `ROADMAP.md` take precedence.
 

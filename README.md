@@ -50,7 +50,7 @@ The following capabilities remain development objectives rather than completed p
 
 See "ROADMAP.md" for verified progress and implementation sequencing.
 
-The latest repository verification, including its commit, workflow and test results, is recorded in "GREGOIR-COMPLETION-CHECKLIST.md". The latest implementation-change checkpoint is distinguished from later repository-wide verification in "ENGINEERING.md" and "ROADMAP.md".
+Significant implementation verification milestones are recorded in "GREGOIR-COMPLETION-CHECKLIST.md". For the current repository commit and its latest verification results, consult GitHub Actions. The engineering and roadmap documents distinguish implementation milestones from ongoing repository verification.
 
 The repository contains separate IndexedDB archive and domain-repository foundations, both tested in isolation. The live archive UI uses a Promise-based service boundary, but that service still delegates to synchronous localStorage. The live application has not migrated its archive data or production persistence to IndexedDB.
 
@@ -143,7 +143,7 @@ The four governing root documents define the current project:
 
 ### Execution tracker
 
-`GREGOIR-COMPLETION-CHECKLIST.md` records verified implementation batches, current verification evidence and outstanding completion criteria.
+`GREGOIR-COMPLETION-CHECKLIST.md` records significant verified implementation milestones, supporting evidence and outstanding completion criteria.
 
 It is an execution tracker, not a governing authority. It does not override `PRODUCT.md`, `ENGINEERING.md` or `ROADMAP.md`.
 

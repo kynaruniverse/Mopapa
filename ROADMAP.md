@@ -209,7 +209,7 @@ Recent repository-wide audit remediation has been completed and independently ve
 - Enforcing fail-closed multi-tab write ownership.
 - Correcting the portable archive conformance package and adding an automated consistency check.
 
-The completion checklist records the exact commits, workflow runs and test evidence. GitHub Actions remains the authoritative record of current repository verification.
+The completion checklist records significant completed implementation milestones and their supporting verification evidence. It is not a live repository-status dashboard. GitHub Actions remains the authoritative record of verification for the current repository commit.
 
 The live archive UI continues to use the Promise-based archive service boundary. That service still delegates to synchronous LocalStorage; the live persistence migration remains outstanding.
 
@@ -395,7 +395,7 @@ Stage 0 exit criteria
 
 - Current repository state identified.
 - Relevant implementation batches verified.
-- Current verification results recorded.
+- Baseline verification results recorded.
 - Existing archive specification inspected.
 - Product documentation aligned with the governing definition.
 - External export limitations recorded honestly.

@@ -14,32 +14,33 @@
 - This is the execution tracker. `PRODUCT.md` defines the product, `ENGINEERING.md` defines the actual technical state and constraints, and `ROADMAP.md` defines the ordered delivery programme.
 - Check an item only after the behaviour or deliverable exists and the required verification has passed.
 - A design document, proposed schema, passing unrelated test, successful push or completed happy path is not sufficient evidence by itself.
-- Keep partial work unchecked. Record the evidence, commit and workflow run when an item is completed.
+- Keep partial work unchecked. Record concise supporting evidence when an item is completed. Include exact commits and workflow runs for significant implementation milestones where they provide useful verification evidence.
 - Do not delete or weaken existing tests to make progress appear faster.
-- Group related edits into coherent batches. The developer applies edits and pushes; the exact commit and Actions run are then verified.
+- Group related edits into coherent batches. The developer applies edits and pushes; the exact commit and relevant Actions run are verified during active development. Routine pushes do not require checklist updates.
 - Keep the existing `window.Mopapa` namespace, `mopapa.v1` storage key and Mopapa-prefixed IndexedDB identifiers until a separate compatibility and migration plan authorises changing them.
 - No paid API, subscription, metered service, mandatory hosted inference or mandatory cloud service may become a core dependency.
 - Optional Stage 10 extensions are not required for core product completion.
 
 
 
-## Current verified checkpoint
+## Verification record and milestone evidence
 
-| Item | Verified position |
-|---|---|
-| Repository | `kynaruniverse/Mopapa` |
-| Current repository HEAD | `b45ddf036b18f44d553d2519ee1ad5f4d749a8ae` |
-| Latest main CI run | Run #820, successful on the current repository HEAD. |
-| Latest main CI results | JavaScript syntax passed; 823/823 unit tests, 16/16 structured scenarios and 105/105 browser tests passed. Firefox disposable storage benchmark completed. |
-| Latest application-behaviour change checkpoint | `feb3f3a92d4f8e49db038bebe0e7c2d74cc5e75a`, verified by main CI run #817. |
-| Portable archive independent validation | Run #11 passed on 15 December 2026 against repository HEAD `36cd60aeef7448a8e57d6d105d950418edb0f409`. |
-| Validated portable archive package SHA-256 | `3d887eb79e54a83773716baf6b6fff39a63eddae5f8858b58fac96eabb247fee` |
-| Named Ask evaluation tests | 33/33 passed at the recorded evaluation checkpoint. |
-| Semantic source-support checks | 64/64 returned sources passed at the recorded evaluation checkpoint. |
-| Real ChatGPT export inspection | Not completed; the previously reported 233-file export has not been supplied for verified inspection. |
+This section records significant verification milestones. It is not a live repository-status dashboard.
 
-Both storage benchmarks are synthetic CI evidence, not measurements of a physical Android device. The Chromium benchmark uses a schema-v3 record projection and does not execute production schema-v4 registry validation. The Firefox benchmark uses synthetic records and placeholder digests and does not execute production schema-v4 validation or production recovery-copy code. Neither quota result is an Android limit or a production registry limit.
+The current commit, workflow status and test results must be checked directly in GitHub Actions. They must not be inferred from this document.
 
+Milestone| Recorded evidence
+Repository-wide audit verification baseline| Commit "673721727f0f35b6a214b82fc5b30b434b859250"; main CI run #821 passed JavaScript syntax checks, 823/823 unit tests, 16/16 structured scenarios and 105/105 browser tests. Firefox disposable storage benchmark completed.
+Multi-tab safety implementation checkpoint| Commit "feb3f3a92d4f8e49db038bebe0e7c2d74cc5e75a", verified by main CI run #817.
+Portable archive independent validation| Run #11 passed on 15 December 2026 against repository commit "36cd60aeef7448a8e57d6d105d950418edb0f409".
+Validated portable archive package SHA-256| "3d887eb79e54a83773716baf6b6fff39a63eddae5f8858b58fac96eabb247fee"
+Named Ask evaluation tests| 33/33 passed at the recorded evaluation checkpoint.
+Semantic source-support checks| 64/64 returned sources passed at the recorded evaluation checkpoint.
+Real ChatGPT export inspection| Not completed; the previously reported 233-file export has not been supplied for verified inspection.
+
+These records establish the outcomes of the named checkpoints only. They do not claim that the recorded commit or workflow is the latest repository state.
+
+The storage benchmarks are synthetic CI evidence, not measurements of a physical Android device. The Chromium benchmark uses a schema-v3 record projection and does not execute production schema-v4 registry validation. The Firefox benchmark uses synthetic records and placeholder digests and does not execute production schema-v4 validation or production recovery-copy code. Neither quota result is an Android limit or a production registry limit.
 
 ## Existing capabilities: implemented, but not equivalent to the completed product
 
@@ -62,9 +63,9 @@ These are foundations. They do not establish the full portable vault, approved k
 
 **Status: Complete. Documentation alignment and available repository-side verification are recorded. Actual ChatGPT export inspection remains deferred until the export is supplied.**
 
-- [x] Identify the latest repository HEAD and inspect its changed files.
-- [x] Verify the latest push workflow and inspect its job steps.
-- [x] Record the latest unit and browser test totals from the actual workflow log.
+- [x] Identify the repository HEAD used for the initial audit and inspect its changed files.
+- [x] Inspect the push workflow and its job steps for the initial audit checkpoint.
+- [x] Record unit and browser test totals from the initial audit verification workflow.
 - [x] Record the original 88-file Stage 0 repository inventory from 7 December 2026.
 - [x] Complete the subsequent repository-wide audit of 111 tracked files and sequence the identified remediation work.
 - [x] Inspect the application entry point and script-loading order.
