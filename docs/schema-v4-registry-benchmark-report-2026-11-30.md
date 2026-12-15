@@ -1,10 +1,21 @@
+# Historical Schema v4 Identity Registry Benchmark Report
 
-# Schema v4 Identity Registry Benchmark Report
-
+**Status:** Historical benchmark evidence from the predecessor Mopapa project  
 **Report date:** 30 November 2026  
-**Evidence status:** CI Chromium, CI Firefox and physical Android benchmark evidence recorded  
+**Evidence recorded:** CI Chromium, CI Firefox and physical Android benchmark results  
 **Implementation authority:** None  
+**Current production data model:** Schema v3  
 **Production registry limit:** Not established
+
+This document preserves benchmark measurements collected on 30 November 2026 during investigation of the proposed schema-v4 imported identity registry.
+
+It is a historical technical evidence record, not a current GREGOIR performance specification, approved benchmark programme, implementation requirement or delivery commitment.
+
+The measurements describe the specific test harnesses, workloads, browser versions and environments recorded in this report. They must not be generalised beyond those conditions.
+
+The current product authority is `PRODUCT.md`. Current architecture and technical decisions are governed by `ENGINEERING.md`. Current implementation priorities and sequencing are governed by `ROADMAP.md`.
+
+The historical benchmark protocol is retained in `schema-v4-registry-benchmark-protocol.md`. Neither that protocol nor this report authorises production schema-v4 implementation or establishes a production registry limit.
 
 ## 1. Executive summary
 
@@ -200,9 +211,11 @@ The corresponding GitHub Actions run completed successfully.
 
 The successful CI result confirms that the test harness correctly handles the observed quota failure. It does not establish that a schema-v4 registry implementation is correct or production-ready.
 
-## 8. Measurements not yet available
+## 8. Measurements not collected for this report
 
-The following protocol measurements remain outstanding:
+The following measurements were not collected as part of the benchmark evidence recorded on 30 November 2026.
+
+This table records the scope and limitations of that historical report. It does not establish that these measurements remain outstanding in the current project, that they are approved requirements or that they form a current implementation backlog.
 
 | Measurement | Status | Reason |
 |---|---|---|
@@ -241,9 +254,13 @@ The 10,000-entry fixture could not be seeded into `localStorage`. This is a usef
 
 The CI results must not be extrapolated to Android devices or other browsers. The separate physical Android results apply only to the tested device, browser and synthetic fixture. Neither benchmark establishes the behaviour of the eventual schema-v4 dataset.
 
-## 11. Required follow-up evidence
+## 11. Historical proposed follow-up evidence
 
-Before selecting a production registry limit, the benchmark programme still requires:
+The original benchmark proposal identified the following additional evidence as potentially necessary before a production registry limit could be considered.
+
+This list preserves the follow-up work proposed at the time of the report. It is not an active GREGOIR benchmark programme, an approved delivery sequence or a current commitment to implement schema v4.
+
+Any future decision to reuse this work must first be assessed against the current product definition, engineering authority, roadmap, actual implementation and existing test coverage.
 
 1. Additional physical Android Chrome measurements on other representative devices and browser versions. The current evidence covers only one device and one browser environment.
 2. A second desktop browser measurement.
@@ -462,13 +479,17 @@ The workload sizes and quota boundaries are therefore not directly comparable ca
 
 No universal browser quota, production registry limit or cross-browser performance ranking can be inferred.
 
-## 14. Decision and approval boundary
+## 14. Historical evidence and approval boundary
 
-**No production registry limit is approved by this report.**
+This report preserves the benchmark evidence collected on 30 November 2026.
 
-The benchmark is an initial CI baseline only.
+Its measurements are limited to the specific test environments, workload compositions, benchmark implementations and browser versions described in this document.
 
-It does not authorise:
+The report establishes neither a production schema-v4 registry capacity nor a production performance guarantee.
+
+**No production registry limit is established or approved by this report.**
+
+The evidence does not authorise:
 
 - Production schema-v4 implementation.
 - A production registry limit.
@@ -477,5 +498,14 @@ It does not authorise:
 - Recovery-copy limit changes.
 - Backup limit changes.
 - Changes to the migration contract.
+- Changes to production persistence, import, export, restore or migration behaviour.
 
-The benchmark protocol remains the governing measurement plan. This report records only the evidence actually collected on 30 November 2026.
+The current production application remains on schema v3.
+
+The benchmark protocol retained alongside this report is a historical design proposal. It is not an active governing measurement plan or an outstanding implementation gate.
+
+The existence of this report, its measurements and its historical follow-up proposals does not establish that any proposed schema-v4 capability has been implemented, approved or scheduled.
+
+Any future use of this evidence must be assessed against the current GREGOIR product definition, engineering authority, roadmap, actual implementation and existing test coverage.
+
+Current product decisions, technical requirements and implementation priorities remain governed by `PRODUCT.md`, `ENGINEERING.md` and `ROADMAP.md`.
