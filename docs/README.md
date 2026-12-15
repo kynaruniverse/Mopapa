@@ -1,4 +1,3 @@
-
 # Documentation Index
 
 This directory contains supporting technical records, historical design material, research and implementation evidence for GREGOIR.
@@ -21,9 +20,11 @@ These root documents take precedence over historical proposals and predecessor-p
 
 ## Supporting technical references
 
-### Existing storage
+### Storage
 
-- `storage-architecture.md`: historical storage implementation, measurements, limitations and migration considerations.
+The `storage/` directory contains historical storage implementation material:
+
+- `storage/storage-architecture.md`: historical storage implementation, measurements, limitations and migration considerations.
 
 The current storage architecture and technical decisions are governed by `ENGINEERING.md`. Historical benchmark results must be interpreted according to their original test environments, dates and limitations.
 
@@ -31,16 +32,16 @@ The current storage architecture and technical decisions are governed by `ENGINE
 
 ### Schema-v4 research and design
 
-The following files preserve schema-v4 proposals, validation work and implementation evidence:
+The `schema-v4/` directory contains historical schema-v4 proposals, validation work and implementation evidence:
 
-- `schema-v4-fault-injection-implementation-map.md`
-- `schema-v4-metadata.schema.json`
-- `schema-v4-migration-contract.md`
-- `schema-v4-migration-test-matrix.md`
-- `schema-v4-registry-benchmark-protocol.md`
-- `schema-v4-registry-benchmark-report-2026-11-30.md`
-- `schema-v4-semantic-validation.md`
-- `schema-v4-test-coverage-baseline.md`
+- `schema-v4/schema-v4-fault-injection-implementation-map.md`
+- `schema-v4/schema-v4-metadata.schema.json`
+- `schema-v4/schema-v4-migration-contract.md`
+- `schema-v4/schema-v4-migration-test-matrix.md`
+- `schema-v4/schema-v4-registry-benchmark-protocol.md`
+- `schema-v4/schema-v4-registry-benchmark-report-2026-11-30.md`
+- `schema-v4/schema-v4-semantic-validation.md`
+- `schema-v4/schema-v4-test-coverage-baseline.md`
 
 Schema v4 is not the current production data model. These documents are retained as technical evidence and must not be interpreted as authorisation to migrate production data.
 
@@ -50,15 +51,15 @@ A separately tested IndexedDB archive repository supports strict schema-v3 valid
 
 Schema-v4 proposals and benchmark fixtures must not be confused with either the live schema-v3 application or the isolated IndexedDB repository.
 
-### Legacy personal-memory design
+### Legacy predecessor personal-memory design
 
-The following documents originated during the predecessor Mopapa Personal Memory Companion project:
+The `legacy/predecessor-personal-memory/` directory preserves documents originating during the predecessor Mopapa Personal Memory Companion project:
 
-- `personal-memory-architecture.md`
-- `personal-memory-build-plan.md`
-- `personal-memory-evaluation.md`
-- `personal-memory-record-specification.md`
-- `personal-memory-research-review.md`
+- `legacy/predecessor-personal-memory/personal-memory-architecture.md`
+- `legacy/predecessor-personal-memory/personal-memory-build-plan.md`
+- `legacy/predecessor-personal-memory/personal-memory-evaluation.md`
+- `legacy/predecessor-personal-memory/personal-memory-record-specification.md`
+- `legacy/predecessor-personal-memory/personal-memory-research-review.md`
 
 They are retained because they contain useful technical work concerning:
 

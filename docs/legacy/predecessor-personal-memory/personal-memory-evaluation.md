@@ -235,7 +235,7 @@ The 2,000-message workload passed save, reload, exact-text checks and restore. T
 
 These results are desktop CI Chromium measurements. They must not be presented as Android performance measurements. The Android test established functional preservation only.
 
-No numerical maximum archive size or Android performance threshold is established by these results. The storage decision remains subject to the evidence and approval requirements in `storage-architecture.md`.
+No numerical maximum archive size or Android performance threshold is established by these results. The storage decision remains subject to the evidence and approval requirements in `../../storage/storage-architecture.md`.
 
 ## 2. Existing deterministic Ask regression suite
 
@@ -1370,11 +1370,11 @@ GREGOIR's governing documents retain their separate responsibilities:
 
 The five legacy personal-memory documents remain supporting historical references:
 
-- `personal-memory-architecture.md`
-- `personal-memory-build-plan.md`
-- `personal-memory-evaluation.md`
-- `personal-memory-record-specification.md`
-- `personal-memory-research-review.md`
+- `legacy/predecessor-personal-memory/personal-memory-architecture.md`
+- `legacy/predecessor-personal-memory/personal-memory-build-plan.md`
+- `legacy/predecessor-personal-memory/personal-memory-evaluation.md`
+- `legacy/predecessor-personal-memory/personal-memory-record-specification.md`
+- `legacy/predecessor-personal-memory/personal-memory-research-review.md`
 
 They preserve predecessor design work and technical evidence concerning original information, evidence provenance, candidate memories, temporal reasoning, identity, governance, retrieval, evaluation, integrity and recovery.
 

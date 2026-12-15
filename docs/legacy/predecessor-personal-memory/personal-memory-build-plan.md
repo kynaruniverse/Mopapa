@@ -527,7 +527,7 @@ The Android check was performed in Chrome Incognito using a new test conversatio
 
 The Android check establishes functional behaviour on the tested device and browser. It does not establish archive-scale performance or a supported maximum archive size.
 
-The benchmark measurements and their limitations are recorded in `storage-architecture.md` and `personal-memory-evaluation.md`.
+The benchmark measurements and their limitations are recorded in `../../storage/storage-architecture.md` and `personal-memory-evaluation.md`.
 
 Stage 2 is complete. Its production implementation must not be repeated or reopened without a specific defect, regression or separately approved change.
 
@@ -784,7 +784,7 @@ Commit: "f49d0068ce952bfc3d67d51347037928d3cd7c95"
 
 Changed:
 
-- "docs/personal-memory-record-specification.md"
+- "docs/legacy/predecessor-personal-memory/personal-memory-record-specification.md"
 
 Added the canonical technical resolutions section covering collections, temporal representation, evidence spans, provenance, derivation, relationships, identity, lifecycle, deletion, re-import, backup and migration.
 
@@ -802,7 +802,7 @@ Commit: "f06aa7dcc7bfc62d15e5217f635bd9ab63e46c52"
 
 Changed:
 
-- "docs/personal-memory-record-specification.md"
+- "docs/legacy/predecessor-personal-memory/personal-memory-record-specification.md"
 
 Corrected the appended canonical technical section to section 24 and its subsections to 24.1–24.14. Original sections 1–23 remain intact.
 

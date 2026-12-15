@@ -954,8 +954,8 @@ They are retained to explain the original design and implementation-control reas
 
 ### Gate A: Design review
 Review this contract against:
-- `docs/personal-memory-record-specification.md`
-- `docs/storage-architecture.md`
+- `../legacy/predecessor-personal-memory/personal-memory-record-specification.md`
+- `../storage/storage-architecture.md`
 - `js/store.js`
 - Existing storage, migration, backup, and recovery tests.
 

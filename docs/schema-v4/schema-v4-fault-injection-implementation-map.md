@@ -3,7 +3,7 @@ Schema v4 Fault-Injection and Implementation Mapping
 Status: Historical schema-v4 implementation-mapping review
 Review date: 1 December 2026
 Reviewed production baseline: schema v3 at commit "5d770d6840f5a20faa3df67ed7d002583fdf02a7"
-Dependencies reviewed at that date: "schema-v4-migration-contract.md", "schema-v4-semantic-validation.md", "schema-v4-migration-test-matrix.md", and "storage-architecture.md"
+Dependencies reviewed at that date: "schema-v4-migration-contract.md", "schema-v4-semantic-validation.md", "schema-v4-migration-test-matrix.md", and "../storage/storage-architecture.md"
 Authority: None. This document preserves a dated assessment of the predecessor implementation and its proposed schema-v4 migration test requirements. It is not a current implementation assessment, approved delivery plan or authority for production changes.
 
 1. Purpose
