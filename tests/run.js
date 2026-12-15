@@ -25301,7 +25301,11 @@ test('portable backup coordinator creates a fresh verified repository for every 
 
   const first = await service.create();
 
-  assert.strictEqual(first.ok, true);
+  assert.strictEqual(
+    first.ok,
+    true,
+    'First export failed: ' + JSON.stringify(first)
+  );
   assert.strictEqual(first.migration.imported, true);
 
   const firstParsed = await w.Mopapa.archiveBackup.parse(
