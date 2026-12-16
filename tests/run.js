@@ -21183,7 +21183,10 @@ test('learning screen is wired in and teaches without touching room learning', f
   const talk = fs.readFileSync(__dirname + '/../js/ui/talk.js', 'utf8');
   const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
   const main = fs.readFileSync(__dirname + '/../js/main.js', 'utf8');
-  assert.ok(talk.includes('Select an entry to improve future answers'));
+  assert.ok(
+    fs.readFileSync(__dirname + '/../js/ui/ask-sources.js', 'utf8')
+      .includes('Select an entry to improve future answers')
+  );
   assert.ok(talk.includes('teachAliasFrom'));
   assert.ok(!talk.includes('Mopapa.sorter.learn'));
   assert.ok(html.includes('js/ui/ask-learning.js'));
