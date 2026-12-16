@@ -1509,7 +1509,7 @@ Avoid adding infrastructure before there is a demonstrated requirement.
 
 GREGOIR's core product is not complete until all of the following can be demonstrated.
 
-#### Personal vault
+### Personal vault
 
 1. The user can import supported AI conversation histories and other supported records.
 2. Original information and relevant structure are preserved.
@@ -1518,7 +1518,7 @@ GREGOIR's core product is not complete until all of the following can be demonst
 5. Integrity failures are detected.
 6. Backup and recovery are reliable.
 
-#### Evidence-backed knowledge
+### Evidence-backed knowledge
 
 7. Candidate memories can be generated from supported records.
 8. The user can approve, reject and amend proposed memories.
@@ -1528,7 +1528,7 @@ GREGOIR's core product is not complete until all of the following can be demonst
 12. Deleted memories do not silently return.
 13. Personal questions receive evidence-backed answers or honest abstention.
 
-#### Context governance
+### Context governance
 
 14. Compatible AI systems can access approved personal context.
 15. Different connections can have different Context Contracts.
@@ -1536,7 +1536,7 @@ GREGOIR's core product is not complete until all of the following can be demonst
 17. Disclosures are recorded.
 18. Users can inspect and revoke access.
 
-#### Action governance
+### Action governance
 
 19. Users can define Action Contracts.
 20. Agents can only perform operations permitted by their contracts through supported enforcement paths.
@@ -1544,7 +1544,7 @@ GREGOIR's core product is not complete until all of the following can be demonst
 22. Expired and revoked permissions are denied.
 23. Execution outcomes are recorded and distinguishable from requests and approvals.
 
-#### Trust and accountability
+### Trust and accountability
 
 24. Users can inspect agent identity and granted authority.
 25. Behavioural assessments can be run and their limitations understood.
@@ -1552,7 +1552,7 @@ GREGOIR's core product is not complete until all of the following can be demonst
 27. Emergency controls can suspend supported agent activity.
 28. Defined policy violations and unusual activity can be identified.
 
-#### Portability and platform
+### Portability and platform
 
 29. The core engine is not dependent on a single user interface.
 30. Supported platform surfaces can access the same governed personal context.
