@@ -335,6 +335,12 @@ function bootTalk() {
   vm.createContext(win);
 
   vm.runInContext(
+    fs.readFileSync(__dirname + '/../js/ui/ask-sources.js', 'utf8'),
+    win,
+    { filename: 'ui/ask-sources' }
+  );
+
+  vm.runInContext(
     fs.readFileSync(__dirname + '/../js/ui/talk.js', 'utf8'),
     win,
     { filename: 'ui/talk' }
