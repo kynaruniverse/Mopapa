@@ -10629,7 +10629,131 @@ async function run() {
       'This edit must not be saved'
     );
   });
-  
+
+
+  await check('room entry tags can be added and cleared through the UI', async function (page) {
+    await seedResurfaceEntries(page, [
+      resurfaceEntry(
+        'ui-tag-entry',
+        'Memory for tag testing',
+        'notes',
+        dateDaysAgo(12),
+        false
+      )
+    ]);
+
+    await page.evaluate(function () {
+      window.Mopapa.room.open('notes', 'ui-tag-entry');
+    });
+
+    await page.locator('#mopapa-entry-ui-tag-entry .tag-entry').click();
+    await page.locator('.app-dialog-field').fill('household, important');
+    await page.locator('.app-dialog-ok').click();
+
+    var data = await savedData(page);
+    var entry = data.entries.filter(function (item) {
+      return item.id === 'ui-tag-entry';
+    })[0];
+
+    assert.deepStrictEqual(
+      entry.tags,
+      ['household', 'important']
+    );
+
+    await page.locator('#mopapa-entry-ui-tag-entry .tag-entry').click();
+    await page.locator('.app-dialog-field').fill('');
+    await page.locator('.app-dialog-ok').click();
+
+    data = await savedData(page);
+    entry = data.entries.filter(function (item) {
+      return item.id === 'ui-tag-entry';
+    })[0];
+
+    assert.deepStrictEqual(entry.tags, []);
+  });
+
+  await check('room entry pin controls persist pin and unpin actions', async function (page) {
+    await seedResurfaceEntries(page, [
+      resurfaceEntry(
+        'ui-pin-entry',
+        'Memory for pin testing',
+        'notes',
+        dateDaysAgo(12),
+        false
+      )
+    ]);
+
+    await page.evaluate(function () {
+      window.Mopapa.room.open('notes', 'ui-pin-entry');
+    });
+
+    var pin = page.locator('#mopapa-entry-ui-pin-entry .pin-entry');
+
+    await pin.click();
+
+    assert.strictEqual(
+      await pin.getAttribute('aria-pressed'),
+      'true'
+    );
+
+    var data = await savedData(page);
+    var entry = data.entries.filter(function (item) {
+      return item.id === 'ui-pin-entry';
+    })[0];
+
+    assert.strictEqual(entry.pinned, true);
+
+    await pin.click();
+
+    assert.strictEqual(
+      await pin.getAttribute('aria-pressed'),
+      'false'
+    );
+
+    data = await savedData(page);
+    entry = data.entries.filter(function (item) {
+      return item.id === 'ui-pin-entry';
+    })[0];
+
+    assert.strictEqual(entry.pinned, false);
+  });
+
+  await check('dated room completion controls persist completed state', async function (page) {
+    await seedResurfaceEntries(page, [
+      {
+        id: 'ui-done-entry',
+        text: 'Appointment for completion testing',
+        room: 'appointments',
+        when: new Date(Date.now() + 2 * 86400000).toISOString(),
+        hasTime: true,
+        amount: null,
+        fact: null,
+        amounts: null,
+        created: dateDaysAgo(1),
+        done: false
+      }
+    ]);
+
+    await page.evaluate(function () {
+      window.Mopapa.room.open('appointments', 'ui-done-entry');
+    });
+
+    var done = page.locator(
+      '#mopapa-entry-ui-done-entry input[aria-label="Done"]'
+    );
+
+    await done.check();
+
+    assert.strictEqual(await done.isChecked(), true);
+
+    var data = await savedData(page);
+    var entry = data.entries.filter(function (item) {
+      return item.id === 'ui-done-entry';
+    })[0];
+
+    assert.strictEqual(entry.done, true);
+  });
+
   await check('quota-style restore failure preserves existing saved and in-memory data', async function (page) {
     await saveText(page, 'Original memory before restore');
 
