@@ -9572,6 +9572,115 @@ async function run() {
     assert.strictEqual(saved.memoryRelations.length, 0);
   });
 
+
+  await check('ChatGPT archive import previews, confirms and skips previously imported conversations', async function (page) {
+    await page.locator('#archive-enable').click();
+
+    await page.waitForFunction(function () {
+      var element = document.getElementById('archive-ready');
+      return element && !element.hidden;
+    });
+
+    var exportData = [{
+      id: 'browser-import-conversation',
+      title: 'Browser import test',
+      mapping: {
+        user_node: {
+          id: 'user_node',
+          parent: null,
+          children: ['assistant_node'],
+          message: {
+            id: 'browser-import-user',
+            author: { role: 'user' },
+            create_time: 1760000001,
+            content: {
+              content_type: 'text',
+              parts: ['Original imported user message']
+            }
+          }
+        },
+        assistant_node: {
+          id: 'assistant_node',
+          parent: 'user_node',
+          children: [],
+          message: {
+            id: 'browser-import-assistant',
+            author: { role: 'assistant' },
+            create_time: 1760000002,
+            content: {
+              content_type: 'text',
+              parts: ['Original imported assistant message']
+            }
+          }
+        }
+      }
+    }];
+
+    var file = {
+      name: 'conversations.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(exportData))
+    };
+
+    var fileInput = page.locator('#archive-import-file');
+
+    await fileInput.setInputFiles(file);
+
+    await page.waitForFunction(function () {
+      var preview = document.getElementById('archive-import-preview');
+      var summary = document.getElementById('archive-import-summary');
+      var confirm = document.getElementById('archive-import-confirm');
+
+      return preview &&
+        !preview.hidden &&
+        summary &&
+        summary.textContent.indexOf('Ready to import') !== -1 &&
+        confirm &&
+        !confirm.hidden;
+    });
+
+    var beforeConfirmation = await savedData(page);
+
+    assert.strictEqual(beforeConfirmation.conversations.length, 0);
+    assert.strictEqual(beforeConfirmation.messages.length, 0);
+
+    await page.locator('#archive-import-confirm').click();
+
+    await page.waitForFunction(function () {
+      var data = JSON.parse(localStorage.getItem('mopapa.v1'));
+
+      return data &&
+        data.conversations &&
+        data.conversations.length === 1 &&
+        data.messages &&
+        data.messages.length === 2;
+    });
+
+    var imported = await savedData(page);
+
+    assert.strictEqual(imported.conversations[0].title, 'Browser import test');
+    assert.strictEqual(imported.messages[0].text, 'Original imported user message');
+    assert.strictEqual(imported.messages[1].text, 'Original imported assistant message');
+
+    assert.strictEqual(imported.memories.length, 0);
+    assert.strictEqual(imported.memorySources.length, 0);
+    assert.strictEqual(imported.memoryRelations.length, 0);
+
+    await fileInput.setInputFiles(file);
+
+    await page.waitForFunction(function () {
+      var summary = document.getElementById('archive-import-summary');
+
+      return summary &&
+        summary.textContent.indexOf('already been imported') !== -1;
+    });
+
+    var afterDuplicate = await savedData(page);
+
+    assert.strictEqual(afterDuplicate.conversations.length, 1);
+    assert.strictEqual(afterDuplicate.messages.length, 2);
+  });
+
   await check('invalid schema v3 archive is rejected without replacing current data', async function (page) {
     await saveText(page, 'Existing data must survive invalid archive');
 
