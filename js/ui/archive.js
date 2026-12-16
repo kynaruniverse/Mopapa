@@ -293,8 +293,8 @@ Mopapa.archiveUI = (function () {
         return result;
       }
 
-      renderConversations();
-      renderDetail();
+      archiveRenderer.renderConversations();
+      archiveRenderer.renderDetail();
       setFormAvailability();
 
       return result;
