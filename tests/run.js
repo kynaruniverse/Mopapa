@@ -22046,12 +22046,17 @@ test('opening a saved entry targets and focuses that exact entry', function () {
     'utf8'
   );
 
+  const entryUI = fs.readFileSync(
+    __dirname + '/../js/ui/room-entries.js',
+    'utf8'
+  );
+
   assert.ok(
     roomUI.includes('function open(id, entryId)')
   );
 
   assert.ok(
-    roomUI.includes("li.id = 'mopapa-entry-' + e.id;")
+    entryUI.includes("li.id = 'mopapa-entry-' + e.id;")
   );
 
   assert.ok(
