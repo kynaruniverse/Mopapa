@@ -9597,7 +9597,103 @@ async function run() {
     assert.strictEqual(saved.memoryRelations.length, 0);
   });
 
+  await check('conversation archive normalises supplied message times and preserves timezone metadata', async function (page) {
+    await page.locator('#archive-enable').click();
 
+    await page.waitForFunction(function () {
+      var element = document.getElementById('archive-ready');
+      return element && !element.hidden;
+    });
+
+    await page.locator('#archive-new-title').fill(
+      'Timestamp normalisation test'
+    );
+    await page.locator('#archive-new-submit').click();
+
+    await page.locator('#archive-detail').waitFor({
+      state: 'visible'
+    });
+
+    await page.locator('#archive-author').selectOption('system');
+
+    var originalTimestamp = '2026-12-15T14:30';
+
+    await page.locator('#archive-message-time').fill(
+      originalTimestamp
+    );
+
+    await page.locator('#archive-message-text').fill(
+      'System message with a supplied local time'
+    );
+
+    var expected = await page.evaluate(function () {
+      var input = document.getElementById('archive-message-time').value;
+      var date = new Date(input);
+      var minutes = -date.getTimezoneOffset();
+      var sign = minutes >= 0 ? '+' : '-';
+      var absolute = Math.abs(minutes);
+
+      return {
+        timestamp: date.toISOString(),
+        timezone:
+          sign +
+          String(Math.floor(absolute / 60)).padStart(2, '0') +
+          ':' +
+          String(absolute % 60).padStart(2, '0')
+      };
+    });
+
+    await page.locator('#archive-message-submit').click();
+
+    await page.waitForFunction(function () {
+      var data = JSON.parse(localStorage.getItem('mopapa.v1'));
+
+      return data &&
+        data.messages &&
+        data.messages.length === 1;
+    });
+
+    var saved = await savedData(page);
+    var message = saved.messages[0];
+
+    assert.strictEqual(message.text,
+      'System message with a supplied local time'
+    );
+
+    assert.strictEqual(message.author.kind, 'system');
+    assert.strictEqual(message.author.participantId, null);
+    assert.strictEqual(message.author.attribution, 'assistant');
+
+    assert.strictEqual(
+      message.originalTimestamp,
+      originalTimestamp
+    );
+
+    assert.strictEqual(
+      message.timestamp,
+      expected.timestamp
+    );
+
+    assert.strictEqual(message.timestampPrecision, 'minute');
+
+    assert.strictEqual(
+      message.sourceTimezone,
+      expected.timezone
+    );
+
+    assert.strictEqual(message.timestampStatus, 'normalised');
+
+    assert.strictEqual(
+      (await page.locator('.archive-message-author').first().textContent()).trim(),
+      'System'
+    );
+
+    assert.ok(
+      (await page.locator('.archive-message-meta').first().textContent())
+        .indexOf('Recorded time:') !== -1
+    );
+  });
+  
   await check('ChatGPT archive import previews, confirms and skips previously imported conversations', async function (page) {
     await page.locator('#archive-enable').click();
 
