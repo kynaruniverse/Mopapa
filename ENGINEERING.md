@@ -1,4 +1,4 @@
-GREGOIR Engineering
+# GREGOIR Engineering
 
 Version: 2.1
 Status: Authoritative engineering reference
@@ -6,7 +6,7 @@ Purpose: Records the current architecture, technical decisions, constraints, sec
 
 ---
 
-1. Engineering Authority
+## 1. Engineering Authority
 
 GREGOIR's engineering must implement the governing product definition in "PRODUCT.md" and follow the delivery sequence in "ROADMAP.md".
 
@@ -23,7 +23,7 @@ A documented proposal is not an implemented capability.
 
 A successful test suite does not establish guarantees beyond the behaviour it actually tests.
 
-2. Current Application Architecture
+## 2. Current Application Architecture
 
 The existing application is a client-side application built with vanilla JavaScript, HTML and CSS.
 
@@ -47,7 +47,7 @@ Do not introduce a framework, build system or dependency merely to reorganise ex
 
 Any architectural replacement must be justified by a demonstrated requirement and a safe migration plan.
 
-3. Main Code Areas
+## 3. Main Code Areas
 
 Consult the actual script loading order in "index.html" before changing dependencies.
 
@@ -67,9 +67,9 @@ The table is an architectural guide, not a replacement for inspecting the actual
 
 Before modifying a shared function, identify its callers and existing tests.
 
-4. Current Persistence Architecture
+## 4. Current Persistence Architecture
 
-4.1 Live storage
+### 4.1 Live storage
 
 The current live application continues to use browser "localStorage" through the synchronous storage adapter.
 
@@ -83,7 +83,7 @@ The store still exposes synchronous operations to existing callers.
 
 This is important because startup, loading, saving, error handling, recovery and archive operations currently depend on synchronous behaviour.
 
-4.2 Synchronous storage adapter
+### 4.2 Synchronous storage adapter
 
 "js/store/storage-adapter.js" provides the application's synchronous storage boundary.
 
@@ -99,7 +99,7 @@ It wraps the existing browser storage behaviour.
 
 It does not itself make the application asynchronous or migrate the live store to IndexedDB.
 
-4.3 Asynchronous storage adapter
+### 4.3 Asynchronous storage adapter
 
 "js/store/async-storage-adapter.js" provides a Promise-based storage interface.
 
@@ -116,9 +116,9 @@ A legacy synchronous-storage bridge exists.
 
 This foundation does not mean the live store has completed its transition to asynchronous persistence.
 
-4.4 IndexedDB backend and archive repository
+### 4.4 IndexedDB backend and archive repository
 
-4.4.1 IndexedDB storage backend
+#### 4.4.1 IndexedDB storage backend
 
 "js/store/indexeddb-storage-adapter.js" provides an isolated asynchronous IndexedDB key/value backend.
 
@@ -136,7 +136,7 @@ Its responsibilities include:
 
 It is not connected as a replacement for the live application store.
 
-4.4.2 Separate archive repository
+#### 4.4.2 Separate archive repository
 
 "js/store/archive-repository.js" provides a separate IndexedDB repository for conversation archive records.
 
@@ -167,7 +167,7 @@ No existing application archive data has been migrated to this database. No live
 
 Do not describe this repository as the production archive or the live application store.
 
-4.4.3 Promise-based live archive service boundary
+#### 4.4.3 Promise-based live archive service boundary
 
 "js/store/archive-service.js" introduces a Promise-based archive service interface.
 
@@ -208,7 +208,7 @@ This completes the live UI migration to the Promise-based service boundary. It d
 
 The service still delegates to the synchronous LocalStorage-backed store. The current production provider remains LocalStorage. IndexedDB remains inactive. No archive migration, dual-write behaviour or replacement of the live application store is introduced by this integration.
 
-4.4.4 Separate IndexedDB domain repository
+#### 4.4.4 Separate IndexedDB domain repository
 
 "js/store/indexeddb-domain-repository.js" provides a separate IndexedDB domain repository. It is distinct from both the conversation archive repository described above and the live application's LocalStorage-backed store.
 
@@ -245,7 +245,7 @@ The repository is loaded by "index.html", but it is not the live application's p
 
 This domain repository is a separate technical foundation. Do not conflate it with "js/store/archive-repository.js", the Promise-based archive service, or the synchronous LocalStorage-backed production store.
 
-4.5 Why a direct replacement is unsafe
+### 4.5 Why a direct replacement is unsafe
 
 The existing store is synchronous.
 
@@ -278,7 +278,7 @@ The transition must include a deliberate redesign of:
 
 Do not introduce a hybrid architecture in which some operations await persistence while other callers assume it has already completed.
 
-4.6 Storage constraints
+### 4.6 Storage constraints
 
 Browser "localStorage" is synchronous and quota-limited. It is not a transactional database.
 
@@ -288,7 +288,7 @@ Existing conflict handling, validation, recovery and rollback functionality must
 
 Rollback and recovery must not be described as universally guaranteed or atomic unless the implementation proves that guarantee.
 
-5. Storage Direction and Migration Requirements
+## 5. Storage Direction and Migration Requirements
 
 IndexedDB is the leading browser-storage candidate because an isolated implementation and failure tests now exist.
 
@@ -330,7 +330,7 @@ A production migration must include:
 
 Do not delete the original data until the new store has been independently verified and the recovery requirements are satisfied.
 
-6. Current Data Model and Archive
+## 6. Current Data Model and Archive
 
 The current application has a native conversation archive foundation with "conversations" and "messages" collections.
 
@@ -359,7 +359,7 @@ The live conversation archive remains part of the schema-v3 application dataset 
 
 Schema v4 remains a proposed migration and validation direction, not the production data model.
 
-7. Ask Architecture
+## 7. Ask Architecture
 
 Ask is intended to be deterministic and evidence-based.
 
@@ -383,7 +383,7 @@ Changes to matching or source selection must be evaluated against existing bench
 
 Future retrieval may use additional methods where justified, but evidence selection and permission enforcement must remain governed by deterministic, testable rules.
 
-8. Portable Archive Format
+## 8. Portable Archive Format
 
 A portable archive specification exists separately from the current application implementation.
 
@@ -411,7 +411,7 @@ These are format-level decisions.
 
 They do not mean that the application currently implements complete portable archive import and export.
 
-8.1 Compatibility issue
+### 8.1 Compatibility issue
 
 The portable archive descriptor permits a non-empty string dataset ID.
 
@@ -419,7 +419,7 @@ The schema-v4 application metadata design requires a UUIDv4 dataset ID.
 
 Portable format validity and compatibility with a particular application schema must remain separate checks until this difference is resolved.
 
-8.2 Conformance validation status
+### 8.2 Conformance validation status
 
 The initially uploaded v0.2 package contained a discrepancy between the digest printed in "CONFORMANCE.md" for vector 001 and the digest in "vectors/vector-001.expected.txt".
 
@@ -436,7 +436,7 @@ The corrected package passed the independent validation workflow. The exact repo
 
 This verifies the package checks performed by the workflow. It does not establish complete application-level portable archive import, export or restore.
 
-9. Schema v4
+## 9. Schema v4
 
 Schema v4 remains a proposed migration and validation direction.
 
@@ -462,29 +462,29 @@ Synthetic fixtures and CI browser environments do not establish performance on t
 
 Do not implement or migrate to schema v4 solely because its design documents exist.
 
-10. GREGOIR Domain and Governance Architecture
+## 10. GREGOIR Domain and Governance Architecture
 
 The long-term product has four connected foundations.
 
-10.1 Personal Memory Vault
+### 10.1 Personal Memory Vault
 
 Responsible for original personal records, imported conversations, documents, attachments, events and other supported information.
 
 Original information must remain distinguishable from summaries and derived knowledge.
 
-10.2 Evidence-Backed Knowledge Ledger
+### 10.2 Evidence-Backed Knowledge Ledger
 
 Responsible for candidate and approved memories, provenance, evidence relationships, temporal validity, contradictions, correction, supersession and deletion.
 
 Approved memories must retain meaningful relationships to their supporting records.
 
-10.3 Context Governance
+### 10.3 Context Governance
 
 Responsible for controlling information disclosed to connected AI systems.
 
 It requires identity, scoped permissions, purpose limitations, minimum disclosure, Context Contracts, policy evaluation, disclosure records and revocation.
 
-10.4 Action Governance
+### 10.4 Action Governance
 
 Responsible for delegated agent authority.
 
@@ -492,7 +492,7 @@ It requires Action Contracts, operation limits, approval workflows, enforcement 
 
 Access to information does not grant authority to act.
 
-10.5 Shared policy principles
+### 10.5 Shared policy principles
 
 Context and action governance must share consistent principles for:
 
@@ -507,7 +507,7 @@ Context and action governance must share consistent principles for:
 
 The two governance domains must remain distinct in what they authorise.
 
-11. Security and Data Integrity
+## 11. Security and Data Integrity
 
 Security decisions must be explicit and testable.
 
@@ -528,7 +528,7 @@ Important requirements include:
 - Do not expose unrestricted credentials to agents.
 - Treat approval, execution and successful completion as separate events.
 
-11.1 Enforcement limitations
+### 11.1 Enforcement limitations
 
 GREGOIR can only enforce or verify activity that passes through a boundary it controls or can reliably inspect.
 
@@ -538,7 +538,7 @@ The product must not claim universal prevention of unauthorised actions.
 
 Revocation prevents future supported activity where enforcement is available. It cannot undo completed external actions or erase information already disclosed.
 
-11.2 Cryptographic integrity
+### 11.2 Cryptographic integrity
 
 Cryptographic mechanisms may support:
 
@@ -556,9 +556,9 @@ Signing-key generation, protection, recovery and rotation must be designed and t
 
 Do not describe an audit ledger as absolutely tamper-proof.
 
-12. Protocol and Interoperability Direction
+## 12. Protocol and Interoperability Direction
 
-12.1 MCP
+### 12.1 MCP
 
 MCP is the primary initial interoperability target.
 
@@ -568,7 +568,7 @@ Use explicit scopes and deny unrestricted vault access.
 
 Implement against the current official specification at the time of development.
 
-12.2 HCP
+### 12.2 HCP
 
 Monitor Human Context Protocol work.
 
@@ -576,19 +576,19 @@ Adopt useful principles such as person-governed context, explicit authorisation,
 
 Do not make a changing draft wire format a production dependency.
 
-12.3 A2A
+### 12.3 A2A
 
 A2A may be useful for coordination between independent agents.
 
 It is not required for the first context provider or action governance implementation.
 
-12.4 MCP Apps
+### 12.4 MCP Apps
 
 Interactive embedded interfaces may improve memory review, permission management and approvals.
 
 GREGOIR must not depend on one provider's embedded application framework.
 
-12.5 Other standards to evaluate
+### 12.5 Other standards to evaluate
 
 Use established standards where appropriate for:
 
@@ -605,7 +605,7 @@ These are evaluation targets, not a requirement to introduce every standard imme
 
 Do not use a verifiable credential system as a replacement for the main personal memory database.
 
-13. Platform Architecture
+## 13. Platform Architecture
 
 GREGOIR is intended to support web, desktop and Android surfaces.
 
@@ -638,7 +638,7 @@ Capacitor and native Kotlin remain candidates until a technical assessment suppo
 
 Do not rewrite the application in Kotlin or Rust before the portable core and storage boundaries are established.
 
-14. Privacy and External Services
+## 14. Privacy and External Services
 
 The core product must remain useful without paid APIs, hosted inference or mandatory cloud services.
 
@@ -660,11 +660,11 @@ Self-host required static assets where practical.
 
 Do not introduce mandatory cloud synchronisation without a complete security, encryption, key-recovery and conflict-resolution design.
 
-15. Testing and Verification
+## 15. Testing and Verification
 
 The project uses automated unit, structured-scenario and browser tests.
 
-15.1 Historical implementation checkpoint
+### 15.1 Historical implementation checkpoint
 
 Implementation checkpoint commit:
 
@@ -691,7 +691,7 @@ Historical specialised Ask evaluation results were recorded at earlier checkpoin
 
 This historical checkpoint verifies the results listed above only. It does not establish an IndexedDB production migration, schema-v4 production adoption, complete portable archive reconciliation or deployment verification for this exact commit.
 
-15.2 Verification rules
+### 15.2 Verification rules
 
 Every meaningful implementation batch should:
 
@@ -710,7 +710,7 @@ Routine documentation-only pushes, formatting changes and ordinary maintenance c
 
 A passing test suite does not prove untested security, privacy or recovery properties.
 
-15.3 Test preservation
+### 15.3 Test preservation
 
 Do not weaken existing tests to make a change pass.
 
@@ -718,7 +718,7 @@ Do not remove tests merely to reduce test counts.
 
 Consolidation is permitted only when duplication or obsolete behaviour is demonstrated and equivalent or stronger coverage is retained.
 
-16. Implementation Rules
+## 16. Implementation Rules
 
 - Preserve existing coding conventions unless a change is justified.
 - Inspect callers and script load order before changing shared functions.
@@ -732,7 +732,7 @@ Consolidation is permitted only when duplication or obsolete behaviour is demons
 - Distinguish a proposed feature from an implemented capability.
 - Update this document only when an engineering decision or constraint materially changes.
 
-17. Repository Identity and Documentation
+## 17. Repository Identity and Documentation
 
 The product name is GREGOIR.
 

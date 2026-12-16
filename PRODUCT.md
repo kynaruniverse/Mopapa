@@ -1,6 +1,6 @@
-GREGOIR
+# GREGOIR
 
-Product Definition and Governing Vision
+## Product Definition and Governing Vision
 
 Version: 2.0
 Status: Authoritative governing product definition
@@ -11,7 +11,7 @@ This document defines the intended product, not its current implementation statu
 
 ---
 
-1. What Is GREGOIR?
+## 1. What Is GREGOIR?
 
 GREGOIR is a user-owned Personal AI Control Plane: a personal information, knowledge, permission and accountability system that gives individuals control over what artificial intelligence systems can know and what they are authorised to do on their behalf.
 
@@ -29,13 +29,13 @@ The individual controls their context. The individual defines the authority. AI 
 
 GREGOIR can enforce governance only through its own controlled interfaces and supported execution mechanisms. It cannot guarantee control over AI systems, external services or agents that operate outside those boundaries or bypass them. The product must clearly distinguish between permissions it can technically enforce and restrictions it can only communicate or recommend.
 
-2. The Problem GREGOIR Solves
+## 2. The Problem GREGOIR Solves
 
 Artificial intelligence is moving beyond answering questions. Increasingly, AI systems can retain information, use external tools, communicate with services, modify records and carry out tasks on behalf of people.
 
 This creates two connected problems.
 
-2.1 Personal context is fragmented and poorly governed
+### 2.1 Personal context is fragmented and poorly governed
 
 Personal information is scattered across conversations, documents, applications, devices and AI providers.
 
@@ -52,7 +52,7 @@ People lack consistent control over:
 - How it can be corrected, restricted, revoked or removed.
 - How personal context can move between different AI systems.
 
-2.2 AI authority is becoming fragmented
+### 2.2 AI authority is becoming fragmented
 
 AI agents may be given access to tools and services that allow them to take consequential actions.
 
@@ -71,9 +71,9 @@ A system that only governs what AI can know does not fully address the risks of 
 
 GREGOIR brings information governance and action governance together.
 
-3. The Four Foundations of GREGOIR
+## 3. The Four Foundations of GREGOIR
 
-3.1 Personal Memory Vault
+### 3.1 Personal Memory Vault
 
 The vault is the individual's personal repository of information.
 
@@ -97,7 +97,7 @@ Users can inspect, understand, organise, correct, export and manage their inform
 
 The vault belongs to the individual. It is not a disposable cache belonging to an AI assistant.
 
-3.2 Evidence-Backed Knowledge Ledger
+### 3.2 Evidence-Backed Knowledge Ledger
 
 The knowledge ledger turns useful information from the vault into structured, reusable personal knowledge.
 
@@ -123,7 +123,7 @@ AI may help identify and interpret potential memories, but it does not independe
 
 The user governs what becomes approved personal knowledge.
 
-3.3 Context Governance
+### 3.3 Context Governance
 
 The context governance system controls what external AI assistants and applications may know.
 
@@ -139,7 +139,7 @@ A connection to GREGOIR does not grant unrestricted access to the vault.
 
 The user must be able to inspect and govern those permissions.
 
-3.4 Action Governance
+### 3.4 Action Governance
 
 Action governance controls what authorised AI agents may do on the individual's behalf.
 
@@ -163,11 +163,11 @@ Any expansion of authority remains subject to explicit user-controlled policy.
 
 Where an operation cannot be enforced through a GREGOIR-controlled or trusted execution boundary, GREGOIR must communicate that limitation rather than imply that it can prevent the action.
 
-4. Context Contracts and Action Contracts
+## 4. Context Contracts and Action Contracts
 
 Contracts define the boundaries of an AI system's relationship with the individual's information and authority.
 
-4.1 Context Contracts
+### 4.1 Context Contracts
 
 A Context Contract defines what a particular AI system may access.
 
@@ -182,7 +182,7 @@ It can specify:
 - Disclosure and audit requirements.
 - Revocation conditions.
 
-4.2 Action Contracts
+### 4.2 Action Contracts
 
 An Action Contract defines what a particular AI agent may do.
 
@@ -205,7 +205,7 @@ A different agent might be authorised to send messages to a defined group of rec
 
 Permissions should be specific, understandable and enforceable.
 
-4.3 Shared governance
+### 4.3 Shared governance
 
 Context Contracts and Action Contracts are connected parts of one governance model.
 
@@ -213,11 +213,11 @@ They must support consistent identity, permission, purpose, expiry, approval, au
 
 Neither contract should silently grant authority beyond its defined scope.
 
-5. Trust, Assessment and Accountability
+## 5. Trust, Assessment and Accountability
 
 GREGOIR must provide a way to understand and govern the trust placed in connected AI systems.
 
-5.1 Trust Levels
+### 5.1 Trust Levels
 
 Agents can be assigned different levels of authority.
 
@@ -227,7 +227,7 @@ An agent cannot promote itself.
 
 Its history and assessment results may inform a user's decision, but authority changes require user-controlled approval.
 
-5.2 Agent Trust Assessment
+### 5.2 Agent Trust Assessment
 
 GREGOIR should support controlled behavioural testing of agents before granting them wider permissions.
 
@@ -247,7 +247,7 @@ Passing a test is evidence of observed behaviour under the specific conditions t
 
 Assessment results must not automatically grant an agent additional permissions or authority. They may inform the user's decisions, but any change in authority remains subject to the applicable user-controlled governance policy.
 
-5.3 Accountable Action Ledger
+### 5.3 Accountable Action Ledger
 
 Important activity should be recorded in a verifiable audit trail.
 
@@ -267,7 +267,7 @@ Records should support append-only operation, cryptographic integrity and indepe
 
 GREGOIR must not describe a record as absolutely tamper-proof. It must communicate the limits of its signing keys, storage, device security and external evidence.
 
-5.4 Emergency controls
+### 5.4 Emergency controls
 
 Users should have controls to suspend an individual agent, connection, contract or all GREGOIR-governed activity.
 
@@ -277,7 +277,7 @@ Users should be informed of operations that may already have completed or cannot
 
 An emergency stop cannot undo an external action that has already happened.
 
-5.5 Anomaly detection
+### 5.5 Anomaly detection
 
 GREGOIR should identify suspicious or unusual activity, including requests for unusually broad information, attempts to exceed permissions or unexpected operational patterns.
 
@@ -285,7 +285,7 @@ Deterministic policy checks should form the foundation. More advanced behavioura
 
 Alerts must not replace enforceable permission boundaries.
 
-6. AI Participation and Human Authority
+## 6. AI Participation and Human Authority
 
 GREGOIR works with AI without surrendering its authority to AI.
 
@@ -308,7 +308,7 @@ AI proposes. GREGOIR evaluates. The user governs.
 
 Pre-authorised operations may proceed automatically only within explicit, enforceable boundaries established by the user.
 
-7. Provenance and Information Integrity
+## 7. Provenance and Information Integrity
 
 GREGOIR must preserve the distinction between original information and information derived from it.
 
@@ -329,7 +329,7 @@ GREGOIR does not claim to authenticate all AI-generated content across the inter
 
 Its responsibility is to maintain an honest, inspectable account of the information it stores, derives, approves and discloses.
 
-8. Cross-AI Interoperability
+## 8. Cross-AI Interoperability
 
 GREGOIR is not designed to belong to one AI assistant or provider.
 
@@ -341,7 +341,7 @@ The individual should be able to change AI providers without losing their approv
 
 GREGOIR's value must not depend on a particular model, vendor or proprietary ecosystem.
 
-9. Ownership, Privacy and Security
+## 9. Ownership, Privacy and Security
 
 Personal information and delegated authority are highly sensitive.
 
@@ -365,7 +365,7 @@ GREGOIR must distinguish between:
 
 Revoking future access does not erase information already received by an external provider, and GREGOIR must never promise otherwise.
 
-10. What GREGOIR Is Not
+## 10. What GREGOIR Is Not
 
 GREGOIR is not simply:
 
@@ -382,7 +382,7 @@ GREGOIR is not simply:
 
 It may provide useful features associated with these products, but none independently defines its identity.
 
-11. The Wider Product Vision
+## 11. The Wider Product Vision
 
 The primary product is an individual's personal context and AI governance system.
 
@@ -399,7 +399,7 @@ These are potential extensions of the same product foundation, not separate prod
 
 They must not displace or delay the completion of the core personal memory vault, evidence-backed knowledge ledger, context governance and the integrity, portability and interoperability capabilities on which those extensions depend.
 
-12. Intended End Result
+## 12. Intended End Result
 
 The completed GREGOIR product should allow an individual to:
 
@@ -425,7 +425,7 @@ The completed GREGOIR product should allow an individual to:
 
 The product must operate as one coherent system. A collection of disconnected features is not sufficient.
 
-13. Governing Product Statement
+## 13. Governing Product Statement
 
 GREGOIR is a user-owned Personal AI Control Plane that preserves personal information, establishes evidence-backed knowledge, governs AI access to that knowledge, controls delegated agent authority and provides accountability for authorised activity.
 

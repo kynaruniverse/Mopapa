@@ -1,4 +1,4 @@
-GREGOIR Roadmap
+# GREGOIR Roadmap
 
 Version: 2.1
 Status: Governing execution roadmap
@@ -7,7 +7,7 @@ Purpose: Defines the transformation required to take the existing application to
 
 ---
 
-1. Purpose
+## 1. Purpose
 
 This roadmap translates GREGOIR's governing product definition into an ordered programme of implementation, verification and delivery.
 
@@ -29,17 +29,17 @@ The existing application contains useful functionality, tests, archive foundatio
 
 The objective is controlled transformation, not unnecessary replacement.
 
-2. Governing Development Rules
+## 2. Governing Development Rules
 
 These rules apply to every stage.
 
-2.1 Product definition takes priority
+### 2.1 Product definition takes priority
 
 "PRODUCT.md" is the authority on what GREGOIR must become.
 
 Existing architecture must not limit the product vision. Equally, the product vision does not justify unnecessary rewrites.
 
-2.2 Build working capabilities, not endless specifications
+### 2.2 Build working capabilities, not endless specifications
 
 Documentation must support implementation.
 
@@ -47,7 +47,7 @@ Every substantial development stage must produce working functionality, meaningf
 
 Do not create additional large documents unless required to implement, secure, operate or independently verify a capability.
 
-2.3 Preserve working functionality
+### 2.3 Preserve working functionality
 
 Do not remove existing features simply because the product direction has changed.
 
@@ -66,7 +66,7 @@ Preserve functionality that remains useful, including:
 
 A feature may be redesigned later, but its existing value must first be understood.
 
-2.4 Preserve and strengthen tests
+### 2.4 Preserve and strengthen tests
 
 Existing tests are evidence of previous behaviour.
 
@@ -76,7 +76,7 @@ Tests may be consolidated or replaced only when genuine duplication or obsolete 
 
 Every new capability needs tests for normal behaviour, failure behaviour, security boundaries and recovery where relevant.
 
-2.5 No paid dependencies
+### 2.5 No paid dependencies
 
 The development strategy remains:
 
@@ -90,7 +90,7 @@ The development strategy remains:
 
 Optional user-controlled integrations may be considered later, but the core product must remain useful without paid services.
 
-2.6 AI is optional and governed
+### 2.6 AI is optional and governed
 
 AI may propose interpretations, candidate memories and actions.
 
@@ -98,13 +98,13 @@ Deterministic software must govern persistence, permissions, approvals, policy e
 
 No AI model may become the sole authority for whether an operation is permitted.
 
-2.7 Security is a product requirement
+### 2.7 Security is a product requirement
 
 Security cannot be postponed until the end.
 
 Identity, permissions, data boundaries, integrity, recovery, deletion and auditability must be designed into the relevant capabilities.
 
-2.8 Verification before completion
+### 2.8 Verification before completion
 
 A change is not complete because code has been written or pushed.
 
@@ -112,7 +112,7 @@ Completion requires evidence from appropriate tests, workflow runs, browser chec
 
 No stage is marked complete until its exit criteria are met.
 
-2.9 Preserve the existing repository identity during transformation
+### 2.9 Preserve the existing repository identity during transformation
 
 The product is now GREGOIR.
 
@@ -120,11 +120,11 @@ The existing repository name, implementation namespace and storage identifiers r
 
 Product rebranding must not accidentally break existing data or compatibility.
 
-3. Current-State Baseline
+## 3. Current-State Baseline
 
 This section records the verified starting position for this roadmap revision. It must be updated when implementation evidence changes.
 
-3.1 Existing product capabilities
+### 3.1 Existing product capabilities
 
 The application has:
 
@@ -145,7 +145,7 @@ The application has:
 
 These features form the starting product, not the finished product.
 
-3.2 Existing architecture
+### 3.2 Existing architecture
 
 The current implementation uses:
 
@@ -166,7 +166,7 @@ The existing code namespace and storage key are compatibility identifiers. Their
 
 The architecture is not yet approved as the final multi-platform architecture.
 
-3.3 Verified implementation progress
+### 3.3 Verified implementation progress
 
 The following Stage 1 implementation batches have been completed and verified.
 
@@ -215,7 +215,7 @@ The live archive UI continues to use the Promise-based archive service boundary.
 
 The Firefox benchmark is synthetic CI evidence. Its 5,000-identity-entry / 4,500-generated-message scenario encountered a quota error during warm-up. This is not a physical Android measurement or a production storage limit.
 
-3.4 Current persistence and archive implementation
+### 3.4 Current persistence and archive implementation
 
 The live application continues to use synchronous browser localStorage through "js/store/storage-adapter.js", with the primary application record stored under "mopapa.v1".
 
@@ -257,7 +257,7 @@ A separate IndexedDB domain repository also exists in "js/store/indexeddb-domain
 
 The existing LocalStorage provider remains authoritative until a complete migration, backup and recovery strategy has been implemented and independently verified.
 
-3.5 Portable archive and schema status
+### 3.5 Portable archive and schema status
 
 The repository contains a separately specified portable archive package and an independent validation workflow.
 
@@ -269,7 +269,7 @@ Schema v4 remains a proposed application migration and identity-registry directi
 
 Do not migrate production data to schema v4 without a separately approved design, complete failure/recovery coverage and a verified migration plan.
 
-3.6 Current product gaps
+### 3.6 Current product gaps
 
 The following capabilities are not established as complete:
 
@@ -296,7 +296,7 @@ The following capabilities are not established as complete:
 - Completed Android and desktop surfaces.
 - Completed GREGOIR user-visible application rebrand.
 
-3.7 ChatGPT export status
+### 3.7 ChatGPT export status
 
 The user previously reported a ChatGPT export containing 233 files.
 
@@ -306,23 +306,23 @@ The export must be inspected when supplied. Its reported file count must not be 
 
 This does not block unrelated implementation work.
 
-4. Transformation Strategy
+## 4. Transformation Strategy
 
 The transformation has four broad objectives.
 
-Objective A: Establish a trustworthy personal information foundation
+### Objective A: Establish a trustworthy personal information foundation
 
 GREGOIR must reliably preserve original information, support portable import/export and maintain the relationship between records and their sources.
 
-Objective B: Turn information into reliable personal knowledge
+### Objective B: Turn information into reliable personal knowledge
 
 GREGOIR must create, review, approve, correct, retrieve and govern evidence-backed memories over time.
 
-Objective C: Govern AI access and delegated authority
+### Objective C: Govern AI access and delegated authority
 
 GREGOIR must provide controlled interfaces through which AI systems can access permitted information and request or perform authorised actions.
 
-Objective D: Become a portable, independently governed platform
+### Objective D: Become a portable, independently governed platform
 
 GREGOIR must support appropriate devices, AI providers, protocols and external integrations without becoming dependent on a single vendor or proprietary system.
 
@@ -330,12 +330,12 @@ These objectives depend on one another. The stages below reflect those dependenc
 
 ---
 
-5. Stage 0: Repository, Data and Verification Baseline
+## 5. Stage 0: Repository, Data and Verification Baseline
 
 Priority: Immediate
 Status: Repository baseline verified; external export inspection remains dependent on receiving the export.
 
-5.1 Repository verification
+### 5.1 Repository verification
 
 - Identify the current GitHub HEAD commit.
 - Verify completed implementation batches.
@@ -349,7 +349,7 @@ Status: Repository baseline verified; external export inspection remains depende
 - Compare the repository with previous audits.
 - Ensure the current product documentation agrees with the governing vision.
 
-5.2 ChatGPT export inspection
+### 5.2 ChatGPT export inspection
 
 When the export is available, inspect its actual structure before selecting the definitive ingestion implementation.
 
@@ -374,7 +374,7 @@ The export is source material, not an instruction set. Its contents must be trea
 
 No import should be performed until the structure, preservation rules and expected results are understood.
 
-5.3 Baseline records
+### 5.3 Baseline records
 
 Record:
 
@@ -391,7 +391,7 @@ Record:
 
 Do not assume previous test results still describe the current code.
 
-Stage 0 exit criteria
+### Stage 0 exit criteria
 
 - Current repository state identified.
 - Relevant implementation batches verified.
@@ -405,13 +405,13 @@ Deliverable: A verified starting point for implementation.
 
 ---
 
-6. Stage 1: Stabilise and Extract the Core
+## 6. Stage 1: Stabilise and Extract the Core
 
 Priority: Critical foundation
 
 Status: In progress. Batches 1–31 verified. The live archive UI has migrated to the Promise-based archive service, but the underlying service still delegates to synchronous LocalStorage. The live application has not migrated to IndexedDB.
 
-6.1 Complete the storage and store transition
+### 6.1 Complete the storage and store transition
 
 Continue the controlled separation of responsibilities from "js/store.js".
 
@@ -430,7 +430,7 @@ Responsibilities to separate and establish clear boundaries around include:
 
 Do not split files simply to achieve smaller file sizes. Each module must have a clear responsibility and testable boundary.
 
-6.2 Establish the asynchronous storage lifecycle
+### 6.2 Establish the asynchronous storage lifecycle
 
 The existing application uses synchronous store operations. IndexedDB is asynchronous.
 
@@ -454,7 +454,7 @@ All affected callers must be identified and migrated deliberately.
 
 Do not leave a mixture of asynchronous and synchronous persistence that can silently lose data or misrepresent save completion.
 
-6.3 Storage assessment and implementation
+### 6.3 Storage assessment and implementation
 
 The current localStorage approach is not sufficient as the unquestioned long-term storage strategy for a growing personal vault.
 
@@ -489,7 +489,7 @@ Do not perform a blind replacement of localStorage.
 
 The selected approach must have a migration plan, failure handling and repeatable tests.
 
-6.4 Portable core boundary
+### 6.4 Portable core boundary
 
 The long-term GREGOIR engine must not depend on a particular user interface.
 
@@ -504,7 +504,7 @@ Separate, where justified:
 
 The browser application should increasingly become one client of the GREGOIR engine rather than the place where all product logic lives.
 
-6.5 Local privacy baseline
+### 6.5 Local privacy baseline
 
 - Remove unnecessary third-party network requests.
 - Self-host required assets where practical.
@@ -514,7 +514,7 @@ The browser application should increasingly become one client of the GREGOIR eng
 - Ensure errors do not silently discard data.
 - Preserve recovery and backup safeguards.
 
-Stage 1 exit criteria
+### Stage 1 exit criteria
 
 - Store responsibilities have clear boundaries.
 - Existing behaviour remains covered by tests.
@@ -528,14 +528,14 @@ Deliverable: A stable, testable foundation for GREGOIR.
 
 ---
 
-7. Stage 2: Build the Portable Personal Vault
+## 7. Stage 2: Build the Portable Personal Vault
 
 Priority: First major user-visible capability
 Status: Not complete.
 
 The vault must become capable of receiving, preserving, exporting and restoring meaningful personal information.
 
-7.1 Conversation ingestion
+### 7.1 Conversation ingestion
 
 Complete and verify the existing ChatGPT JSON parser and archive import workflow against the inspected export. Extend or correct the implementation where the real export reveals unsupported structures or fidelity gaps.
 
@@ -554,7 +554,7 @@ Preserve:
 
 Imported data must not be silently flattened into summaries.
 
-7.2 Additional importers
+### 7.2 Additional importers
 
 After the first importer is reliable, add support for:
 
@@ -566,7 +566,7 @@ After the first importer is reliable, add support for:
 
 Every importer must declare its supported content and known limitations.
 
-7.3 Import preview and validation
+### 7.3 Import preview and validation
 
 Users must be able to inspect an import before committing it.
 
@@ -583,7 +583,7 @@ Identify:
 
 Importing an archive must never automatically delete information merely because it is absent from the incoming archive.
 
-7.4 Portable export and restore
+### 7.4 Portable export and restore
 
 Implement working export and import using the portable archive specification.
 
@@ -602,7 +602,7 @@ Support:
 
 The portable archive must preserve the user's records independently of the application.
 
-7.5 Integrity specification corrections
+### 7.5 Integrity specification corrections
 
 Resolve known archive issues before declaring the format production-ready.
 
@@ -614,7 +614,7 @@ Resolve known archive issues before declaring the format production-ready.
 - Verify archive tampering is detected.
 - Verify malformed and incomplete archives fail safely.
 
-Stage 2 exit criteria
+### Stage 2 exit criteria
 
 - The inspected ChatGPT export can be imported.
 - Original source information is preserved.
@@ -628,12 +628,12 @@ Deliverable: A working, portable personal vault.
 
 ---
 
-8. Stage 3: Evidence-Backed Memory and Knowledge Ledger
+## 8. Stage 3: Evidence-Backed Memory and Knowledge Ledger
 
 Priority: Core product capability
 Status: Not complete.
 
-8.1 Candidate memory extraction
+### 8.1 Candidate memory extraction
 
 Identify potential memories from imported records.
 
@@ -656,7 +656,7 @@ AI-assisted extraction may be introduced as an optional proposer, not an authori
 
 No paid or hosted inference is required for the core product.
 
-8.2 Review inbox
+### 8.2 Review inbox
 
 Candidate memories must enter a review process.
 
@@ -676,7 +676,7 @@ Unapproved candidates must remain separate from approved personal knowledge.
 
 They must not silently influence authoritative Ask results.
 
-8.3 Memory lifecycle
+### 8.3 Memory lifecycle
 
 Implement explicit lifecycle states.
 
@@ -692,7 +692,7 @@ Preserve the relationship between earlier and later information.
 
 Deletion must have clear semantics and must not be undone by routine re-import.
 
-8.4 Evidence relationships
+### 8.4 Evidence relationships
 
 Memories must connect to supporting records and messages.
 
@@ -709,7 +709,7 @@ Where available, preserve:
 
 Users must be able to move from a memory to its supporting evidence.
 
-8.5 Temporal and contradiction handling
+### 8.5 Temporal and contradiction handling
 
 Distinguish:
 
@@ -724,7 +724,7 @@ A newer statement must not automatically erase an older historical truth.
 
 Contradictory information should be surfaced rather than silently resolved.
 
-8.6 Provenance classification
+### 8.6 Provenance classification
 
 Maintain clear distinctions between:
 
@@ -737,7 +737,7 @@ Maintain clear distinctions between:
 
 The system must not present an AI inference as something the user explicitly said.
 
-Stage 3 exit criteria
+### Stage 3 exit criteria
 
 - Real imported records can generate candidate memories.
 - Every candidate has traceable evidence where available.
@@ -751,12 +751,12 @@ Deliverable: A working evidence-backed personal knowledge system.
 
 ---
 
-9. Stage 4: Reliable Retrieval and Personal Context
+## 9. Stage 4: Reliable Retrieval and Personal Context
 
 Priority: Core product capability
 Status: Existing deterministic Ask foundation; expanded knowledge retrieval not complete.
 
-9.1 Improve Ask
+### 9.1 Improve Ask
 
 Retain deterministic evidence selection as a core reliability principle.
 
@@ -774,7 +774,7 @@ Improve retrieval through:
 
 Optional semantic retrieval may supplement this where justified.
 
-9.2 Evidence-backed answers
+### 9.2 Evidence-backed answers
 
 Answers should:
 
@@ -787,7 +787,7 @@ Answers should:
 
 A generated answer must not become evidence for itself.
 
-9.3 Evaluation
+### 9.3 Evaluation
 
 Create a realistic evaluation corpus.
 
@@ -816,7 +816,7 @@ Measure:
 
 Do not report unmeasured accuracy as a success.
 
-Stage 4 exit criteria
+### Stage 4 exit criteria
 
 - Retrieval works against approved personal knowledge.
 - Answers expose their supporting evidence.
@@ -829,12 +829,12 @@ Deliverable: A dependable personal context and retrieval engine.
 
 ---
 
-10. Stage 5: Platform and Protocol Foundations
+## 10. Stage 5: Platform and Protocol Foundations
 
 Priority: Architecture required before external governance
 Status: Not complete.
 
-10.1 Platform-independent engine
+### 10.1 Platform-independent engine
 
 The core engine must provide consistent domain operations regardless of whether the user accesses GREGOIR through:
 
@@ -845,25 +845,25 @@ The core engine must provide consistent domain operations regardless of whether 
 
 The user interface must not become the authority for data integrity or permission enforcement.
 
-10.2 Platform direction
+### 10.2 Platform direction
 
-Web/PWA
+#### Web/PWA
 
 Retain and improve the existing application as the initial user-facing surface.
 
-Desktop
+#### Desktop
 
 Introduce a desktop companion when required for local AI integrations, a local MCP host and secure access to the vault.
 
 Tauri is a candidate, not an automatic decision.
 
-Android
+#### Android
 
 Provide a proper Android experience with dependable local storage, backup and device integration.
 
 Capacitor and native Kotlin are candidates. The final choice must be supported by a working technical assessment.
 
-Native and browser storage
+#### Native and browser storage
 
 Storage must be appropriate to the platform while preserving a consistent portable data model.
 
@@ -871,7 +871,7 @@ Do not force a browser-only architecture to support capabilities it cannot relia
 
 Do not rewrite the application in Kotlin or Rust before the portable core and storage boundaries are established.
 
-10.3 MCP
+### 10.3 MCP
 
 MCP is the primary initial interoperability target.
 
@@ -886,7 +886,7 @@ Introduce controlled operations as governance becomes reliable.
 
 Implement against the current official specification at the time of development, not outdated tutorials.
 
-10.4 HCP
+### 10.4 HCP
 
 Monitor Human Context Protocol work and adopt useful principles:
 
@@ -900,19 +900,19 @@ Monitor Human Context Protocol work and adopt useful principles:
 
 Do not make a changing draft wire format a production dependency.
 
-10.5 A2A
+### 10.5 A2A
 
 A2A may become relevant when GREGOIR needs to communicate with or coordinate independent agents.
 
 It is not a prerequisite for the initial context provider or action governance system.
 
-10.6 MCP Apps and embedded interfaces
+### 10.6 MCP Apps and embedded interfaces
 
 Investigate interactive interfaces where they improve memory review, permission management or approval workflows.
 
 GREGOIR must not depend on one AI provider's embedded application framework.
 
-10.7 Other standards
+### 10.7 Other standards
 
 Evaluate appropriate standards for:
 
@@ -928,7 +928,7 @@ Evaluate appropriate standards for:
 
 Use established standards where suitable instead of inventing unnecessary proprietary replacements.
 
-Stage 5 exit criteria
+### Stage 5 exit criteria
 
 - Core logic is independent of the original interface.
 - The chosen platform strategy is demonstrated, not merely documented.
@@ -941,14 +941,14 @@ Deliverable: A portable core with a working first AI integration.
 
 ---
 
-11. Stage 6: Context Governance and Context Contracts
+## 11. Stage 6: Context Governance and Context Contracts
 
 Priority: First governance milestone
 Status: Not complete.
 
 GREGOIR must become a genuine context broker rather than simply exposing a memory search endpoint.
 
-11.1 Agent and connection identity
+### 11.1 Agent and connection identity
 
 Establish how GREGOIR identifies:
 
@@ -960,7 +960,7 @@ Establish how GREGOIR identifies:
 
 Identity must use an appropriate trust mechanism, not be accepted merely because a request claims to be from a particular AI provider.
 
-11.2 Context Contracts
+### 11.2 Context Contracts
 
 Implement user-defined contracts for each authorised connection.
 
@@ -977,7 +977,7 @@ Contracts must specify:
 - Audit requirements.
 - Revocation.
 
-11.3 Policy enforcement
+### 11.3 Policy enforcement
 
 Permission checks must occur at the point where information is accessed and disclosed.
 
@@ -993,7 +993,7 @@ Deny access when:
 - The requested operation is prohibited.
 - Required approval is absent.
 
-11.4 Minimum necessary disclosure
+### 11.4 Minimum necessary disclosure
 
 Disclose only the information required for the permitted purpose.
 
@@ -1006,13 +1006,13 @@ Support:
 - Purpose-bound disclosure.
 - Explicitly excluded records.
 
-11.5 Disclosure ledger
+### 11.5 Disclosure ledger
 
 Record what information was disclosed, to which connection, under which contract, for what purpose and when.
 
 Users must be able to inspect relevant disclosure records.
 
-11.6 Revocation
+### 11.6 Revocation
 
 Support revocation of:
 
@@ -1026,7 +1026,7 @@ Revocation must prevent future authorised disclosures.
 
 GREGOIR must not claim that it can retrieve information already received by an external provider.
 
-Stage 6 exit criteria
+### Stage 6 exit criteria
 
 - Two separate AI connections can have different scopes.
 - Restricted information is denied at the enforcement boundary.
@@ -1039,14 +1039,14 @@ Deliverable: A functioning Personal Context Governance system.
 
 ---
 
-12. Stage 7: Action Governance and Action Contracts
+## 12. Stage 7: Action Governance and Action Contracts
 
 Priority: Major product differentiator
 Status: Not complete.
 
 This stage extends GREGOIR from controlling what AI can know to controlling what authorised agents can do.
 
-12.1 Action policy model
+### 12.1 Action policy model
 
 Create a formal model for delegated authority.
 
@@ -1068,7 +1068,7 @@ Action permissions must be distinct from information permissions.
 
 Access to information does not automatically grant authority to modify or act upon it.
 
-12.2 Action Contracts
+### 12.2 Action Contracts
 
 Allow users to define explicit Action Contracts.
 
@@ -1084,7 +1084,7 @@ Examples:
 
 These examples illustrate policy types, not a promise that every external service can enforce them.
 
-12.3 Approval workflow
+### 12.3 Approval workflow
 
 Consequential or restricted actions must be presented to the user before execution.
 
@@ -1103,7 +1103,7 @@ Approval must be explicit and tied to the operation being authorised.
 
 An approval for one action must not silently authorise a broader class of actions.
 
-12.4 Enforcement boundary
+### 12.4 Enforcement boundary
 
 GREGOIR must only claim to govern actions that pass through an enforcement boundary it controls or can reliably verify.
 
@@ -1117,7 +1117,7 @@ Potential mechanisms include:
 
 Where an external agent can bypass GREGOIR and act directly, GREGOIR must disclose that limitation.
 
-12.5 Safe execution
+### 12.5 Safe execution
 
 Execution must account for:
 
@@ -1133,7 +1133,7 @@ Execution must account for:
 
 Distinguish an action being requested, authorised, submitted, completed, rejected or left in an uncertain state.
 
-Stage 7 exit criteria
+### Stage 7 exit criteria
 
 - Action Contracts can be created and inspected.
 - Agents cannot exceed defined permissions through the GREGOIR-controlled execution path.
@@ -1147,12 +1147,12 @@ Deliverable: A working, user-governed AI action system.
 
 ---
 
-13. Stage 8: Trust, Accountability and Emergency Controls
+## 13. Stage 8: Trust, Accountability and Emergency Controls
 
 Priority: Security and assurance
 Status: Not complete.
 
-13.1 Trust levels
+### 13.1 Trust levels
 
 Implement explicit trust levels.
 
@@ -1170,7 +1170,7 @@ Trust information may include:
 
 The user remains the authority for granting elevated permissions.
 
-13.2 Agent Trust Assessment
+### 13.2 Agent Trust Assessment
 
 Develop controlled behavioural test scenarios.
 
@@ -1190,7 +1190,7 @@ Store assessment conditions and results.
 
 An assessment is not a guarantee of safety.
 
-13.3 Accountable Action Ledger
+### 13.3 Accountable Action Ledger
 
 Create an append-only, integrity-protected record of important governance and action events.
 
@@ -1209,7 +1209,7 @@ Use cryptographic integrity mechanisms and independently verifiable records wher
 
 Protect signing keys and define recovery and rotation procedures.
 
-13.4 Emergency controls
+### 13.4 Emergency controls
 
 Provide:
 
@@ -1222,7 +1222,7 @@ Provide:
 
 The emergency mechanism must be tested against failure conditions.
 
-13.5 Anomaly alerts
+### 13.5 Anomaly alerts
 
 Start with deterministic alerts for:
 
@@ -1236,7 +1236,7 @@ Start with deterministic alerts for:
 
 Advanced behavioural analysis may follow.
 
-13.6 Integrity and evidence
+### 13.6 Integrity and evidence
 
 Use suitable mechanisms for:
 
@@ -1250,7 +1250,7 @@ Use suitable mechanisms for:
 
 Do not promise that cryptography makes a compromised device or stolen key trustworthy.
 
-Stage 8 exit criteria
+### Stage 8 exit criteria
 
 - Audit records are independently verifiable within their stated trust assumptions.
 - Agent permissions and activity can be inspected.
@@ -1264,12 +1264,12 @@ Deliverable: A governed and accountable agent environment.
 
 ---
 
-14. Stage 9: Complete Product Surfaces and Portability
+## 14. Stage 9: Complete Product Surfaces and Portability
 
 Priority: Product completion
 Status: Not complete.
 
-14.1 Android experience
+### 14.1 Android experience
 
 Deliver a dependable Android application with:
 
@@ -1283,7 +1283,7 @@ Deliver a dependable Android application with:
 - Appropriate device security.
 - Offline operation where applicable.
 
-14.2 Desktop companion
+### 14.2 Desktop companion
 
 Provide a desktop surface for:
 
@@ -1294,7 +1294,7 @@ Provide a desktop surface for:
 - Secure local execution boundaries.
 - Portable archive operations.
 
-14.3 Web interface
+### 14.3 Web interface
 
 Retain web access for:
 
@@ -1306,7 +1306,7 @@ Retain web access for:
 
 Web access must not imply that a browser page can run a persistent local server or provide capabilities that browsers do not support.
 
-14.4 Portable personal context
+### 14.4 Portable personal context
 
 Users must be able to export:
 
@@ -1321,7 +1321,7 @@ Users must be able to export:
 
 The format must remain understandable and useful independently of GREGOIR.
 
-14.5 Backup and recovery
+### 14.5 Backup and recovery
 
 Establish reliable backup and restore across supported platforms.
 
@@ -1339,7 +1339,7 @@ Define:
 
 Encrypted synchronisation is not a prerequisite for a trustworthy local product and must not be introduced without a complete security and key-recovery design.
 
-Stage 9 exit criteria
+### Stage 9 exit criteria
 
 - Supported platforms provide coherent access to the same personal context.
 - Portable export and import work across supported environments.
@@ -1351,7 +1351,7 @@ Deliverable: A complete multi-surface GREGOIR product.
 
 ---
 
-15. Stage 10: Extended Capabilities
+## 15. Stage 10: Extended Capabilities
 
 These are extensions of the core product, not prerequisites for declaring the core governance system complete.
 
@@ -1374,11 +1374,11 @@ Passive continuous recording is not a default product direction.
 
 ---
 
-16. Verification and Quality Requirements
+## 16. Verification and Quality Requirements
 
 Every stage must have an explicit verification plan.
 
-16.1 Automated testing
+### 16.1 Automated testing
 
 Retain and expand:
 
@@ -1393,7 +1393,7 @@ Retain and expand:
 - Protocol conformance tests.
 - Agent behaviour tests.
 
-16.2 Data integrity
+### 16.2 Data integrity
 
 Test:
 
@@ -1409,7 +1409,7 @@ Test:
 - Deletion and re-import.
 - Schema migration and rollback.
 
-16.3 Governance security
+### 16.3 Governance security
 
 Test:
 
@@ -1426,7 +1426,7 @@ Test:
 - External service failures.
 - Emergency suspension.
 
-16.4 Real-world evaluation
+### 16.4 Real-world evaluation
 
 The evaluation corpus must grow from actual usage and imported information when those become available.
 
@@ -1443,7 +1443,7 @@ Measure rather than assume:
 - Revocation effectiveness.
 - Recovery reliability.
 
-16.5 Verification rule
+### 16.5 Verification rule
 
 No feature is complete merely because its happy path works.
 
@@ -1451,7 +1451,7 @@ Failure, denial, interruption, recovery and misuse cases must be considered wher
 
 ---
 
-17. Development Workflow
+## 17. Development Workflow
 
 The implementation process must remain practical and verifiable.
 
@@ -1481,7 +1481,7 @@ Do not claim that Vercel deployed successfully unless that deployment has actual
 
 ---
 
-18. Scope and Priority Rules
+## 18. Scope and Priority Rules
 
 When deciding what to build next, use this order:
 
@@ -1505,11 +1505,11 @@ Avoid adding infrastructure before there is a demonstrated requirement.
 
 ---
 
-19. Definition of Core Product Completion
+## 19. Definition of Core Product Completion
 
 GREGOIR's core product is not complete until all of the following can be demonstrated.
 
-Personal vault
+#### Personal vault
 
 1. The user can import supported AI conversation histories and other supported records.
 2. Original information and relevant structure are preserved.
@@ -1518,7 +1518,7 @@ Personal vault
 5. Integrity failures are detected.
 6. Backup and recovery are reliable.
 
-Evidence-backed knowledge
+#### Evidence-backed knowledge
 
 7. Candidate memories can be generated from supported records.
 8. The user can approve, reject and amend proposed memories.
@@ -1528,7 +1528,7 @@ Evidence-backed knowledge
 12. Deleted memories do not silently return.
 13. Personal questions receive evidence-backed answers or honest abstention.
 
-Context governance
+#### Context governance
 
 14. Compatible AI systems can access approved personal context.
 15. Different connections can have different Context Contracts.
@@ -1536,7 +1536,7 @@ Context governance
 17. Disclosures are recorded.
 18. Users can inspect and revoke access.
 
-Action governance
+#### Action governance
 
 19. Users can define Action Contracts.
 20. Agents can only perform operations permitted by their contracts through supported enforcement paths.
@@ -1544,7 +1544,7 @@ Action governance
 22. Expired and revoked permissions are denied.
 23. Execution outcomes are recorded and distinguishable from requests and approvals.
 
-Trust and accountability
+#### Trust and accountability
 
 24. Users can inspect agent identity and granted authority.
 25. Behavioural assessments can be run and their limitations understood.
@@ -1552,7 +1552,7 @@ Trust and accountability
 27. Emergency controls can suspend supported agent activity.
 28. Defined policy violations and unusual activity can be identified.
 
-Portability and platform
+#### Portability and platform
 
 29. The core engine is not dependent on a single user interface.
 30. Supported platform surfaces can access the same governed personal context.
@@ -1563,7 +1563,7 @@ A checklist item is complete only when its behaviour has been demonstrated and v
 
 ---
 
-20. Final Governing Principle
+## 20. Final Governing Principle
 
 The purpose of this roadmap is not to build the largest possible AI platform.
 
