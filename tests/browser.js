@@ -9510,24 +9510,39 @@ async function run() {
       await page.locator('#archive-detail').isVisible(),
       true
     );
+    
+    assert.strictEqual(
+      (await page.locator('#archive-detail-title').textContent()).trim(),
+      'Archive browser test'
+    );
+
+    assert.strictEqual(
+      await page.locator('.archive-conversation-open').count(),
+      1
+    );    
 
     await page.locator('#archive-participant-name').fill('Alex');
     await page.locator('#archive-participant-kind').selectOption('third_party');
     await page.locator('#archive-participant-submit').click();
 
-    await page.waitForFunction(function () {
+    await page.waitForFunction(function() {
       var data = JSON.parse(localStorage.getItem('mopapa.v1'));
       var select = document.getElementById('archive-author');
-
+      
       return data &&
         data.conversations &&
         data.conversations[0] &&
         data.conversations[0].participants.length === 1 &&
         select &&
-        Array.prototype.some.call(select.options, function (option) {
+        Array.prototype.some.call(select.options, function(option) {
           return option.value.indexOf('participant:') === 0;
         });
     });
+    
+    assert.strictEqual(
+      (await page.locator('.archive-participant').first().textContent()).trim(),
+      'Alex · third party'
+    );
 
     var participantId = await page.evaluate(function () {
       var data = JSON.parse(localStorage.getItem('mopapa.v1'));
@@ -9552,6 +9567,16 @@ async function run() {
         data.messages &&
         data.messages.length === 1;
     });
+
+    assert.strictEqual(
+      await page.locator('.archive-message-text').count(),
+      1
+    );
+
+    assert.strictEqual(
+      await page.locator('.archive-message-text').first().textContent(),
+      exactText
+    );
 
     var saved = await savedData(page);
 
