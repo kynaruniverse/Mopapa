@@ -29,14 +29,15 @@ This section records significant verification milestones. It is not a live repos
 
 The current commit, workflow status and test results must be checked directly in GitHub Actions. They must not be inferred from this document.
 
-Milestone| Recorded evidence
-Repository-wide audit verification baseline| Commit "673721727f0f35b6a214b82fc5b30b434b859250"; main CI run #821 passed JavaScript syntax checks, 823/823 unit tests, 16/16 structured scenarios and 105/105 browser tests. Firefox disposable storage benchmark completed.
-Multi-tab safety implementation checkpoint| Commit "feb3f3a92d4f8e49db038bebe0e7c2d74cc5e75a", verified by main CI run #817.
-Portable archive independent validation| Run #11 passed on 15 December 2026 against repository commit "36cd60aeef7448a8e57d6d105d950418edb0f409".
-Validated portable archive package SHA-256| "3d887eb79e54a83773716baf6b6fff39a63eddae5f8858b58fac96eabb247fee"
-Named Ask evaluation tests| 33/33 passed at the recorded evaluation checkpoint.
-Semantic source-support checks| 64/64 returned sources passed at the recorded evaluation checkpoint.
-Real ChatGPT export inspection| Not completed; the previously reported 233-file export has not been supplied for verified inspection.
+| Milestone | Recorded evidence |
+|---|---|
+| Repository-wide audit verification baseline | Commit `673721727f0f35b6a214b82fc5b30b434b859250`; main CI run #821 passed JavaScript syntax checks, 823/823 unit tests, 16/16 structured scenarios and 105/105 browser tests. Firefox disposable storage benchmark completed. |
+| Multi-tab safety implementation checkpoint | Commit `feb3f3a92d4f8e49db038bebe0e7c2d74cc5e75a`, verified by main CI run #817. |
+| Portable archive independent validation | Run #11 passed on 15 December 2026 against repository commit `36cd60aeef7448a8e57d6d105950418edb0f409`. |
+| Validated portable archive package SHA-256 | `3d887eb79e54a83773716baf6b6fff39a63eddae5f8858b58fac96eabb247fee` |
+| Named Ask evaluation tests | 33/33 passed at the recorded evaluation checkpoint. |
+| Semantic source-support checks | 64/64 returned sources passed at the recorded evaluation checkpoint. |
+| Real ChatGPT export inspection | Not completed; the previously reported 233-file export has not been supplied for verified inspection. |
 
 These records establish the outcomes of the named checkpoints only. They do not claim that the recorded commit or workflow is the latest repository state.
 

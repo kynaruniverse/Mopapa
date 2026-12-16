@@ -695,18 +695,18 @@ This historical checkpoint verifies the results listed above only. It does not e
 
 Every meaningful implementation batch should:
 
-GitHub Actions is the authoritative live record of verification for the current repository commit. Static documentation must not attempt to mirror the latest repository HEAD, workflow run number or changing test totals.
-
-The completion checklist records significant verification milestones only. A milestone should be recorded when it establishes meaningful implementation behaviour, a completed engineering stage, an important security or integrity property, or independently verified conformance.
-
-Routine documentation-only pushes, formatting changes and ordinary maintenance commits do not require checklist updates. During active development, the exact pushed commit and its relevant Actions run must still be inspected before an implementation batch is marked verified. This verification activity does not require a permanent documentation entry for every push.
-
 1. Add or update regression tests.
 2. Run relevant local or browser checks available to the project.
 3. Be pushed to GitHub.
 4. Be checked against the resulting Actions run.
 5. Be inspected for unintended changes.
 6. Be marked verified only after the relevant checks pass.
+
+GitHub Actions is the authoritative live record of verification for the current repository commit. Static documentation must not attempt to mirror the latest repository HEAD, workflow run number or changing test totals.
+
+The completion checklist records significant verification milestones only. A milestone should be recorded when it establishes meaningful implementation behaviour, a completed engineering stage, an important security or integrity property, or independently verified conformance.
+
+Routine documentation-only pushes, formatting changes and ordinary maintenance commits do not require checklist updates. During active development, the exact pushed commit and its relevant Actions run must still be inspected before an implementation batch is marked verified. This verification activity does not require a permanent documentation entry for every push.
 
 A passing test suite does not prove untested security, privacy or recovery properties.
 
