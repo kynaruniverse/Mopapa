@@ -9800,6 +9800,28 @@ async function run() {
 
     assert.strictEqual(afterDuplicate.conversations.length, 1);
     assert.strictEqual(afterDuplicate.messages.length, 2);
+
+    assert.strictEqual(
+      await fileInput.evaluate(function (input) {
+        return input.value;
+      }),
+      '',
+      'A rejected duplicate import should clear the selected filename'
+    );
+
+    await fileInput.setInputFiles(file);
+
+    await page.waitForFunction(function () {
+      var summary = document.getElementById('archive-import-summary');
+
+      return summary &&
+        summary.textContent.indexOf('already been imported') !== -1;
+    });
+
+    var afterRetry = await savedData(page);
+
+    assert.strictEqual(afterRetry.conversations.length, 1);
+    assert.strictEqual(afterRetry.messages.length, 2);
   });
 
   await check('cancelling a pending ChatGPT archive import prevents a stale file read from reopening its preview', async function (page) {

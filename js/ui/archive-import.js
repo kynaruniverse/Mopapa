@@ -53,6 +53,7 @@ Mopapa.archiveImportUI = (function () {
 
     function showImportFailure(message) {
       pendingImport = null;
+      $('archive-import-file').value = '';
       $('archive-import-preview').hidden = false;
       $('archive-import-summary').textContent = message;
       $('archive-import-warning').hidden = true;
@@ -90,8 +91,6 @@ Mopapa.archiveImportUI = (function () {
         showImportFailure(
           'This file is larger than the 100 MB import limit. No data was changed.'
         );
-        $('archive-import-confirm').hidden = true;
-        event.target.value = '';
         return;
       }
 
@@ -110,7 +109,6 @@ Mopapa.archiveImportUI = (function () {
         showImportFailure(
           'This browser could not open the selected file.'
         );
-        $('archive-import-confirm').hidden = true;
         return;
       }
 
@@ -128,7 +126,6 @@ Mopapa.archiveImportUI = (function () {
             parsed.reason +
             '). No archive data was changed.'
           );
-          $('archive-import-confirm').hidden = true;
           setStatus('Import rejected. No archive data was changed.');
           return;
         }
@@ -175,7 +172,6 @@ Mopapa.archiveImportUI = (function () {
             ' conversation' + (duplicateCount === 1 ? '' : 's') +
             ', but all of them have already been imported. Nothing was changed.'
           );
-          $('archive-import-confirm').hidden = true;
           setStatus('No new conversations to import.');
           return;
         }
@@ -207,7 +203,6 @@ Mopapa.archiveImportUI = (function () {
                   : 'inspection-failed') +
                 '). No archive data was changed.'
               );
-              $('archive-import-confirm').hidden = true;
               setStatus('Import validation failed.');
               return;
             }
@@ -274,7 +269,6 @@ Mopapa.archiveImportUI = (function () {
               'The import preview could not be verified. ' +
               'No archive data was changed.'
             );
-            $('archive-import-confirm').hidden = true;
             setStatus('Import validation failed.');
           });
       };
@@ -285,7 +279,6 @@ Mopapa.archiveImportUI = (function () {
         showImportFailure(
           'The selected file could not be read. No archive data was changed.'
         );
-        $('archive-import-confirm').hidden = true;
         setStatus('File reading failed.');
       };
 
@@ -295,7 +288,6 @@ Mopapa.archiveImportUI = (function () {
         showImportFailure(
           'The selected file could not be read. No archive data was changed.'
         );
-        $('archive-import-confirm').hidden = true;
         setStatus('File reading failed.');
       }
     }
