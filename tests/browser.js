@@ -12804,6 +12804,258 @@ async function run() {
     await lockTest.context.close();
   }
 
+
+  await check('GREGOIR dataset bootstrap persists across reopening and resolves concurrent initialisation', async function (page) {
+    var result = await page.evaluate(async function () {
+      var databaseName =
+        'gregoir-dataset-bootstrap-test-' +
+        Date.now() +
+        '-' +
+        Math.floor(Math.random() * 1000000);
+
+      var firstRepository = null;
+      var secondRepository = null;
+      var reopenedRepository = null;
+      var outcome = null;
+
+      async function deleteDatabase() {
+        await new Promise(function (resolve, reject) {
+          var request = window.indexedDB.deleteDatabase(
+            databaseName
+          );
+
+          request.onsuccess = resolve;
+
+          request.onerror = function () {
+            reject(
+              request.error ||
+              new Error('Test database deletion failed')
+            );
+          };
+
+          request.onblocked = function () {
+            reject(
+              new Error('Test database deletion was blocked')
+            );
+          };
+        });
+      }
+
+      function createRepository() {
+        return window.Mopapa.vaultDomainRepository.create(
+          window.Mopapa.indexedDBDomainRepository.create(
+            window,
+            {
+              databaseName: databaseName
+            }
+          )
+        );
+      }
+
+      try {
+        firstRepository = createRepository();
+        secondRepository = createRepository();
+
+        await Promise.all([
+          firstRepository.open(),
+          secondRepository.open()
+        ]);
+
+        var firstBootstrap =
+          window.Mopapa.vaultDatasetBootstrap.create(
+            firstRepository
+          );
+
+        var secondBootstrap =
+          window.Mopapa.vaultDatasetBootstrap.create(
+            secondRepository
+          );
+
+        var concurrentResults = await Promise.all([
+          firstBootstrap.initialise(),
+          secondBootstrap.initialise()
+        ]);
+
+        if (
+          !concurrentResults[0].ok ||
+          !concurrentResults[1].ok
+        ) {
+          throw new Error(
+            'Concurrent dataset initialisation did not succeed'
+          );
+        }
+
+        if (
+          concurrentResults[0].datasetId !==
+          concurrentResults[1].datasetId
+        ) {
+          throw new Error(
+            'Concurrent initialisation produced different dataset IDs'
+          );
+        }
+
+        if (
+          concurrentResults.filter(function (item) {
+            return item.created === true;
+          }).length !== 1
+        ) {
+          throw new Error(
+            'Concurrent initialisation did not create exactly one manifest'
+          );
+        }
+
+        var manifest = await firstRepository.get(
+          'system',
+          'dataset-manifest'
+        );
+
+        if (
+          !manifest.record ||
+          manifest.record.datasetId !==
+            concurrentResults[0].datasetId
+        ) {
+          throw new Error(
+            'The persisted dataset manifest is incorrect'
+          );
+        }
+
+        var datasetId = manifest.record.datasetId;
+
+        await Promise.all([
+          firstRepository.close(),
+          secondRepository.close()
+        ]);
+
+        firstRepository = null;
+        secondRepository = null;
+
+        reopenedRepository = createRepository();
+
+        await reopenedRepository.open();
+
+        var reopenedBootstrap =
+          window.Mopapa.vaultDatasetBootstrap.create(
+            reopenedRepository
+          );
+
+        var reopenedResult =
+          await reopenedBootstrap.initialise();
+
+        if (
+          !reopenedResult.ok ||
+          reopenedResult.created !== false ||
+          reopenedResult.datasetId !== datasetId
+        ) {
+          throw new Error(
+            'Dataset identity did not persist across reopening'
+          );
+        }
+
+        var currentManifest = await reopenedRepository.get(
+          'system',
+          'dataset-manifest'
+        );
+
+        var unsupportedVersion = Object.assign(
+          {},
+          currentManifest.record,
+          {
+            dataModelVersion: 2
+          }
+        );
+
+        var updated = await reopenedRepository.commitBatch({
+          operations: [{
+            type: 'update',
+            collection: 'system',
+            id: 'dataset-manifest',
+            expectedRevision: currentManifest.revision,
+            record: unsupportedVersion
+          }]
+        });
+
+        if (!updated.ok) {
+          throw new Error(
+            'Could not prepare the unsupported-version test'
+          );
+        }
+
+        var unsupportedResult =
+          await reopenedBootstrap.initialise();
+
+        if (
+          unsupportedResult.ok !== false ||
+          unsupportedResult.reason !==
+            'unsupported-data-model-version'
+        ) {
+          throw new Error(
+            'Unsupported data-model version was not rejected'
+          );
+        }
+
+        outcome = {
+          concurrentInitialisation: true,
+          exactlyOneManifestCreated: true,
+          matchingDatasetIds: true,
+          persistedAcrossReopen: true,
+          unsupportedVersionRejected: true,
+          datasetId: datasetId
+        };
+      } finally {
+        if (firstRepository) {
+          await firstRepository.close();
+        }
+
+        if (secondRepository) {
+          await secondRepository.close();
+        }
+
+        if (reopenedRepository) {
+          await reopenedRepository.close();
+        }
+
+        await deleteDatabase();
+      }
+
+      return outcome;
+    });
+
+    assert.strictEqual(
+      result.concurrentInitialisation,
+      true
+    );
+
+    assert.strictEqual(
+      result.exactlyOneManifestCreated,
+      true
+    );
+
+    assert.strictEqual(
+      result.matchingDatasetIds,
+      true
+    );
+
+    assert.strictEqual(
+      result.persistedAcrossReopen,
+      true
+    );
+
+    assert.strictEqual(
+      result.unsupportedVersionRejected,
+      true
+    );
+
+    assert.strictEqual(
+      typeof result.datasetId,
+      'string'
+    );
+
+    assert.strictEqual(
+      result.datasetId.length,
+      36
+    );
+  });
+
   try {
     await runStorageBenchmark();
     await runArchiveBenchmark();
