@@ -71,6 +71,7 @@ Mopapa.archiveImportUI = (function () {
     }
 
     function readImportFile(event) {
+      var token = ++importReadToken;
       var file = event.target.files && event.target.files[0];
 
       hideImportPreview();
@@ -94,7 +95,6 @@ Mopapa.archiveImportUI = (function () {
         return;
       }
 
-      var token = ++importReadToken;
       var reader;
 
       setStatus('Reading the export locally…');
@@ -191,8 +191,11 @@ Mopapa.archiveImportUI = (function () {
           }
         };
 
-        options.getArchiveService()
-          .inspectConversationImport(batch)
+        Promise.resolve()
+          .then(function () {
+            return options.getArchiveService()
+              .inspectConversationImport(batch);
+          })
           .then(function (inspection) {
             if (token !== importReadToken) return;
 

@@ -10040,6 +10040,175 @@ async function run() {
     );
   });
 
+
+  await check('selecting no replacement file invalidates a pending ChatGPT archive read', async function (page) {
+    await page.locator('#archive-enable').click();
+
+    await page.waitForFunction(function () {
+      var element = document.getElementById('archive-ready');
+      return element && !element.hidden;
+    });
+
+    await page.evaluate(function () {
+      window.__pendingArchiveFileReader = null;
+
+      window.FileReader = function () {
+        window.__pendingArchiveFileReader = this;
+
+        this.readAsText = function () {};
+      };
+    });
+
+    await page.locator('#archive-import-file').setInputFiles({
+      name: 'first-pending-import.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from('[]')
+    });
+
+    await page.waitForFunction(function () {
+      return window.__pendingArchiveFileReader &&
+        typeof window.__pendingArchiveFileReader.onload === 'function';
+    });
+
+    await page.evaluate(function () {
+      var input = document.getElementById('archive-import-file');
+
+      input.value = '';
+      input.dispatchEvent(new Event('change', {
+        bubbles: true
+      }));
+    });
+
+    var afterEmptySelection = await page.evaluate(function () {
+      return {
+        previewHidden:
+          document.getElementById('archive-import-preview').hidden,
+        summary:
+          document.getElementById('archive-import-summary').textContent
+      };
+    });
+
+    assert.strictEqual(afterEmptySelection.previewHidden, true);
+    assert.strictEqual(afterEmptySelection.summary, '');
+
+    await page.evaluate(function () {
+      var reader = window.__pendingArchiveFileReader;
+
+      reader.result = '[]';
+      reader.onload();
+    });
+
+    var afterStaleRead = await page.evaluate(function () {
+      return {
+        previewHidden:
+          document.getElementById('archive-import-preview').hidden,
+        summary:
+          document.getElementById('archive-import-summary').textContent,
+        status:
+          document.getElementById('archive-status').textContent
+      };
+    });
+
+    assert.strictEqual(afterStaleRead.previewHidden, true);
+    assert.strictEqual(afterStaleRead.summary, '');
+
+    var saved = await savedData(page);
+
+    assert.strictEqual((saved.conversations || []).length, 0);
+    assert.strictEqual((saved.messages || []).length, 0);
+  });
+
+  await check('synchronous archive import inspection errors are handled safely', async function (page) {
+    await page.locator('#archive-enable').click();
+
+    await page.waitForFunction(function () {
+      var element = document.getElementById('archive-ready');
+      return element && !element.hidden;
+    });
+
+    await page.evaluate(function () {
+      window.Mopapa.archiveService.inspectConversationImport =
+        function () {
+          throw new Error('Simulated synchronous inspection failure');
+        };
+    });
+
+    var exportData = [{
+      id: 'sync-inspection-failure-conversation',
+      title: 'Synchronous inspection failure test',
+      mapping: {
+        user_node: {
+          id: 'user_node',
+          parent: null,
+          children: ['assistant_node'],
+          message: {
+            id: 'sync-inspection-user',
+            author: { role: 'user' },
+            create_time: 1760000001,
+            content: {
+              content_type: 'text',
+              parts: ['Test user message']
+            }
+          }
+        },
+        assistant_node: {
+          id: 'assistant_node',
+          parent: 'user_node',
+          children: [],
+          message: {
+            id: 'sync-inspection-assistant',
+            author: { role: 'assistant' },
+            create_time: 1760000002,
+            content: {
+              content_type: 'text',
+              parts: ['Test assistant message']
+            }
+          }
+        }
+      }
+    }];
+
+    await page.locator('#archive-import-file').setInputFiles({
+      name: 'sync-inspection-failure.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(exportData))
+    });
+
+    await page.waitForFunction(function () {
+      var status = document.getElementById('archive-status');
+
+      return status &&
+        status.textContent.indexOf('Import validation failed') !== -1;
+    });
+
+    var result = await page.evaluate(function () {
+      return {
+        previewHidden:
+          document.getElementById('archive-import-preview').hidden,
+        summary:
+          document.getElementById('archive-import-summary').textContent,
+        confirmHidden:
+          document.getElementById('archive-import-confirm').hidden,
+        status:
+          document.getElementById('archive-status').textContent
+      };
+    });
+
+    assert.strictEqual(result.previewHidden, false);
+    assert.ok(
+      result.summary.indexOf('preview could not be verified') !== -1
+    );
+    assert.strictEqual(result.confirmHidden, true);
+    assert.ok(
+      result.status.indexOf('Import validation failed') !== -1
+    );
+
+    var saved = await savedData(page);
+
+    assert.strictEqual((saved.conversations || []).length, 0);
+    assert.strictEqual((saved.messages || []).length, 0);
+  });
+
   await check('invalid schema v3 archive is rejected without replacing current data', async function (page) {
     await saveText(page, 'Existing data must survive invalid archive');
 
