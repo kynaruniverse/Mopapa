@@ -13056,6 +13056,216 @@ async function run() {
     );
   });
 
+  await check('GREGOIR vault initialisation manages a real IndexedDB repository lifecycle', async function (page) {
+    var result = await page.evaluate(async function () {
+      var databaseName =
+        'gregoir-vault-initialization-test-' +
+        Date.now() +
+        '-' +
+        Math.floor(Math.random() * 1000000);
+
+      var repository = null;
+      var service = null;
+      var outcome = null;
+
+      async function deleteDatabase() {
+        await new Promise(function (resolve, reject) {
+          var request = window.indexedDB.deleteDatabase(
+            databaseName
+          );
+
+          request.onsuccess = resolve;
+
+          request.onerror = function () {
+            reject(
+              request.error ||
+              new Error('Test database deletion failed')
+            );
+          };
+
+          request.onblocked = function () {
+            reject(
+              new Error('Test database deletion was blocked')
+            );
+          };
+        });
+      }
+
+      try {
+        repository =
+          window.Mopapa.vaultDomainRepository.create(
+            window.Mopapa.indexedDBDomainRepository.create(
+              window,
+              {
+                databaseName: databaseName
+              }
+            )
+          );
+
+        service =
+          window.Mopapa.vaultInitialization.create(
+            repository,
+            window
+          );
+
+        var first = await service.initialise();
+
+        if (
+          !first.ok ||
+          !first.dataset.ok ||
+          first.dataset.created !== true
+        ) {
+          throw new Error(
+            'Initialisation did not create the dataset'
+          );
+        }
+
+        var manifest = await repository.get(
+          'system',
+          'dataset-manifest'
+        );
+
+        if (
+          !manifest.record ||
+          manifest.record.datasetId !== first.dataset.datasetId
+        ) {
+          throw new Error(
+            'The dataset manifest was not persisted'
+          );
+        }
+
+        var repeated = await service.initialise();
+
+        if (
+          repeated !== first ||
+          repeated.dataset.datasetId !== first.dataset.datasetId
+        ) {
+          throw new Error(
+            'Repeated initialisation did not reuse the ready result'
+          );
+        }
+
+        await service.close();
+
+        var closedOperationRejected = false;
+
+        try {
+          await repository.get(
+            'system',
+            'dataset-manifest'
+          );
+        } catch (error) {
+          closedOperationRejected = /not open/.test(
+            error.message
+          );
+        }
+
+        if (!closedOperationRejected) {
+          throw new Error(
+            'Repository operations remained available after closure'
+          );
+        }
+
+        var reopened = await service.initialise();
+
+        if (
+          !reopened.ok ||
+          reopened.dataset.created !== false ||
+          reopened.dataset.datasetId !== first.dataset.datasetId
+        ) {
+          throw new Error(
+            'Reopening did not reuse the persisted dataset'
+          );
+        }
+
+        manifest = await repository.get(
+          'system',
+          'dataset-manifest'
+        );
+
+        var unsupported = Object.assign(
+          {},
+          manifest.record,
+          {
+            dataModelVersion: 2
+          }
+        );
+
+        var updated = await repository.commitBatch({
+          operations: [{
+            type: 'update',
+            collection: 'system',
+            id: 'dataset-manifest',
+            expectedRevision: manifest.revision,
+            record: unsupported
+          }]
+        });
+
+        if (!updated.ok) {
+          throw new Error(
+            'Could not prepare unsupported-version verification'
+          );
+        }
+
+        await service.close();
+
+        var rejected = await service.initialise();
+
+        if (
+          rejected.ok !== false ||
+          rejected.reason !== 'unsupported-data-model-version'
+        ) {
+          throw new Error(
+            'Unsupported data-model version was not rejected'
+          );
+        }
+
+        var failureClosedRepository = false;
+
+        try {
+          await repository.get(
+            'system',
+            'dataset-manifest'
+          );
+        } catch (error) {
+          failureClosedRepository = /not open/.test(
+            error.message
+          );
+        }
+
+        if (!failureClosedRepository) {
+          throw new Error(
+            'Repository was not closed after failed initialisation'
+          );
+        }
+
+        outcome = {
+          created: true,
+          repeatedInitialisation: true,
+          explicitClose: true,
+          reopenedExistingDataset: true,
+          unsupportedVersionRejected: true,
+          failureClosedRepository: true
+        };
+      } finally {
+        if (service) {
+          await service.close();
+        }
+
+        await deleteDatabase();
+      }
+
+      return outcome;
+    });
+
+    assert.strictEqual(result.created, true);
+    assert.strictEqual(result.repeatedInitialisation, true);
+    assert.strictEqual(result.explicitClose, true);
+    assert.strictEqual(result.reopenedExistingDataset, true);
+    assert.strictEqual(result.unsupportedVersionRejected, true);
+    assert.strictEqual(result.failureClosedRepository, true);
+  });
+
   try {
     await runStorageBenchmark();
     await runArchiveBenchmark();
