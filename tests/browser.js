@@ -9835,6 +9835,18 @@ async function run() {
         typeof window.__pendingArchiveFileReader.onload === 'function';
     });
 
+    var duringRead = await page.evaluate(function () {
+      return {
+        previewVisible:
+          !document.getElementById('archive-import-preview').hidden,
+        confirmHidden:
+          document.getElementById('archive-import-confirm').hidden
+      };
+    });
+
+    assert.strictEqual(duringRead.previewVisible, true);
+    assert.strictEqual(duringRead.confirmHidden, true);
+
     await page.locator('#archive-import-cancel').click();
 
     var afterCancel = await page.evaluate(function () {

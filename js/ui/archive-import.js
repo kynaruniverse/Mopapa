@@ -99,6 +99,11 @@ Mopapa.archiveImportUI = (function () {
 
       setStatus('Reading the export locally…');
 
+      $('archive-import-preview').hidden = false;
+      $('archive-import-summary').textContent =
+        'Reading the selected export locally…';
+      $('archive-import-confirm').hidden = true;
+
       try {
         reader = new FileReader();
       } catch (error) {
