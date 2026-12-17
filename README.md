@@ -159,7 +159,7 @@ The implementation and its tests determine what is actually working. A documente
 - Apply least-privilege access.
 - Separate information access from action authority.
 - Make revocation and failure behaviour explicit.
-- Preserve existing data and functionality during migration.
+- Preserve useful existing functionality, but do not allow legacy data or compatibility requirements to constrain a better architecture.
 - Test security, integrity and failure cases, not just successful workflows.
 - Avoid paid APIs, subscriptions and hosted inference as mandatory dependencies.
 - Prefer measurable implementation progress over speculative features.

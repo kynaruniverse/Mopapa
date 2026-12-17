@@ -23,29 +23,37 @@ A documented proposal is not an implemented capability.
 
 A successful test suite does not establish guarantees beyond the behaviour it actually tests.
 
+
 ## 2. Current Application Architecture
 
 The existing application is a client-side application built with vanilla JavaScript, HTML and CSS.
 
-Current characteristics:
+Current implementation characteristics:
 
 - No application bundler.
 - No production package installation requirement.
 - JavaScript organised into ordered script files.
 - IIFE-based modules.
-- Existing functionality exposed through "window.Mopapa".
-- Script loading order controlled by "index.html".
-- Primary persistence still uses browser "localStorage".
-- Existing primary storage key: "mopapa.v1".
+- Existing functionality exposed through `window.Mopapa`.
+- Script loading order controlled by `index.html`.
+- Primary persistence still uses browser `localStorage`.
+- Existing primary storage key: `mopapa.v1`.
 - Current application data model: schema version 3.
 
-The product name is GREGOIR. The existing namespace and storage key remain unchanged for compatibility.
+These are facts about the existing implementation, not permanent architectural requirements.
 
-Do not rename them as part of documentation or branding work.
+The product name is GREGOIR. The predecessor namespace, storage keys, database names and branding do not constrain the new architecture.
 
-Do not introduce a framework, build system or dependency merely to reorganise existing code.
+The user has explicitly authorised discarding all existing application data if doing so produces a substantially better implementation. There is no requirement to preserve the legacy schema, migrate legacy records, maintain backwards compatibility or retain obsolete code solely for historical continuity.
 
-Any architectural replacement must be justified by a demonstrated requirement and a safe migration plan.
+Useful existing functionality, validated algorithms, research and tests should be retained where they support GREGOIR. Existing implementation details must not be retained merely because they already exist.
+
+Legacy persistence must remain isolated and inactive once its replacement is ready. Do not delete or disable it before the replacement has passed its required tests.
+
+Any internal rename must still be deliberate and tested. Avoid blind global replacements that could damage unrelated identifiers, fixtures or specifications.
+
+Do not introduce a framework, build system or dependency merely to reorganise existing code. Introduce tooling only when it materially improves the reliability, security or maintainability of the product.
+
 
 ## 3. Main Code Areas
 
@@ -245,119 +253,186 @@ The repository is loaded by "index.html", but it is not the live application's p
 
 This domain repository is a separate technical foundation. Do not conflate it with "js/store/archive-repository.js", the Promise-based archive service, or the synchronous LocalStorage-backed production store.
 
-### 4.5 Why a direct replacement is unsafe
 
-The existing store is synchronous.
+### 4.5 Required application transition
 
-IndexedDB is asynchronous.
+The live application currently depends on synchronous LocalStorage operations. The intended production architecture is asynchronous.
 
-The existing application depends on immediate results from operations including:
+The transition must replace the persistence assumptions throughout the application rather than disguise asynchronous operations behind synchronous interfaces.
 
-- "load()".
-- "save()".
-- "saveError()".
-- Archive creation and update operations.
-- Import and restore operations.
-- Recovery and rollback operations.
+The application must use explicit asynchronous domain services for:
 
-A direct replacement would change the timing and error semantics of these operations.
+- Initialisation and hydration.
+- Record creation, reading, updating and deletion.
+- Atomic multi-record operations.
+- Import and export.
+- Recovery and restoration.
+- Concurrency and conflict handling.
+- User-visible persistence status.
 
-The transition must include a deliberate redesign of:
+A successful write must not be reported before the underlying repository confirms completion.
 
-- Application startup.
-- Initial data loading.
-- Save lifecycle.
-- Error propagation.
-- Save rollback.
-- Recovery copies.
-- Concurrent writes.
-- Multi-tab behaviour.
-- Archive operations.
-- Import and restore.
-- User-visible recovery status.
+No production feature may continue writing to a retired persistence system after the new system becomes authoritative.
 
-Do not introduce a hybrid architecture in which some operations await persistence while other callers assume it has already completed.
+Do not introduce dual writes or two competing sources of truth.
 
-### 4.6 Storage constraints
+### 4.6 Canonical persistence decisions
 
-Browser "localStorage" is synchronous and quota-limited. It is not a transactional database.
+GREGOIR will use one canonical domain repository contract.
 
-The application currently serialises and stores its main dataset as a single record. This creates scaling and quota concerns as conversation archives grow.
+The contract will be independent of the user interface and storage technology. Platform-specific providers will implement the same documented behaviour and pass shared conformance tests.
 
-Existing conflict handling, validation, recovery and rollback functionality must be assessed from the implementation and tests before being extended.
+The initial architecture is local-first and offline-capable. Mandatory cloud synchronisation, hosted databases and external accounts are excluded.
 
-Rollback and recovery must not be described as universally guaranteed or atomic unless the implementation proves that guarantee.
+The first production provider will be selected only after it passes the repository contract, transaction, failure, recovery, concurrency and realistic workload tests.
 
-## 5. Storage Direction and Migration Requirements
+IndexedDB is the leading browser candidate, not an automatically approved production implementation.
 
-IndexedDB is the leading browser-storage candidate because an isolated implementation and failure tests now exist.
+SQLite is a leading candidate for native and desktop environments. Other providers may be considered only where a demonstrated platform requirement justifies them.
 
-It is not yet approved as a live replacement.
+The archive remains a distinct domain service, but conversations and messages must not require a permanently competing persistence architecture. They must use the canonical repository boundary and the same production persistence authority.
 
-Other platform candidates include:
+### 4.7 Repository requirements
 
-- SQLite for native or desktop environments.
-- SQLite-backed native Android storage.
-- OPFS.
-- SQLite WASM where appropriate.
+The canonical repository must provide:
 
-Evaluate storage against:
+- Stable record identities.
+- Explicit record types and collection boundaries.
+- Validated create, read, update and delete operations.
+- Atomic multi-record transactions where required.
+- Record revisions and optimistic concurrency checks.
+- Explicit, allowlisted indexes.
+- Cursor-based pagination for large collections.
+- Referential integrity where records depend on other records.
+- Defined deletion and supersession behaviour.
+- Consistent error semantics.
+- Reliable close, reopen and failure handling.
+- Shared provider conformance tests.
 
-- Transactional behaviour.
-- Data integrity.
-- Recovery.
-- Large archive imports.
-- Attachments.
-- Query performance.
-- Storage limits.
-- Migration.
-- Portability.
-- Offline operation.
-- Device security.
+Indexes must be deliberately declared. Do not automatically index every record property or duplicate sensitive and large values unnecessarily.
 
-A production migration must include:
+Repository capabilities must be accurately advertised. A provider must not claim durability, cross-context coordination, staged imports or other guarantees that its implementation and tests do not establish.
 
-1. A defined source and destination data model.
-2. Pre-migration validation.
-3. A preserved recovery copy.
-4. A controlled migration process.
-5. Verification of record counts and identities.
-6. Verification of content and relationships.
-7. Defined handling of interrupted migration.
-8. Defined rollback behaviour.
-9. Tests for quota, corruption and transaction failures.
-10. Clear user-visible success and failure states.
+A successful transaction completion is the application's commit boundary. Do not equate this with an absolute physical-disk persistence guarantee.
 
-Do not delete the original data until the new store has been independently verified and the recovery requirements are satisfied.
+Cross-tab and multi-instance writes must have explicit conflict semantics. Conflicts must be detected and surfaced rather than silently overwriting newer records.
 
-## 6. Current Data Model and Archive
+Large imports must support validation and staging before becoming authoritative. An interrupted import must not leave a partially accepted dataset presented as complete.
 
-The current application has a native conversation archive foundation with "conversations" and "messages" collections.
+### 4.8 Data migration and legacy retirement
 
-Other existing application data includes entries, learned information, custom rooms and Ask-related state.
+There is no requirement to migrate the existing schema-v3 dataset into the new architecture.
 
-The proposed collections:
+The old application data may be discarded. A legacy export may be offered as an optional courtesy, but it must not dictate the new architecture or delay implementation.
 
-- "memories"
-- "memorySources"
-- "memoryRelations"
+Do not build permanent compatibility layers, dual-write mechanisms or complex migrations solely to preserve data the user has explicitly authorised us to discard.
 
-must not be treated as a complete, functioning memory-governance system merely because they appear in design work or validation code.
+The retirement sequence is:
 
-Distinguish between:
+1. Establish the canonical domain model and repository contract.
+2. Implement and verify the selected production provider.
+3. Implement domain services and asynchronous application lifecycle.
+4. Move all required application features to the new services.
+5. Verify application behaviour, failure handling, recovery and repository-wide tests.
+6. Confirm that no active production caller depends on the legacy store.
+7. Remove obsolete legacy persistence code, adapters, migration paths and tests only after their responsibilities have been replaced and equivalent or stronger coverage exists.
 
-- Existing production data.
-- Proposed schema.
-- Reserved archive collections.
-- Test fixtures.
-- Imported source records.
-- Approved personal knowledge.
+The old store may remain temporarily as isolated historical code during the transition. It must not remain a second production authority.
 
-The current application data model is schema version 3.
+### 4.9 Backup, recovery and portability
 
-The live conversation archive remains part of the schema-v3 application dataset in "mopapa.v1". The separate IndexedDB archive repository is an isolated implementation and test foundation; it does not change the live data model or establish that migration has occurred.
+Backup and recovery are core vault capabilities.
 
-Schema v4 remains a proposed migration and validation direction, not the production data model.
+The repository and domain services must support independently verifiable exports and controlled restoration.
+
+Import and restore must validate identities, content, relationships and integrity before accepting changes.
+
+Recovery must distinguish a verified successful restore from a partial, rejected or interrupted operation.
+
+Exported data must remain useful independently of GREGOIR.
+
+No external copy may be represented as deleted merely because a local record was deleted.
+
+### 4.10 Production readiness
+
+The persistence architecture is not production-ready until:
+
+- All production reads and writes use the canonical domain services.
+- No synchronous legacy persistence path remains active.
+- Repository conformance tests pass.
+- Transaction and revision behaviour is verified.
+- Concurrency and conflict behaviour is verified.
+- Interrupted imports and failed writes are handled safely.
+- Backup, export and restore are verified.
+- The security model for stored personal information is established.
+- The actual supported platform workload has been measured.
+- The application can operate without paid or hosted dependencies.
+
+The implementation and tests, not this design document, determine when these requirements have been met.
+
+## 5. Canonical Domain Model
+
+GREGOIR's data model must reflect the product's four connected foundations.
+
+It must distinguish original information from knowledge derived from that information and from permissions governing its disclosure or use.
+
+The canonical model must support the following logical domains.
+
+### 5.1 Original source records
+
+Preserve original conversations, messages, documents, attachments, notes, events and other supported information.
+
+Original source material must remain distinguishable from summaries, interpretations and extracted claims.
+
+Source identity, origin, attribution, timestamps and relevant relationships must be retained where available.
+
+### 5.2 Knowledge records
+
+Represent candidate, approved, rejected, corrected, disputed and superseded knowledge.
+
+A knowledge record must retain its provenance and meaningful links to supporting evidence.
+
+It must support temporal validity, uncertainty, contradiction and explicit user decisions.
+
+A derived claim must never silently become an original source record.
+
+### 5.3 Evidence relationships
+
+Evidence relationships must connect knowledge to the source records that support, contradict or qualify it.
+
+The model must allow evidence to be inspected independently of the claim it supports.
+
+Missing or invalid evidence relationships must be detectable.
+
+### 5.4 Governance records
+
+Represent connection identities, permissions, Context Contracts, Action Contracts, approval requests, disclosure records, execution records, revocation and relevant policy decisions.
+
+Context access and action authority must remain distinct.
+
+A connection must not obtain unrestricted access merely because it has authenticated.
+
+### 5.5 System and operational records
+
+Represent dataset identity, schema versions, migrations, integrity checkpoints and other necessary system metadata.
+
+Transient diagnostics and UI state must not be mistaken for permanent personal knowledge.
+
+Audit records must be designed as first-class records with defined integrity and retention behaviour.
+
+### 5.6 Model design rules
+
+The exact physical collections and schemas must be established before production domain migration.
+
+Use stable identifiers, explicit types, schema versions, timestamps, revision metadata and provenance references where appropriate.
+
+Do not create collections merely because they appeared in an earlier proposal or legacy implementation.
+
+Do not add speculative fields or abstractions without a demonstrated domain requirement.
+
+The model must support independent validation and portable export.
+
+The four foundations must use this shared model rather than creating unrelated copies of personal information and permissions.
 
 ## 7. Ask Architecture
 
@@ -556,6 +631,32 @@ Signing-key generation, protection, recovery and rotation must be designed and t
 
 Do not describe an audit ledger as absolutely tamper-proof.
 
+### 11.3 Protection of personal data at rest
+
+Local storage does not automatically provide adequate protection for sensitive personal information.
+
+Before the new production vault is used for substantial personal data, GREGOIR must establish and test a documented threat model and data-protection design.
+
+The design must cover:
+
+- Data exposure through browser profiles, device access and application origins.
+- Encryption of stored personal information where required by the threat model.
+- Encryption-key generation, protection, recovery and rotation.
+- Passphrase and device-authentication options where appropriate.
+- Backup and export protection.
+- Data access by connected AI systems and external integrations.
+- Malicious or compromised same-origin application code.
+- Device loss, theft and account compromise.
+- Recovery when credentials or keys are unavailable.
+
+Use established cryptographic standards and platform security facilities. Do not invent cryptographic algorithms or claim that encryption prevents access by malicious code already executing within an authorised application context.
+
+Encryption must not be introduced without a tested recovery strategy. Losing an encryption key must not be disguised as a recoverable storage error.
+
+The product must explain the limits of its protection accurately.
+
+No mandatory cloud key escrow or paid security service is permitted.
+
 ## 12. Protocol and Interoperability Direction
 
 ### 12.1 MCP
@@ -605,38 +706,55 @@ These are evaluation targets, not a requirement to introduce every standard imme
 
 Do not use a verifiable credential system as a replacement for the main personal memory database.
 
+
 ## 13. Platform Architecture
 
-GREGOIR is intended to support web, desktop and Android surfaces.
+GREGOIR must have one platform-independent domain and governance core.
 
-The core domain and governance logic must not be tied to one user interface.
+The core must not depend on a particular user interface, storage provider, AI model or external service.
 
-Web/PWA
+Platform-specific adapters provide storage, device security, user interface and integration capabilities. They must implement explicit contracts and pass relevant shared conformance tests.
 
-Retain the existing web application as the initial surface.
+### Web and PWA
 
-A browser page must not be assumed to provide persistent local server functionality or capabilities unavailable to browser environments.
+The web application is the initial production surface.
 
-Desktop
+IndexedDB is the leading local repository candidate for web, subject to the production requirements in this document.
 
-A desktop companion may provide:
+Browser limitations must be documented honestly. A browser application must not claim native operating-system capabilities or guarantees it cannot provide.
 
-- Local AI integrations.
-- Local MCP hosting.
-- Vault management.
-- Agent supervision.
-- Controlled local execution boundaries.
-- Portable archive operations.
+### Desktop
 
-Tauri is a candidate, not an automatic decision.
+A desktop application may provide stronger local integration, local MCP hosting, vault management and controlled execution boundaries.
 
-Android
+SQLite is a leading storage candidate.
 
-Android must eventually provide dependable local storage, device security, backup, restore and access to the governed personal context.
+Tauri is a candidate framework, not a predetermined decision.
 
-Capacitor and native Kotlin remain candidates until a technical assessment supports a decision.
+### Android
 
-Do not rewrite the application in Kotlin or Rust before the portable core and storage boundaries are established.
+Android must eventually provide reliable local storage, device security, backup, restoration and access to the same governed personal context.
+
+SQLite-backed native storage is a leading candidate.
+
+Capacitor and native Kotlin remain implementation options until a practical technical assessment establishes the best route.
+
+### Platform independence
+
+Do not rewrite the application in Kotlin, Rust or another language merely to pursue platform independence.
+
+First establish the domain model, repository contract, governance core and independently testable services.
+
+Platform surfaces must not create separate competing versions of personal knowledge or permission rules.
+
+### Synchronisation
+
+Multi-device synchronisation is not a core dependency.
+
+Do not introduce synchronisation until identity, encryption, key recovery, conflict resolution, deletion semantics and offline behaviour have been fully designed and tested.
+
+Local-first operation must remain useful without a cloud account or hosted service.
+
 
 ## 14. Privacy and External Services
 

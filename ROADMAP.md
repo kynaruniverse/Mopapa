@@ -112,13 +112,20 @@ Completion requires evidence from appropriate tests, workflow runs, browser chec
 
 No stage is marked complete until its exit criteria are met.
 
-### 2.9 Preserve the existing repository identity during transformation
 
-The product is now GREGOIR.
+### 2.9 Retire legacy constraints deliberately
 
-The existing repository name, implementation namespace and storage identifiers remain unchanged until a separately planned and tested migration justifies changing them.
+The product is GREGOIR. The existing repository and implementation identifiers are historical.
 
-Product rebranding must not accidentally break existing data or compatibility.
+The user has authorised discarding all existing application data where doing so improves the architecture.
+
+There is no requirement to preserve the schema-v3 dataset, maintain old storage compatibility or retain obsolete code.
+
+Preserve useful functionality, proven algorithms, research and meaningful test coverage. Do not preserve legacy implementation merely for continuity.
+
+Do not perform blind global renames. Retire old identifiers and persistence paths deliberately, after the replacement has been verified.
+
+No legacy migration or compatibility work may delay the canonical architecture unless a new, explicit requirement justifies it.
 
 ## 3. Current-State Baseline
 
@@ -306,27 +313,127 @@ The export must be inspected when supplied. Its reported file count must not be 
 
 This does not block unrelated implementation work.
 
-## 4. Transformation Strategy
 
-The transformation has four broad objectives.
+## 4. Definitive Delivery Strategy
 
-### Objective A: Establish a trustworthy personal information foundation
+GREGOIR will be delivered through eight major milestones.
 
-GREGOIR must reliably preserve original information, support portable import/export and maintain the relationship between records and their sources.
+The milestones define the authoritative order of delivery. The detailed implementation sections that follow are work packages supporting this sequence, not ten separate competing programmes.
 
-### Objective B: Turn information into reliable personal knowledge
+The product vision remains unchanged. The objective is to deliver a coherent, secure and independently governed personal AI control layer without unnecessary infrastructure or speculative work.
 
-GREGOIR must create, review, approve, correct, retrieve and govern evidence-backed memories over time.
+### Milestone 1 — Establish the GREGOIR Foundation
 
-### Objective C: Govern AI access and delegated authority
+- Finalise the canonical domain model.
+- Finalise the asynchronous repository contract.
+- Select and verify the first production storage provider.
+- Establish the platform-independent domain and governance boundaries.
+- Implement the asynchronous application lifecycle.
+- Define data protection, key management and recovery requirements.
+- Remove the legacy synchronous persistence architecture after replacement.
+- Establish meaningful repository conformance and failure tests.
 
-GREGOIR must provide controlled interfaces through which AI systems can access permitted information and request or perform authorised actions.
+Exit condition: The application uses one authoritative persistence system and its core domain operations are independent of the user interface.
 
-### Objective D: Become a portable, independently governed platform
+### Milestone 2 — Complete the Personal Memory Vault
 
-GREGOIR must support appropriate devices, AI providers, protocols and external integrations without becoming dependent on a single vendor or proprietary system.
+- Preserve original information and source relationships.
+- Support reliable conversation and document ingestion.
+- Preserve supported attachments and non-text content.
+- Provide record inspection and management.
+- Implement portable export and validated restoration.
+- Verify integrity, backup and recovery.
 
-These objectives depend on one another. The stages below reflect those dependencies.
+Exit condition: The user can preserve, inspect, export and restore personal information without depending on an AI provider.
+
+### Milestone 3 — Build the Evidence-Backed Knowledge Ledger
+
+- Generate candidate memories from supported source material.
+- Provide user-controlled review, approval, rejection and correction.
+- Preserve provenance and supporting evidence.
+- Represent temporal validity and changing information.
+- Handle contradictions, uncertainty and supersession.
+- Ensure deleted or rejected knowledge does not silently reappear.
+
+Exit condition: Approved knowledge is traceable to evidence and remains under user control.
+
+### Milestone 4 — Deliver Reliable Personal Retrieval
+
+- Improve deterministic retrieval.
+- Retrieve relevant approved knowledge and supporting evidence.
+- Distinguish original statements, derived claims and uncertainty.
+- Abstain when evidence is insufficient.
+- Evaluate retrieval against established benchmarks and realistic scenarios.
+
+Exit condition: Personal questions receive repeatable, evidence-backed answers or honest abstention.
+
+### Milestone 5 — Deliver Context Governance
+
+- Establish connection and agent identity.
+- Implement Context Contracts.
+- Enforce scoped, purpose-limited access.
+- Apply minimum necessary disclosure.
+- Record disclosures.
+- Support inspection, expiry and revocation.
+- Provide the initial read-only interoperability interface through MCP.
+
+Exit condition: Compatible external AI systems can access only the approved information permitted by enforceable policies.
+
+### Milestone 6 — Deliver Action Governance
+
+- Implement Action Contracts.
+- Define operation scopes and limits.
+- Implement approval workflows.
+- Enforce restrictions at supported execution boundaries.
+- Separate requests, approvals, execution and outcomes.
+- Support expiry, revocation and safe failure handling.
+
+Exit condition: Supported agents can perform only operations authorised by enforceable user-controlled policies.
+
+### Milestone 7 — Deliver Trust and Accountability
+
+- Establish verifiable audit records.
+- Record policy decisions, disclosures and supported actions.
+- Provide agent identity and authority inspection.
+- Implement emergency suspension.
+- Verify integrity and audit export.
+- Add behavioural assessment and anomaly detection where justified.
+
+Exit condition: Users can inspect what supported agents requested, what GREGOIR permitted, what was executed and what evidence remains.
+
+### Milestone 8 — Complete Platform Readiness
+
+- Complete the web/PWA product surface.
+- Deliver suitable Android and desktop surfaces using the shared core.
+- Verify portable context and governance records.
+- Verify local operation and platform-specific storage.
+- Complete user-facing GREGOIR branding.
+- Verify backup, recovery, privacy and security across supported platforms.
+
+Exit condition: GREGOIR operates as a coherent product across its supported surfaces without depending on one AI provider, paid service or mandatory cloud infrastructure.
+
+### Optional extensions
+
+Family and shared vaults, advanced connectors, A2A, wider protocol support, advanced trust scoring, sophisticated anomaly detection and optional synchronisation remain extensions.
+
+They must not delay the eight core milestones.
+
+### Mapping to the detailed work packages
+
+The detailed sections below remain useful implementation references.
+
+- Stage 0 and Stage 1 support Milestone 1.
+- Stage 2 supports Milestone 2.
+- Stage 3 supports Milestone 3.
+- Stage 4 supports Milestone 4.
+- The relevant MCP and interoperability work in Stage 5 supports Milestone 5.
+- Stage 6 supports Milestone 5.
+- Stage 7 supports Milestone 6.
+- Stage 8 supports Milestone 7.
+- Platform work in Stages 5 and 9 supports Milestone 8.
+- Stage 10 contains optional extensions.
+
+Where an older detailed work package conflicts with this definitive delivery sequence or the current engineering authority, this section and `ENGINEERING.md` take precedence.
 
 ---
 
@@ -487,7 +594,10 @@ Assess:
 
 Do not perform a blind replacement of localStorage.
 
-The selected approach must have a migration plan, failure handling and repeatable tests.
+
+The selected approach must have verified failure handling, recovery, conformance and repeatable tests.
+
+A migration from the legacy schema-v3 dataset is not required. The user has authorised discarding that data. Do not introduce dual writes or compatibility layers merely to preserve the old implementation.
 
 ### 6.4 Portable core boundary
 
