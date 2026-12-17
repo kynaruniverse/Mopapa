@@ -9802,6 +9802,91 @@ async function run() {
     assert.strictEqual(afterDuplicate.messages.length, 2);
   });
 
+  await check('cancelling a pending ChatGPT archive import prevents a stale file read from reopening its preview', async function (page) {
+    await page.locator('#archive-enable').click();
+
+    await page.waitForFunction(function () {
+      var element = document.getElementById('archive-ready');
+      return element && !element.hidden;
+    });
+
+    await page.evaluate(function () {
+      window.__pendingArchiveFileReader = null;
+
+      window.FileReader = function () {
+        window.__pendingArchiveFileReader = this;
+
+        this.readAsText = function () {
+          // Hold the read until the test explicitly completes it.
+        };
+      };
+    });
+
+    var file = {
+      name: 'pending-conversations.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from('[]')
+    };
+
+    await page.locator('#archive-import-file').setInputFiles(file);
+
+    await page.waitForFunction(function () {
+      return window.__pendingArchiveFileReader &&
+        typeof window.__pendingArchiveFileReader.onload === 'function';
+    });
+
+    await page.locator('#archive-import-cancel').click();
+
+    var afterCancel = await page.evaluate(function () {
+      return {
+        previewHidden:
+          document.getElementById('archive-import-preview').hidden,
+        summary:
+          document.getElementById('archive-import-summary').textContent,
+        status:
+          document.getElementById('archive-status').textContent
+      };
+    });
+
+    assert.strictEqual(afterCancel.previewHidden, true);
+    assert.strictEqual(afterCancel.summary, '');
+    assert.ok(afterCancel.status.indexOf('Import cancelled') !== -1);
+
+    await page.evaluate(function () {
+      var reader = window.__pendingArchiveFileReader;
+
+      reader.result = '[]';
+      reader.onload();
+    });
+
+    var afterStaleRead = await page.evaluate(function () {
+      return {
+        previewHidden:
+          document.getElementById('archive-import-preview').hidden,
+        summary:
+          document.getElementById('archive-import-summary').textContent,
+        status:
+          document.getElementById('archive-status').textContent
+      };
+    });
+
+    assert.strictEqual(afterStaleRead.previewHidden, true);
+    assert.strictEqual(afterStaleRead.summary, '');
+    assert.ok(afterStaleRead.status.indexOf('Import cancelled') !== -1);
+
+    var saved = await savedData(page);
+
+    assert.strictEqual(
+      (saved.conversations || []).length,
+      0
+    );
+
+    assert.strictEqual(
+      (saved.messages || []).length,
+      0
+    );
+  });
+
   await check('invalid schema v3 archive is rejected without replacing current data', async function (page) {
     await saveText(page, 'Existing data must survive invalid archive');
 
