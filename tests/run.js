@@ -81,6 +81,7 @@ function boot(storage, storageApi) {
     'understand/rooms',
     'core/vault-repository-contract',
     'core/vault-domain-repository-contract',
+    'core/vault-dataset-bootstrap',
     'app/application-lifecycle',
     'store/utilities',
     'store/archive-validation',
@@ -27270,6 +27271,174 @@ function createDomainTestProvider(overrides) {
 
   return provider;
 }
+
+function createDatasetBootstrapTestRepository(initialRecord) {
+  var stored = initialRecord || null;
+  var revision = stored ? 'dataset-revision-1' : null;
+  var commits = 0;
+
+  return {
+    get: function (collection, id) {
+      return Promise.resolve({
+        record:
+          collection === 'system' &&
+          id === 'dataset-manifest'
+            ? stored
+            : null,
+        revision:
+          collection === 'system' &&
+          id === 'dataset-manifest'
+            ? revision
+            : null
+      });
+    },
+
+    commitBatch: function (batch) {
+      commits++;
+
+      if (stored) {
+        return Promise.resolve({
+          ok: false,
+          reason: 'record-exists'
+        });
+      }
+
+      stored = batch.operations[0].record;
+      revision = 'dataset-revision-created';
+
+      return Promise.resolve({
+        ok: true,
+        commitRevision: 'dataset-commit-1',
+        results: [{
+          collection: 'system',
+          id: 'dataset-manifest',
+          revision: revision
+        }]
+      });
+    },
+
+    inspect: function () {
+      return {
+        record: stored,
+        revision: revision,
+        commits: commits
+      };
+    }
+  };
+}
+
+test('dataset bootstrap creates one secure dataset manifest and is idempotent', async function () {
+  const w = boot();
+  const repository = createDatasetBootstrapTestRepository();
+
+  const bootstrap = w.Mopapa.vaultDatasetBootstrap.create(
+    repository,
+    {
+      crypto: {
+        getRandomValues: function (bytes) {
+          for (var i = 0; i < bytes.length; i++) {
+            bytes[i] = i + 1;
+          }
+
+          return bytes;
+        }
+      }
+    }
+  );
+
+  const first = await bootstrap.initialise();
+  const stored = repository.inspect();
+
+  assert.strictEqual(first.ok, true);
+  assert.strictEqual(first.created, true);
+  assert.strictEqual(first.dataModelVersion, 1);
+  assert.strictEqual(typeof first.datasetId, 'string');
+  assert.strictEqual(first.datasetId.length, 36);
+
+  assert.strictEqual(stored.record.id, 'dataset-manifest');
+  assert.strictEqual(stored.record.kind, 'dataset-manifest');
+  assert.strictEqual(stored.record.format, 'gregoir-domain-vault');
+  assert.strictEqual(stored.record.dataModelVersion, 1);
+  assert.strictEqual(stored.record.datasetId, first.datasetId);
+  assert.strictEqual(stored.commits, 1);
+
+  const second = await bootstrap.initialise();
+
+  assert.strictEqual(second.ok, true);
+  assert.strictEqual(second.created, false);
+  assert.strictEqual(second.datasetId, first.datasetId);
+  assert.strictEqual(stored.commits, 1);
+});
+
+test('dataset bootstrap refuses a newer application data-model version', async function () {
+  const w = boot();
+
+  const repository = createDatasetBootstrapTestRepository({
+    id: 'dataset-manifest',
+    kind: 'dataset-manifest',
+    format: 'gregoir-domain-vault',
+    datasetId: 'existing-dataset',
+    dataModelVersion: 2,
+    createdAt: '2026-12-17T00:00:00.000Z'
+  });
+
+  const bootstrap = w.Mopapa.vaultDatasetBootstrap.create(
+    repository
+  );
+
+  const result = await bootstrap.initialise();
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(
+    result.reason,
+    'unsupported-data-model-version'
+  );
+  assert.strictEqual(result.dataModelVersion, 2);
+  assert.strictEqual(repository.inspect().commits, 0);
+});
+
+test('dataset bootstrap refuses malformed existing manifests', async function () {
+  const w = boot();
+
+  const repository = createDatasetBootstrapTestRepository({
+    id: 'wrong-id',
+    kind: 'dataset-manifest',
+    format: 'gregoir-domain-vault',
+    datasetId: 'existing-dataset',
+    dataModelVersion: 1,
+    createdAt: '2026-12-17T00:00:00.000Z'
+  });
+
+  const bootstrap = w.Mopapa.vaultDatasetBootstrap.create(
+    repository
+  );
+
+  const result = await bootstrap.initialise();
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(
+    result.reason,
+    'invalid-dataset-manifest'
+  );
+  assert.strictEqual(repository.inspect().commits, 0);
+});
+
+test('dataset bootstrap requires secure randomness for a new dataset', async function () {
+  const w = boot();
+  const repository = createDatasetBootstrapTestRepository();
+
+  const bootstrap = w.Mopapa.vaultDatasetBootstrap.create(
+    repository,
+    {}
+  );
+
+  await assert.rejects(
+    bootstrap.initialise(),
+    /Secure random generation/
+  );
+
+  assert.strictEqual(repository.inspect().commits, 0);
+});
 
 test('domain repository contract rejects incomplete providers and capabilities', function () {
   const w = boot();
