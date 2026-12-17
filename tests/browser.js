@@ -9899,6 +9899,147 @@ async function run() {
     );
   });
 
+  await check('cancelling ChatGPT archive import during store validation prevents a stale validation result from reopening its preview', async function (page) {
+    await page.locator('#archive-enable').click();
+
+    await page.waitForFunction(function () {
+      var element = document.getElementById('archive-ready');
+      return element && !element.hidden;
+    });
+
+    await page.evaluate(function () {
+      window.__pendingArchiveInspectionResolve = null;
+
+      var archiveService = window.Mopapa.archiveService;
+
+      archiveService.inspectConversationImport = function () {
+        return new Promise(function (resolve) {
+          window.__pendingArchiveInspectionResolve = resolve;
+        });
+      };
+    });
+
+    var exportData = [{
+      id: 'pending-validation-conversation',
+      title: 'Pending validation test',
+      mapping: {
+        user_node: {
+          id: 'user_node',
+          parent: null,
+          children: ['assistant_node'],
+          message: {
+            id: 'pending-validation-user',
+            author: { role: 'user' },
+            create_time: 1760000001,
+            content: {
+              content_type: 'text',
+              parts: ['Message awaiting store validation']
+            }
+          }
+        },
+        assistant_node: {
+          id: 'assistant_node',
+          parent: 'user_node',
+          children: [],
+          message: {
+            id: 'pending-validation-assistant',
+            author: { role: 'assistant' },
+            create_time: 1760000002,
+            content: {
+              content_type: 'text',
+              parts: ['Reply awaiting store validation']
+            }
+          }
+        }
+      }
+    }];
+
+    await page.locator('#archive-import-file').setInputFiles({
+      name: 'pending-validation-conversations.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(exportData))
+    });
+
+    await page.waitForFunction(function () {
+      return typeof window.__pendingArchiveInspectionResolve ===
+        'function';
+    });
+
+    var duringValidation = await page.evaluate(function () {
+      return {
+        previewVisible:
+          !document.getElementById('archive-import-preview').hidden,
+        confirmHidden:
+          document.getElementById('archive-import-confirm').hidden
+      };
+    });
+
+    assert.strictEqual(duringValidation.previewVisible, true);
+    assert.strictEqual(duringValidation.confirmHidden, true);
+
+    await page.locator('#archive-import-cancel').click();
+
+    var afterCancel = await page.evaluate(function () {
+      return {
+        previewHidden:
+          document.getElementById('archive-import-preview').hidden,
+        summary:
+          document.getElementById('archive-import-summary').textContent,
+        status:
+          document.getElementById('archive-status').textContent
+      };
+    });
+
+    assert.strictEqual(afterCancel.previewHidden, true);
+    assert.strictEqual(afterCancel.summary, '');
+    assert.ok(afterCancel.status.indexOf('Import cancelled') !== -1);
+
+    await page.evaluate(function () {
+      window.__pendingArchiveInspectionResolve({
+        ok: true,
+        stats: {
+          estimatedStorageBytes: 1024
+        }
+      });
+
+      return Promise.resolve().then(function () {
+        return Promise.resolve();
+      });
+    });
+
+    var afterStaleValidation = await page.evaluate(function () {
+      return {
+        previewHidden:
+          document.getElementById('archive-import-preview').hidden,
+        summary:
+          document.getElementById('archive-import-summary').textContent,
+        confirmHidden:
+          document.getElementById('archive-import-confirm').hidden,
+        status:
+          document.getElementById('archive-status').textContent
+      };
+    });
+
+    assert.strictEqual(afterStaleValidation.previewHidden, true);
+    assert.strictEqual(afterStaleValidation.summary, '');
+    assert.strictEqual(afterStaleValidation.confirmHidden, true);
+    assert.ok(
+      afterStaleValidation.status.indexOf('Import cancelled') !== -1
+    );
+
+    var saved = await savedData(page);
+
+    assert.strictEqual(
+      (saved.conversations || []).length,
+      0
+    );
+
+    assert.strictEqual(
+      (saved.messages || []).length,
+      0
+    );
+  });
+
   await check('invalid schema v3 archive is rejected without replacing current data', async function (page) {
     await saveText(page, 'Existing data must survive invalid archive');
 
