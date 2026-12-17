@@ -82,6 +82,7 @@ function boot(storage, storageApi) {
     'core/vault-repository-contract',
     'core/vault-domain-repository-contract',
     'core/vault-dataset-bootstrap',
+    'core/vault-initialization',
     'app/application-lifecycle',
     'store/utilities',
     'store/archive-validation',
@@ -27327,6 +27328,112 @@ function createDatasetBootstrapTestRepository(initialRecord) {
   };
 }
 
+function createVaultInitializationTestRepository(options) {
+  options = options || {};
+
+  var stored = options.record || null;
+  var revision = stored ? 'initial-revision' : null;
+  var opened = false;
+  var counts = {
+    opens: 0,
+    closes: 0,
+    reads: 0,
+    commits: 0
+  };
+
+  return {
+    open: function () {
+      counts.opens++;
+
+      if (options.openError) {
+        return Promise.reject(options.openError);
+      }
+
+      opened = true;
+
+      return Promise.resolve({ ok: true });
+    },
+
+    close: function () {
+      counts.closes++;
+
+      if (options.closeError) {
+        return Promise.reject(options.closeError);
+      }
+
+      opened = false;
+
+      return Promise.resolve();
+    },
+
+    get: function (collection, id) {
+      counts.reads++;
+
+      if (!opened) {
+        return Promise.reject(
+          new Error('Test repository is not open')
+        );
+      }
+
+      return Promise.resolve({
+        record:
+          collection === 'system' &&
+          id === 'dataset-manifest'
+            ? stored
+            : null,
+        revision:
+          collection === 'system' &&
+          id === 'dataset-manifest'
+            ? revision
+            : null
+      });
+    },
+
+    commitBatch: function (batch) {
+      counts.commits++;
+
+      if (!opened) {
+        return Promise.reject(
+          new Error('Test repository is not open')
+        );
+      }
+
+      if (stored) {
+        return Promise.resolve({
+          ok: false,
+          reason: 'record-exists'
+        });
+      }
+
+      stored = batch.operations[0].record;
+      revision = 'created-revision';
+
+      return Promise.resolve({
+        ok: true,
+        commitRevision: 'created-commit',
+        results: [{
+          collection: 'system',
+          id: 'dataset-manifest',
+          revision: revision
+        }]
+      });
+    },
+
+    inspect: function () {
+      return {
+        opened: opened,
+        record: stored,
+        counts: {
+          opens: counts.opens,
+          closes: counts.closes,
+          reads: counts.reads,
+          commits: counts.commits
+        }
+      };
+    }
+  };
+}
+
 test('dataset bootstrap creates one secure dataset manifest and is idempotent', async function () {
   const w = boot();
   const repository = createDatasetBootstrapTestRepository();
@@ -27438,6 +27545,202 @@ test('dataset bootstrap requires secure randomness for a new dataset', async fun
   );
 
   assert.strictEqual(repository.inspect().commits, 0);
+});
+
+test('vault initialisation opens before creating the dataset and retains the open repository', async function () {
+  const w = boot();
+  const repository =
+    createVaultInitializationTestRepository();
+
+  const service =
+    w.Mopapa.vaultInitialization.create(
+      repository,
+      w
+    );
+
+  const result = await service.initialise();
+  const state = repository.inspect();
+
+  assert.strictEqual(result.ok, true);
+  assert.strictEqual(result.repository, repository);
+  assert.strictEqual(result.dataset.ok, true);
+  assert.strictEqual(result.dataset.created, true);
+  assert.strictEqual(state.opened, true);
+  assert.strictEqual(state.counts.opens, 1);
+  assert.strictEqual(state.counts.reads, 1);
+  assert.strictEqual(state.counts.commits, 1);
+  assert.strictEqual(state.counts.closes, 0);
+});
+
+test('vault initialisation closes the repository when the dataset manifest is unsupported', async function () {
+  const w = boot();
+
+  const repository =
+    createVaultInitializationTestRepository({
+      record: {
+        id: 'dataset-manifest',
+        kind: 'dataset-manifest',
+        format: 'gregoir-domain-vault',
+        datasetId: 'existing-dataset',
+        dataModelVersion: 2,
+        createdAt: '2026-12-17T00:00:00.000Z'
+      }
+    });
+
+  const service =
+    w.Mopapa.vaultInitialization.create(
+      repository,
+      w
+    );
+
+  const result = await service.initialise();
+  const state = repository.inspect();
+
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(
+    result.reason,
+    'unsupported-data-model-version'
+  );
+  assert.strictEqual(state.opened, false);
+  assert.strictEqual(state.counts.opens, 1);
+  assert.strictEqual(state.counts.closes, 1);
+  assert.strictEqual(state.counts.commits, 0);
+});
+
+
+test('vault initialisation allows retry after repository opening fails', async function () {
+  const w = boot();
+  let shouldFail = true;
+  let opens = 0;
+
+  const repository =
+    createVaultInitializationTestRepository();
+
+  const originalOpen = repository.open;
+
+  repository.open = function () {
+    opens++;
+
+    if (shouldFail) {
+      return Promise.reject(
+        new Error('Simulated opening failure')
+      );
+    }
+
+    return originalOpen();
+  };
+
+  const service =
+    w.Mopapa.vaultInitialization.create(
+      repository,
+      w
+    );
+
+  await assert.rejects(
+    service.initialise(),
+    /Simulated opening failure/
+  );
+
+  assert.strictEqual(
+    repository.inspect().counts.reads,
+    0
+  );
+
+  shouldFail = false;
+
+  const result = await service.initialise();
+
+  assert.strictEqual(result.ok, true);
+  assert.strictEqual(opens, 2);
+  assert.strictEqual(repository.inspect().opened, true);
+});
+
+
+test('vault initialisation closes after a dataset bootstrap exception', async function () {
+  const w = boot();
+  const repository =
+    createVaultInitializationTestRepository();
+
+  const service =
+    w.Mopapa.vaultInitialization.create(
+      repository,
+      {
+        crypto: {
+          getRandomValues: function () {
+            throw new Error('Simulated secure random failure');
+          }
+        }
+      }
+    );
+
+  await assert.rejects(
+    service.initialise(),
+    /Simulated secure random failure/
+  );
+
+  const state = repository.inspect();
+
+  assert.strictEqual(state.opened, false);
+  assert.strictEqual(state.counts.opens, 1);
+  assert.strictEqual(state.counts.closes, 1);
+  assert.strictEqual(state.counts.commits, 0);
+});
+
+test('vault initialisation shares concurrent calls and opens only once', async function () {
+  const w = boot();
+  const repository =
+    createVaultInitializationTestRepository();
+
+  const service =
+    w.Mopapa.vaultInitialization.create(
+      repository,
+      w
+    );
+
+  const first = service.initialise();
+  const second = service.initialise();
+
+  assert.strictEqual(first, second);
+
+  const results = await Promise.all([first, second]);
+  const state = repository.inspect();
+
+  assert.strictEqual(results[0], results[1]);
+  assert.strictEqual(results[0].ok, true);
+  assert.strictEqual(state.counts.opens, 1);
+  assert.strictEqual(state.counts.commits, 1);
+});
+
+test('vault initialisation closes once and can reopen using the existing dataset', async function () {
+  const w = boot();
+  const repository =
+    createVaultInitializationTestRepository();
+
+  const service =
+    w.Mopapa.vaultInitialization.create(
+      repository,
+      w
+    );
+
+  const first = await service.initialise();
+
+  await service.close();
+  await service.close();
+
+  assert.strictEqual(repository.inspect().opened, false);
+  assert.strictEqual(repository.inspect().counts.closes, 1);
+
+  const second = await service.initialise();
+
+  assert.strictEqual(second.ok, true);
+  assert.strictEqual(second.dataset.created, false);
+  assert.strictEqual(
+    second.dataset.datasetId,
+    first.dataset.datasetId
+  );
+  assert.strictEqual(repository.inspect().opened, true);
+  assert.strictEqual(repository.inspect().counts.opens, 2);
+  assert.strictEqual(repository.inspect().counts.commits, 1);
 });
 
 test('domain repository contract rejects incomplete providers and capabilities', function () {
