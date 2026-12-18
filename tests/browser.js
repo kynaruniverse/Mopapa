@@ -9123,6 +9123,7 @@ async function run() {
       var provider = null;
       var repository = null;
       var service = null;
+      var initialization = null;
 
       var timestamp = '2026-12-18T10:00:00.000Z';
 
@@ -9244,7 +9245,40 @@ async function run() {
             model
           );
 
-        await service.open();
+        initialization =
+          window.Gregoir.vaultInitialization.create(
+            service,
+            window
+          );
+
+        var initialised = await initialization.initialise();
+
+        if (
+          !initialised ||
+          initialised.ok !== true ||
+          !initialised.dataset ||
+          initialised.dataset.ok !== true ||
+          initialised.dataset.created !== true
+        ) {
+          throw new Error(
+            'Domain service dataset initialisation failed'
+          );
+        }
+
+        var manifest = await service.get(
+          'system',
+          'dataset-manifest'
+        );
+
+        if (
+          !manifest.record ||
+          manifest.record.datasetId !==
+            initialised.dataset.datasetId
+        ) {
+          throw new Error(
+            'Domain service did not validate the persisted dataset manifest'
+          );
+        }
 
         var created = await service.commitBatch({
           operations: [{
@@ -9387,7 +9421,9 @@ async function run() {
             indexes.containsRecordPayload
         };
       } finally {
-        if (service) {
+        if (initialization) {
+          await initialization.close();
+        } else if (service) {
           await service.close();
         } else if (repository) {
           await repository.close();
