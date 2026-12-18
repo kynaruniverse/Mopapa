@@ -854,7 +854,7 @@ Consolidation is permitted only when duplication or obsolete behaviour is demons
 
 The product name is GREGOIR.
 
-The repository currently remains "kynaruniverse/Gregoir".
+The repository currently remains "kynaruniverse/Mopapa".
 
 The existing implementation namespace remains "window.Gregoir".
 

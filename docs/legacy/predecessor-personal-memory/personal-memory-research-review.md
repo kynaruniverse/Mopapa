@@ -4,7 +4,7 @@
 
 **Original review date:** 19 November 2026.
 
-**Repository of origin:** https://github.com/kynaruniverse/Gregoir
+**Repository of origin:** https://github.com/kynaruniverse/Mopapa
 
 **Current relevance:** Retained research concerning long-term conversational memory, evidence preservation, retrieval, provenance, temporal reasoning, memory governance and evaluation. Findings may inform GREGOIR where they support the current product direction.
 

@@ -168,4 +168,4 @@ The implementation and its tests determine what is actually working. A documente
 
 Source code and development history:
 
-https://github.com/kynaruniverse/Gregoir
+https://github.com/kynaruniverse/Mopapa

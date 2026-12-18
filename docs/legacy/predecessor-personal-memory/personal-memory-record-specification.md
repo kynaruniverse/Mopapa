@@ -4,7 +4,7 @@
 
 **Date of original specification:** 23 November 2026.
 
-**Repository of origin:** https://github.com/kynaruniverse/Gregoir
+**Repository of origin:** https://github.com/kynaruniverse/Mopapa
 
 **Authority:** This document is no longer the current technical authority. Its record structures, field definitions, collection assumptions and migration rules are retained as historical design material.
 

@@ -41,7 +41,7 @@ This is a CI browser storage observation. It is not a measured schema-v4 registr
 
 | Item | Evidence |
 |---|---|
-| Repository | `kynaruniverse/Gregoir` |
+| Repository | `kynaruniverse/Mopapa` |
 | Branch | `main` |
 | Benchmark harness commit | `377fdc99ea940cc5eaa8311cccf295bc5f3d176e` |
 | GitHub Actions workflow run | `46492520568` |
