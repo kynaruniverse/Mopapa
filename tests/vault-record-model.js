@@ -87,10 +87,6 @@ module.exports = function registerVaultRecordModelTests(test, boot) {
   test('record model accepts a valid original source record', function () {
     const w = boot({});
     const result = w.Gregoir.vaultRecordModel.validateRecord(
-    assertVaultRecordModel.strictEqual(
-      w.Gregoir,
-      undefined
-    );  
       'sources',
       sourceRecord('source-1')
     );
@@ -257,6 +253,10 @@ module.exports = function registerVaultRecordModelTests(test, boot) {
   test('record model accepts governance records without mixing them with knowledge', function () {
     const w = boot({});
     const model = w.Gregoir.vaultRecordModel;
+    assertVaultRecordModel.strictEqual(
+      w.Mopapa,
+      undefined
+    );    
 
     const record = envelope(
       'contract-1',
