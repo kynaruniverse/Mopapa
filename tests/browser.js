@@ -9280,6 +9280,38 @@ async function run() {
           );
         }
 
+        var originalDatasetId = initialised.dataset.datasetId;
+
+        var repeatedInitialisation =
+          await initialization.initialise();
+
+        if (
+          repeatedInitialisation !== initialised ||
+          repeatedInitialisation.dataset.datasetId !==
+            originalDatasetId
+        ) {
+          throw new Error(
+            'Repeated domain service initialisation did not reuse the ready dataset'
+          );
+        }
+
+        await initialization.close();
+
+        initialised = await initialization.initialise();
+
+        if (
+          !initialised ||
+          initialised.ok !== true ||
+          !initialised.dataset ||
+          initialised.dataset.ok !== true ||
+          initialised.dataset.created !== false ||
+          initialised.dataset.datasetId !== originalDatasetId
+        ) {
+          throw new Error(
+            'Domain service did not reopen the existing dataset correctly'
+          );
+        }
+
         var created = await service.commitBatch({
           operations: [{
             type: 'create',
