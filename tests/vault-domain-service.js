@@ -1,0 +1,251 @@
+
+'use strict';
+
+const assertVaultDomainService = require('assert');
+
+module.exports = function registerVaultDomainServiceTests(test, boot) {
+  const timestamp = '2026-12-18T10:00:00.000Z';
+
+  function sourceRecord(id, extra) {
+    return Object.assign({
+      id: id,
+      kind: 'source-record',
+      schemaVersion: 1,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      provenance: {
+        origin: 'user',
+        capturedAt: timestamp
+      },
+      sourceType: 'note',
+      content: 'Original user-supplied content'
+    }, extra || {});
+  }
+
+  function createRepository() {
+    const calls = {
+      get: 0,
+      query: 0,
+      commitBatch: 0
+    };
+
+    const repository = {
+      open: function () {
+        return Promise.resolve({ ok: true });
+      },
+
+      close: function () {
+        return Promise.resolve();
+      },
+
+      get: function () {
+        calls.get++;
+
+        return Promise.resolve({
+          record: null,
+          revision: null
+        });
+      },
+
+      query: function () {
+        calls.query++;
+
+        return Promise.resolve({
+          records: [],
+          nextCursor: null
+        });
+      },
+
+      commitBatch: function (batch) {
+        calls.commitBatch++;
+
+        return Promise.resolve({
+          ok: true,
+          commitRevision: 'commit-1',
+          results: batch.operations.map(function (operation) {
+            return {
+              collection: operation.collection,
+              id: operation.id,
+              revision: operation.type === 'delete'
+                ? null
+                : 'revision-1'
+            };
+          })
+        });
+      }
+    };
+
+    return {
+      repository: repository,
+      calls: calls
+    };
+  }
+
+  test('domain service rejects incomplete dependencies', function () {
+    const w = boot({});
+    const create = w.Gregoir.vaultDomainService.create;
+
+    assertVaultDomainService.throws(function () {
+      create({}, w.Gregoir.vaultRecordModel);
+    }, /repository/i);
+
+    assertVaultDomainService.throws(function () {
+      create(createRepository().repository, {});
+    }, /record model/i);
+  });
+
+  test('domain service rejects unknown collections before repository access', async function () {
+    const w = boot({});
+    const setup = createRepository();
+    const service = w.Gregoir.vaultDomainService.create(
+      setup.repository,
+      w.Gregoir.vaultRecordModel
+    );
+
+    await assertVaultDomainService.rejects(
+      service.get('unknown', 'record-1'),
+      /domain collection/i
+    );
+
+    await assertVaultDomainService.rejects(
+      service.query('unknown', {
+        index: 'kind',
+        equals: 'source-record',
+        limit: 10
+      }),
+      /domain collection/i
+    );
+
+    assertVaultDomainService.strictEqual(setup.calls.get, 0);
+    assertVaultDomainService.strictEqual(setup.calls.query, 0);
+  });
+
+  test('domain service rejects queries outside the collection index policy', async function () {
+    const w = boot({});
+    const setup = createRepository();
+    const service = w.Gregoir.vaultDomainService.create(
+      setup.repository,
+      w.Gregoir.vaultRecordModel
+    );
+
+    await assertVaultDomainService.rejects(
+      service.query('sources', {
+        index: 'content',
+        equals: 'private content',
+        limit: 10
+      }),
+      /index is not permitted/i
+    );
+
+    assertVaultDomainService.strictEqual(setup.calls.query, 0);
+  });
+
+  test('domain service rejects invalid records before repository writes', async function () {
+    const w = boot({});
+    const setup = createRepository();
+    const service = w.Gregoir.vaultDomainService.create(
+      setup.repository,
+      w.Gregoir.vaultRecordModel
+    );
+
+    await assertVaultDomainService.rejects(
+      service.commitBatch({
+        operations: [{
+          type: 'create',
+          collection: 'sources',
+          id: 'source-1',
+          expectedRevision: null,
+          record: sourceRecord('source-1', {
+            content: '   '
+          })
+        }]
+      }),
+      /violates the GREGOIR domain model/i
+    );
+
+    assertVaultDomainService.strictEqual(
+      setup.calls.commitBatch,
+      0
+    );
+  });
+
+  test('domain service delegates valid domain records to the repository', async function () {
+    const w = boot({});
+    const setup = createRepository();
+    const service = w.Gregoir.vaultDomainService.create(
+      setup.repository,
+      w.Gregoir.vaultRecordModel
+    );
+
+    const result = await service.commitBatch({
+      operations: [{
+        type: 'create',
+        collection: 'sources',
+        id: 'source-1',
+        expectedRevision: null,
+        record: sourceRecord('source-1')
+      }]
+    });
+
+    assertVaultDomainService.strictEqual(result.ok, true);
+    assertVaultDomainService.strictEqual(
+      setup.calls.commitBatch,
+      1
+    );
+  });
+
+  test('domain service validates records returned by repository reads', async function () {
+    const w = boot({});
+    const setup = createRepository();
+
+    setup.repository.get = function () {
+      return Promise.resolve({
+        record: sourceRecord('source-1', {
+          content: '   '
+        }),
+        revision: 'revision-1'
+      });
+    };
+
+    const service = w.Gregoir.vaultDomainService.create(
+      setup.repository,
+      w.Gregoir.vaultRecordModel
+    );
+
+    await assertVaultDomainService.rejects(
+      service.get('sources', 'source-1'),
+      /violates the GREGOIR domain model/i
+    );
+  });
+
+  test('domain service validates records returned by repository queries', async function () {
+    const w = boot({});
+    const setup = createRepository();
+
+    setup.repository.query = function () {
+      return Promise.resolve({
+        records: [{
+          record: sourceRecord('source-1', {
+            content: '   '
+          }),
+          revision: 'revision-1'
+        }],
+        nextCursor: null
+      });
+    };
+
+    const service = w.Gregoir.vaultDomainService.create(
+      setup.repository,
+      w.Gregoir.vaultRecordModel
+    );
+
+    await assertVaultDomainService.rejects(
+      service.query('sources', {
+        index: 'kind',
+        equals: 'source-record',
+        limit: 10
+      }),
+      /violates the GREGOIR domain model/i
+    );
+  });
+};
