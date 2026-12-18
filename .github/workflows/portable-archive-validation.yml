@@ -1,6 +1,14 @@
 name: Portable archive independent validation
 
 on:
+  push:
+    paths:
+      - '.github/workflows/portable-archive-validation.yml'
+      - 'tests/fixtures/portable-archive/**'
+  pull_request:
+    paths:
+      - '.github/workflows/portable-archive-validation.yml'
+      - 'tests/fixtures/portable-archive/**'
   workflow_dispatch:
 
 permissions:
@@ -37,7 +45,7 @@ jobs:
 
           archive = Path(
               "tests/fixtures/portable-archive/"
-              "gregoir-portable-archive-spec-0.2.zip"
+              "mopapa-portable-archive-spec-0.2.zip"
           )
 
           if not archive.is_file():
@@ -76,7 +84,7 @@ jobs:
 
               package.extractall(destination)
 
-          root = destination / "gregoir-portable-archive-spec-0.2"
+          root = destination / "mopapa-portable-archive-spec-0.2"
 
           required = [
               "README.md",
@@ -87,7 +95,7 @@ jobs:
               "schemas/record-envelope.schema.json",
               "schemas/integrity-index.schema.json",
               "schemas/verification-report.schema.json",
-              "fixtures/minimal-bag/gregoir-archive.json",
+              "fixtures/minimal-bag/mopapa-archive.json",
           ]
 
           for relative in required:
