@@ -298,7 +298,7 @@ jobs:
               print(path.name + ": both engines compiled schema")
 
           descriptor = json.loads(
-              (fixture / "gregoir-archive.json").read_text()
+              (fixture / "mopapa-archive.json").read_text()
           )
           integrity = json.loads(
               (fixture / "data/integrity/records.json").read_text()
@@ -403,7 +403,7 @@ jobs:
 
           const descriptor = JSON.parse(
             fs.readFileSync(
-              path.join(fixture, 'gregoir-archive.json'),
+              path.join(fixture, 'mopapa-archive.json'),
               'utf8'
             )
           );
