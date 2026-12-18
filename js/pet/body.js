@@ -1,6 +1,6 @@
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.pet = (function () {
+Gregoir.pet = (function () {
   var petEl = null;
   var resetTimer = null;
   var tapLine = 0;
@@ -13,7 +13,7 @@ Mopapa.pet = (function () {
   ];
 
   var SVG =
-    '<svg viewBox="0 0 120 120" role="img" aria-label="Mopapa, a small golden companion">' +
+    '<svg viewBox="0 0 120 120" role="img" aria-label="Gregoir, a small golden companion">' +
       '<ellipse cx="60" cy="110" rx="32" ry="5" fill="#000" opacity=".28"/>' +
       '<circle class="tail" cx="90" cy="98" r="7" fill="#c8924a"/>' +
       '<ellipse cx="60" cy="88" rx="28" ry="22" fill="#e2b46a"/>' +
@@ -47,8 +47,8 @@ Mopapa.pet = (function () {
     petEl.innerHTML = SVG;
     petEl.setAttribute('role', 'button');
     petEl.setAttribute('tabindex', '0');
-    petEl.setAttribute('aria-label', 'Mopapa. Tap or press Enter to give your pet a pat.');
-    petEl.setAttribute('title', 'Give Mopapa a pat');
+    petEl.setAttribute('aria-label', 'Gregoir. Tap or press Enter to give your pet a pat.');
+    petEl.setAttribute('title', 'Give Gregoir a pat');
 
     petEl.addEventListener('click', onPat);
     petEl.addEventListener('keydown', function (event) {

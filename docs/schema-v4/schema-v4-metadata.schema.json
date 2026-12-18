@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mopapa.co.uk/schemas/schema-v4-metadata.schema.json",
-  "title": "Historical Mopapa schema-v4 metadata proposal",
+  "$id": "https://gregoir.co.uk/schemas/schema-v4-metadata.schema.json",
+  "title": "Historical Gregoir schema-v4 metadata proposal",
   "description": "Historical structural validation schema for the proposed schema-v4 datasetId and importedRecordIdentities metadata. This is a design artefact, not the current production schema or an approved implementation specification. Cross-record and cross-entry invariants are defined in the companion semantic validation contract. Current production remains schema v3; any future reuse requires review against PRODUCT.md, ENGINEERING.md and ROADMAP.md.",
   "type": "object",
   "properties": {

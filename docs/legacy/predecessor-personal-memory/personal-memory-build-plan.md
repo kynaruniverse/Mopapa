@@ -1,6 +1,6 @@
 # Legacy Personal Memory Build Plan and Verification History
 
-**Status:** Historical implementation roadmap and verification record from the predecessor Mopapa project. Its stage sequence, approval gates, exclusions, acceptance criteria, test counts and priorities are historical. None of its outstanding stages or checklist items constitutes a current GREGOIR implementation commitment.
+**Status:** Historical implementation roadmap and verification record from the predecessor Gregoir project. Its stage sequence, approval gates, exclusions, acceptance criteria, test counts and priorities are historical. None of its outstanding stages or checklist items constitutes a current GREGOIR implementation commitment.
 
 **Current relevance:** Retained as historical evidence of previous engineering decisions, implementation requirements and verification work. The document may inform future technical decisions, but it is not a live backlog, implementation plan, approval record or source of current completion requirements. Any proposed reuse must be assessed against the current GREGOIR product definition, engineering authority, roadmap and verified implementation.
 
@@ -16,7 +16,7 @@ Its original product descriptions, document hierarchy and authority statements a
 
 1. Purpose and authority
 
-This section records the original purpose and authority of the predecessor Mopapa build plan. Those statements are historical and do not establish this document as the current GREGOIR implementation roadmap.
+This section records the original purpose and authority of the predecessor Gregoir build plan. Those statements are historical and do not establish this document as the current GREGOIR implementation roadmap.
 
 The original plan defined:
 
@@ -41,7 +41,7 @@ This document preserves the predecessor project's implementation plan and verifi
 
 2. Product objective
 
-The predecessor Mopapa project was intended to become a local-first Personal Memory Companion that could progressively preserve, organise and retrieve useful information from conversations and other sources explicitly supplied or authorised by the user.
+The predecessor Gregoir project was intended to become a local-first Personal Memory Companion that could progressively preserve, organise and retrieve useful information from conversations and other sources explicitly supplied or authorised by the user.
 
 This objective records the predecessor product direction. It is not the current GREGOIR product definition, which is governed by `PRODUCT.md`.
 
@@ -66,7 +66,7 @@ However, information must not be collected indiscriminately or converted into es
 
 3. Historical engineering boundaries
 
-The constraints in this section record decisions made for the predecessor Mopapa project. They must not automatically be treated as current GREGOIR requirements.
+The constraints in this section record decisions made for the predecessor Gregoir project. They must not automatically be treated as current GREGOIR requirements.
 
 Current cost, infrastructure, privacy, interoperability and implementation constraints are governed by `ENGINEERING.md` and the current approved roadmap.
 
@@ -82,7 +82,7 @@ Cost and infrastructure
 Privacy and source authorisation
 
 - Local-first operation remains the default.
-- Automatic processing applies only to information supplied to Mopapa or explicitly authorised for import.
+- Automatic processing applies only to information supplied to Gregoir or explicitly authorised for import.
 - No silent access to other Android applications.
 - No external transmission without a separate explicit decision.
 - Unknown or conflicting permissions must not grant access.
@@ -92,7 +92,7 @@ Existing application
 Preserve the working application:
 
 - Vanilla JavaScript and ES5-compatible IIFEs.
-- "window.Mopapa".
+- "window.Gregoir".
 - Existing script loading and dependency order.
 - Existing manual entries, rooms, tags and learning data.
 - Existing lexical search.
@@ -105,7 +105,7 @@ Do not introduce a framework or undertake a wholesale rewrite without measured e
 Storage
 
 - The live application uses localStorage and schema version 3.
-- The existing storage key remains "mopapa.v1".
+- The existing storage key remains "gregoir.v1".
 - Only conversations and messages may contain records during Stage 2; memories, memorySources and memoryRelations remain empty.
 - IndexedDB remains a candidate, not an approved migration.
 - Extracted memory, source and relationship records remain unsupported.
@@ -164,7 +164,7 @@ Historical test counts must not be presented as current results.
 
 5. Historical canonical design decisions
 
-The following decisions were established for the predecessor Mopapa personal-memory model in its then-current technical specification.
+The following decisions were established for the predecessor Gregoir personal-memory model in its then-current technical specification.
 
 They remain useful historical design evidence, but they do not automatically define the current GREGOIR canonical data model. Any reuse must be reconciled with current `ENGINEERING.md`, the applicable technical specifications and the verified repository implementation.
 
@@ -189,7 +189,7 @@ These are proposed implementation rules, not claims about existing production be
 
 ## 6. Historical implementation-readiness decisions
 
-The following decisions, exclusions, stage gates and readiness statements belong to the predecessor Mopapa project.
+The following decisions, exclusions, stage gates and readiness statements belong to the predecessor Gregoir project.
 
 They are preserved to explain the original implementation decisions and the reasoning behind them. They do not establish current GREGOIR requirements, approvals, implementation gates or outstanding work.
 
@@ -207,7 +207,7 @@ No decision may be silently resolved during implementation.
 
 The following boundaries govern the storage and schema foundation:
 
-1. Keep the existing `mopapa.v1` localStorage key and single JSON data object.
+1. Keep the existing `gregoir.v1` localStorage key and single JSON data object.
 2. Add exactly the five proposed collections: `conversations`, `messages`, `memories`, `memorySources` and `memoryRelations`.
 3. Initialise all five collections as empty arrays.
 4. Preserve existing `entries`, `learned`, `customRooms` and `ask` data.
@@ -258,7 +258,7 @@ Any proposed change to these exclusions requires a separate evidence-based propo
 
 ### 6.4 Storage and recovery constraints
 
-The current application stores its main state as one JSON value under `mopapa.v1`. Its write process verifies the stored value after writing and attempts best-effort restoration if verification fails.
+The current application stores its main state as one JSON value under `gregoir.v1`. Its write process verifies the stored value after writing and attempts best-effort restoration if verification fails.
 
 This is not an atomic database transaction. A failed restoration may leave the previous value unrecovered. Implementation and user-facing status must preserve this limitation accurately.
 
@@ -308,7 +308,7 @@ Exit from Stage 0 does not authorise Stage 1 production changes. The user must e
 
 7. Historical predecessor implementation sequence
 
-The following stages record the predecessor Mopapa project's proposed implementation sequence and subsequent historical outcomes.
+The following stages record the predecessor Gregoir project's proposed implementation sequence and subsequent historical outcomes.
 
 They are not GREGOIR's current implementation stages, delivery priorities or outstanding task list. Some work described here was completed in the predecessor application, some was specified but not implemented, and some has since been superseded by GREGOIR's broader product direction.
 
@@ -356,7 +356,7 @@ Scope:
   - `memorySources`
   - `memoryRelations`
 - Preserve the existing `entries`, `learned`, `customRooms` and `ask` domains.
-- Keep the `mopapa.v1` storage key and current localStorage architecture.
+- Keep the `gregoir.v1` storage key and current localStorage architecture.
 - Keep the existing plain JSON backup representation and schema-version compatibility model.
 - Validate the five collection types and enforce the empty-only restriction. Record-level validation, identifiers and cross-collection references are deferred until the relevant later stages.
 - Implement the approved schema-v1 to schema-v2 migration.
@@ -405,19 +405,19 @@ Historical Stage 1 outcome: Stage 1 is complete and verified. Stage 2 subsequent
 
 Stage 2: Native conversation and message preservation
 
-Purpose: Give Mopapa a reliable, source-independent archive of conversations and original message evidence.
+Purpose: Give Gregoir a reliable, source-independent archive of conversations and original message evidence.
 
 Stage 2 must work without external platform integrations, exported account data, paid services or external processing.
 
 Work:
 
 - Introduce schema version 3 through a documented and tested migration from schema version 2.
-- Preserve the existing "mopapa.v1" storage key and localStorage architecture.
+- Preserve the existing "gregoir.v1" storage key and localStorage architecture.
 - Enable non-empty records only in the "conversations" and "messages" collections.
 - Keep "memories", "memorySources" and "memoryRelations" as empty arrays.
 - Define and implement native conversation creation and management.
 - Create a dedicated conversation archive interface and message-creation workflow, separate from the existing Keep and Ask interface.
-- Allow users to add messages directly within Mopapa.
+- Allow users to add messages directly within Gregoir.
 - Support deliberate entry or pasting of message content.
 - Do not route native messages through the existing Keep submission, room classification, entry parsing or entry normalisation pipeline.
 - Preserve original message text exactly, including leading and trailing whitespace, punctuation and line breaks.
@@ -429,10 +429,10 @@ Work:
 - Represent author attribution independently from quoted speakers and future memory subjects.
 - Preserve original timestamp values, supplied precision and explicit timezone information.
 - Store normalised timestamps separately and only when interpretation is unambiguous.
-- Keep original message time separate from Mopapa receipt and record-creation time.
+- Keep original message time separate from Gregoir receipt and record-creation time.
 - Preserve message sequence and conversation boundaries.
 - Preserve nested quotation annotations with explicit parent-child references where established.
-- Use Mopapa-generated identifiers for native conversations, participants and messages.
+- Use Gregoir-generated identifiers for native conversations, participants and messages.
 - Define safe creation and save-retry behaviour that does not create duplicate records.
 - Allocate identifiers before the first save attempt and reuse them when retrying the same pending operation.
 - Restore the previous in-memory dataset when a save fails.
@@ -498,7 +498,7 @@ The implementation follows the approved sequence:
 6. Unit and browser tests for the complete archive lifecycle.
 7. Representative archive benchmarks and real Android functional verification.
 
-The implementation preserves the existing `mopapa.v1` storage key and localStorage architecture. Schema version 3 permits records in `conversations` and `messages` only. The `memories`, `memorySources` and `memoryRelations` collections remain empty.
+The implementation preserves the existing `gregoir.v1` storage key and localStorage architecture. Schema version 3 permits records in `conversations` and `messages` only. The `memories`, `memorySources` and `memoryRelations` collections remain empty.
 
 The archive uses a separate interface from Keep and Ask. It supports native conversation creation, conversation-local participants, message authorship attribution, original message text, original timestamp metadata and backup/restore of populated conversations and messages.
 
@@ -523,7 +523,7 @@ No external platform import, automatic memory extraction, accepted-memory creati
 | Vercel deployment | Successful |
 | Android archive functional check | Passed |
 
-The Android check was performed in Chrome Incognito using a new test conversation. It covered conversation creation, three messages, exact preservation of leading and trailing spaces and line breaks, reload, reopening and backup download. No normal Mopapa data was used for this test.
+The Android check was performed in Chrome Incognito using a new test conversation. It covered conversation creation, three messages, exact preservation of leading and trailing spaces and line breaks, reload, reopening and backup download. No normal Gregoir data was used for this test.
 
 The Android check establishes functional behaviour on the tested device and browser. It does not establish archive-scale performance or a supported maximum archive size.
 

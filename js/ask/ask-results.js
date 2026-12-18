@@ -1,9 +1,9 @@
 
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.askParts = Mopapa.askParts || {};
+Gregoir.askParts = Gregoir.askParts || {};
 
-Mopapa.askParts.results = (function () {
+Gregoir.askParts.results = (function () {
   function answerMatches(q, matches, options) {
     var currentMap = options.currentLocations(options.all);
     var beforeStale = matches.length;
@@ -23,7 +23,7 @@ Mopapa.askParts.results = (function () {
 
       return {
         answer: 'I could not find anything matching that' + scope +
-          '. Try different words, or check the rooms in Mopapa.',
+          '. Try different words, or check the rooms in Gregoir.',
         sources: [],
         missed: true
       };

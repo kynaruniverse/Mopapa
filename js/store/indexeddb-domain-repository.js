@@ -1,9 +1,9 @@
 
 'use strict';
 
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.indexedDBDomainRepository = (function () {
+Gregoir.indexedDBDomainRepository = (function () {
   var DEFAULT_DATABASE = 'gregoir-domain-vault';
   var DEFAULT_VERSION = 2;
 

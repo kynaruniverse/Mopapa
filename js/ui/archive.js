@@ -1,7 +1,7 @@
 
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.archiveUI = (function () {
+Gregoir.archiveUI = (function () {
   var selectedConversationId = null;
   var initialised = false;
   var archiveState = null;
@@ -117,7 +117,7 @@ Mopapa.archiveUI = (function () {
         !(preflight.ok && preflight.emptyStore)
       ) {
         if (!state.datasetId && state.writable) {
-          return Mopapa.archiveService.ensureDatasetIdentity()
+          return Gregoir.archiveService.ensureDatasetIdentity()
             .then(function (identityResult) {
               if (!identityResult || identityResult.ok !== true) {
                 showBlocked(
@@ -242,7 +242,7 @@ Mopapa.archiveUI = (function () {
   }
 
   function refreshArchiveState() {
-    return Mopapa.archiveService.read().then(function (result) {
+    return Gregoir.archiveService.read().then(function (result) {
       if (!result || result.ok !== true) {
         archiveState = null;
 
@@ -390,7 +390,7 @@ Mopapa.archiveUI = (function () {
       'Checking the existing data and enabling the archive…'
     );
 
-    return Mopapa.archiveService.enable().then(function (result) {
+    return Gregoir.archiveService.enable().then(function (result) {
       if (!result || result.ok !== true) {
         setOperationPending(false);
 
@@ -435,7 +435,7 @@ Mopapa.archiveUI = (function () {
     if (initialised) return;
     initialised = true;
 
-    archiveRenderer = Mopapa.archiveRenderUI.create({
+    archiveRenderer = Gregoir.archiveRenderUI.create({
       getElement: $,
       createElement: el,
       conversations: conversations,
@@ -450,7 +450,7 @@ Mopapa.archiveUI = (function () {
       setFormAvailability: setFormAvailability
     });
 
-    archiveEditor = Mopapa.archiveEditUI.create({
+    archiveEditor = Gregoir.archiveEditUI.create({
       getElement: $,
       isWritable: isWritable,
       selectedConversation: selectedConversation,
@@ -462,7 +462,7 @@ Mopapa.archiveUI = (function () {
       nowISO: nowISO,
       completeArchiveWrite: completeArchiveWrite,
       getArchiveService: function () {
-        return Mopapa.archiveService;
+        return Gregoir.archiveService;
       },
       setStatus: setStatus,
       setSelectedConversationId: function (conversationId) {
@@ -471,14 +471,14 @@ Mopapa.archiveUI = (function () {
     });
     
     $('archive-enable').addEventListener('click', enableArchive);
-    Mopapa.archiveImportUI.create({
+    Gregoir.archiveImportUI.create({
       getElement: $,
       setStatus: setStatus,
       isWritable: isWritable,
       conversations: conversations,
       nowISO: nowISO,
       getArchiveService: function () {
-        return Mopapa.archiveService;
+        return Gregoir.archiveService;
       },
       completeArchiveWrite: completeArchiveWrite,
       onImported: function (importBatch) {

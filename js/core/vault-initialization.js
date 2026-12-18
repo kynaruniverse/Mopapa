@@ -1,9 +1,9 @@
 
 'use strict';
 
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.vaultInitialization = (function () {
+Gregoir.vaultInitialization = (function () {
   function create(repository, host) {
     host = host || window;
 
@@ -20,14 +20,14 @@ Mopapa.vaultInitialization = (function () {
     }
 
     if (
-      !Mopapa.vaultDatasetBootstrap ||
-      typeof Mopapa.vaultDatasetBootstrap.create !== 'function'
+      !Gregoir.vaultDatasetBootstrap ||
+      typeof Gregoir.vaultDatasetBootstrap.create !== 'function'
     ) {
       throw new Error('Dataset bootstrap is unavailable');
     }
 
     var bootstrap =
-      Mopapa.vaultDatasetBootstrap.create(repository, host);
+      Gregoir.vaultDatasetBootstrap.create(repository, host);
 
     var opened = false;
     var operation = null;

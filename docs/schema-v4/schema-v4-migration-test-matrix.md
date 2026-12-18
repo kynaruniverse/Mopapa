@@ -1,4 +1,4 @@
-# Historical Mopapa Schema v4 Migration and Backup Test Matrix
+# Historical Gregoir Schema v4 Migration and Backup Test Matrix
 
 **Status:** Historical schema-v4 test-design proposal
 **Original date:** 30 November 2026
@@ -6,7 +6,7 @@
 **Related historical documents:** `schema-v4-migration-contract.md`, `schema-v4-semantic-validation.md` and `schema-v4-metadata.schema.json`
 **Authority:** Historical technical reference only. This matrix does not define current GREGOIR acceptance criteria, establish test coverage or implementation status, authorise production changes or create a delivery commitment.
 
-This document preserves a proposed acceptance-test design developed for the predecessor Mopapa application.
+This document preserves a proposed acceptance-test design developed for the predecessor Gregoir application.
 
 Its test cases, expected outcomes, execution order and approval gates describe the historical schema-v4 proposal. They are not evidence that the proposed functionality has been implemented, that the tests exist or pass, or that the requirements have been approved for GREGOIR.
 
@@ -35,7 +35,7 @@ It does **not** specify or test portable archive import/export. Those workflows 
 
 Every test must capture the following before the operation:
 
-1. Exact raw value stored under `mopapa.v1`, including whether the key is absent.
+1. Exact raw value stored under `gregoir.v1`, including whether the key is absent.
 2. Parsed active dataset and schema version, where parsing is possible.
 3. In-memory dataset snapshot.
 4. Last-known storage baseline and write-authority state, where observable.
@@ -80,7 +80,7 @@ The source fixture for successful migration must be a valid schema-v3 dataset co
 
 | ID | Starting state / stimulus | Expected primary storage | Expected in-memory state | Required result |
 |---|---|---|---|---|
-| M01 | Valid schema-v3 dataset; all preconditions pass; secure UUIDv4 generated | One complete schema-v4 value at the existing `mopapa.v1` key | Candidate becomes active only after exact read-back and complete validation | `committed` |
+| M01 | Valid schema-v3 dataset; all preconditions pass; secure UUIDv4 generated | One complete schema-v4 value at the existing `gregoir.v1` key | Candidate becomes active only after exact read-back and complete validation | `committed` |
 | M02 | Valid schema-v3 dataset with no conversations or messages | Schema v4 with valid dataset ID and empty registry | Same application data plus the two required metadata properties | `committed` |
 | M03 | Valid schema-v3 dataset with large and varied records | Complete schema-v4 value, no partial collections | Every existing record deeply equal to its source counterpart | `committed` |
 | M04 | Stored value is malformed JSON | Exact original raw value unchanged | Original safe state retained; no candidate activated | `rejected` |
@@ -257,7 +257,7 @@ Passing this design gate does not authorise production implementation. Productio
 
 ## 12. Historical approval boundary
 
-This document preserves a test-design and acceptance proposal from the predecessor Mopapa application.
+This document preserves a test-design and acceptance proposal from the predecessor Gregoir application.
 
 It does not authorise:
 - Changes to `js/store.js` or other production files.

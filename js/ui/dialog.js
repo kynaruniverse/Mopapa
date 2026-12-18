@@ -1,7 +1,7 @@
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
 // In-app dialogs that replace the browser's confirm, prompt and alert pop-ups.
-Mopapa.dialog = (function () {
+Gregoir.dialog = (function () {
   var dlg = null, text, field, ok, cancel, done = null;
 
   function build() {

@@ -1,8 +1,8 @@
 'use strict';
 
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.vaultRepositoryContract = (function () {
+Gregoir.vaultRepositoryContract = (function () {
   var CAPABILITIES = [
     'atomicCommit',
     'consistentSnapshots',

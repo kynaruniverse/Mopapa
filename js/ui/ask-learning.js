@@ -1,6 +1,6 @@
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.askLearningUI = (function () {
+Gregoir.askLearningUI = (function () {
   var root, aliasList, missList, status, clearMisses, clearTaps;
 
   function init() {
@@ -17,14 +17,14 @@ Mopapa.askLearningUI = (function () {
     }
 
     clearMisses.addEventListener('click', function () {
-      status.textContent = Mopapa.ask.clearUnanswered()
+      status.textContent = Gregoir.ask.clearUnanswered()
         ? 'Cleared the list.'
         : "I couldn't clear that.";
       render();
     });
 
     clearTaps.addEventListener('click', function () {
-      status.textContent = Mopapa.ask.clearConfirmed()
+      status.textContent = Gregoir.ask.clearConfirmed()
         ? 'Forgot the sources you tapped.'
         : "I couldn't clear that.";
       render();
@@ -56,7 +56,7 @@ Mopapa.askLearningUI = (function () {
   function render() {
     if (!root) return;
 
-    var l = Mopapa.ask.learned();
+    var l = Gregoir.ask.learned();
 
     aliasList.innerHTML = '';
     missList.innerHTML = '';
@@ -67,7 +67,7 @@ Mopapa.askLearningUI = (function () {
 
     l.aliases.forEach(function (p) {
       aliasList.appendChild(row('“' + p[0] + '” = “' + p[1] + '”', function () {
-        status.textContent = Mopapa.ask.forgetAlias(p[0], p[1])
+        status.textContent = Gregoir.ask.forgetAlias(p[0], p[1])
           ? 'Removed.'
           : "I couldn't remove that.";
         render();

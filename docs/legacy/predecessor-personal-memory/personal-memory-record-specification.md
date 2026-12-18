@@ -1,10 +1,10 @@
 # Legacy Personal Memory Record Specification
 
-**Status:** Historical technical specification from the predecessor Mopapa project.
+**Status:** Historical technical specification from the predecessor Gregoir project.
 
 **Date of original specification:** 23 November 2026.
 
-**Repository of origin:** https://github.com/kynaruniverse/Mopapa
+**Repository of origin:** https://github.com/kynaruniverse/Gregoir
 
 **Authority:** This document is no longer the current technical authority. Its record structures, field definitions, collection assumptions and migration rules are retained as historical design material.
 
@@ -18,7 +18,7 @@
 
 1. Purpose, scope and authority
 
-This document defines the proposed technical model for storing, validating, governing and retrieving personal memories in Mopapa.
+This document defines the proposed technical model for storing, validating, governing and retrieving personal memories in Gregoir.
 
 It covers:
 
@@ -39,7 +39,7 @@ This is a design specification. It does not establish that the proposed model is
 
 1.1 Current documentation authority
 
-This document is a historical technical reference from the predecessor Mopapa Personal Memory Companion project.
+This document is a historical technical reference from the predecessor Gregoir Personal Memory Companion project.
 
 It does not define the current GREGOIR architecture, canonical production data model, implementation sequence or approval requirements.
 
@@ -58,7 +58,7 @@ This specification preserves the predecessor project's proposed record structure
 
 Where this document conflicts with a current root document, the current root document takes precedence.
 
-All references in this document to predecessor project stages, stage approvals and implementation sequencing refer to the historical Mopapa build plan. They are not GREGOIR roadmap stage numbers and do not establish current implementation approval.
+All references in this document to predecessor project stages, stage approvals and implementation sequencing refer to the historical Gregoir build plan. They are not GREGOIR roadmap stage numbers and do not establish current implementation approval.
 
 1.2 Historical non-authorisations
 
@@ -99,7 +99,7 @@ The model must preserve the following distinctions.
 5. A subject label is not proof of identity.
 6. A candidate is not an accepted memory.
 7. Memory lifecycle and evidence state are independent.
-8. A memory's validity period is separate from when Mopapa recorded it.
+8. A memory's validity period is separate from when Gregoir recorded it.
 9. A newer statement does not automatically supersede an older statement.
 10. Similar wording does not prove two records have the same source.
 11. Missing or unknown permission does not grant permission.
@@ -215,7 +215,7 @@ Requirements:
 - IDs must not depend on display names.
 - IDs must be unique within their relevant collection or embedded parent.
 - Generated IDs must be checked for collisions.
-- Original source identifiers must be stored separately from Mopapa-generated IDs.
+- Original source identifiers must be stored separately from Gregoir-generated IDs.
 - The generator must not require a paid or hosted service.
 
 The exact generator must be reviewed against the existing identifier implementation before development.
@@ -231,7 +231,7 @@ A message timestamp uses these fields:
 - "timestampPrecision": The precision actually supplied: "year", "month", "day", "minute", "second", "millisecond" or "unknown".
 - "sourceTimezone": The timezone or offset explicitly supplied by the source, or null when absent.
 - "timestampStatus": "normalised", "unknown", "invalid" or "ambiguous".
-- "receivedAt": The UTC time Mopapa received or imported the message. It is separate from the original source timestamp and must not be used as a substitute for it.
+- "receivedAt": The UTC time Gregoir received or imported the message. It is separate from the original source timestamp and must not be used as a substitute for it.
 
 Rules:
 
@@ -277,9 +277,9 @@ Illustrative structure:
   "id": "con_example001",
   "title": "Work and plans",
   "origin": {
-    "type": "mopapa_native",
+    "type": "gregoir_native",
     "sourceId": null,
-    "label": "Created in Mopapa"
+    "label": "Created in Gregoir"
   },
   "status": "active",
   "participants": [],
@@ -290,17 +290,17 @@ Illustrative structure:
 }
 
 Field| Requirement| Rule
-"id"| Required| Unique Mopapa conversation ID
+"id"| Required| Unique Gregoir conversation ID
 "title"| Optional or null| Maximum 200 characters
 "origin"| Required| Source and import-origin metadata
-"origin.type"| Required| "mopapa_native", "user_supplied", "file_import" or "other"
+"origin.type"| Required| "gregoir_native", "user_supplied", "file_import" or "other"
 "origin.sourceId"| Optional or null| Original stable source ID, if available
 "origin.label"| Optional or null| Human-readable label, maximum 100 characters
 "status"| Required| "active" or "archived"
 "participants"| Required| Embedded conversation-local participants
 "createdAt"| Required, nullable| Original creation time, if known
 "updatedAt"| Required, nullable| Latest known original activity time
-"receivedAt"| Required| Time received by Mopapa
+"receivedAt"| Required| Time received by Gregoir
 "governance"| Required| Applicable scope, audience, permissions and restrictions
 
 Rules:
@@ -311,7 +311,7 @@ Rules:
 - Message order must be established through message sequence and source timestamps, not array position.
 - Conversation deletion is an operation, not a status value.
 - A completed deletion must process dependent records under the approved deletion policy.
-- Stage 2 may create only "mopapa_native" and "user_supplied" origin types. "file_import" and "other" are reserved for separately approved future adapters and do not authorise import functionality.
+- Stage 2 may create only "gregoir_native" and "user_supplied" origin types. "file_import" and "other" are reserved for separately approved future adapters and do not authorise import functionality.
 
 5.2 Participant records
 
@@ -378,7 +378,7 @@ Illustrative structure:
   "timestampStatus": "normalised",
   "receivedAt": "2026-11-20T09:30:00.000Z",
   "origin": {
-    "type": "mopapa_native",
+    "type": "gregoir_native",
     "sourceConversationId": null,
     "sourceMessageId": null
   },
@@ -387,7 +387,7 @@ Illustrative structure:
 }
 
 Field| Requirement| Rule
-"id"| Required| Unique Mopapa message ID
+"id"| Required| Unique Gregoir message ID
 "conversationId"| Required| Must reference an existing conversation
 "sequence"| Required| Non-negative integer, unique within conversation
 "role"| Required, nullable| Original source role preserved verbatim as a string; null only when the source supplies no role
@@ -398,9 +398,9 @@ Field| Requirement| Rule
 "timestampPrecision"| Required| Precision actually supplied by the source: "year", "month", "day", "minute", "second", "millisecond" or "unknown"
 "sourceTimezone"| Required, nullable| Explicit source timezone or offset; null when absent
 "timestampStatus"| Required| "normalised", "unknown", "invalid" or "ambiguous"
-"receivedAt"| Required| UTC time received or imported by Mopapa
+"receivedAt"| Required| UTC time received or imported by Gregoir
 "origin"| Required| Source and import-origin metadata
-"origin.type"| Required| "mopapa_native", "user_supplied", "file_import" or "other"
+"origin.type"| Required| "gregoir_native", "user_supplied", "file_import" or "other"
 "origin.sourceConversationId"| Required, nullable| Original source conversation identifier; null when unavailable or not applicable
 "origin.sourceMessageId"| Required, nullable| Original source message identifier; null when unavailable or not applicable
 "quotedSpeakers"| Required| Embedded quoted-speaker annotations
@@ -413,7 +413,7 @@ Rules:
 - The "role" field preserves the source-provided role value. It is not a closed enumeration and must not discard an unsupported source role.
 - The "author" field represents attribution separately from the source role.
 - "origin.sourceConversationId" must identify the same source conversation as the parent conversation's "origin.sourceId" when both are available.
-- Source identifiers must remain distinct from Mopapa-generated record identifiers.
+- Source identifiers must remain distinct from Gregoir-generated record identifiers.
 - For manual records or sources without stable identifiers, the applicable source identifier fields remain null rather than being invented.
 - A source identifier must not be fabricated from message text, timestamps, participant names or array position.
 
@@ -421,7 +421,7 @@ Rules:
 
 The source role and the actual author are separate fields.
 
-"role" preserves the original source-provided role value exactly as supplied. It is a raw source value, not a closed Mopapa enumeration. It may contain a recognised role, an unsupported role or null when the source provides no role.
+"role" preserves the original source-provided role value exactly as supplied. It is a raw source value, not a closed Gregoir enumeration. It may contain a recognised role, an unsupported role or null when the source provides no role.
 
 "author" identifies the person or system responsible for the message where the source establishes that information. It is represented independently and must not be inferred solely from the source role.
 
@@ -478,11 +478,11 @@ The following table is reserved for separately approved external source adapters
 
 ### Stage 2 source-independent authorship rules
 
-Stage 2 supports only "mopapa_native" and "user_supplied" origins. It does not implement external platform adapters or infer authorship from an import format.
+Stage 2 supports only "gregoir_native" and "user_supplied" origins. It does not implement external platform adapters or infer authorship from an import format.
 
 The following rules apply:
 
-1. Conversation origin describes how the conversation entered Mopapa. Message origin describes how that individual message entered Mopapa. They are separate fields and must not be assumed to be identical.
+1. Conversation origin describes how the conversation entered Gregoir. Message origin describes how that individual message entered Gregoir. They are separate fields and must not be assumed to be identical.
 2. Origin never establishes message authorship. A user supplying or pasting content does not prove that the user originally wrote it.
 3. The application must not infer authorship from the person operating the interface, writing style, message wording or source role alone.
 4. A message without an explicitly established author must use the unknown author representation.
@@ -560,7 +560,7 @@ Validation requirements:
 - Unknown authors remain unknown.
 - Assistant statements must not automatically become user facts.
 - A message's original timestamp remains separate from its receipt time.
-- Original source identifiers remain distinct from Mopapa identifiers.
+- Original source identifiers remain distinct from Gregoir identifiers.
 - Native message creation must use a dedicated conversation and message workflow.
 - Native message creation must not reuse the existing Keep entry-creation pipeline.
 - The existing Keep input, entry parser, room sorter and entry normalisation must not process or rewrite native message text.
@@ -569,7 +569,7 @@ Validation requirements:
 - The existing Keep input's 1,000-character limit is not a message archive limit.
 - Any future message-size limit must be explicitly specified and supported by representative archive benchmarks.
 - A failed save must restore the in-memory dataset to its previous state before the failed operation.
-- A retry of the same pending creation must reuse its original Mopapa-generated identifiers.
+- A retry of the same pending creation must reuse its original Gregoir-generated identifiers.
 
 6.4 Quoted-speaker annotations
 
@@ -619,7 +619,7 @@ Rules:
 - Reported speech and paraphrases must not be represented as exact quotations.
 - Quoted text must be located in the original, unchanged message text where a reliable span exists.
 - Any explicit source-text correction requires affected offsets to be revalidated.
-- A quoted speaker's statement must not be treated as direct communication with Mopapa.
+- A quoted speaker's statement must not be treated as direct communication with Gregoir.
 
 The canonical offset convention is defined in Section 8. Where a reliable span is unavailable, use the explicit whole-message evidence representation rather than inventing offsets.
 
@@ -676,7 +676,7 @@ Illustrative structure:
 }
 
 Field| Requirement| Rule
-"id"| Required| Unique Mopapa memory ID
+"id"| Required| Unique Gregoir memory ID
 "type"| Required| "episodic", "semantic", "relational", "procedural" or "working"
 "category"| Required| Defined category, "other" or "unknown"
 "content"| Required| Non-empty claim or representation; maximum awaits measurement
@@ -684,7 +684,7 @@ Field| Requirement| Rule
 "lifecycleState"| Required| One permitted lifecycle state
 "evidenceState"| Required| One permitted evidence state
 "temporal"| Required| Canonical temporal object
-"recordedAt"| Required| Time Mopapa recorded the memory
+"recordedAt"| Required| Time Gregoir recorded the memory
 "createdAt"| Required| Record creation time
 "updatedAt"| Required| Most recent record modification
 "governance"| Required| Scope, audience, permissions and restrictions
@@ -1384,7 +1384,7 @@ Potentially suitable candidate information includes:
 - Explicit corrections.
 - Clearly identified relationships.
 - Tasks or plans with identifiable time or completion conditions.
-- Information the user explicitly asks Mopapa to remember.
+- Information the user explicitly asks Gregoir to remember.
 
 Potentially unsuitable information includes:
 
@@ -1464,7 +1464,7 @@ Automatic promotion must never introduce additional facts that are not establish
 
 User confirmation must be distinguishable from automatic extraction.
 
-Confirmation may establish that the user intends Mopapa to retain a particular interpretation.
+Confirmation may establish that the user intends Gregoir to retain a particular interpretation.
 
 It does not necessarily establish the objective truth of every claim within that interpretation.
 
@@ -1766,7 +1766,7 @@ This includes:
 - The most recent recovery copy.
 - Older retained recovery copies.
 - Temporary restore or migration data.
-- Exported backups created by Mopapa.
+- Exported backups created by Gregoir.
 - Future indexes, caches and summaries.
 - Future import staging areas.
 
@@ -1792,7 +1792,7 @@ Any retained suppression metadata must avoid original message text, complete mem
 
 An opaque identifier must not automatically be considered anonymous because it may remain linkable to a person or source.
 
-Previously exported backups cannot be remotely erased by Mopapa. The application must explain that restoring an older external backup may reintroduce information unless a reliable deletion-aware reconciliation policy is available.
+Previously exported backups cannot be remotely erased by Gregoir. The application must explain that restoring an older external backup may reintroduce information unless a reliable deletion-aware reconciliation policy is available.
 
 If reliable reconciliation cannot be established, the affected restore must be refused rather than silently treated as safe.
 
@@ -1802,14 +1802,14 @@ If reliable reconciliation cannot be established, the affected restore must be r
 
 17.1 Native conversation creation
 
-Stage 2 creates conversations directly within Mopapa.
+Stage 2 creates conversations directly within Gregoir.
 
-Mopapa-generated conversation, participant and message identifiers are distinct from any optional external source identifiers.
+Gregoir-generated conversation, participant and message identifiers are distinct from any optional external source identifiers.
 
 Rules:
 
-- A conversation must have a unique Mopapa-generated identifier.
-- Every message must have a unique Mopapa-generated identifier.
+- A conversation must have a unique Gregoir-generated identifier.
+- Every message must have a unique Gregoir-generated identifier.
 - Message sequence values must be unique within their conversation.
 - Participants are conversation-local and must not imply global identity.
 - A message must reference an existing conversation.
@@ -1876,11 +1876,11 @@ The confirmation, retention and audit behaviour for explicit reintroduction rema
 
 18. Backup, restore and migration
 
-The Stage 1 and Stage 2 references in this section describe the predecessor Mopapa implementation plan. They are historical stage labels, not the current GREGOIR roadmap stages. The current production schema and migration position are governed by `ENGINEERING.md`.
+The Stage 1 and Stage 2 references in this section describe the predecessor Gregoir implementation plan. They are historical stage labels, not the current GREGOIR roadmap stages. The current production schema and migration position are governed by `ENGINEERING.md`.
 
 18.1 Version boundaries
 
-The live application uses schema version 3 under the existing `mopapa.v1` storage key.
+The live application uses schema version 3 under the existing `gregoir.v1` storage key.
 
 Supported unversioned legacy data and schema version 1 migrate through the existing schema-v2 migration path before migrating to schema version 3. Schema version 2 is also supported as a migration input.
 
@@ -2141,7 +2141,7 @@ A valid dataset requires:
 - Quoted-speaker references resolve within that conversation and exact message.
 - Original message text remains unchanged by extraction.
 - Message ordering is deterministic.
-- Source identifiers remain distinct from Mopapa identifiers.
+- Source identifiers remain distinct from Gregoir identifiers.
 
 19.3 Memory and provenance integrity
 
@@ -2215,7 +2215,7 @@ Error messages must not expose unnecessary personal message content.
 
 The live application uses localStorage and schema version 3.
 
-The current storage key is "mopapa.v1".
+The current storage key is "gregoir.v1".
 
 The conversations and messages collections may contain native archive records. The memories, memorySources and memoryRelations collections remain empty throughout Stage 2.
 
@@ -2383,7 +2383,7 @@ The following decisions close the initial design-readiness review. A decision ma
 
 | No. | Decision | Disposition |
 |---:|---|---|
-| 38 | Storage transaction strategy | Resolve before Stage 1. Keep the current single-key `mopapa.v1` localStorage architecture for this stage. Prepare and validate the complete next dataset before writing it. Use verified read-back and the existing best-effort restoration approach. Preserve a recoverable pre-migration copy. Do not claim database-grade atomic transactions or guaranteed rollback. If verification or restoration fails, report failure clearly and preserve recovery evidence where possible. |
+| 38 | Storage transaction strategy | Resolve before Stage 1. Keep the current single-key `gregoir.v1` localStorage architecture for this stage. Prepare and validate the complete next dataset before writing it. Use verified read-back and the existing best-effort restoration approach. Preserve a recoverable pre-migration copy. Do not claim database-grade atomic transactions or guaranteed rollback. If verification or restoration fails, report failure clearly and preserve recovery evidence where possible. |
 | 39 | Manual-entry and extracted-memory overlap | Defer to Stage 4. Manual entries and extracted memories remain separate records. Similar wording does not prove identity or justify merging. Creating, correcting or deleting one must not silently replace or delete the other. Any explicit relationship requires a separately validated model. |
 
 #### Readiness result

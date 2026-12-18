@@ -1,9 +1,9 @@
 
 'use strict';
 
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.archiveBackup = (function () {
+Gregoir.archiveBackup = (function () {
     var FORMAT = 'gregoir-portable-backup';
   var FORMAT_VERSION = 1;
 
@@ -295,8 +295,8 @@ Mopapa.archiveBackup = (function () {
   }
 
   function validate(backup) {
-    var validation = Mopapa.archiveValidation;
-    var integrity = Mopapa.archiveIntegrity;
+    var validation = Gregoir.archiveValidation;
+    var integrity = Gregoir.archiveIntegrity;
 
     if (
       !validation ||
@@ -395,7 +395,7 @@ Mopapa.archiveBackup = (function () {
       try {
         return {
           ok: true,
-          text: Mopapa.archiveIntegrity.canonicalize(backup),
+          text: Gregoir.archiveIntegrity.canonicalize(backup),
           datasetId: backup.datasetId,
           formatVersion: FORMAT_VERSION
         };
@@ -493,8 +493,8 @@ Mopapa.archiveBackup = (function () {
       }
 
       return repository.loadState().then(function (state) {
-        var validation = Mopapa.archiveValidation;
-        var integrity = Mopapa.archiveIntegrity;
+        var validation = Gregoir.archiveValidation;
+        var integrity = Gregoir.archiveIntegrity;
 
         if (
           !state ||

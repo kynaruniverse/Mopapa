@@ -33,7 +33,7 @@ button:disabled{cursor:not-allowed;opacity:.55}
   display:none
 }
 
-/* Home header and Mopapa */
+/* Home header and Gregoir */
 .den-heading h1{font-size:2rem;letter-spacing:-.01em}
 .den-subtitle{margin:4px 0 0;color:var(--dim)}
 .den-pet{display:flex;align-items:center;gap:14px;margin:22px 0 18px}

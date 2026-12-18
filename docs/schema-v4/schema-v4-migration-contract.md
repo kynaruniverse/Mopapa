@@ -1,4 +1,4 @@
-# Historical Mopapa Schema v4 and Migration Contract
+# Historical Gregoir Schema v4 and Migration Contract
 
 **Status:** Historical schema-v4 design proposal
 **Original date:** 29 November 2026
@@ -9,7 +9,7 @@ The current product authority is `PRODUCT.md`. Current architecture and technica
 
 ## 1. Purpose
 
-This document preserves a detailed technical proposal developed for the predecessor Mopapa application.
+This document preserves a detailed technical proposal developed for the predecessor Gregoir application.
 
 Its requirements, migration procedures, acceptance criteria, identity rules and security controls describe the proposed schema-v4 design at the time it was written. They are not independently approved GREGOIR requirements or evidence that any described capability has been implemented.
 
@@ -27,13 +27,13 @@ It must do so without:
 - Combining the portable archive format with the existing application backup format.
 - Silently merging, rewriting, or deleting records.
 
-The existing application storage key remains `mopapa.v1`. The key name is a storage identifier, not the application schema version.
+The existing application storage key remains `gregoir.v1`. The key name is a storage identifier, not the application schema version.
 
 ## 2. Production baseline recorded in the proposal
 
 At the time this proposal was prepared, the application used:
 - `SCHEMA_VERSION = 3`.
-- The `mopapa.v1` localStorage key.
+- The `gregoir.v1` localStorage key.
 - Conversations and messages as supported archive collections.
 - The existing `load()`, `migrate()`, `save()`, `importJSON()`, and recovery-copy mechanisms in `js/store.js`.
 
@@ -173,7 +173,7 @@ The exact JSON Schema, field constraints, maximum supported registry size, and p
 
 Portable identity and local record identity are different concepts.
 
-Portable identity identifies a record in its originating dataset. Local record identity identifies the record inside the current Mopapa dataset.
+Portable identity identifies a record in its originating dataset. Local record identity identifies the record inside the current Gregoir dataset.
 
 The first implementation profile uses this conservative collision policy:
 
@@ -268,7 +268,7 @@ The migration must be a single guarded operation:
 14. Verify that the recovery copy was successfully preserved.
 15. Re-read the primary storage value and confirm that the baseline has not changed.
 16. Reconfirm write authority and writable-tab coordination.
-17. Write the candidate to the existing `mopapa.v1` key.
+17. Write the candidate to the existing `gregoir.v1` key.
 18. Read back the stored value.
 19. Confirm exact read-back equality.
 20. Parse and validate the persisted schema-v4 dataset.
@@ -280,7 +280,7 @@ No intermediate schema-v4 state may be treated as successfully migrated.
 
 ### 6.3 Failure outcomes and rollback
 
-Mopapa's existing persistence mechanism provides verified writes and best-effort restoration. It does not guarantee that every failed write can be reversed.
+Gregoir's existing persistence mechanism provides verified writes and best-effort restoration. It does not guarantee that every failed write can be reversed.
 
 Migration must distinguish these outcomes:
 
@@ -354,7 +354,7 @@ A dataset without a valid `datasetId` must never be persisted or presented as a 
 
 ## 8. Application backup compatibility
 
-Application backups remain complete Mopapa dataset backups. They are not portable archive packages.
+Application backups remain complete Gregoir dataset backups. They are not portable archive packages.
 
 ### 8.1 Schema-v4 backup export
 
@@ -472,7 +472,7 @@ A portable import must never leave a record committed without its corresponding 
 
 ### 9.1 Re-export identity and lineage
 
-Portable export must preserve the originating portable identity of records previously imported into Mopapa.
+Portable export must preserve the originating portable identity of records previously imported into Gregoir.
 
 The first implementation profile uses these rules:
 
@@ -497,11 +497,11 @@ The registry uses two lifecycle states:
 - `active`: the imported record currently exists in the local dataset.
 - `suppressed`: the imported record was removed locally and must not be silently reintroduced by a later import.
 
-Suppression is local to the current Mopapa dataset.
+Suppression is local to the current Gregoir dataset.
 
 It does not assert that:
 - The originating dataset deleted the record.
-- Another copy of Mopapa deleted the record.
+- Another copy of Gregoir deleted the record.
 - An external archive has been modified.
 - A deletion receipt has been issued.
 
@@ -587,8 +587,8 @@ A bulk operation must calculate and validate its complete affected-record set be
 
 The current schema-v3 application has deletion operations that are not portable archive-record deletion:
 
-- `Mopapa.entries.remove()` removes a legacy saved entry and its associated Ask-learning boosts. It must retain its existing recovery and rollback behaviour. It must not create or suppress a portable conversation/message identity.
-- `Mopapa.customRooms.remove()` removes a custom room but moves its entries to Notes. It does not delete those entries and must not suppress portable archive identities.
+- `Gregoir.entries.remove()` removes a legacy saved entry and its associated Ask-learning boosts. It must retain its existing recovery and rollback behaviour. It must not create or suppress a portable conversation/message identity.
+- `Gregoir.customRooms.remove()` removes a custom room but moves its entries to Notes. It does not delete those entries and must not suppress portable archive identities.
 - Recovery-copy deletion removes a protected recovery artifact. It must remain separate from dataset-record deletion and must not change the dataset identity registry.
 
 The current conversation archive has no conversation or message deletion API or UI operation. This contract defines the mandatory behaviour for any such operation introduced in the future. It does not authorise adding deletion functionality as part of schema-v4 migration.

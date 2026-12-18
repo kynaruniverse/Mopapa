@@ -1,14 +1,14 @@
 
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.askParts = Mopapa.askParts || {};
+Gregoir.askParts = Gregoir.askParts || {};
 
-Mopapa.askParts.query = (function () {
-  var extractTextDate = Mopapa.askParts.dateText.extractTextDate;
-  var words = Mopapa.askParts.text.words;
-  var stem = Mopapa.askParts.text.stem;
-  var roomStems = Mopapa.askParts.roomIntent.roomStems;
-  var MONTH_NAMES = Mopapa.askParts.dateText.MONTH_NAMES;
+Gregoir.askParts.query = (function () {
+  var extractTextDate = Gregoir.askParts.dateText.extractTextDate;
+  var words = Gregoir.askParts.text.words;
+  var stem = Gregoir.askParts.text.stem;
+  var roomStems = Gregoir.askParts.roomIntent.roomStems;
+  var MONTH_NAMES = Gregoir.askParts.dateText.MONTH_NAMES;
 
   var STOP = (
     'a an the i me my mine we our you your he she it they them is are was were am ' +
@@ -45,7 +45,7 @@ Mopapa.askParts.query = (function () {
     var all = words(dateHit ? String(q).replace(dateHit.text, ' ') : q);
     var out = [];
     var seen = Object.create(null);
-    var selectedRoom = roomId ? Mopapa.roomById(roomId) : null;
+    var selectedRoom = roomId ? Gregoir.roomById(roomId) : null;
     var customNameWords = (
       selectedRoom && selectedRoom.id.indexOf('custom_') === 0
     ) ? words(selectedRoom.name).map(function (w) { return stem(w); }) : [];

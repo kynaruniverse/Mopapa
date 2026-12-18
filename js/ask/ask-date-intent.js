@@ -1,9 +1,9 @@
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.askParts = Mopapa.askParts || {};
+Gregoir.askParts = Gregoir.askParts || {};
 
-Mopapa.askParts.dateIntent = (function () {
-  var norm = Mopapa.askParts.text.norm;
+Gregoir.askParts.dateIntent = (function () {
+  var norm = Gregoir.askParts.text.norm;
 
   function isLoggedQuestion(q) {
     var n = norm(q);

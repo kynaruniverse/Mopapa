@@ -1,31 +1,31 @@
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.ask = (function () {
-  var norm = Mopapa.askParts.text.norm;
-  var termsClose = Mopapa.askParts.match.termsClose;
-  var extractTextDate = Mopapa.askParts.dateText.extractTextDate;
-  var textDateMatchesFilter = Mopapa.askParts.dateText.textDateMatchesFilter;
-  var dateFilter = Mopapa.askParts.dateFilter.dateFilter;
-  var explicitDateFilter = Mopapa.askParts.dateFilter.explicitDateFilter;
-  var loggedOn = Mopapa.askParts.dateFilter.loggedOn;
-  var isLoggedQuestion = Mopapa.askParts.dateIntent.isLoggedQuestion;
-  var isWhenQuestion = Mopapa.askParts.dateIntent.isWhenQuestion;
-  var isScheduledDateQuestion = Mopapa.askParts.dateIntent.isScheduledDateQuestion;
-  var isCostQuestion = Mopapa.askParts.moneyIntent.isCostQuestion;
-  var MONTH_NAMES = Mopapa.askParts.dateText.MONTH_NAMES;
-  var words = Mopapa.askParts.text.words;
-  var stem = Mopapa.askParts.text.stem;
-  var questionIntent = Mopapa.askParts.questionIntent;
+Gregoir.ask = (function () {
+  var norm = Gregoir.askParts.text.norm;
+  var termsClose = Gregoir.askParts.match.termsClose;
+  var extractTextDate = Gregoir.askParts.dateText.extractTextDate;
+  var textDateMatchesFilter = Gregoir.askParts.dateText.textDateMatchesFilter;
+  var dateFilter = Gregoir.askParts.dateFilter.dateFilter;
+  var explicitDateFilter = Gregoir.askParts.dateFilter.explicitDateFilter;
+  var loggedOn = Gregoir.askParts.dateFilter.loggedOn;
+  var isLoggedQuestion = Gregoir.askParts.dateIntent.isLoggedQuestion;
+  var isWhenQuestion = Gregoir.askParts.dateIntent.isWhenQuestion;
+  var isScheduledDateQuestion = Gregoir.askParts.dateIntent.isScheduledDateQuestion;
+  var isCostQuestion = Gregoir.askParts.moneyIntent.isCostQuestion;
+  var MONTH_NAMES = Gregoir.askParts.dateText.MONTH_NAMES;
+  var words = Gregoir.askParts.text.words;
+  var stem = Gregoir.askParts.text.stem;
+  var questionIntent = Gregoir.askParts.questionIntent;
   var isHistoricalQuestion = questionIntent.isHistoricalQuestion;
   var isOriginalQuestion = questionIntent.isOriginalQuestion;
   var isPreviousQuestion = questionIntent.isPreviousQuestion;
-  var roomForQuestion = Mopapa.askParts.roomIntent.roomForQuestion;
-  var queryTerms = Mopapa.askParts.query.queryTerms;
+  var roomForQuestion = Gregoir.askParts.roomIntent.roomForQuestion;
+  var queryTerms = Gregoir.askParts.query.queryTerms;
 
-  var aliasModule = Mopapa.askParts.aliases;
-  var learning = Mopapa.askParts.learning;
+  var aliasModule = Gregoir.askParts.aliases;
+  var learning = Gregoir.askParts.learning;
 
-  var matchContext = Mopapa.askParts.matchContext.create({
+  var matchContext = Gregoir.askParts.matchContext.create({
     norm: norm,
     stem: stem,
     aliases: aliasModule.map,
@@ -53,16 +53,16 @@ Mopapa.ask = (function () {
 
   // ---- Structured facts ----
 
-  var currentLocations = Mopapa.askParts.facts.currentLocations;
-  var isStale = Mopapa.askParts.facts.isStale;
+  var currentLocations = Gregoir.askParts.facts.currentLocations;
+  var isStale = Gregoir.askParts.facts.isStale;
 
   function formatMoney(n) {
-    return Mopapa.askParts.moneyFormat.formatMoney(n);
+    return Gregoir.askParts.moneyFormat.formatMoney(n);
   }
 
   
   function roomName(id) {
-    var r = Mopapa.roomById(id);
+    var r = Gregoir.roomById(id);
     return r ? r.name : 'Unknown room';
   }
 
@@ -71,12 +71,12 @@ Mopapa.ask = (function () {
   }
 
   function sortByWhen(a, b) {
-    return Mopapa.rules.dateForEntry(a.when, a.hasTime) -
-      Mopapa.rules.dateForEntry(b.when, b.hasTime);
+    return Gregoir.rules.dateForEntry(a.when, a.hasTime) -
+      Gregoir.rules.dateForEntry(b.when, b.hasTime);
   }
   
   function answerCost(q, all, room, date) {
-    return Mopapa.askParts.moneyAnswer.answerCost(
+    return Gregoir.askParts.moneyAnswer.answerCost(
       q,
       all,
       room,
@@ -101,8 +101,8 @@ Mopapa.ask = (function () {
 
   function answer(q) {
     var now = new Date();
-    var storeData = Mopapa.store && Mopapa.store.data
-      ? Mopapa.store.data()
+    var storeData = Gregoir.store && Gregoir.store.data
+      ? Gregoir.store.data()
       : null;
 
     if (!storeData || !Array.isArray(storeData.entries)) {
@@ -141,7 +141,7 @@ Mopapa.ask = (function () {
       !room &&
       !date &&
       !isLoggedQuestion(q) &&
-      !Mopapa.askParts.people.asksWhoSomethingIsFor(q)
+      !Gregoir.askParts.people.asksWhoSomethingIsFor(q)
     ) {
       return {
         answer: 'Ask me about something specific, like “when is the dentist?”',
@@ -149,7 +149,7 @@ Mopapa.ask = (function () {
       };
     }
 
-    var resolution = Mopapa.askParts.matchResolution.resolveMatches(
+    var resolution = Gregoir.askParts.matchResolution.resolveMatches(
       q,
       all,
       terms,
@@ -165,7 +165,7 @@ Mopapa.ask = (function () {
         questionIntent: questionIntent,
         norm: norm,
         stem: stem,
-        locationMatchScore: Mopapa.askParts.facts.locationMatchScore
+        locationMatchScore: Gregoir.askParts.facts.locationMatchScore
       }
     );
 
@@ -175,13 +175,13 @@ Mopapa.ask = (function () {
     var isLocationQuestion = resolution.isLocationQuestion;
     
 
-    return Mopapa.askParts.answerFlow.resolve(q, matches, {
+    return Gregoir.askParts.answerFlow.resolve(q, matches, {
       sortNewest: sortNewest,
       isCostQuestion: isCostQuestion,
 
       handlers: {
         structured: function () {
-          return Mopapa.askParts.factAnswer.answerStructured(
+          return Gregoir.askParts.factAnswer.answerStructured(
             q,
             terms,
             all,
@@ -201,7 +201,7 @@ Mopapa.ask = (function () {
         },
 
         nextAppointment: function () {
-          return Mopapa.askParts.dateOverview.answerNextAppointment(
+          return Gregoir.askParts.dateOverview.answerNextAppointment(
             q,
             all,
             sortByWhen
@@ -209,7 +209,7 @@ Mopapa.ask = (function () {
         },
 
         overdue: function () {
-          return Mopapa.askParts.dateOverview.answerOverdueTasks(
+          return Gregoir.askParts.dateOverview.answerOverdueTasks(
             q,
             all,
             sortByWhen
@@ -217,7 +217,7 @@ Mopapa.ask = (function () {
         },
 
         when: function () {
-          return Mopapa.askParts.dateAnswer.answerWhen(
+          return Gregoir.askParts.dateAnswer.answerWhen(
             q,
             matches,
             sig,
@@ -234,21 +234,21 @@ Mopapa.ask = (function () {
         },
 
         personPossessions: function () {
-          return Mopapa.askParts.personAnswer.answerPossessionsOfPerson(
+          return Gregoir.askParts.personAnswer.answerPossessionsOfPerson(
             q,
             matches
           );
         },
 
         whoFor: function () {
-          return Mopapa.askParts.personAnswer.answerWhoSomethingIsFor(
+          return Gregoir.askParts.personAnswer.answerWhoSomethingIsFor(
             q,
             matches
           );
         },
 
         location: function () {
-          return Mopapa.askParts.locationAnswer.answerLocation(
+          return Gregoir.askParts.locationAnswer.answerLocation(
             q,
             matches,
             isLocationQuestion,
@@ -258,14 +258,14 @@ Mopapa.ask = (function () {
         },
 
         calledName: function () {
-          return Mopapa.askParts.personAnswer.answerCalledName(
+          return Gregoir.askParts.personAnswer.answerCalledName(
             q,
             matches
           );
         },
 
         personFact: function () {
-          return Mopapa.askParts.personAnswer.answerPersonFact(
+          return Gregoir.askParts.personAnswer.answerPersonFact(
             q,
             all
           );
@@ -276,7 +276,7 @@ Mopapa.ask = (function () {
         },
 
         fallback: function (question, sortedMatches) {
-          return Mopapa.askParts.results.answerMatches(
+          return Gregoir.askParts.results.answerMatches(
             question,
             sortedMatches,
             {

@@ -1,15 +1,15 @@
 
 'use strict';
 
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.vaultRepositoryBootstrap = (function () {
+Gregoir.vaultRepositoryBootstrap = (function () {
   function verifyLegacySnapshot(store) {
     var repository;
 
     try {
       repository =
-        Mopapa.legacyVaultRepositoryProvider.create(store);
+        Gregoir.legacyVaultRepositoryProvider.create(store);
     } catch (error) {
       return Promise.resolve({
         ok: false,

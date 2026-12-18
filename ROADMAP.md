@@ -161,8 +161,8 @@ The current implementation uses:
 - No production package installation requirement.
 - IIFE-based modules.
 - Ordered script loading through "index.html".
-- "window.Mopapa" as the existing implementation namespace.
-- Browser "localStorage" under the existing key "mopapa.v1".
+- "window.Gregoir" as the existing implementation namespace.
+- Browser "localStorage" under the existing key "gregoir.v1".
 - A schema version 3 application data model.
 - A large store module that has been undergoing controlled extraction.
 - Separate Ask modules.
@@ -224,7 +224,7 @@ The Firefox benchmark is synthetic CI evidence. Its 5,000-identity-entry / 4,500
 
 ### 3.4 Current persistence and archive implementation
 
-The live application continues to use synchronous browser localStorage through "js/store/storage-adapter.js", with the primary application record stored under "mopapa.v1".
+The live application continues to use synchronous browser localStorage through "js/store/storage-adapter.js", with the primary application record stored under "gregoir.v1".
 
 The application data model remains schema version 3. Existing startup, memory-entry, Ask-learning, backup, restore, recovery and archive UI callers still depend on synchronous store operations.
 
@@ -235,7 +235,7 @@ The repository now also contains:
 - A separate IndexedDB archive repository in "js/store/archive-repository.js".
 - Shared archive validation in "js/store/archive-validation.js".
 
-The archive repository uses the IndexedDB database "mopapa-archive-v1", with "conversations", "messages" and "metadata" object stores.
+The archive repository uses the IndexedDB database "gregoir-archive-v1", with "conversations", "messages" and "metadata" object stores.
 
 Its tested API includes:
 
@@ -250,7 +250,7 @@ Its tested API includes:
 
 The repository supports generic validation and an explicit strict "schema-v3" validation mode. Strict mode validates candidate conversation/message collections within the relevant write transactions. The validation work covers record shape, conversation/message relationships, participant references, message ownership and sequence integrity.
 
-The IndexedDB archive repository remains isolated. The live archive UI does not use it. Existing schema-v3 conversation and message data has not been migrated out of "mopapa.v1". The main application persistence lifecycle has not been converted to IndexedDB.
+The IndexedDB archive repository remains isolated. The live archive UI does not use it. Existing schema-v3 conversation and message data has not been migrated out of "gregoir.v1". The main application persistence lifecycle has not been converted to IndexedDB.
 
 Do not describe IndexedDB as the live production store or claim that the application has completed its storage migration.
 
@@ -258,7 +258,7 @@ A Promise-based archive service boundary exists in "js/store/archive-service.js"
 
 The live archive UI migration to this service is complete and verified. The integration covers asynchronous loading and rendering, archive activation, conversation creation, participant updates, message creation, import inspection and import confirmation. Successful writes are followed by a refreshed archive snapshot before the updated state is rendered.
 
-The service contract does not make LocalStorage asynchronous. IndexedDB remains inactive as the live application persistence provider, and the existing application data has not been migrated out of "mopapa.v1".
+The service contract does not make LocalStorage asynchronous. IndexedDB remains inactive as the live application persistence provider, and the existing application data has not been migrated out of "gregoir.v1".
 
 A separate IndexedDB domain repository also exists in "js/store/indexeddb-domain-repository.js". It is an isolated domain-storage foundation, not the live application persistence system. Its database, object stores, capability flags and conformance coverage are documented in "ENGINEERING.md".
 

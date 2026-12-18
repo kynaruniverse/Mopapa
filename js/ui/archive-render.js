@@ -1,7 +1,7 @@
 
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.archiveRenderUI = (function () {
+Gregoir.archiveRenderUI = (function () {
   function create(options) {
     options = options || {};
 

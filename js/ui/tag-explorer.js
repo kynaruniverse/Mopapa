@@ -1,6 +1,6 @@
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.tagExplorerUI = (function () {
+Gregoir.tagExplorerUI = (function () {
   var root, status, tagList, resultsList;
   var selectedTag = '';
   var MAX_RESULTS = 30;
@@ -19,7 +19,7 @@ Mopapa.tagExplorerUI = (function () {
     tagList.textContent = '';
     resultsList.textContent = '';
 
-    var summary = Mopapa.entries.tagSummary();
+    var summary = Gregoir.entries.tagSummary();
     if (!summary.length) {
       selectedTag = '';
       root.hidden = true;
@@ -55,14 +55,14 @@ Mopapa.tagExplorerUI = (function () {
       return;
     }
 
-    var entries = Mopapa.entries.byTag(selectedTag);
+    var entries = Gregoir.entries.byTag(selectedTag);
     status.textContent = entries.length === 1
       ? '1 memory tagged #' + selectedTag + '.'
       : entries.length + ' memories tagged #' + selectedTag + '.';
 
     var shown = entries.slice(0, MAX_RESULTS);
     shown.forEach(function (entry) {
-      var room = Mopapa.roomById(entry.room);
+      var room = Gregoir.roomById(entry.room);
       var li = document.createElement('li');
       li.className = 'tag-explorer-result';
 
@@ -87,8 +87,8 @@ Mopapa.tagExplorerUI = (function () {
       openButton.className = 'tag-explorer-open';
       openButton.textContent = 'Open';
       openButton.addEventListener('click', function () {
-        if (Mopapa.room && Mopapa.room.open) {
-          Mopapa.room.open(entry.room, entry.id);
+        if (Gregoir.room && Gregoir.room.open) {
+          Gregoir.room.open(entry.room, entry.id);
         }
       });
       li.appendChild(openButton);

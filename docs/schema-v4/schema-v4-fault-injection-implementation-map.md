@@ -70,7 +70,7 @@ Relevant functions in "js/store.js":
 - "exportJSON()"
 - "importJSON(file, cb)"
 
-The existing primary storage key is "mopapa.v1".
+The existing primary storage key is "gregoir.v1".
 
 The v4 design retains this single authoritative key. It does not authorise a second primary store.
 
@@ -232,7 +232,7 @@ Add test-only controls for the following fault boundaries:
 - **Read failure by key and call number:** A selected `getItem()` call throws without affecting other reads.
 - **Write failure by key and call number:** A selected `setItem()` call throws.
 - **Write-then-mismatch:** A write takes effect, but a selected later read returns a different value.
-- **Competing primary replacement:** Replace `mopapa.v1` at a defined transaction boundary.
+- **Competing primary replacement:** Replace `gregoir.v1` at a defined transaction boundary.
 - **Recovery-copy write failure:** Fail a selected recovery-copy write without failing unrelated operations.
 - **Recovery-copy read-back mismatch:** Allow recovery-copy write but make its verification fail.
 - **Removal failure:** Retain the existing removal-failure capability.

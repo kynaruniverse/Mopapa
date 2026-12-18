@@ -1,6 +1,6 @@
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.agenda = (function () {
+Gregoir.agenda = (function () {
   var DAYS_AHEAD = 7;
 
   function localDayNumber(date) {
@@ -10,12 +10,12 @@ Mopapa.agenda = (function () {
   function getItems(now) {
     now = now || new Date();
     var todayNumber = localDayNumber(now);
-    var entries = Mopapa.store.data().entries || [];
+    var entries = Gregoir.store.data().entries || [];
     var items = [];
 
     entries.forEach(function (entry) {
       if (!entry || !entry.when || entry.done) return;
-      var date = Mopapa.rules.dateForEntry(entry.when, entry.hasTime);
+      var date = Gregoir.rules.dateForEntry(entry.when, entry.hasTime);
       if (isNaN(date.getTime())) return;
 
       var dayOffset = localDayNumber(date) - todayNumber;

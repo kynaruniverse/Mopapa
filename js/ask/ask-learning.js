@@ -1,17 +1,17 @@
 
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.askParts = Mopapa.askParts || {};
+Gregoir.askParts = Gregoir.askParts || {};
 
-Mopapa.askParts.learning = (function () {
-  var norm = Mopapa.askParts.text.norm;
-  var queryTerms = Mopapa.askParts.query.queryTerms;
-  var roomForQuestion = Mopapa.askParts.roomIntent.roomForQuestion;
-  var aliases = Mopapa.askParts.aliases;
+Gregoir.askParts.learning = (function () {
+  var norm = Gregoir.askParts.text.norm;
+  var queryTerms = Gregoir.askParts.query.queryTerms;
+  var roomForQuestion = Gregoir.askParts.roomIntent.roomForQuestion;
+  var aliases = Gregoir.askParts.aliases;
 
   function learnedData() {
-    var d = Mopapa.store && Mopapa.store.data
-      ? Mopapa.store.data()
+    var d = Gregoir.store && Gregoir.store.data
+      ? Gregoir.store.data()
       : null;
 
     if (d && !d.ask) {
@@ -66,7 +66,7 @@ Mopapa.askParts.learning = (function () {
 
       s.aliases.push([x, y]);
 
-      if (!Mopapa.store.save()) {
+      if (!Gregoir.store.save()) {
         s.aliases.pop();
         return false;
       }
@@ -92,7 +92,7 @@ Mopapa.askParts.learning = (function () {
       );
     });
 
-    if (!Mopapa.store.save()) {
+    if (!Gregoir.store.save()) {
       s.aliases = before;
       return false;
     }
@@ -150,7 +150,7 @@ Mopapa.askParts.learning = (function () {
       delete s.boosts[keys[0]];
     }
 
-    if (!Mopapa.store.save()) {
+    if (!Gregoir.store.save()) {
       s.boosts = Object.assign(
         Object.create(null),
         JSON.parse(before)
@@ -168,7 +168,7 @@ Mopapa.askParts.learning = (function () {
     var before = s.boosts;
     s.boosts = Object.create(null);
 
-    if (!Mopapa.store.save()) {
+    if (!Gregoir.store.save()) {
       s.boosts = before;
       return false;
     }
@@ -206,7 +206,7 @@ Mopapa.askParts.learning = (function () {
       return u.q.toLowerCase() !== key;
     })).slice(0, 30);
 
-    if (!Mopapa.store.save()) {
+    if (!Gregoir.store.save()) {
       s.unanswered = before;
       return false;
     }
@@ -221,7 +221,7 @@ Mopapa.askParts.learning = (function () {
     var before = s.unanswered;
     s.unanswered = [];
 
-    if (!Mopapa.store.save()) {
+    if (!Gregoir.store.save()) {
       s.unanswered = before;
       return false;
     }
@@ -244,7 +244,7 @@ Mopapa.askParts.learning = (function () {
 
     var activeIds = Object.create(null);
 
-    Mopapa.store.data().entries.forEach(function (entry) {
+    Gregoir.store.data().entries.forEach(function (entry) {
       if (entry && entry.id) activeIds[entry.id] = true;
     });
 

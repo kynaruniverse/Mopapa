@@ -1,6 +1,6 @@
 # Legacy Personal Memory Architecture Reference
 
-**Status:** Historical supporting design from the predecessor Mopapa Personal Memory Companion project. It is not the current GREGOIR product definition or architecture authority.
+**Status:** Historical supporting design from the predecessor Gregoir Personal Memory Companion project. It is not the current GREGOIR product definition or architecture authority.
 
 **Current relevance:** Selected principles concerning original evidence, provenance, memory lifecycle, temporal information and user governance may inform GREGOIR's Personal Memory Vault and Evidence-Backed Knowledge Ledger. Any reuse requires review against the current root documentation.
 
@@ -12,7 +12,7 @@ Purpose: Preserve the predecessor project's intended personal-memory architectur
 
 1. Predecessor product purpose
 
-The predecessor project, Mopapa, was conceived as a personal memory companion designed to help people preserve, organise, retrieve and use information from their own lives.
+The predecessor project, Gregoir, was conceived as a personal memory companion designed to help people preserve, organise, retrieve and use information from their own lives.
 
 Its intended purpose was to make useful personal information available when needed, without requiring users to remember where they originally recorded it.
 
@@ -48,7 +48,7 @@ Automatic processing must not mean uncontrolled processing. Users must be able t
 
 A stored memory should retain enough provenance to explain where it came from.
 
-Mopapa must distinguish:
+Gregoir must distinguish:
 
 - What the user explicitly said.
 - What was extracted from their statements.
@@ -62,7 +62,7 @@ An answer must not present an uncertain inference as an established fact.
 
 New information should not silently erase meaningful historical information.
 
-Mopapa should be able to distinguish a changed fact from a contradiction, correction or temporary circumstance.
+Gregoir should be able to distinguish a changed fact from a contradiction, correction or temporary circumstance.
 
 2.5 Incremental engineering
 
@@ -84,9 +84,9 @@ Its established characteristics include:
 
 - Vanilla JavaScript using ES5-compatible patterns and IIFEs.
 - DOM-based interface.
-- "window.Mopapa" application namespace.
+- "window.Gregoir" application namespace.
 - Local persistence using "localStorage".
-- Existing storage key "mopapa.v1".
+- Existing storage key "gregoir.v1".
 - Existing Keep and Ask workflows.
 - Fixed rooms and user-created rooms.
 - Structured capture and extraction.
@@ -193,7 +193,7 @@ Identity must also be handled carefully. Similar names, relationships or referen
 
 The first implementation priority is a reliable, understandable memory-processing pipeline.
 
-The initial conversation archive must be source-independent and usable without external platform integrations. Mopapa must support conversations created directly within the application, including information deliberately entered or pasted by the user.
+The initial conversation archive must be source-independent and usable without external platform integrations. Gregoir must support conversations created directly within the application, including information deliberately entered or pasted by the user.
 
 External platform imports are optional future adapters. The core conversation and message model must not depend on any particular provider's export format, account, API or data structure.
 
@@ -232,7 +232,7 @@ Answers should:
 - Avoid inventing missing personal details.
 - Avoid exposing information outside its permitted scope.
 
-When Mopapa cannot establish an answer from available evidence, it should say so.
+When Gregoir cannot establish an answer from available evidence, it should say so.
 
 10. Storage and data safety
 
@@ -375,7 +375,7 @@ Historical documents, including this reference, provide context and reusable des
 
 16. Historical architectural conclusion
 
-The predecessor Mopapa project sought to evolve a local-first personal memory companion into a structured system for preserving, retrieving and maintaining evidence-grounded personal information.
+The predecessor Gregoir project sought to evolve a local-first personal memory companion into a structured system for preserving, retrieving and maintaining evidence-grounded personal information.
 
 Its architectural reasoning concerning original evidence, provenance, temporal information, memory relationships, retrieval, privacy and lifecycle management is retained as historical supporting material.
 

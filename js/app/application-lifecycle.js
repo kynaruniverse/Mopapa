@@ -1,7 +1,7 @@
 
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.applicationLifecycle = (function () {
+Gregoir.applicationLifecycle = (function () {
   var FINAL_STATES = [
     'ready',
     'readonly',

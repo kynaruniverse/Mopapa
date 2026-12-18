@@ -1,6 +1,6 @@
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.search = (function () {
+Gregoir.search = (function () {
   var STOP = Object.assign(Object.create(null), {
     a: 1, an: 1, the: 1, i: 1, me: 1, my: 1, mine: 1, we: 1, our: 1,
     you: 1, your: 1, is: 1, are: 1, was: 1, were: 1, am: 1, do: 1,
@@ -149,13 +149,13 @@ Mopapa.search = (function () {
     var terms = queryWords(query);
     if (!terms.length) return { tooShort: true, total: 0, results: [] };
 
-    var entries = Mopapa.store.data().entries || [];
+    var entries = Gregoir.store.data().entries || [];
     var normalizedQuery = normalize(query);
     var results = [];
 
     entries.forEach(function (entry) {
       if (!entry || typeof entry.text !== 'string') return;
-      var room = Mopapa.roomById(entry.room);
+      var room = Gregoir.roomById(entry.room);
       var roomTerms = room ? room.name + ' ' + room.id : '';
       var tagTerms = Array.isArray(entry.tags) ? entry.tags.join(' ') : '';
       var searchable = normalize(entry.text + ' ' + roomTerms + ' ' + tagTerms);

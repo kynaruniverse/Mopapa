@@ -1,7 +1,7 @@
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
 // Line icons on a 24px grid. They inherit colour from the surrounding text.
-Mopapa.icons = {
+Gregoir.icons = {
   check: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>',
   calendar: '<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
   gift: '<rect x="4" y="9" width="16" height="11" rx="2"/><path d="M12 9v11M3.5 9h17M12 9c-2.500-.2-4-1.200-4-2.600C8 4.600 10.800 4.600 12 9zM12 9c2.500-.2 4-1.200 4-2.600 0-1.800-2.800-1.800-4 2.600z"/>',
@@ -21,8 +21,8 @@ Mopapa.icons = {
   star: '<path d="M12 4l2.400 5 5.500.7-4 3.800 1 5.500-4.900-2.700L7.100 19l1-5.500-4-3.800L9.600 9z"/>'
 };
 
-Mopapa.icon = function (key) {
-  var body = Mopapa.icons[key] || Mopapa.icons.inbox;
+Gregoir.icon = function (key) {
+  var body = Gregoir.icons[key] || Gregoir.icons.inbox;
   return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" ' +
     'stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true">' + body + '</svg>';
 };

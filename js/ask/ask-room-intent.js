@@ -1,10 +1,10 @@
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.askParts = Mopapa.askParts || {};
+Gregoir.askParts = Gregoir.askParts || {};
 
-Mopapa.askParts.roomIntent = (function () {
-  var hasPhrase = Mopapa.askParts.text.hasPhrase;
-  var stem = Mopapa.askParts.text.stem;
+Gregoir.askParts.roomIntent = (function () {
+  var hasPhrase = Gregoir.askParts.text.hasPhrase;
+  var stem = Gregoir.askParts.text.stem;
 
   var ROOM_WORDS = [
     'todo', 'todos', 'task', 'tasks', 'appointment',
@@ -58,8 +58,8 @@ Mopapa.askParts.roomIntent = (function () {
       }
     }
 
-    for (var k = 0; k < Mopapa.rooms.length; k++) {
-      var candidate = Mopapa.rooms[k];
+    for (var k = 0; k < Gregoir.rooms.length; k++) {
+      var candidate = Gregoir.rooms[k];
 
       if (
         candidate.id.indexOf('custom_') === 0 &&

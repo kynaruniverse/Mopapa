@@ -1,9 +1,9 @@
 
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.askParts = Mopapa.askParts || {};
+Gregoir.askParts = Gregoir.askParts || {};
 
-Mopapa.askParts.dateFilter = (function () {
+Gregoir.askParts.dateFilter = (function () {
   var DAY_NAMES = [
     'sunday', 'monday', 'tuesday', 'wednesday',
     'thursday', 'friday', 'saturday'
@@ -80,7 +80,7 @@ Mopapa.askParts.dateFilter = (function () {
 
     if (filter.due && !value) return false;
 
-    var d = Mopapa.rules.dateForEntry(value, false);
+    var d = Gregoir.rules.dateForEntry(value, false);
 
     return !isNaN(d.getTime()) &&
       d >= filter.start &&

@@ -1,7 +1,7 @@
 
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.indexedDBStorage = (function () {
+Gregoir.indexedDBStorage = (function () {
   function validName(value) {
     return typeof value === 'string' && value.length > 0;
   }
@@ -19,7 +19,7 @@ Mopapa.indexedDBStorage = (function () {
     }
 
     var databaseName = options.databaseName === undefined
-      ? 'mopapa-async-storage'
+      ? 'gregoir-async-storage'
       : options.databaseName;
 
     var storeName = options.storeName === undefined

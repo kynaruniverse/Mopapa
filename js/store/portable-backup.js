@@ -1,8 +1,8 @@
 'use strict';
 
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.portableBackup = (function () {
+Gregoir.portableBackup = (function () {
   function create(options) {
     options = options || {};
 
@@ -18,8 +18,8 @@ Mopapa.portableBackup = (function () {
         typeof createRepository !== 'function' &&
         !sharedRepository
       ) ||
-      !Mopapa.archiveMigration ||
-      !Mopapa.archiveBackup
+      !Gregoir.archiveMigration ||
+      !Gregoir.archiveBackup
     ) {
       throw new TypeError(
         'Portable backup dependencies are incomplete'
@@ -88,14 +88,14 @@ Mopapa.portableBackup = (function () {
       var backup;
 
       try {
-        migration = Mopapa.archiveMigration.create({
+        migration = Gregoir.archiveMigration.create({
           getSnapshot: function () {
             return legacyStore.getArchiveSnapshot();
           },
           repository: repository
         });
 
-        backup = Mopapa.archiveBackup.create({
+        backup = Gregoir.archiveBackup.create({
           legacyStore: legacyStore,
           indexedDBRepository: repository
         });
@@ -131,7 +131,7 @@ Mopapa.portableBackup = (function () {
               };
             }
 
-            return Mopapa.archiveBackup.serialize(
+            return Gregoir.archiveBackup.serialize(
               created.backup
             ).then(function (serialized) {
               if (!serialized.ok) {

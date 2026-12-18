@@ -6,7 +6,7 @@
 
 **Current authority:** `ENGINEERING.md` governs the current storage architecture and technical decisions. `ROADMAP.md` governs outstanding implementation work and sequencing. This document must not override either.
 
-**Compatibility identifiers:** The existing application historically uses the `mopapa.v1` storage key and `window.Mopapa` namespace. These remain implementation identifiers and must not be changed without an approved, tested migration.
+**Compatibility identifiers:** The existing application historically uses the `gregoir.v1` storage key and `window.Gregoir` namespace. These remain implementation identifiers and must not be changed without an approved, tested migration.
 
 **Important distinction:** The historical decision to retain localStorage was made before the subsequent asynchronous storage foundation and isolated IndexedDB backend were implemented. The IndexedDB backend is not connected to the live store, and no production migration has been approved.
 
@@ -14,9 +14,9 @@ The benchmark results and failure-handling evidence below remain useful historic
 
 ## Implementation at the historical review baseline
 
-Mopapa stores its main application state under:
+Gregoir stores its main application state under:
 
-`mopapa.v1`
+`gregoir.v1`
 
 The stored value is a JSON representation of the application data, including saved entries, room configuration, sorter learning and Ask learning.
 
@@ -39,7 +39,7 @@ The persistence request is best-effort. Browser storage protection is not a guar
 
 ## Historical schema-v2 baseline and field semantics
 
-The following schema description records the earlier schema-v2 implementation baseline. It is retained as historical engineering evidence and does not describe the current application. The live application now uses schema version 3 under the same `mopapa.v1` storage key. Current Stage 2 archive behaviour and benchmark results are recorded in the final section of this document.
+The following schema description records the earlier schema-v2 implementation baseline. It is retained as historical engineering evidence and does not describe the current application. The live application now uses schema version 3 under the same `gregoir.v1` storage key. Current Stage 2 archive behaviour and benchmark results are recorded in the final section of this document.
 
 The canonical application data contains these top-level fields:
 
@@ -174,7 +174,7 @@ A boost records a person's previous confirmation of which saved entry answered a
 
 This subsection records the pre-Stage-2 schema-v2 implementation and import-normalisation rules for historical reference. It does not describe the current production schema.
 
-At the reviewed historical baseline, the application used the existing `mopapa.v1` storage key and schema version 2.
+At the reviewed historical baseline, the application used the existing `gregoir.v1` storage key and schema version 2.
 
 A record without `schemaVersion` was treated as legacy version 0. Schema versions 0 and 1 were supported through migration to version 2.
 
@@ -186,7 +186,7 @@ Stage 2 subsequently introduced schema version 3 through an implemented and veri
 
 The current schema-v3 implementation and its verification evidence are documented in the opening status and final benchmark section of this document.
 
-On loading saved data, Mopapa cleans and normalises entries, room-learning data, custom rooms and Ask learning before using them.
+On loading saved data, Gregoir cleans and normalises entries, room-learning data, custom rooms and Ask learning before using them.
 
 On import, invalid supported fields or malformed learning structures cause the backup to be rejected rather than silently accepted as a valid restore.
 
@@ -225,7 +225,7 @@ Current persistence architecture and the status of the isolated IndexedDB compon
 
 ## Write and rollback guarantees
 
-Mopapa uses a verified, best-effort write process. It does not provide an
+Gregoir uses a verified, best-effort write process. It does not provide an
 atomic database transaction or an absolute guarantee that a failed write
 can always be reversed.
 
@@ -234,7 +234,7 @@ can always be reversed.
 1. Check that the current stored primary record matches the last-known
    record. If it differs, reject the save as a conflict.
 2. Serialise the current application state.
-3. Write the new JSON value to `mopapa.v1`.
+3. Write the new JSON value to `gregoir.v1`.
 4. Read the value back and compare it with the exact attempted value.
 5. Report success and update the last-known record only after that
    comparison succeeds.
@@ -243,11 +243,11 @@ A write exception or failed readback is treated as a failed save.
 
 ### What happens when a write fails
 
-Mopapa attempts to restore the previous primary storage value. If no
+Gregoir attempts to restore the previous primary storage value. If no
 previous value existed, it attempts to remove the newly written value.
 
 This restoration is best-effort. If the browser also rejects the
-restoration operation, Mopapa cannot guarantee that the previous
+restoration operation, Gregoir cannot guarantee that the previous
 primary value has been recovered.
 
 The application does not update its last-known conflict baseline after
@@ -303,16 +303,16 @@ between browsers, devices and available storage conditions.
 
 | Scenario | Application behaviour | User-facing outcome and safe action | Verification boundary |
 |---|---|---|---|
-| Storage cannot be read during startup | Mopapa marks storage unavailable, does not load existing memories into the working state, and blocks normal saves and restores. | The user is told not to add or restore data, to check browser storage permissions and reload. | Unit and browser tests simulate primary-record read failure. |
+| Storage cannot be read during startup | Gregoir marks storage unavailable, does not load existing memories into the working state, and blocks normal saves and restores. | The user is told not to add or restore data, to check browser storage permissions and reload. | Unit and browser tests simulate primary-record read failure. |
 | Storage becomes unreadable during a save or restore | The operation is rejected before replacing the primary record. | The user is told that storage could not be accessed and the operation did not proceed. | Unit tests cover failed reads during save and restore. Browser tests cover inaccessible storage and blocked writes. |
-| A write fails because storage is full | Mopapa attempts best-effort restoration of the previous primary record. The operation reports a quota failure. | The user is told storage may be full. Unsaved text should be copied somewhere safe before freeing space and retrying. | Quota exceptions are simulated in browser tests. Actual device quota behaviour remains unverified. |
-| A write fails for another reason | Mopapa attempts best-effort restoration. The save is rejected and the affected application operation must revert its in-memory change. | The user is told the operation failed. Original saved data must not be described as changed successfully. | Unit tests cover failed writes, readback mismatch and operation rollback. |
-| Readback does not match the attempted write | Mopapa treats the save as failed and attempts to restore the previous primary value. | The user receives a save-failure outcome, not a success confirmation. | Unit tests simulate altered readback content. |
-| The primary record changes in another tab | Mopapa rejects the stale write or restore rather than overwriting newer data. | The user is told to reload Mopapa and review the current memories before retrying. | Unit and browser conflict tests. |
+| A write fails because storage is full | Gregoir attempts best-effort restoration of the previous primary record. The operation reports a quota failure. | The user is told storage may be full. Unsaved text should be copied somewhere safe before freeing space and retrying. | Quota exceptions are simulated in browser tests. Actual device quota behaviour remains unverified. |
+| A write fails for another reason | Gregoir attempts best-effort restoration. The save is rejected and the affected application operation must revert its in-memory change. | The user is told the operation failed. Original saved data must not be described as changed successfully. | Unit tests cover failed writes, readback mismatch and operation rollback. |
+| Readback does not match the attempted write | Gregoir treats the save as failed and attempts to restore the previous primary value. | The user receives a save-failure outcome, not a success confirmation. | Unit tests simulate altered readback content. |
+| The primary record changes in another tab | Gregoir rejects the stale write or restore rather than overwriting newer data. | The user is told to reload Gregoir and review the current memories before retrying. | Unit and browser conflict tests. |
 | The tab is read-only | Save and restore operations are rejected. | The user is told to close the other writable tab and reload before editing or restoring. | Unit and browser tests cover write ownership and restore rejection. |
 | A backup is invalid or cannot be read | The import is rejected before replacing existing data. | The user is told the restore failed and existing saved data was kept. They should choose a valid backup. | Unit and browser tests cover malformed JSON, invalid records, unsupported schemas, oversized files and file-reading failures. |
 | A recovery copy cannot be secured before restore | The restore is cancelled before replacement. | The user is told that the existing data was not replaced. They should not retry by bypassing recovery protection. | Unit tests cover recovery-copy creation failure. |
-| Recovery inventory cannot be inspected | Mopapa keeps the recovery panel visible, hides unavailable download controls and does not delete copies. | The user is told that copies may still exist, to keep browser storage intact and try again later. | Unit and browser tests simulate enumeration failure. |
+| Recovery inventory cannot be inspected | Gregoir keeps the recovery panel visible, hides unavailable download controls and does not delete copies. | The user is told that copies may still exist, to keep browser storage intact and try again later. | Unit and browser tests simulate enumeration failure. |
 | The page closes or reloads after a successful save | Previously saved memories remain available after reopening. An unsaved composer draft is not guaranteed to survive. | The user must save a memory before relying on it being retained. | Browser test covers page close and reopen, not an operating-system crash or power loss during a write. |
 
 These outcomes describe the implemented and tested behaviour, not an
@@ -402,7 +402,7 @@ These measurements were taken in headless Chromium on a CI runner. They are not 
 
 ### Practical limits and interpretation
 
-- Mopapa does not currently define a guaranteed maximum number of saved entries.
+- Gregoir does not currently define a guaranteed maximum number of saved entries.
 - The benchmark sizes are evidence of successful operations in the test environment, not recommended targets or hard application limits.
 - Individual entry text is limited to 1,000 characters by the current validation rules.
 - Backup imports have a separate maximum file size of 5 MiB. This is an application-level import restriction, not the browser's localStorage quota.
@@ -416,7 +416,7 @@ There is no evidence-based universal safe archive size for all supported devices
 
 `localStorage` is synchronous and stores the application record as a whole JSON value. Larger records increase the amount of data that must be serialised, written and read back.
 
-Available browser storage is not a fixed amount that Mopapa can promise. It varies with browser implementation, device conditions, origin storage usage and browser policies.
+Available browser storage is not a fixed amount that Gregoir can promise. It varies with browser implementation, device conditions, origin storage usage and browser policies.
 
 The application cannot guarantee that:
 
@@ -495,7 +495,7 @@ The application serialises and writes its stored state as a JSON value. As the d
 
 ### Storage quotas and failures
 
-The browser may reject writes because of storage limits or other failures. Mopapa must continue to treat unsuccessful writes as failures and must not report that data has been saved when it has not.
+The browser may reject writes because of storage limits or other failures. Gregoir must continue to treat unsuccessful writes as failures and must not report that data has been saved when it has not.
 
 ### Browser and device dependency
 
@@ -531,7 +531,7 @@ and enter the exact confirmation phrase:
 
 `VERIFIED EXTERNAL COPY`
 
-This is an explicit user attestation. Mopapa cannot independently verify
+This is an explicit user attestation. Gregoir cannot independently verify
 that the external file was retained or is usable.
 
 Deletion is restricted to keys present in the currently inspectable
@@ -559,15 +559,15 @@ These copies are excluded from automatic pruning.
 
 The inventory displays their count and an approximate combined storage size. The estimate uses two bytes per JavaScript string character. It is an indicator of accumulation, not a measurement of browser storage consumption or available quota.
 
-Mopapa displays an accumulation warning when there are at least three protected copies or their estimated combined size reaches 10 MiB.
+Gregoir displays an accumulation warning when there are at least three protected copies or their estimated combined size reaches 10 MiB.
 
 The warning recommends downloading and verifying copies outside the browser before considering manual deletion. It does not delete copies, impose a hard limit or claim that the browser is running out of quota.
 
-If the inventory cannot be inspected, Mopapa must not display a misleading count or estimate.
+If the inventory cannot be inspected, Gregoir must not display a misleading count or estimate.
 
 ### Protected-copy creation ceiling
 
-Mopapa applies a creation ceiling to protected recovery storage:
+Gregoir applies a creation ceiling to protected recovery storage:
 
 - Maximum 10 protected copies.
 - Maximum estimated combined size of 10 MiB.
@@ -616,7 +616,7 @@ A successful persistence request can reduce the risk of automatic browser evicti
 The browser test suite includes a repeatable normal-backup round-trip:
 
 1. Seed a known state containing a saved entry, learned data, a custom room and Ask learning.
-2. Reload Mopapa and use the normal Back up data control.
+2. Reload Gregoir and use the normal Back up data control.
 3. Capture the downloaded JSON file and verify that every expected state domain is present.
 4. Add a temporary replacement memory.
 5. Restore the downloaded backup through the normal Restore backup control.
@@ -636,8 +636,8 @@ For a real browser download and recovery check, use non-critical test data:
 1. Create a test memory and a custom room. Include representative Ask learning data if available.
 2. Select Back up data.
 3. Locate the downloaded JSON file and confirm that it exists, has non-zero size and contains valid JSON.
-4. Keep the file somewhere independent of Mopapa's browser storage.
-5. Change or remove the test memory in Mopapa.
+4. Keep the file somewhere independent of Gregoir's browser storage.
+5. Change or remove the test memory in Gregoir.
 6. Select Restore backup and choose the downloaded file.
 7. Confirm the replacement operation.
 8. Check that the original memory, custom room and other included state have returned.
@@ -718,7 +718,7 @@ This decision does not authorise:
 
 **Review date:** 16 November 2026
 
-**Decision: retain browser `localStorage` as Mopapa's primary persistence mechanism. Do not begin an IndexedDB migration at this stage.**
+**Decision: retain browser `localStorage` as Gregoir's primary persistence mechanism. Do not begin an IndexedDB migration at this stage.**
 
 This decision is based on the current implementation, measured benchmark results, documented limitations and provisional latency targets.
 
@@ -778,7 +778,7 @@ Until the decision changes:
 
 **Review date:** 29 November 2026
 
-Stage 2 native conversation and message preservation is implemented and verified. The live application uses schema version 3 under the existing `mopapa.v1` localStorage key.
+Stage 2 native conversation and message preservation is implemented and verified. The live application uses schema version 3 under the existing `gregoir.v1` localStorage key.
 
 Only `conversations` and `messages` may contain records during Stage 2. The `memories`, `memorySources` and `memoryRelations` collections remain empty.
 
@@ -851,7 +851,7 @@ A separate storage review should compare the current implementation with Indexed
 - Interrupted writes and recovery.
 - Transaction and consistency requirements.
 - Browser compatibility and private-browsing behaviour.
-- Migration from the existing `mopapa.v1` dataset.
+- Migration from the existing `gregoir.v1` dataset.
 - A single authoritative source of truth.
 - Rollback and recovery if migration is interrupted or fails.
 

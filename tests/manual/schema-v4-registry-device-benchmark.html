@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#1f1b30">
-<title>Mopapa Device Storage Benchmark</title>
+<title>Gregoir Device Storage Benchmark</title>
 <style>
 :root {
   color-scheme: light;
@@ -92,16 +92,16 @@ pre {
 </head>
 <body>
 <main>
-  <h1>Mopapa device storage benchmark</h1>
+  <h1>Gregoir device storage benchmark</h1>
   <p>
     A disposable, standalone browser test. It measures synthetic
     conversation and identity-registry workloads on this device.
-    It does not open, read, modify or delete Mopapa's application data.
+    It does not open, read, modify or delete Gregoir's application data.
   </p>
 
   <div class="warning">
     <strong>Important: use a separate Vercel deployment origin.</strong>
-    Do not run this page on the live Mopapa website or inside your
+    Do not run this page on the live Gregoir website or inside your
     normal application origin. Open the unique deployment URL created
     for this commit. The origin shown below must be the deployment
     hostname, not the production website.
@@ -137,7 +137,7 @@ pre {
     <input id="confirm" type="checkbox">
     <span>
       I have checked that this is the unique Vercel deployment origin,
-      not the live Mopapa origin. I understand that this test writes
+      not the live Gregoir origin. I understand that this test writes
       temporary data to this deployment's browser storage.
     </span>
   </label>
@@ -170,7 +170,7 @@ pre {
 (function () {
   'use strict';
 
-  var PREFIX = 'mopapa.device-benchmark.v1.';
+  var PREFIX = 'gregoir.device-benchmark.v1.';
   var WARMUPS = 3;
   var MEASURED = 30;
   var SIZES = [0, 100, 500, 1000, 2000, 5000, 10000];
@@ -280,9 +280,9 @@ pre {
       id: 'source_conversation_' + suffix,
       title: 'Device benchmark conversation ' + suffix,
       origin: {
-        type: 'mopapa_native',
+        type: 'gregoir_native',
         sourceId: null,
-        label: 'Created in Mopapa'
+        label: 'Created in Gregoir'
       },
       status: 'active',
       participants: [
@@ -340,7 +340,7 @@ pre {
       timestampStatus: 'unknown',
       receivedAt: '2026-11-30T12:00:00.000Z',
       origin: {
-        type: 'mopapa_native',
+        type: 'gregoir_native',
         sourceConversationId: null,
         sourceMessageId: null
       },
@@ -586,7 +586,7 @@ pre {
     resultsNode.textContent = 'Benchmark running…';
 
     var report = {
-      reportType: 'Mopapa disposable device storage benchmark',
+      reportType: 'Gregoir disposable device storage benchmark',
       reportVersion: 1,
       createdAt: new Date().toISOString(),
       origin: location.origin,
@@ -824,7 +824,7 @@ pre {
     var link = document.createElement('a');
 
     link.href = url;
-    link.download = 'mopapa-device-benchmark-' +
+    link.download = 'gregoir-device-benchmark-' +
       new Date().toISOString().replace(/[:.]/g, '-') + '.json';
 
     document.body.appendChild(link);

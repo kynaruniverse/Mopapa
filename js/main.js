@@ -1,5 +1,5 @@
 (function () {
-  var M = window.Mopapa;
+  var M = window.Gregoir;
   var started = false;
 
   function activate(writeMode) {
@@ -73,7 +73,7 @@
       writeStatus.hidden = false;
     } else if (writeStatus && writeMode === 'unprotected') {
       writeStatus.textContent =
-        'This browser does not support Mopapa’s single-tab write protection. Avoid editing Mopapa in more than one tab at a time.';
+        'This browser does not support Gregoir’s single-tab write protection. Avoid editing Gregoir in more than one tab at a time.';
       writeStatus.hidden = false;
     }
 
@@ -105,8 +105,8 @@
       }
 
       storageProtectionStatus.textContent = result.failed
-        ? 'Mopapa could not check storage protection. You can still request it, and should keep a separate backup.'
-        : 'Persistent storage has not been granted. You can ask the browser to protect Mopapa from automatic cleanup.';
+        ? 'Gregoir could not check storage protection. You can still request it, and should keep a separate backup.'
+        : 'Persistent storage has not been granted. You can ask the browser to protect Gregoir from automatic cleanup.';
 
       storageProtectionButton.hidden = false;
     }
@@ -139,13 +139,13 @@
           } else {
             storageProtectionStatus.textContent = result.failed
               ? 'The browser could not complete the request. Keep a separate backup of your memories.'
-              : 'The browser did not grant persistent storage. Mopapa will continue to work, but automatic cleanup remains possible.';
+              : 'The browser did not grant persistent storage. Gregoir will continue to work, but automatic cleanup remains possible.';
             storageProtectionButton.disabled = false;
           }
         })
         .catch(function () {
           storageProtectionStatus.textContent =
-            'The request failed. Mopapa will continue to work, but automatic cleanup remains possible.';
+            'The request failed. Gregoir will continue to work, but automatic cleanup remains possible.';
           storageProtectionButton.disabled = false;
         });
     });
@@ -165,17 +165,17 @@
 
   if (M.store.data().storageUnavailable) {
     M.dialog.notice(
-      'Mopapa could not access this browser’s saved data. Your existing memories have not been loaded. Do not add or restore anything yet. Check browser storage permissions and reload Mopapa.'
+      'Gregoir could not access this browser’s saved data. Your existing memories have not been loaded. Do not add or restore anything yet. Check browser storage permissions and reload Gregoir.'
     );
     
 } else if (M.store.migrationBlocked()) {
     M.dialog.notice(
-    'Mopapa could not safely complete its data upgrade. Do not continue editing in this tab. Your original saved data has not been intentionally replaced. Check the recovery copies and reload Mopapa before trying again.'
+    'Gregoir could not safely complete its data upgrade. Do not continue editing in this tab. Your original saved data has not been intentionally replaced. Check the recovery copies and reload Gregoir before trying again.'
     );
   } else if (M.store.data().corrupt) {
     M.dialog.notice(
       M.store.data().corruptCopyLimitReached
-        ? 'Mopapa reached its protected recovery-copy limit. Existing copies were not deleted. The original saved data remains in this browser. Use Download original data to save it outside this browser before restoring a valid backup.'
+        ? 'Gregoir reached its protected recovery-copy limit. Existing copies were not deleted. The original saved data remains in this browser. Use Download original data to save it outside this browser before restoring a valid backup.'
         : M.store.data().corruptCopySaved
           ? 'Your saved data could not be read. A copy was preserved in this browser. Use Download recovery copy to save it to a file.'
           : 'Your saved data could not be read, and the browser could not preserve a recovery copy. Use Download original data to save the exact original record before restoring a valid backup.'
@@ -219,7 +219,7 @@
       '. ' +
       (recoverySaved
         ? 'A copy of the exact original saved data was preserved in this browser. Use Download recovery copy to save it to a file before making further changes.'
-        : 'Mopapa could not preserve the original data in a separate browser copy. Changes have been locked to protect it. Use Download original data to save the exact original record before restoring a valid backup.')
+        : 'Gregoir could not preserve the original data in a separate browser copy. Changes have been locked to protect it. Use Download original data to save the exact original record before restoring a valid backup.')
     );
   }
 
@@ -238,7 +238,7 @@
   } else {
     M.pet.say(n
       ? "Welcome back. I'm keeping " + n + ' thing' + (n === 1 ? '' : 's') + ' in this browser.'
-      : "Hi, I'm Mopapa. Tell me anything and I'll file it in the right room. Everything stays in this browser only. Use Back up data to start a download you can keep separately.");
+      : "Hi, I'm Gregoir. Tell me anything and I'll file it in the right room. Everything stays in this browser only. Use Back up data to start a download you can keep separately.");
   }
     
   if (M.store.data().roomRepairSaveFailed) {
@@ -253,7 +253,7 @@
       M.pet.say("Download started. I can't confirm the file was saved. Check your Downloads folder, open the file, and keep a copy outside this browser.");
     } catch (e) {
       if (M.store.saveError() === 'conflict') {
-        M.pet.say("Your saved data changed in another tab. I didn't create an outdated backup. Reload Mopapa, check your memories, then try again.");
+        M.pet.say("Your saved data changed in another tab. I didn't create an outdated backup. Reload Gregoir, check your memories, then try again.");
       } else if (M.store.saveError() === 'corrupt') {
         M.pet.say("Your saved data is unreadable. I didn't create a misleading backup. Use Download recovery copy if available, or restore a valid backup.");
       } else {
@@ -386,7 +386,7 @@
       recoveryPanel.hidden = false;
       recoveryInventoryStatus.hidden = false;
       recoveryInventoryStatus.textContent =
-        'Mopapa could not inspect the recovery-copy inventory. Existing copies may still be stored in this browser. No copies have been deleted. Keep browser storage intact and try again later.';
+        'Gregoir could not inspect the recovery-copy inventory. Existing copies may still be stored in this browser. No copies have been deleted. Keep browser storage intact and try again later.';
       recoveryProtectionSummary.hidden = true;
       recoveryProtectionWarning.hidden = true;
       return;
@@ -423,7 +423,7 @@
       copies.length === 0 || !protectionWarning;
 
     recoveryProtectionWarning.textContent = protectionWarning
-      ? 'Protected recovery storage is accumulating. Download and verify copies outside this browser, then consider deleting copies you no longer need. Mopapa will not create more protected copies after 10 copies or an estimated 10 MiB. Existing copies are not automatically deleted. This estimate does not reveal the browser storage quota.'
+      ? 'Protected recovery storage is accumulating. Download and verify copies outside this browser, then consider deleting copies you no longer need. Gregoir will not create more protected copies after 10 copies or an estimated 10 MiB. Existing copies are not automatically deleted. This estimate does not reveal the browser storage quota.'
       : '';
 
     recoveryButton.hidden = copies.length === 0;
@@ -480,12 +480,12 @@
 
       deleteButton.addEventListener('click', function () {
         var warning = copy.kind === 'corrupt'
-          ? 'This is a corrupt-data copy. It may be the only preserved version of data Mopapa could not read. '
+          ? 'This is a corrupt-data copy. It may be the only preserved version of data Gregoir could not read. '
           : 'This recovery copy may contain memories no longer present in your current saved data. ';
 
         warning +=
-          'Download it, open the file and verify its contents outside Mopapa first. ' +
-          'Mopapa cannot confirm that a downloaded file was retained or is usable. ' +
+          'Download it, open the file and verify its contents outside Gregoir first. ' +
+          'Gregoir cannot confirm that a downloaded file was retained or is usable. ' +
           'Deleting this copy removes it permanently from this browser. ' +
           'If you have verified an external copy, type exactly: VERIFIED EXTERNAL COPY. Otherwise cancel.';
 
@@ -501,7 +501,7 @@
 
             if (M.store.deleteRecoveryCopy(copy.key, confirmation)) {
               renderRecoveryCopies();
-              M.pet.say('Recovery copy deleted from this browser. Mopapa cannot restore it from this browser.');
+              M.pet.say('Recovery copy deleted from this browser. Gregoir cannot restore it from this browser.');
             } else {
               renderRecoveryCopies();
               M.pet.say("I couldn't confirm that the recovery copy was deleted. Keep browser storage intact and check the recovery inventory again.");
@@ -563,18 +563,18 @@
     }
 
     M.dialog.confirm(
-      'Restoring this backup will replace all Mopapa data currently saved in this browser. Back up your current data first if you want to keep it.',
+      'Restoring this backup will replace all Gregoir data currently saved in this browser. Back up your current data first if you want to keep it.',
       'Restore backup',
       function () {
         M.store.importJSON(file, function (ok) {
           if (!ok) {
             if (M.store.saveError() === 'readonly') {
               M.pet.say(
-                "I couldn't restore that backup because another Mopapa tab currently has editing access. Close the other tab and reload this one before restoring."
+                "I couldn't restore that backup because another Gregoir tab currently has editing access. Close the other tab and reload this one before restoring."
               );
             } else if (M.store.saveError() === 'conflict') {
               M.pet.say(
-                "Your saved data changed in another tab. I cancelled the restore to avoid overwriting newer memories. Reload Mopapa before trying again."
+                "Your saved data changed in another tab. I cancelled the restore to avoid overwriting newer memories. Reload Gregoir before trying again."
               );
             } else if (M.store.saveError() === 'recovery') {
               M.pet.say(
@@ -748,7 +748,7 @@
     typeof navigator.locks.request === 'function'
   ) {
     navigator.locks.request(
-      'mopapa-active-tab',
+      'gregoir-active-tab',
       {
         mode: 'exclusive',
         ifAvailable: true

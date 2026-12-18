@@ -1,16 +1,16 @@
 
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.askParts = Mopapa.askParts || {};
+Gregoir.askParts = Gregoir.askParts || {};
 
-Mopapa.askParts.moneyIntent = (function () {
-  var norm = Mopapa.askParts.text.norm;
+Gregoir.askParts.moneyIntent = (function () {
+  var norm = Gregoir.askParts.text.norm;
 
   function isCostQuestion(q) {
     var n = norm(q);
 
     // A date question should be handled by date retrieval.
-    if (Mopapa.askParts.dateIntent.isWhenQuestion(n)) {
+    if (Gregoir.askParts.dateIntent.isWhenQuestion(n)) {
       return false;
     }
 

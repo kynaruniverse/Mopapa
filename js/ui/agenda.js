@@ -1,6 +1,6 @@
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.agendaUI = (function () {
+Gregoir.agendaUI = (function () {
   var panel, status, list;
 
   function init() {
@@ -14,7 +14,7 @@ Mopapa.agendaUI = (function () {
   function render() {
     if (!panel || !status || !list) return;
     list.textContent = '';
-    var items = Mopapa.agenda.getItems(new Date());
+    var items = Gregoir.agenda.getItems(new Date());
     if (!items.length) {
       panel.hidden = true;
       return;
@@ -27,7 +27,7 @@ Mopapa.agendaUI = (function () {
 
     items.forEach(function (item) {
       var entry = item.entry;
-      var room = Mopapa.roomById(entry.room);
+      var room = Gregoir.roomById(entry.room);
       var li = document.createElement('li');
       li.className = 'agenda-item' + (item.overdue ? ' overdue' : '');
 
@@ -39,7 +39,7 @@ Mopapa.agendaUI = (function () {
       top.appendChild(badge);
       var when = document.createElement('span');
       when.className = 'agenda-when';
-      when.textContent = Mopapa.rules.describe(item.date, entry.hasTime);
+      when.textContent = Gregoir.rules.describe(item.date, entry.hasTime);
       top.appendChild(when);
       li.appendChild(top);
 
@@ -60,32 +60,32 @@ Mopapa.agendaUI = (function () {
       openButton.className = 'agenda-button';
       openButton.textContent = 'Open';
       openButton.addEventListener('click', function () {
-        if (Mopapa.room && Mopapa.room.open) {
-          Mopapa.room.open(entry.room, entry.id);
+        if (Gregoir.room && Gregoir.room.open) {
+          Gregoir.room.open(entry.room, entry.id);
         }
       });
       actions.appendChild(openButton);
 
-      var entryRoom = Mopapa.roomById(entry.room);
+      var entryRoom = Gregoir.roomById(entry.room);
       if (entryRoom && entryRoom.dated) {
         var doneButton = document.createElement('button');
         doneButton.type = 'button';
         doneButton.className = 'agenda-button done-button';
         doneButton.textContent = 'Mark done';
         doneButton.addEventListener('click', function () {
-          if (!Mopapa.entries.toggleDone(entry.id)) {
-            if (Mopapa.pet && Mopapa.pet.say) {
-              Mopapa.pet.say(Mopapa.room.entrySaveFailure(
+          if (!Gregoir.entries.toggleDone(entry.id)) {
+            if (Gregoir.pet && Gregoir.pet.say) {
+              Gregoir.pet.say(Gregoir.room.entrySaveFailure(
                 'marking this to-do done',
                 'I could not save that change on this device. Your to-do is still open.'
               ));
             }
             return;
           }
-          if (Mopapa.room && Mopapa.room.renderRooms) Mopapa.room.renderRooms();
+          if (Gregoir.room && Gregoir.room.renderRooms) Gregoir.room.renderRooms();
           render();
-          if (Mopapa.pet && Mopapa.pet.say) Mopapa.pet.say('One less thing to carry. I marked it done.');
-          if (Mopapa.pet && Mopapa.pet.react) Mopapa.pet.react('helpful');
+          if (Gregoir.pet && Gregoir.pet.say) Gregoir.pet.say('One less thing to carry. I marked it done.');
+          if (Gregoir.pet && Gregoir.pet.react) Gregoir.pet.react('helpful');
         });
         actions.appendChild(doneButton);
       }

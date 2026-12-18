@@ -34,10 +34,10 @@ Current implementation characteristics:
 - No production package installation requirement.
 - JavaScript organised into ordered script files.
 - IIFE-based modules.
-- Existing functionality exposed through `window.Mopapa`.
+- Existing functionality exposed through `window.Gregoir`.
 - Script loading order controlled by `index.html`.
 - Primary persistence still uses browser `localStorage`.
-- Existing primary storage key: `mopapa.v1`.
+- Existing primary storage key: `gregoir.v1`.
 - Current application data model: schema version 3.
 
 These are facts about the existing implementation, not permanent architectural requirements.
@@ -83,7 +83,7 @@ The current live application continues to use browser "localStorage" through the
 
 The primary data key remains:
 
-"mopapa.v1"
+"gregoir.v1"
 
 The current application data model remains schema version 3.
 
@@ -148,7 +148,7 @@ It is not connected as a replacement for the live application store.
 
 "js/store/archive-repository.js" provides a separate IndexedDB repository for conversation archive records.
 
-Its database is "mopapa-archive-v1", version 1. It creates:
+Its database is "gregoir-archive-v1", version 1. It creates:
 
 - "conversations", keyed by record ID.
 - "messages", keyed by record ID, with an index on "conversationId".
@@ -169,7 +169,7 @@ The repository uses transactional reads and writes. Its tested safeguards includ
 
 The repository supports "generic" validation mode and explicit "schema-v3" validation mode. Strict mode delegates to "js/store/archive-validation.js" and validates the candidate conversation/message collections within the relevant write transaction.
 
-This is a separate repository foundation, not the live archive persistence system. The current archive UI continues to use the synchronous application store and its schema-v3 collections in "mopapa.v1".
+This is a separate repository foundation, not the live archive persistence system. The current archive UI continues to use the synchronous application store and its schema-v3 collections in "gregoir.v1".
 
 No existing application archive data has been migrated to this database. No live UI connection, backup/restore coordination or asynchronous application startup has been completed.
 
@@ -202,7 +202,7 @@ The live archive UI migration to this service is complete and verified.
 
 The UI obtains detached archive snapshots through the service and routes archive activation, conversation creation, participant updates, message creation, import inspection and import confirmation through its Promise-based operations.
 
-The live archive UI has no direct Mopapa.store calls. Successful writes are followed by a refreshed archive snapshot before the updated state is rendered. Write controls are disabled while operations are pending.
+The live archive UI has no direct Gregoir.store calls. Successful writes are followed by a refreshed archive snapshot before the updated state is rendered. Write controls are disabled while operations are pending.
 
 Import preview is displayed only after service-side inspection succeeds. Import confirmation uses the service import operation.
 
@@ -854,15 +854,15 @@ Consolidation is permitted only when duplication or obsolete behaviour is demons
 
 The product name is GREGOIR.
 
-The repository currently remains "kynaruniverse/Mopapa".
+The repository currently remains "kynaruniverse/Gregoir".
 
-The existing implementation namespace remains "window.Mopapa".
+The existing implementation namespace remains "window.Gregoir".
 
-The existing local storage key remains "mopapa.v1".
+The existing local storage key remains "gregoir.v1".
 
-The current application UI and some manual benchmark artefacts still contain visible Mopapa branding. The user-visible GREGOIR rebrand is not yet complete.
+The current application UI and some manual benchmark artefacts still contain visible Gregoir branding. The user-visible GREGOIR rebrand is not yet complete.
 
-Do not perform a blind global replacement. The existing "window.Mopapa" namespace, "mopapa.v1" storage key, "mopapa-archive-v1" database name, imported origin values, fixture identifiers and portable archive package names are compatibility or historical identifiers. Any code-level rename must distinguish visible copy from persisted identifiers and include an explicit compatibility, migration and recovery plan.
+Do not perform a blind global replacement. The existing "window.Gregoir" namespace, "gregoir.v1" storage key, "gregoir-archive-v1" database name, imported origin values, fixture identifiers and portable archive package names are compatibility or historical identifiers. Any code-level rename must distinguish visible copy from persisted identifiers and include an explicit compatibility, migration and recovery plan.
 
 These identifiers must not be changed as part of a documentation-only rebrand.
 

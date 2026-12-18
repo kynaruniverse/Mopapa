@@ -1,7 +1,7 @@
 
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.archiveImportUI = (function () {
+Gregoir.archiveImportUI = (function () {
   function create(options) {
     options = options || {};
 
@@ -115,7 +115,7 @@ Mopapa.archiveImportUI = (function () {
       reader.onload = function () {
         if (token !== importReadToken) return;
 
-        var parsed = Mopapa.chatgptImport.parse(
+        var parsed = Gregoir.chatgptImport.parse(
           reader.result,
           options.nowISO()
         );

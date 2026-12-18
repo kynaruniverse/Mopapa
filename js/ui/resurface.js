@@ -1,6 +1,6 @@
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.resurfaceUI = (function () {
+Gregoir.resurfaceUI = (function () {
   var items = [];
   var index = 0;
   var root, label, text, meta, nextButton, openButton;
@@ -23,8 +23,8 @@ Mopapa.resurfaceUI = (function () {
       });
       openButton.addEventListener('click', function () {
         var item = items[index];
-        if (item && Mopapa.room && Mopapa.room.open) {
-          Mopapa.room.open(item.entry.room, item.entry.id);
+        if (item && Gregoir.room && Gregoir.room.open) {
+          Gregoir.room.open(item.entry.room, item.entry.id);
         }
       });
       initialized = true;
@@ -35,7 +35,7 @@ Mopapa.resurfaceUI = (function () {
   function refresh() {
     if (!root || !label || !text || !meta || !nextButton || !openButton) return;
     var previousId = items[index] && items[index].entry.id;
-    items = Mopapa.resurface.getToday(new Date());
+    items = Gregoir.resurface.getToday(new Date());
     index = 0;
     if (previousId) {
       for (var i = 0; i < items.length; i++) {
@@ -52,7 +52,7 @@ Mopapa.resurfaceUI = (function () {
   function render() {
     if (!items.length) return;
     var item = items[index];
-    var room = Mopapa.roomById(item.entry.room);
+    var room = Gregoir.roomById(item.entry.room);
     label.textContent = item.label;
     text.textContent = item.entry.text;
 

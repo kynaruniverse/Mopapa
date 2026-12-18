@@ -1,13 +1,13 @@
 
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.askParts = Mopapa.askParts || {};
+Gregoir.askParts = Gregoir.askParts || {};
 
-Mopapa.askParts.facts = (function () {
+Gregoir.askParts.facts = (function () {
   var PLACE_Q = /^what(?:s| is| are)?\s+(?:the\s+)?(?:(?:items?|things?|stuff|objects?)\s+)?(?:(?:is|are)\s+)?(?:(?:did\s+i|have\s+i)\s+(?:put|leave|store|keep|hide|park)\s+)?(in|inside|on|under|behind|beside|within|at)\s+(.+)$/;
 
-  var words = Mopapa.askParts.text.words;
-  var stem = Mopapa.askParts.text.stem;
+  var words = Gregoir.askParts.text.words;
+  var stem = Gregoir.askParts.text.stem;
 
   var DETS = Object.assign(Object.create(null), {
     the: 1, my: 1, our: 1, a: 1, an: 1
@@ -36,8 +36,8 @@ Mopapa.askParts.facts = (function () {
       return fact;
     }
 
-    var info = Mopapa.rules && Mopapa.rules.extract
-      ? Mopapa.rules.extract(e && e.text)
+    var info = Gregoir.rules && Gregoir.rules.extract
+      ? Gregoir.rules.extract(e && e.text)
       : null;
 
     return info && info.fact ? info.fact : null;

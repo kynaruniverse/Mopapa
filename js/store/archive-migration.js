@@ -1,17 +1,17 @@
 'use strict';
 
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.archiveMigration = (function () {
+Gregoir.archiveMigration = (function () {
   function create(options) {
     options = options || {};
 
     var getSnapshot = options.getSnapshot;
     var repository = options.repository;
     var integrity = options.integrity ||
-      Mopapa.archiveIntegrity;
+      Gregoir.archiveIntegrity;
     var validation = options.validation ||
-      Mopapa.archiveValidation;
+      Gregoir.archiveValidation;
     var inFlight = null;
 
     if (
@@ -326,7 +326,7 @@ Mopapa.archiveMigration = (function () {
         'sha256'
       ).then(function (digest) {
         var metadata = {
-          migrationType: 'mopapa-schema-v3-indexeddb-copy',
+          migrationType: 'gregoir-schema-v3-indexeddb-copy',
           formatVersion: 1,
           sourceSchemaVersion: 3,
           datasetId: snapshot.datasetId,

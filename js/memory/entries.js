@@ -1,7 +1,7 @@
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.entries = (function () {
-  function list() { return Mopapa.store.data().entries; }
+Gregoir.entries = (function () {
+  function list() { return Gregoir.store.data().entries; }
 
   function find(id) {
     var l = list();
@@ -37,7 +37,7 @@ Mopapa.entries = (function () {
 
     e.tags = nextTags;
 
-    if (Mopapa.store.save()) return true;
+    if (Gregoir.store.save()) return true;
 
     e.tags = previous;
     return false;
@@ -76,8 +76,8 @@ Mopapa.entries = (function () {
 
   // Structure saved with each entry: where something is, and any £ amounts.
   function analyse(text) {
-    var info = Mopapa.rules && Mopapa.rules.extract
-      ? Mopapa.rules.extract(text)
+    var info = Gregoir.rules && Gregoir.rules.extract
+      ? Gregoir.rules.extract(text)
       : { fact: null, amounts: [] };
     return { fact: info.fact || null, amounts: info.amounts || [] };
   }
@@ -97,7 +97,7 @@ Mopapa.entries = (function () {
       done: false
     };
     list().unshift(e);
-    if (Mopapa.store.save()) return { entry: e, saved: true };
+    if (Gregoir.store.save()) return { entry: e, saved: true };
 
     // Do not show an unsaved entry as safely stored. The caller keeps the text for recovery.
     var current = list();
@@ -108,13 +108,13 @@ Mopapa.entries = (function () {
   
 
   function sourceChoicesSnapshot() {
-    var data = Mopapa.store.data();
+    var data = Gregoir.store.data();
     var ask = data && data.ask;
     return ask && ask.boosts ? JSON.stringify(ask.boosts) : null;
   }
 
   function removeSourceChoices(id) {
-    var data = Mopapa.store.data();
+    var data = Gregoir.store.data();
     var ask = data && data.ask;
     if (!ask || !ask.boosts) return;
 
@@ -133,7 +133,7 @@ Mopapa.entries = (function () {
   function restoreSourceChoices(snapshot) {
     if (snapshot === null) return;
 
-    var data = Mopapa.store.data();
+    var data = Gregoir.store.data();
     if (data && data.ask) {
       var restored = JSON.parse(snapshot);
       var boosts = Object.create(null);
@@ -185,7 +185,7 @@ Mopapa.entries = (function () {
     e.amount = info.amounts.length ? info.amounts[0] : null;
     removeSourceChoices(id);
 
-    if (Mopapa.store.save()) return true;
+    if (Gregoir.store.save()) return true;
 
     // Restore the entry and learning data if saving fails.
     e.text = previousText;
@@ -201,7 +201,7 @@ Mopapa.entries = (function () {
 
     for (var i = 0; i < l.length; i++) {
       if (l[i].id === id) {
-        if (!Mopapa.store.preserveCurrentRecoveryCopy()) {
+        if (!Gregoir.store.preserveCurrentRecoveryCopy()) {
           return false;
         }
 
@@ -210,7 +210,7 @@ Mopapa.entries = (function () {
 
         removeSourceChoices(id);
 
-        if (Mopapa.store.save()) return true;
+        if (Gregoir.store.save()) return true;
 
         l.splice(i, 0, removed);
         restoreSourceChoices(previousChoices);
@@ -226,7 +226,7 @@ Mopapa.entries = (function () {
     if (!e) return false;
     var previous = !!e.done;
     e.done = !previous;
-    if (Mopapa.store.save()) return true;
+    if (Gregoir.store.save()) return true;
     e.done = previous;
     return false;
   }
@@ -237,7 +237,7 @@ Mopapa.entries = (function () {
 
     var previous = !!e.pinned;
     e.pinned = !previous;
-    if (Mopapa.store.save()) return e.pinned;
+    if (Gregoir.store.save()) return e.pinned;
 
     // Revert in memory if saving failed; never pretend it was pinned.
     e.pinned = previous;
@@ -255,7 +255,7 @@ Mopapa.entries = (function () {
     var e = find(id);
     if (!e) return false;
 
-    var targetRoom = Mopapa.rooms.filter(function (item) {
+    var targetRoom = Gregoir.rooms.filter(function (item) {
       return item.id === room;
     })[0];
 
@@ -278,7 +278,7 @@ Mopapa.entries = (function () {
       e.hasTime = false;
     }
 
-    if (Mopapa.store.save()) return true;
+    if (Gregoir.store.save()) return true;
 
     e.room = previous.room;
     e.done = previous.done;
@@ -297,8 +297,8 @@ Mopapa.entries = (function () {
     l.sort(function (a, b) {
       if (a.done !== b.done) return a.done ? 1 : -1;
       if (a.when && b.when) {
-        return Mopapa.rules.dateForEntry(a.when, a.hasTime) -
-          Mopapa.rules.dateForEntry(b.when, b.hasTime);
+        return Gregoir.rules.dateForEntry(a.when, a.hasTime) -
+          Gregoir.rules.dateForEntry(b.when, b.hasTime);
       }
       if (a.when) return -1;
       if (b.when) return 1;

@@ -142,7 +142,7 @@ function boot(storage, storageApi) {
   });
 
   // Unit tests exercise the store as the tab holding the write lock.
-  win.Mopapa.store.setWriteMode('owner');
+  win.Gregoir.store.setWriteMode('owner');
 
   return win;
 }
@@ -332,7 +332,7 @@ function bootTalk() {
   const win = {
     document: document,
     console: console,
-    Mopapa: M
+    Gregoir: M
   };
 
   win.window = win;
@@ -355,7 +355,7 @@ function bootTalk() {
   const app = {
     elements: elements,
     calls: calls,
-    Mopapa: M,
+    Gregoir: M,
     answerResult: {
       answer: 'I could not find anything.',
       missed: true,
@@ -407,7 +407,7 @@ tests.push([name, async function () {
 test('store utilities clean Ask learning data independently', function () {
   const w = boot({});
 
-  const result = w.Mopapa.storeUtilities.cleanAsk({
+  const result = w.Gregoir.storeUtilities.cleanAsk({
     aliases: [
       ['Mum', 'Mother'],
       ['Mother', 'Mum'],
@@ -471,8 +471,8 @@ test('store utilities produce deterministic JSON independently', function () {
     z: 1
   };
 
-  const firstJSON = w.Mopapa.storeUtilities.stableJSON(first);
-  const secondJSON = w.Mopapa.storeUtilities.stableJSON(second);
+  const firstJSON = w.Gregoir.storeUtilities.stableJSON(first);
+  const secondJSON = w.Gregoir.storeUtilities.stableJSON(second);
 
   assert.strictEqual(firstJSON, secondJSON);
 
@@ -485,7 +485,7 @@ test('store utilities produce deterministic JSON independently', function () {
 
 test('archive validation utilities validate timestamps and dataset identities', function () {
   const w = boot({});
-  const validation = w.Mopapa.archiveValidation;
+  const validation = w.Gregoir.archiveValidation;
 
   assert.strictEqual(
     validation.validArchiveTimestamp(
@@ -533,7 +533,7 @@ test('archive validation utilities validate timestamps and dataset identities', 
 
 test('archive validation utilities validate conversation and message origins', function () {
   const w = boot({});
-  const validation = w.Mopapa.archiveValidation;
+  const validation = w.Gregoir.archiveValidation;
 
   assert.strictEqual(
     validation.validArchiveNullableString(null),
@@ -586,7 +586,7 @@ test('archive validation utilities validate conversation and message origins', f
 
 test('archive validation utilities generate valid dataset identities', function () {
   const w = boot({});
-  const validation = w.Mopapa.archiveValidation;
+  const validation = w.Gregoir.archiveValidation;
 
   const first = validation.createDatasetId();
   const second = validation.createDatasetId();
@@ -606,7 +606,7 @@ test('archive validation utilities generate valid dataset identities', function 
 
 test('archive validation utilities validate memory collections', function () {
   const w = boot({});
-  const validation = w.Mopapa.archiveValidation;
+  const validation = w.Gregoir.archiveValidation;
 
   const complete = {
     conversations: [],
@@ -655,7 +655,7 @@ test('archive validation utilities validate memory collections', function () {
 
 test('schema-v3 archive repository validation delegates to the complete domain validator', function () {
   const w = boot({});
-  const validation = w.Mopapa.archiveValidation;
+  const validation = w.Gregoir.archiveValidation;
 
   assert.strictEqual(
     validation.validSchemaV3ArchiveRepositoryCollections(
@@ -734,7 +734,7 @@ test('registry benchmark empty workload has no records or identities', function 
 
 test('production archive canonicalisation follows RFC 8785 ordering and number serialisation', function () {
   const w = boot({});
-  const integrity = w.Mopapa.archiveIntegrity;
+  const integrity = w.Gregoir.archiveIntegrity;
 
   assert.ok(integrity);
 
@@ -783,7 +783,7 @@ test('production archive canonicalisation follows RFC 8785 ordering and number s
 
 test('production archive canonicalisation rejects invalid JSON values', function () {
   const w = boot({});
-  const integrity = w.Mopapa.archiveIntegrity;
+  const integrity = w.Gregoir.archiveIntegrity;
 
   [
     undefined,
@@ -822,7 +822,7 @@ test('production archive canonicalisation rejects invalid JSON values', function
 
 test('production archive digest creates and verifies SHA-512 and SHA-256', async function () {
   const w = boot({});
-  const integrity = w.Mopapa.archiveIntegrity;
+  const integrity = w.Gregoir.archiveIntegrity;
 
   const value = 'abc';
 
@@ -863,7 +863,7 @@ test('production archive digest creates and verifies SHA-512 and SHA-256', async
 
 test('production archive digest rejects unsupported algorithms and malformed digests', async function () {
   const w = boot({});
-  const integrity = w.Mopapa.archiveIntegrity;
+  const integrity = w.Gregoir.archiveIntegrity;
 
   await assert.rejects(function () {
     return integrity.digest('abc', 'md5');
@@ -929,7 +929,7 @@ test('ChatGPT importer parses conversations and preserves source message payload
     }
   }];
 
-  const result = w.Mopapa.chatgptImport.parse(
+  const result = w.Gregoir.chatgptImport.parse(
     source,
     '2026-12-04T12:00:00.000Z'
   );
@@ -982,7 +982,7 @@ test('ChatGPT importer preserves special property names in conversation metadata
     '"mapping":{}}]'
   );
 
-  const result = w.Mopapa.chatgptImport.parse(
+  const result = w.Gregoir.chatgptImport.parse(
     source,
     '2026-12-04T12:00:00.000Z'
   );
@@ -1041,7 +1041,7 @@ test('ChatGPT importer retains every message when conversations contain branches
     }
   }];
 
-  const result = w.Mopapa.chatgptImport.parse(
+  const result = w.Gregoir.chatgptImport.parse(
     source,
     '2026-12-04T12:00:00.000Z'
   );
@@ -1085,7 +1085,7 @@ test('ChatGPT importer preserves non-text source payloads without silently dropp
     }
   }];
 
-  const result = w.Mopapa.chatgptImport.parse(
+  const result = w.Gregoir.chatgptImport.parse(
     source,
     '2026-12-04T12:00:00.000Z'
   );
@@ -1158,7 +1158,7 @@ test('ChatGPT importer distinguishes mixed content from messages without text', 
     }
   }];
 
-  const result = w.Mopapa.chatgptImport.parse(
+  const result = w.Gregoir.chatgptImport.parse(
     source,
     '2026-12-04T12:00:00.000Z'
   );
@@ -1222,19 +1222,19 @@ test('ChatGPT importer rejects malformed and non-array exports', function () {
   const w = boot({});
 
   assert.strictEqual(
-    w.Mopapa.chatgptImport.parse('{broken').reason,
+    w.Gregoir.chatgptImport.parse('{broken').reason,
     'invalid-json'
   );
 
   assert.strictEqual(
-    w.Mopapa.chatgptImport.parse({
+    w.Gregoir.chatgptImport.parse({
       id: 'not-an-array'
     }).reason,
     'expected-conversation-array'
   );
 
   assert.strictEqual(
-    w.Mopapa.chatgptImport.parse([{
+    w.Gregoir.chatgptImport.parse([{
       title: 'Missing ID',
       mapping: {}
     }]).reason,
@@ -1257,7 +1257,7 @@ test('ChatGPT importer rejects duplicate conversation and message identities', f
   ];
 
   assert.strictEqual(
-    w.Mopapa.chatgptImport.parse(
+    w.Gregoir.chatgptImport.parse(
       duplicateConversation
     ).reason,
     'duplicate-conversation-id'
@@ -1286,7 +1286,7 @@ test('ChatGPT importer rejects duplicate conversation and message identities', f
   }];
 
   assert.strictEqual(
-    w.Mopapa.chatgptImport.parse(
+    w.Gregoir.chatgptImport.parse(
       duplicateMessage
     ).reason,
     'duplicate-message-id'
@@ -1312,12 +1312,12 @@ test('ChatGPT importer produces stable source identities and timestamp uncertain
     }
   }];
 
-  const first = w.Mopapa.chatgptImport.parse(
+  const first = w.Gregoir.chatgptImport.parse(
     source,
     '2026-12-04T12:00:00.000Z'
   );
 
-  const second = w.Mopapa.chatgptImport.parse(
+  const second = w.Gregoir.chatgptImport.parse(
     source,
     '2026-12-04T12:00:00.000Z'
   );
@@ -1353,7 +1353,7 @@ test('ChatGPT importer preserves structural nodes and graph relationships across
     chatgptExportShards.shardB
   );
 
-  const result = w.Mopapa.chatgptImport.parse(
+  const result = w.Gregoir.chatgptImport.parse(
     combined,
     '2026-12-04T12:00:00.000Z'
   );
@@ -1449,7 +1449,7 @@ test('ChatGPT importer rejects unresolved source graph references', function () 
     }
   }];
 
-  const result = w.Mopapa.chatgptImport.parse(
+  const result = w.Gregoir.chatgptImport.parse(
     source,
     '2026-12-04T12:00:00.000Z'
   );
@@ -1461,7 +1461,7 @@ test('ChatGPT importer rejects unresolved source graph references', function () 
 test('ChatGPT importer rejects parent references missing from the parent children list', function () {
   const w = boot({});
 
-  const result = w.Mopapa.chatgptImport.parse(
+  const result = w.Gregoir.chatgptImport.parse(
     [{
       id: 'parent-child-mismatch',
       mapping: {
@@ -1499,7 +1499,7 @@ test('ChatGPT importer rejects parent references missing from the parent childre
 test('ChatGPT importer rejects child references that disagree with the child parent', function () {
   const w = boot({});
 
-  const result = w.Mopapa.chatgptImport.parse(
+  const result = w.Gregoir.chatgptImport.parse(
     [{
       id: 'child-parent-mismatch',
       mapping: {
@@ -1537,7 +1537,7 @@ test('ChatGPT importer rejects child references that disagree with the child par
 test('ChatGPT importer reconstructs child relationships when source nodes omit children lists', function () {
   const w = boot({});
 
-  const result = w.Mopapa.chatgptImport.parse(
+  const result = w.Gregoir.chatgptImport.parse(
     [{
       id: 'parent-only-source-graph',
       mapping: {
@@ -1611,7 +1611,7 @@ test('ChatGPT importer reconciles the sanitised full-export structural profile',
     );
   });
 
-  const result = w.Mopapa.chatgptImport.parse(
+  const result = w.Gregoir.chatgptImport.parse(
     source,
     '2026-12-04T12:00:00.000Z'
   );
@@ -1710,7 +1710,7 @@ test('ChatGPT shard boundary combines conversations in deterministic source orde
   const first = chatgptExportShards.shardA[0];
   const second = chatgptExportShards.shardB[0];
 
-  const result = w.Mopapa.chatgptShards.combine([
+  const result = w.Gregoir.chatgptShards.combine([
     {
       id: 'shard-000',
       conversations: [first]
@@ -1748,7 +1748,7 @@ test('ChatGPT shard boundary combines conversations in deterministic source orde
     ]
   );
 
-  const parsed = w.Mopapa.chatgptImport.parse(
+  const parsed = w.Gregoir.chatgptImport.parse(
     result.conversations,
     '2026-12-04T12:00:00.000Z'
   );
@@ -1763,7 +1763,7 @@ test('ChatGPT shard boundary rejects duplicate conversation identities across sh
 
   const conversation = chatgptExportShards.shardA[0];
 
-  const result = w.Mopapa.chatgptShards.combine([
+  const result = w.Gregoir.chatgptShards.combine([
     {
       id: 'shard-000',
       conversations: [conversation]
@@ -1787,7 +1787,7 @@ test('ChatGPT shard boundary rejects malformed shards and conversations', functi
   const w = boot({});
 
   const malformedShard =
-    w.Mopapa.chatgptShards.combine([
+    w.Gregoir.chatgptShards.combine([
       {
         id: 'shard-000',
         conversations: {}
@@ -1801,7 +1801,7 @@ test('ChatGPT shard boundary rejects malformed shards and conversations', functi
   );
 
   const malformedConversation =
-    w.Mopapa.chatgptShards.combine([
+    w.Gregoir.chatgptShards.combine([
       {
         id: 'shard-001',
         conversations: [
@@ -1822,7 +1822,7 @@ test('ChatGPT shard boundary rejects malformed shards and conversations', functi
 test('ChatGPT shard boundary rejects duplicate shard identities', function () {
   const w = boot({});
 
-  const result = w.Mopapa.chatgptShards.combine([
+  const result = w.Gregoir.chatgptShards.combine([
     {
       id: 'duplicate-shard',
       conversations: []
@@ -1845,7 +1845,7 @@ test('ChatGPT shard boundary accepts empty shards without changing source orderi
 
   const conversation = chatgptExportShards.shardB[0];
 
-  const result = w.Mopapa.chatgptShards.combine([
+  const result = w.Gregoir.chatgptShards.combine([
     {
       id: 'empty-shard',
       conversations: []
@@ -1880,7 +1880,7 @@ test('ChatGPT export manifest validates the real manifest structure and archive 
   const entries = chatgptExportManifest.buildEntries();
 
   const result =
-    w.Mopapa.chatgptManifest.validateExport(
+    w.Gregoir.chatgptManifest.validateExport(
       manifest,
       entries
     );
@@ -1907,7 +1907,7 @@ test('ChatGPT export manifest rejects unsupported versions', function () {
   manifest.version = 2;
 
   const result =
-    w.Mopapa.chatgptManifest.validateExport(
+    w.Gregoir.chatgptManifest.validateExport(
       manifest,
       chatgptExportManifest.buildEntries()
     );
@@ -1923,7 +1923,7 @@ test('ChatGPT export manifest rejects malformed top-level structures', function 
   const w = boot({});
 
   const result =
-    w.Mopapa.chatgptManifest.validateExport(
+    w.Gregoir.chatgptManifest.validateExport(
       [],
       []
     );
@@ -1939,7 +1939,7 @@ test('ChatGPT export manifest rejects unsafe export paths', function () {
   manifest.export_files[0].path = '../outside.json';
 
   const result =
-    w.Mopapa.chatgptManifest.validateExport(
+    w.Gregoir.chatgptManifest.validateExport(
       manifest,
       chatgptExportManifest.buildEntries()
     );
@@ -1957,7 +1957,7 @@ test('ChatGPT export manifest rejects duplicate declared export paths', function
   );
 
   const result =
-    w.Mopapa.chatgptManifest.validateExport(
+    w.Gregoir.chatgptManifest.validateExport(
       manifest,
       chatgptExportManifest.buildEntries()
     );
@@ -1974,7 +1974,7 @@ test('ChatGPT export manifest rejects missing archive entries', function () {
     });
 
   const result =
-    w.Mopapa.chatgptManifest.validateExport(
+    w.Gregoir.chatgptManifest.validateExport(
       chatgptExportManifest.buildManifest(),
       entries
     );
@@ -1994,7 +1994,7 @@ test('ChatGPT export manifest rejects declared size mismatches', function () {
   entries[1].sizeBytes = 99;
 
   const result =
-    w.Mopapa.chatgptManifest.validateExport(
+    w.Gregoir.chatgptManifest.validateExport(
       chatgptExportManifest.buildManifest(),
       entries
     );
@@ -2013,7 +2013,7 @@ test('ChatGPT export manifest rejects duplicate archive entries', function () {
   entries.push(Object.assign({}, entries[1]));
 
   const result =
-    w.Mopapa.chatgptManifest.validateExport(
+    w.Gregoir.chatgptManifest.validateExport(
       chatgptExportManifest.buildManifest(),
       entries
     );
@@ -2033,7 +2033,7 @@ test('ChatGPT export manifest rejects missing manifest archive entry', function 
     });
 
   const result =
-    w.Mopapa.chatgptManifest.validateExport(
+    w.Gregoir.chatgptManifest.validateExport(
       chatgptExportManifest.buildManifest(),
       entries
     );
@@ -2049,7 +2049,7 @@ test('ChatGPT export manifest validates shard counts against physical files', fu
   manifest.logical_files['conversations.json'].shard_count = 3;
 
   const result =
-    w.Mopapa.chatgptManifest.validateExport(
+    w.Gregoir.chatgptManifest.validateExport(
       manifest,
       chatgptExportManifest.buildEntries()
     );
@@ -2066,7 +2066,7 @@ test('ChatGPT export manifest rejects logical references absent from the export 
     'missing-conversations.json';
 
   const result =
-    w.Mopapa.chatgptManifest.validateExport(
+    w.Gregoir.chatgptManifest.validateExport(
       manifest,
       chatgptExportManifest.buildEntries()
     );
@@ -2082,7 +2082,7 @@ test('ChatGPT sites manifest validates its independent structure', function () {
   const w = boot({});
 
   const result =
-    w.Mopapa.chatgptManifest.validateSitesManifest(
+    w.Gregoir.chatgptManifest.validateSitesManifest(
       chatgptExportManifest.sitesManifest
     );
 
@@ -2101,7 +2101,7 @@ test('ChatGPT sites manifest rejects missing inventory arrays', function () {
   delete manifest.redactions;
 
   const result =
-    w.Mopapa.chatgptManifest.validateSitesManifest(
+    w.Gregoir.chatgptManifest.validateSitesManifest(
       manifest
     );
 
@@ -2135,7 +2135,7 @@ function createChatgptZipTest(entries, state) {
 test('ChatGPT ZIP boundary reports an unavailable ZIP library', async function () {
   const w = boot({});
 
-  const result = await w.Mopapa.chatgptZip.inspect(
+  const result = await w.Gregoir.chatgptZip.inspect(
     chatgptZipFixture.createFile(100)
   );
 
@@ -2149,7 +2149,7 @@ test('ChatGPT ZIP boundary reports an unavailable ZIP library', async function (
 test('ChatGPT ZIP boundary rejects invalid archive files', async function () {
   const setup = createChatgptZipTest([], {});
 
-  const result = await setup.window.Mopapa.chatgptZip.inspect({
+  const result = await setup.window.Gregoir.chatgptZip.inspect({
     size: 100
   });
 
@@ -2163,9 +2163,9 @@ test('ChatGPT ZIP boundary rejects invalid archive files', async function () {
 test('ChatGPT ZIP boundary rejects archives above its configured size limit', async function () {
   const setup = createChatgptZipTest([], {});
 
-  const limits = setup.window.Mopapa.chatgptZip.limits();
+  const limits = setup.window.Gregoir.chatgptZip.limits();
 
-  const result = await setup.window.Mopapa.chatgptZip.inspect(
+  const result = await setup.window.Gregoir.chatgptZip.inspect(
     chatgptZipFixture.createFile(
       limits.maxArchiveBytes + 1
     )
@@ -2190,7 +2190,7 @@ test('ChatGPT ZIP boundary inventories safe entries without extracting them', as
 
   const setup = createChatgptZipTest([entry], state);
 
-  const result = await setup.window.Mopapa.chatgptZip.inspect(
+  const result = await setup.window.Gregoir.chatgptZip.inspect(
     chatgptZipFixture.createFile(100)
   );
 
@@ -2219,7 +2219,7 @@ test('ChatGPT ZIP boundary rejects path traversal entries', async function () {
 
   const setup = createChatgptZipTest([entry], {});
 
-  const result = await setup.window.Mopapa.chatgptZip.inspect(
+  const result = await setup.window.Gregoir.chatgptZip.inspect(
     chatgptZipFixture.createFile(100)
   );
 
@@ -2248,7 +2248,7 @@ test('ChatGPT ZIP boundary rejects duplicate entry paths', async function () {
 
   const setup = createChatgptZipTest(entries, {});
 
-  const result = await setup.window.Mopapa.chatgptZip.inspect(
+  const result = await setup.window.Gregoir.chatgptZip.inspect(
     chatgptZipFixture.createFile(100)
   );
 
@@ -2271,7 +2271,7 @@ test('ChatGPT ZIP boundary rejects encrypted entries', async function () {
 
   const setup = createChatgptZipTest([entry], {});
 
-  const result = await setup.window.Mopapa.chatgptZip.inspect(
+  const result = await setup.window.Gregoir.chatgptZip.inspect(
     chatgptZipFixture.createFile(100)
   );
 
@@ -2294,7 +2294,7 @@ test('ChatGPT ZIP boundary rejects symbolic links', async function () {
 
   const setup = createChatgptZipTest([entry], {});
 
-  const result = await setup.window.Mopapa.chatgptZip.inspect(
+  const result = await setup.window.Gregoir.chatgptZip.inspect(
     chatgptZipFixture.createFile(100)
   );
 
@@ -2317,7 +2317,7 @@ test('ChatGPT ZIP boundary rejects entries from another volume', async function 
 
   const setup = createChatgptZipTest([entry], {});
 
-  const result = await setup.window.Mopapa.chatgptZip.inspect(
+  const result = await setup.window.Gregoir.chatgptZip.inspect(
     chatgptZipFixture.createFile(100)
   );
 
@@ -2344,7 +2344,7 @@ test('ChatGPT ZIP boundary enforces its archive entry-count limit', async functi
 
   const setup = createChatgptZipTest(entries, {});
 
-  const result = await setup.window.Mopapa.chatgptZip.inspect(
+  const result = await setup.window.Gregoir.chatgptZip.inspect(
     chatgptZipFixture.createFile(100)
   );
 
@@ -2367,7 +2367,7 @@ test('ChatGPT ZIP boundary extracts JSON sequentially with integrity checks', as
 
   const setup = createChatgptZipTest([entry], state);
 
-  const inspected = await setup.window.Mopapa.chatgptZip.inspect(
+  const inspected = await setup.window.Gregoir.chatgptZip.inspect(
     chatgptZipFixture.createFile(100)
   );
 
@@ -2412,7 +2412,7 @@ test('ChatGPT ZIP boundary rejects unsupported compression methods', async funct
 
   const setup = createChatgptZipTest([entry], {});
 
-  const inspected = await setup.window.Mopapa.chatgptZip.inspect(
+  const inspected = await setup.window.Gregoir.chatgptZip.inspect(
     chatgptZipFixture.createFile(100)
   );
 
@@ -2441,7 +2441,7 @@ test('ChatGPT ZIP boundary enforces declared extraction limits before reading', 
 
   const setup = createChatgptZipTest([entry], state);
 
-  const inspected = await setup.window.Mopapa.chatgptZip.inspect(
+  const inspected = await setup.window.Gregoir.chatgptZip.inspect(
     chatgptZipFixture.createFile(100),
     {
       maxEntryBytes: 4
@@ -2476,7 +2476,7 @@ test('ChatGPT ZIP boundary enforces actual streamed output limits', async functi
 
   const setup = createChatgptZipTest([entry], state);
 
-  const inspected = await setup.window.Mopapa.chatgptZip.inspect(
+  const inspected = await setup.window.Gregoir.chatgptZip.inspect(
     chatgptZipFixture.createFile(100),
     {
       maxEntryBytes: 4,
@@ -2507,7 +2507,7 @@ test('ChatGPT ZIP boundary prevents reads after the archive reader closes', asyn
 
   const setup = createChatgptZipTest([entry], {});
 
-  const inspected = await setup.window.Mopapa.chatgptZip.inspect(
+  const inspected = await setup.window.Gregoir.chatgptZip.inspect(
     chatgptZipFixture.createFile(100)
   );
 
@@ -2918,10 +2918,10 @@ test('registry benchmark records pass the actual schema-v3 store validator', fun
 
   const raw = JSON.stringify(projection);
   const w = boot({
-    'mopapa.v1': raw
+    'gregoir.v1': raw
   });
 
-  const loaded = w.Mopapa.store.load();
+  const loaded = w.Gregoir.store.load();
 
   assert.strictEqual(loaded.corrupt, undefined);
   assert.strictEqual(loaded.schemaVersion, 3);
@@ -2945,7 +2945,7 @@ test('registry benchmark records pass the actual schema-v3 store validator', fun
   );
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     raw
   );
 });
@@ -2980,14 +2980,14 @@ test('registry benchmark schema-v3 projection rejects invalid message relationsh
 
     const raw = JSON.stringify(projection);
     const w = boot({
-      'mopapa.v1': raw
+      'gregoir.v1': raw
     });
 
-    const loaded = w.Mopapa.store.load();
+    const loaded = w.Gregoir.store.load();
 
     assert.strictEqual(loaded.corrupt, true);
     assert.strictEqual(
-      w.localStorage.getItem('mopapa.v1'),
+      w.localStorage.getItem('gregoir.v1'),
       raw
     );
   });
@@ -2996,7 +2996,7 @@ test('registry benchmark schema-v3 projection rejects invalid message relationsh
 test('talk interface loads and attaches its submit handler', function () {
   const app = bootTalk();
 
-  assert.strictEqual(typeof app.Mopapa.talk.init, 'function');
+  assert.strictEqual(typeof app.Gregoir.talk.init, 'function');
   assert.strictEqual(
     typeof app.elements['talk-form'].dispatch,
     'function'
@@ -3564,12 +3564,12 @@ test('schema-v3 migration preflight accepts clean schema-v2 data without writing
     }
   ]);
 
-  const originalRaw = initial['mopapa.v1'];
+  const originalRaw = initial['gregoir.v1'];
   const w = boot(initial);
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const result = w.Mopapa.store.schemaV3MigrationPreflight();
+  const result = w.Gregoir.store.schemaV3MigrationPreflight();
 
   assert.strictEqual(result.ok, true);
   assert.strictEqual(result.sourceVersion, 2);
@@ -3577,17 +3577,17 @@ test('schema-v3 migration preflight accepts clean schema-v2 data without writing
   assert.strictEqual(result.emptyStore, false);
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     originalRaw
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().schemaVersion,
+    w.Gregoir.store.data().schemaVersion,
     2
   );
 
   assert.strictEqual(
-    w.Mopapa.store.recoveryCopies().length,
+    w.Gregoir.store.recoveryCopies().length,
     0
   );
 });
@@ -3595,9 +3595,9 @@ test('schema-v3 migration preflight accepts clean schema-v2 data without writing
 test('schema-v3 migration preflight accepts a fresh empty installation without writing', function () {
   const w = boot({});
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const result = w.Mopapa.store.schemaV3MigrationPreflight();
+  const result = w.Gregoir.store.schemaV3MigrationPreflight();
 
   assert.strictEqual(result.ok, true);
   assert.strictEqual(result.sourceVersion, 2);
@@ -3605,47 +3605,47 @@ test('schema-v3 migration preflight accepts a fresh empty installation without w
   assert.strictEqual(result.emptyStore, true);
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     null
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().schemaVersion,
+    w.Gregoir.store.data().schemaVersion,
     3
   );
 });
 
 test('schema-v3 migration preflight rejects unsafe data without replacing the original', function () {
   const initial = stored([]);
-  const parsed = JSON.parse(initial['mopapa.v1']);
+  const parsed = JSON.parse(initial['gregoir.v1']);
 
   parsed.conversations = [
     { id: 'unsupported-existing-record' }
   ];
 
-  initial['mopapa.v1'] = JSON.stringify(parsed);
+  initial['gregoir.v1'] = JSON.stringify(parsed);
 
-  const originalRaw = initial['mopapa.v1'];
+  const originalRaw = initial['gregoir.v1'];
   const w = boot(initial);
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const result = w.Mopapa.store.schemaV3MigrationPreflight();
+  const result = w.Gregoir.store.schemaV3MigrationPreflight();
 
   assert.strictEqual(result.ok, false);
   assert.strictEqual(result.reason, 'unsafe-state');
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     originalRaw
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().corrupt,
+    w.Gregoir.store.data().corrupt,
     true
   );
 
-  const copies = w.Mopapa.store.recoveryCopies();
+  const copies = w.Gregoir.store.recoveryCopies();
 
   assert.strictEqual(copies.length, 1);
   assert.strictEqual(
@@ -3664,7 +3664,7 @@ test('schema-v3 migration preflight rejects storage changed by another tab', fun
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   const newerRaw = JSON.stringify({
     schemaVersion: 2,
@@ -3683,15 +3683,15 @@ test('schema-v3 migration preflight rejects storage changed by another tab', fun
     memoryRelations: []
   });
 
-  w.localStorage.setItem('mopapa.v1', newerRaw);
+  w.localStorage.setItem('gregoir.v1', newerRaw);
 
-  const result = w.Mopapa.store.schemaV3MigrationPreflight();
+  const result = w.Gregoir.store.schemaV3MigrationPreflight();
 
   assert.strictEqual(result.ok, false);
   assert.strictEqual(result.reason, 'conflict');
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     newerRaw
   );
 });
@@ -3699,16 +3699,16 @@ test('schema-v3 migration preflight rejects storage changed by another tab', fun
 test('schema-v3 migration preflight rejects read-only tabs', function () {
   const w = boot(stored([]));
 
-  w.Mopapa.store.load();
-  w.Mopapa.store.setWriteMode('readonly');
+  w.Gregoir.store.load();
+  w.Gregoir.store.setWriteMode('readonly');
 
-  const result = w.Mopapa.store.schemaV3MigrationPreflight();
+  const result = w.Gregoir.store.schemaV3MigrationPreflight();
 
   assert.strictEqual(result.ok, false);
   assert.strictEqual(result.reason, 'readonly');
 
   assert.strictEqual(
-    w.Mopapa.store.data().schemaVersion,
+    w.Gregoir.store.data().schemaVersion,
     2
   );
 });
@@ -3723,19 +3723,19 @@ test('schema-v3 migration commits a clean v2 record and preserves its exact orig
     }
   ]);
 
-  const originalRaw = initial['mopapa.v1'];
+  const originalRaw = initial['gregoir.v1'];
   const w = boot(initial);
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const result = w.Mopapa.store.migrateSchemaV3();
+  const result = w.Gregoir.store.migrateSchemaV3();
 
   assert.strictEqual(result.ok, true);
   assert.strictEqual(result.sourceVersion, 2);
   assert.strictEqual(result.targetVersion, 3);
   assert.strictEqual(result.recoveryCopyPreserved, true);
 
-  const migratedRaw = w.localStorage.getItem('mopapa.v1');
+  const migratedRaw = w.localStorage.getItem('gregoir.v1');
   const migrated = JSON.parse(migratedRaw);
 
   assert.strictEqual(migrated.schemaVersion, 3);
@@ -3770,11 +3770,11 @@ test('schema-v3 migration commits a clean v2 record and preserves its exact orig
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().schemaVersion,
+    w.Gregoir.store.data().schemaVersion,
     3
   );
 
-  const copies = w.Mopapa.store.recoveryCopies();
+  const copies = w.Gregoir.store.recoveryCopies();
 
   assert.strictEqual(copies.length, 1);
   assert.strictEqual(
@@ -3786,15 +3786,15 @@ test('schema-v3 migration commits a clean v2 record and preserves its exact orig
 test('schema-v3 migration creates a fresh schema-v3 store without a recovery copy', function () {
   const w = boot({});
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const result = w.Mopapa.store.migrateSchemaV3();
+  const result = w.Gregoir.store.migrateSchemaV3();
 
   assert.strictEqual(result.ok, true);
   assert.strictEqual(result.recoveryCopyPreserved, false);
 
   const saved = JSON.parse(
-    w.localStorage.getItem('mopapa.v1')
+    w.localStorage.getItem('gregoir.v1')
   );
 
   assert.strictEqual(saved.schemaVersion, 3);
@@ -3815,27 +3815,27 @@ test('schema-v3 migration refuses unsafe data without changing the original or l
     }
   ]);
 
-  const parsed = JSON.parse(initial['mopapa.v1']);
+  const parsed = JSON.parse(initial['gregoir.v1']);
   parsed.entries.push(null);
-  initial['mopapa.v1'] = JSON.stringify(parsed);
+  initial['gregoir.v1'] = JSON.stringify(parsed);
 
-  const originalRaw = initial['mopapa.v1'];
+  const originalRaw = initial['gregoir.v1'];
   const w = boot(initial);
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const result = w.Mopapa.store.migrateSchemaV3();
+  const result = w.Gregoir.store.migrateSchemaV3();
 
   assert.strictEqual(result.ok, false);
   assert.strictEqual(result.reason, 'unsafe-state');
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     originalRaw
   );
 
   assert.strictEqual(
-    w.Mopapa.store.migrationBlocked(),
+    w.Gregoir.store.migrationBlocked(),
     false
   );
 });
@@ -3850,7 +3850,7 @@ test('schema-v3 migration refuses a changed primary record without overwriting i
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   const changedRaw = JSON.stringify({
     schemaVersion: 2,
@@ -3869,46 +3869,46 @@ test('schema-v3 migration refuses a changed primary record without overwriting i
     memoryRelations: []
   });
 
-  w.localStorage.setItem('mopapa.v1', changedRaw);
+  w.localStorage.setItem('gregoir.v1', changedRaw);
 
-  const result = w.Mopapa.store.migrateSchemaV3();
+  const result = w.Gregoir.store.migrateSchemaV3();
 
   assert.strictEqual(result.ok, false);
   assert.strictEqual(result.reason, 'conflict');
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     changedRaw
   );
 });
 
 test('schema-v3 migration refuses read-only mode without writing', function () {
   const initial = stored([]);
-  const originalRaw = initial['mopapa.v1'];
+  const originalRaw = initial['gregoir.v1'];
   const w = boot(initial);
 
-  w.Mopapa.store.load();
-  w.Mopapa.store.setWriteMode('readonly');
+  w.Gregoir.store.load();
+  w.Gregoir.store.setWriteMode('readonly');
 
-  const result = w.Mopapa.store.migrateSchemaV3();
+  const result = w.Gregoir.store.migrateSchemaV3();
 
   assert.strictEqual(result.ok, false);
   assert.strictEqual(result.reason, 'readonly');
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     originalRaw
   );
 
   assert.strictEqual(
-    w.Mopapa.store.migrationBlocked(),
+    w.Gregoir.store.migrationBlocked(),
     false
   );
 });
 
 function stored(entries, learned, ask) {
   return {
-    'mopapa.v1': JSON.stringify({
+    'gregoir.v1': JSON.stringify({
       schemaVersion: 2,
       entries: entries || [],
       learned: learned || {},
@@ -3934,7 +3934,7 @@ function installSuccessfulFileReader(w) {
 
 test('loading migrates legacy pound-string amounts without changing entry text', function () {
   const w = boot({
-    'mopapa.v1': JSON.stringify({
+    'gregoir.v1': JSON.stringify({
       entries: [
         {
           id: 'legacy-pound',
@@ -3972,9 +3972,9 @@ test('loading migrates legacy pound-string amounts without changing entry text',
     })
   });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const entries = w.Mopapa.store.data().entries;
+  const entries = w.Gregoir.store.data().entries;
 
   assert.strictEqual(entries.length, 3);
 
@@ -4005,7 +4005,7 @@ test('loading migrates legacy pound-string amounts without changing entry text',
 
 test('loading malformed entries does not discard valid neighbours', function () {
   const w = boot({
-    'mopapa.v1': JSON.stringify({
+    'gregoir.v1': JSON.stringify({
       entries: [
         { id: 'first', text: 'First valid memory', room: 'notes' },
         null,
@@ -4021,32 +4021,32 @@ test('loading malformed entries does not discard valid neighbours', function () 
     })
   });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const entries = w.Mopapa.store.data().entries;
+  const entries = w.Gregoir.store.data().entries;
 
   assert.strictEqual(entries.length, 2);
   assert.strictEqual(entries[0].id, 'first');
   assert.strictEqual(entries[1].id, 'second');
 
-  assert.strictEqual(w.Mopapa.store.data().rejectedEntries, 5);
-  assert.strictEqual(w.Mopapa.store.data().recoveryCopySaved, true);
+  assert.strictEqual(w.Gregoir.store.data().rejectedEntries, 5);
+  assert.strictEqual(w.Gregoir.store.data().recoveryCopySaved, true);
 
   const recoveryKeys = Object.keys(w.localStorage._).filter(function (key) {
-    return key.indexOf('mopapa.v1.recovery.') === 0;
+    return key.indexOf('gregoir.v1.recovery.') === 0;
   });
 
   assert.strictEqual(recoveryKeys.length, 1);
   assert.strictEqual(
     w.localStorage._[recoveryKeys[0]],
-    w.localStorage._['mopapa.v1']
+    w.localStorage._['gregoir.v1']
   );
 });
 
 test('reloading unchanged corrupt data reuses its existing recovery copy', function () {
   const raw = '{broken json';
   const w = boot({
-    'mopapa.v1': raw
+    'gregoir.v1': raw
   });
 
   vm.runInContext(
@@ -4054,10 +4054,10 @@ test('reloading unchanged corrupt data reuses its existing recovery copy', funct
     w
   );
 
-  w.Mopapa.store.load();
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
+  w.Gregoir.store.load();
 
-  const copies = w.Mopapa.store.recoveryCopies();
+  const copies = w.Gregoir.store.recoveryCopies();
 
   assert.strictEqual(copies.length, 1);
   assert.strictEqual(copies[0].kind, 'corrupt');
@@ -4067,7 +4067,7 @@ test('reloading unchanged corrupt data reuses its existing recovery copy', funct
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().corruptCopySaved,
+    w.Gregoir.store.data().corruptCopySaved,
     true
   );
 });
@@ -4080,7 +4080,7 @@ test('different corrupt data still receives a separate recovery copy', function 
   assert.strictEqual(firstRaw.length, secondRaw.length);
 
   const w = boot({
-    'mopapa.v1': firstRaw
+    'gregoir.v1': firstRaw
   });
 
   vm.runInContext(
@@ -4088,13 +4088,13 @@ test('different corrupt data still receives a separate recovery copy', function 
     w
   );
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  w.localStorage.setItem('mopapa.v1', secondRaw);
+  w.localStorage.setItem('gregoir.v1', secondRaw);
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const copies = w.Mopapa.store.recoveryCopies();
+  const copies = w.Gregoir.store.recoveryCopies();
 
   assert.strictEqual(copies.length, 2);
 
@@ -4110,48 +4110,48 @@ test('protected recovery creation stops at the copy-count limit without deleting
   const originalRaw = '{new corrupt data}';
 
   const storage = {
-    'mopapa.v1': originalRaw,
-    'mopapa.v1.recovery.legacy': 'legacy-protected-copy'
+    'gregoir.v1': originalRaw,
+    'gregoir.v1.recovery.legacy': 'legacy-protected-copy'
   };
 
   for (let i = 1; i <= 9; i++) {
-    storage['mopapa.v1.corrupt.' + (1000 + i)] =
+    storage['gregoir.v1.corrupt.' + (1000 + i)] =
       'existing-corrupt-' + i;
   }
 
   const w = boot(storage);
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  assert.strictEqual(w.Mopapa.store.data().corrupt, true);
+  assert.strictEqual(w.Gregoir.store.data().corrupt, true);
   assert.strictEqual(
-    w.Mopapa.store.data().corruptCopySaved,
+    w.Gregoir.store.data().corruptCopySaved,
     false
   );
   assert.strictEqual(
-    w.Mopapa.store.data().corruptCopyLimitReached,
+    w.Gregoir.store.data().corruptCopyLimitReached,
     true
   );
 
   assert.strictEqual(
-    w.Mopapa.store.recoveryCopies().length,
+    w.Gregoir.store.recoveryCopies().length,
     10
   );
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     originalRaw
   );
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1.recovery.legacy'),
+    w.localStorage.getItem('gregoir.v1.recovery.legacy'),
     'legacy-protected-copy'
   );
 
   for (let i = 1; i <= 9; i++) {
     assert.strictEqual(
       w.localStorage.getItem(
-        'mopapa.v1.corrupt.' + (1000 + i)
+        'gregoir.v1.corrupt.' + (1000 + i)
       ),
       'existing-corrupt-' + i
     );
@@ -4165,33 +4165,33 @@ test('protected recovery creation stops before exceeding the estimated byte limi
     'x'.repeat(5 * 1024 * 1024);
 
   const w = boot({
-    'mopapa.v1': originalRaw,
-    'mopapa.v1.corrupt.1000': existingLargeCopy
+    'gregoir.v1': originalRaw,
+    'gregoir.v1.corrupt.1000': existingLargeCopy
   });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   assert.strictEqual(
-    w.Mopapa.store.data().corruptCopySaved,
+    w.Gregoir.store.data().corruptCopySaved,
     false
   );
   assert.strictEqual(
-    w.Mopapa.store.data().corruptCopyLimitReached,
+    w.Gregoir.store.data().corruptCopyLimitReached,
     true
   );
 
   assert.strictEqual(
-    w.Mopapa.store.recoveryCopies().length,
+    w.Gregoir.store.recoveryCopies().length,
     1
   );
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     originalRaw
   );
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1.corrupt.1000'),
+    w.localStorage.getItem('gregoir.v1.corrupt.1000'),
     existingLargeCopy
   );
 });
@@ -4201,31 +4201,31 @@ test('an existing identical corrupt copy is reused even at the protected-copy li
   const originalRaw = '{same corrupt data}';
 
   const storage = {
-    'mopapa.v1': originalRaw,
-    'mopapa.v1.corrupt.1000': originalRaw
+    'gregoir.v1': originalRaw,
+    'gregoir.v1.corrupt.1000': originalRaw
   };
 
   for (let i = 1; i <= 9; i++) {
-    storage['mopapa.v1.corrupt.' + (2000 + i)] =
+    storage['gregoir.v1.corrupt.' + (2000 + i)] =
       'existing-' + i;
   }
 
   const w = boot(storage);
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   assert.strictEqual(
-    w.Mopapa.store.data().corruptCopySaved,
+    w.Gregoir.store.data().corruptCopySaved,
     true
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().corruptCopyLimitReached,
+    w.Gregoir.store.data().corruptCopyLimitReached,
     undefined
   );
 
   assert.strictEqual(
-    w.Mopapa.store.recoveryCopies().length,
+    w.Gregoir.store.recoveryCopies().length,
     10
   );
 });
@@ -4242,7 +4242,7 @@ test('reloading unchanged partially rejected data reuses its recovery copy', fun
   });
 
   const w = boot({
-    'mopapa.v1': raw
+    'gregoir.v1': raw
   });
 
   vm.runInContext(
@@ -4250,10 +4250,10 @@ test('reloading unchanged partially rejected data reuses its recovery copy', fun
     w
   );
 
-  w.Mopapa.store.load();
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
+  w.Gregoir.store.load();
 
-  const copies = w.Mopapa.store.recoveryCopies();
+  const copies = w.Gregoir.store.recoveryCopies();
 
   assert.strictEqual(copies.length, 1);
   assert.strictEqual(copies[0].kind, 'recovery');
@@ -4263,7 +4263,7 @@ test('reloading unchanged partially rejected data reuses its recovery copy', fun
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().recoveryCopySaved,
+    w.Gregoir.store.data().recoveryCopySaved,
     true
   );
 });
@@ -4280,8 +4280,8 @@ test('partially rejected data is preserved when recovery inventory inspection fa
   });
 
   const w = boot({
-    'mopapa.v1': raw,
-    'mopapa.v1.recovery.100': raw
+    'gregoir.v1': raw,
+    'gregoir.v1.recovery.100': raw
   });
 
   vm.runInContext(
@@ -4295,25 +4295,25 @@ test('partially rejected data is preserved when recovery inventory inspection fa
     }
   });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   assert.strictEqual(
-    w.Mopapa.store.data().recoveryCopySaved,
+    w.Gregoir.store.data().recoveryCopySaved,
     true
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().recoveryBlocked,
+    w.Gregoir.store.data().recoveryBlocked,
     false
   );
 
   assert.strictEqual(
-    w.localStorage._['mopapa.v1.recovery.100'],
+    w.localStorage._['gregoir.v1.recovery.100'],
     raw
   );
 
   assert.strictEqual(
-    w.localStorage._['mopapa.v1.recovery.123456'],
+    w.localStorage._['gregoir.v1.recovery.123456'],
     raw
   );
 });
@@ -4323,8 +4323,8 @@ test('corrupt-copy creation fails closed when inventory inspection fails', funct
   const raw = '{broken json';
 
   const w = boot({
-    'mopapa.v1': raw,
-    'mopapa.v1.corrupt.100': raw
+    'gregoir.v1': raw,
+    'gregoir.v1.corrupt.100': raw
   });
 
   vm.runInContext(
@@ -4338,30 +4338,30 @@ test('corrupt-copy creation fails closed when inventory inspection fails', funct
     }
   });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   assert.strictEqual(
-    w.Mopapa.store.data().corrupt,
+    w.Gregoir.store.data().corrupt,
     true
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().corruptCopySaved,
+    w.Gregoir.store.data().corruptCopySaved,
     false
   );
 
   assert.strictEqual(
-    w.localStorage._['mopapa.v1'],
+    w.localStorage._['gregoir.v1'],
     raw
   );
 
   assert.strictEqual(
-    w.localStorage._['mopapa.v1.corrupt.100'],
+    w.localStorage._['gregoir.v1.corrupt.100'],
     raw
   );
 
   assert.strictEqual(
-    w.localStorage._['mopapa.v1.corrupt.123456'],
+    w.localStorage._['gregoir.v1.corrupt.123456'],
     undefined
   );
 });
@@ -4378,7 +4378,7 @@ test('different partially rejected data retains separate recovery copies', funct
   });
 
   const w = boot({
-    'mopapa.v1': firstRaw
+    'gregoir.v1': firstRaw
   });
 
   vm.runInContext(
@@ -4386,13 +4386,13 @@ test('different partially rejected data retains separate recovery copies', funct
     w
   );
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  w.localStorage.setItem('mopapa.v1', secondRaw);
+  w.localStorage.setItem('gregoir.v1', secondRaw);
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const copies = w.Mopapa.store.recoveryCopies();
+  const copies = w.Gregoir.store.recoveryCopies();
 
   assert.strictEqual(copies.length, 2);
 
@@ -4406,51 +4406,51 @@ test('different partially rejected data retains separate recovery copies', funct
 
 test('recovery copies can be discovered after reloading storage', function () {
   const w = boot({
-    'mopapa.v1': JSON.stringify({
+    'gregoir.v1': JSON.stringify({
       entries: [
         { id: 'valid', text: 'Keep this memory', room: 'notes' }
       ]
     }),
-    'mopapa.v1.recovery.100': '{"entries":[null]}',
-    'mopapa.v1.corrupt.200': '{broken json'
+    'gregoir.v1.recovery.100': '{"entries":[null]}',
+    'gregoir.v1.corrupt.200': '{broken json'
   });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const copies = w.Mopapa.store.recoveryCopies();
+  const copies = w.Gregoir.store.recoveryCopies();
 
   assert.strictEqual(copies.length, 2);
 
-  assert.strictEqual(copies[0].key, 'mopapa.v1.corrupt.200');
+  assert.strictEqual(copies[0].key, 'gregoir.v1.corrupt.200');
   assert.strictEqual(copies[0].kind, 'corrupt');
-  assert.strictEqual(copies[1].key, 'mopapa.v1.recovery.100');
+  assert.strictEqual(copies[1].key, 'gregoir.v1.recovery.100');
   assert.strictEqual(copies[1].kind, 'recovery');
 
-  assert.strictEqual(w.Mopapa.store.exportRecoveryCopy('mopapa.v1'), false);
-  assert.strictEqual(w.Mopapa.store.exportRecoveryCopy('mopapa.v1.recovery.missing'), false);
-  assert.strictEqual(w.Mopapa.store.exportRecoveryCopy(123), false);
-  assert.strictEqual(w.Mopapa.store.exportRecoveryCopy({}), false);
+  assert.strictEqual(w.Gregoir.store.exportRecoveryCopy('gregoir.v1'), false);
+  assert.strictEqual(w.Gregoir.store.exportRecoveryCopy('gregoir.v1.recovery.missing'), false);
+  assert.strictEqual(w.Gregoir.store.exportRecoveryCopy(123), false);
+  assert.strictEqual(w.Gregoir.store.exportRecoveryCopy({}), false);
 });
 
 test('recovery copies are ordered by numeric timestamp and collision suffix', function () {
   const w = boot({
-    'mopapa.v1.recovery.1000': 'older',
-    'mopapa.v1.recovery.2000': 'newer',
-    'mopapa.v1.corrupt.2000.9': 'ninth',
-    'mopapa.v1.corrupt.2000.10': 'tenth'
+    'gregoir.v1.recovery.1000': 'older',
+    'gregoir.v1.recovery.2000': 'newer',
+    'gregoir.v1.corrupt.2000.9': 'ninth',
+    'gregoir.v1.corrupt.2000.10': 'tenth'
   });
 
-  const copies = w.Mopapa.store.recoveryCopies();
+  const copies = w.Gregoir.store.recoveryCopies();
 
   assert.strictEqual(
     JSON.stringify(copies.map(function (copy) {
       return copy.key;
     })),
     JSON.stringify([
-      'mopapa.v1.corrupt.2000.10',
-      'mopapa.v1.corrupt.2000.9',
-      'mopapa.v1.recovery.2000',
-      'mopapa.v1.recovery.1000'
+      'gregoir.v1.corrupt.2000.10',
+      'gregoir.v1.corrupt.2000.9',
+      'gregoir.v1.recovery.2000',
+      'gregoir.v1.recovery.1000'
     ])
   );
 
@@ -4462,25 +4462,25 @@ test('recovery copies are ordered by numeric timestamp and collision suffix', fu
 
 test('recovery deletion requires external verification and a listed copy', function () {
   const w = boot({
-    'mopapa.v1': 'primary-data',
-    'mopapa.v1.recovery.1000': 'recovery-data',
-    'mopapa.v1.corrupt.2000': 'corrupt-data'
+    'gregoir.v1': 'primary-data',
+    'gregoir.v1.recovery.1000': 'recovery-data',
+    'gregoir.v1.corrupt.2000': 'corrupt-data'
   });
 
-  const key = 'mopapa.v1.recovery.1000';
+  const key = 'gregoir.v1.recovery.1000';
 
   assert.strictEqual(
-    w.Mopapa.store.deleteRecoveryCopy(key, ''),
+    w.Gregoir.store.deleteRecoveryCopy(key, ''),
     false
   );
 
   assert.strictEqual(
-    w.Mopapa.store.deleteRecoveryCopy(key, 'wrong phrase'),
+    w.Gregoir.store.deleteRecoveryCopy(key, 'wrong phrase'),
     false
   );
 
   assert.strictEqual(
-    w.Mopapa.store.deleteRecoveryCopy('mopapa.v1', 'VERIFIED EXTERNAL COPY'),
+    w.Gregoir.store.deleteRecoveryCopy('gregoir.v1', 'VERIFIED EXTERNAL COPY'),
     false
   );
 
@@ -4490,7 +4490,7 @@ test('recovery deletion requires external verification and a listed copy', funct
   );
 
   assert.strictEqual(
-    w.Mopapa.store.deleteRecoveryCopy(key, 'VERIFIED EXTERNAL COPY'),
+    w.Gregoir.store.deleteRecoveryCopy(key, 'VERIFIED EXTERNAL COPY'),
     true
   );
 
@@ -4500,14 +4500,14 @@ test('recovery deletion requires external verification and a listed copy', funct
   );
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     'primary-data'
   );
 });
 
 test('recovery deletion fails closed when inventory cannot be inspected', function () {
   const w = boot({
-    'mopapa.v1.recovery.1000': 'preserved-data'
+    'gregoir.v1.recovery.1000': 'preserved-data'
   });
 
   Object.defineProperty(w.localStorage, 'length', {
@@ -4517,28 +4517,28 @@ test('recovery deletion fails closed when inventory cannot be inspected', functi
   });
 
   assert.strictEqual(
-    w.Mopapa.store.deleteRecoveryCopy(
-      'mopapa.v1.recovery.1000',
+    w.Gregoir.store.deleteRecoveryCopy(
+      'gregoir.v1.recovery.1000',
       'VERIFIED EXTERNAL COPY'
     ),
     false
   );
 
   assert.strictEqual(
-    w.localStorage._['mopapa.v1.recovery.1000'],
+    w.localStorage._['gregoir.v1.recovery.1000'],
     'preserved-data'
   );
 });
 
 test('recovery deletion reports failure when browser refuses removal', function () {
   const w = boot({
-    'mopapa.v1.recovery.1000': 'preserved-data'
+    'gregoir.v1.recovery.1000': 'preserved-data'
   });
 
   const originalRemove = w.localStorage.removeItem;
 
   w.localStorage.removeItem = function (key) {
-    if (key === 'mopapa.v1.recovery.1000') {
+    if (key === 'gregoir.v1.recovery.1000') {
       throw new Error('simulated removal failure');
     }
 
@@ -4546,22 +4546,22 @@ test('recovery deletion reports failure when browser refuses removal', function 
   };
 
   assert.strictEqual(
-    w.Mopapa.store.deleteRecoveryCopy(
-      'mopapa.v1.recovery.1000',
+    w.Gregoir.store.deleteRecoveryCopy(
+      'gregoir.v1.recovery.1000',
       'VERIFIED EXTERNAL COPY'
     ),
     false
   );
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1.recovery.1000'),
+    w.localStorage.getItem('gregoir.v1.recovery.1000'),
     'preserved-data'
   );
 });
 
 test('recovery retention keeps the 20 newest ordinary copies', function () {
   const storage = {
-    'mopapa.v1': JSON.stringify({
+    'gregoir.v1': JSON.stringify({
       entries: [],
       learned: {},
       customRooms: [],
@@ -4570,93 +4570,93 @@ test('recovery retention keeps the 20 newest ordinary copies', function () {
   };
 
   for (let i = 1; i <= 25; i++) {
-    storage['mopapa.v1.recovery.' + (1000 + i)] = 'copy-' + i;
+    storage['gregoir.v1.recovery.' + (1000 + i)] = 'copy-' + i;
   }
 
   const w = boot(storage);
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   assert.strictEqual(
-    w.Mopapa.store.preserveCurrentRecoveryCopy(),
+    w.Gregoir.store.preserveCurrentRecoveryCopy(),
     true
   );
 
-  const copies = w.Mopapa.store.recoveryCopies();
+  const copies = w.Gregoir.store.recoveryCopies();
 
   assert.strictEqual(copies.length, 20);
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1.recovery.1001'),
+    w.localStorage.getItem('gregoir.v1.recovery.1001'),
     null
   );
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1.recovery.1005'),
+    w.localStorage.getItem('gregoir.v1.recovery.1005'),
     null
   );
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1.recovery.1006'),
+    w.localStorage.getItem('gregoir.v1.recovery.1006'),
     null
   );
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1.recovery.1007'),
+    w.localStorage.getItem('gregoir.v1.recovery.1007'),
     'copy-7'
   );
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1.recovery.1025'),
+    w.localStorage.getItem('gregoir.v1.recovery.1025'),
     'copy-25'
   );
 
   assert.ok(
     copies.some(function (copy) {
       return w.localStorage.getItem(copy.key) ===
-        w.localStorage.getItem('mopapa.v1');
+        w.localStorage.getItem('gregoir.v1');
     })
   );
 });
 
 test('recovery retention never deletes corrupt-data copies', function () {
   const storage = {
-    'mopapa.v1': JSON.stringify({
+    'gregoir.v1': JSON.stringify({
       entries: [],
       learned: {},
       customRooms: [],
       ask: { aliases: [], boosts: {}, unanswered: [] }
     }),
-    'mopapa.v1.corrupt.100': '{original corrupt data}'
+    'gregoir.v1.corrupt.100': '{original corrupt data}'
   };
 
   for (let i = 1; i <= 22; i++) {
-    storage['mopapa.v1.recovery.' + (2000 + i)] = 'copy-' + i;
+    storage['gregoir.v1.recovery.' + (2000 + i)] = 'copy-' + i;
   }
 
   const w = boot(storage);
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   assert.strictEqual(
-    w.Mopapa.store.preserveCurrentRecoveryCopy(),
+    w.Gregoir.store.preserveCurrentRecoveryCopy(),
     true
   );
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1.corrupt.100'),
+    w.localStorage.getItem('gregoir.v1.corrupt.100'),
     '{original corrupt data}'
   );
 
   assert.strictEqual(
-    w.Mopapa.store.recoveryCopies().filter(function (copy) {
+    w.Gregoir.store.recoveryCopies().filter(function (copy) {
       return copy.kind === 'corrupt';
     }).length,
     1
   );
 
   assert.strictEqual(
-    w.Mopapa.store.recoveryCopies().filter(function (copy) {
+    w.Gregoir.store.recoveryCopies().filter(function (copy) {
       return copy.kind === 'recovery';
     }).length,
     20
@@ -4672,37 +4672,37 @@ test('recovery retention protects the copy matching current saved data', functio
   });
 
   const storage = {
-    'mopapa.v1': currentRaw,
-    'mopapa.v1.recovery.100': currentRaw
+    'gregoir.v1': currentRaw,
+    'gregoir.v1.recovery.100': currentRaw
   };
 
   for (let i = 1; i <= 21; i++) {
-    storage['mopapa.v1.recovery.' + (3000 + i)] = 'copy-' + i;
+    storage['gregoir.v1.recovery.' + (3000 + i)] = 'copy-' + i;
   }
 
   const w = boot(storage);
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   assert.strictEqual(
-    w.Mopapa.store.preserveCurrentRecoveryCopy(),
+    w.Gregoir.store.preserveCurrentRecoveryCopy(),
     true
   );
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1.recovery.100'),
+    w.localStorage.getItem('gregoir.v1.recovery.100'),
     currentRaw
   );
 
   assert.strictEqual(
-    w.Mopapa.store.recoveryCopies().length,
+    w.Gregoir.store.recoveryCopies().length,
     21
   );
 });
 
 test('failed recovery creation never prunes existing copies', function () {
   const storage = {
-    'mopapa.v1': JSON.stringify({
+    'gregoir.v1': JSON.stringify({
       entries: [],
       learned: {},
       customRooms: [],
@@ -4711,27 +4711,27 @@ test('failed recovery creation never prunes existing copies', function () {
   };
 
   for (let i = 1; i <= 22; i++) {
-    storage['mopapa.v1.recovery.' + (4000 + i)] = 'copy-' + i;
+    storage['gregoir.v1.recovery.' + (4000 + i)] = 'copy-' + i;
   }
 
   const w = boot(storage);
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   w.localStorage.failWrites = true;
 
   assert.strictEqual(
-    w.Mopapa.store.preserveCurrentRecoveryCopy(),
+    w.Gregoir.store.preserveCurrentRecoveryCopy(),
     false
   );
 
   assert.strictEqual(
-    w.Mopapa.store.recoveryCopies().length,
+    w.Gregoir.store.recoveryCopies().length,
     22
   );
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1.recovery.4001'),
+    w.localStorage.getItem('gregoir.v1.recovery.4001'),
     'copy-1'
   );
 });
@@ -4745,9 +4745,9 @@ test('recovery creation uses the next collision suffix without overwriting copie
   });
 
   const w = boot({
-    'mopapa.v1': currentRaw,
-    'mopapa.v1.recovery.5000': 'first existing copy',
-    'mopapa.v1.recovery.5000.1': 'second existing copy'
+    'gregoir.v1': currentRaw,
+    'gregoir.v1.recovery.5000': 'first existing copy',
+    'gregoir.v1.recovery.5000.1': 'second existing copy'
   });
 
   w.Date = class extends Date {
@@ -4756,25 +4756,25 @@ test('recovery creation uses the next collision suffix without overwriting copie
     }
   };
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   assert.strictEqual(
-    w.Mopapa.store.preserveCurrentRecoveryCopy(),
+    w.Gregoir.store.preserveCurrentRecoveryCopy(),
     true
   );
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1.recovery.5000'),
+    w.localStorage.getItem('gregoir.v1.recovery.5000'),
     'first existing copy'
   );
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1.recovery.5000.1'),
+    w.localStorage.getItem('gregoir.v1.recovery.5000.1'),
     'second existing copy'
   );
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1.recovery.5000.2'),
+    w.localStorage.getItem('gregoir.v1.recovery.5000.2'),
     currentRaw
   );
 });
@@ -4788,11 +4788,11 @@ test('recovery preservation succeeds when automatic cleanup fails', function () 
   });
 
   const storage = {
-    'mopapa.v1': currentRaw
+    'gregoir.v1': currentRaw
   };
 
   for (let i = 1; i <= 21; i++) {
-    storage['mopapa.v1.recovery.' + (6000 + i)] = 'copy-' + i;
+    storage['gregoir.v1.recovery.' + (6000 + i)] = 'copy-' + i;
   }
 
   const w = boot(storage);
@@ -4803,54 +4803,54 @@ test('recovery preservation succeeds when automatic cleanup fails', function () 
     }
   };
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   w.localStorage.failRemovals = true;
 
   assert.strictEqual(
-    w.Mopapa.store.preserveCurrentRecoveryCopy(),
+    w.Gregoir.store.preserveCurrentRecoveryCopy(),
     true
   );
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1.recovery.5000'),
+    w.localStorage.getItem('gregoir.v1.recovery.5000'),
     currentRaw
   );
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1.recovery.6001'),
+    w.localStorage.getItem('gregoir.v1.recovery.6001'),
     'copy-1'
   );
 
   assert.strictEqual(
-    w.Mopapa.store.recoveryCopies().length,
+    w.Gregoir.store.recoveryCopies().length,
     22
   );
 });
 
 test('recovery inventory retains malformed legacy keys without misdating them', function () {
   const w = boot({
-    'mopapa.v1.recovery.not-a-date': 'legacy',
-    'mopapa.v1.corrupt.2000': 'valid'
+    'gregoir.v1.recovery.not-a-date': 'legacy',
+    'gregoir.v1.corrupt.2000': 'valid'
   });
 
-  const copies = w.Mopapa.store.recoveryCopies();
+  const copies = w.Gregoir.store.recoveryCopies();
 
   assert.strictEqual(copies.length, 2);
   assert.strictEqual(copies[0].timestamp, 2000);
   assert.strictEqual(copies[1].timestamp, null);
-  assert.strictEqual(copies[1].key, 'mopapa.v1.recovery.not-a-date');
+  assert.strictEqual(copies[1].key, 'gregoir.v1.recovery.not-a-date');
 });
 
 
 test('recovery inventory estimates protected copy storage without counting ordinary copies', function () {
   const w = boot({
-    'mopapa.v1.corrupt.2000': 'bad',
-    'mopapa.v1.recovery.not-a-date': 'legacy-data',
-    'mopapa.v1.recovery.1000': 'ordinary'
+    'gregoir.v1.corrupt.2000': 'bad',
+    'gregoir.v1.recovery.not-a-date': 'legacy-data',
+    'gregoir.v1.recovery.1000': 'ordinary'
   });
 
-  const copies = w.Mopapa.store.recoveryCopies();
+  const copies = w.Gregoir.store.recoveryCopies();
 
   assert.strictEqual(copies.length, 3);
 
@@ -4877,7 +4877,7 @@ test('recovery inventory estimates protected copy storage without counting ordin
 
 test('recovery inventory fails closed when a copy cannot be read', function () {
   const w = boot({
-    'mopapa.v1.corrupt.2000': 'preserved data'
+    'gregoir.v1.corrupt.2000': 'preserved data'
   });
 
   w.localStorage.getItem = function () {
@@ -4885,7 +4885,7 @@ test('recovery inventory fails closed when a copy cannot be read', function () {
   };
 
   assert.strictEqual(
-    w.Mopapa.store.recoveryCopies(),
+    w.Gregoir.store.recoveryCopies(),
     null
   );
 });
@@ -4893,7 +4893,7 @@ test('recovery inventory fails closed when a copy cannot be read', function () {
 
 test('recovery discovery reports an unavailable inventory when storage enumeration fails', function () {
   const w = boot({
-    'mopapa.v1.recovery.100': 'preserved data'
+    'gregoir.v1.recovery.100': 'preserved data'
   });
 
   Object.defineProperty(w.localStorage, 'length', {
@@ -4903,24 +4903,24 @@ test('recovery discovery reports an unavailable inventory when storage enumerati
   });
 
   assert.strictEqual(
-    w.Mopapa.store.recoveryCopies(),
+    w.Gregoir.store.recoveryCopies(),
     null
   );
 
   assert.strictEqual(
-    w.Mopapa.store.exportRecoveryCopy(),
+    w.Gregoir.store.exportRecoveryCopy(),
     false
   );
 
   assert.strictEqual(
-    w.localStorage._['mopapa.v1.recovery.100'],
+    w.localStorage._['gregoir.v1.recovery.100'],
     'preserved data'
   );
 });
 
 test('loading rejected entries reports when recovery backup fails', function () {
   const w = boot({
-    'mopapa.v1': JSON.stringify({
+    'gregoir.v1': JSON.stringify({
       entries: [
         { id: 'valid', text: 'Keep this memory', room: 'notes' },
         null
@@ -4929,34 +4929,34 @@ test('loading rejected entries reports when recovery backup fails', function () 
   });
 
   w.localStorage.failWrites = true;
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  assert.strictEqual(w.Mopapa.store.data().entries.length, 1);
-  assert.strictEqual(w.Mopapa.store.data().entries[0].id, 'valid');
-  assert.strictEqual(w.Mopapa.store.data().rejectedEntries, 1);
-  assert.strictEqual(w.Mopapa.store.data().recoveryCopySaved, false);
+  assert.strictEqual(w.Gregoir.store.data().entries.length, 1);
+  assert.strictEqual(w.Gregoir.store.data().entries[0].id, 'valid');
+  assert.strictEqual(w.Gregoir.store.data().rejectedEntries, 1);
+  assert.strictEqual(w.Gregoir.store.data().recoveryCopySaved, false);
 
   const recoveryKeys = Object.keys(w.localStorage._).filter(function (key) {
-    return key.indexOf('mopapa.v1.recovery.') === 0;
+    return key.indexOf('gregoir.v1.recovery.') === 0;
   });
 
   assert.strictEqual(recoveryKeys.length, 0);
-  assert.strictEqual(w.Mopapa.store.data().recoveryBlocked, true);
+  assert.strictEqual(w.Gregoir.store.data().recoveryBlocked, true);
 
-  const originalRaw = w.localStorage._['mopapa.v1'];
+  const originalRaw = w.localStorage._['gregoir.v1'];
 
-  assert.strictEqual(w.Mopapa.store.save(), false);
-  assert.strictEqual(w.Mopapa.store.saveError(), 'recovery');
+  assert.strictEqual(w.Gregoir.store.save(), false);
+  assert.strictEqual(w.Gregoir.store.saveError(), 'recovery');
 
   assert.strictEqual(
-    w.localStorage._['mopapa.v1'],
+    w.localStorage._['gregoir.v1'],
     originalRaw
   );  
 });
 
 test('loading accepts and normalises valid saved custom rooms', function () {
   const w = boot({
-    'mopapa.v1': JSON.stringify({
+    'gregoir.v1': JSON.stringify({
       entries: [],
       customRooms: [
         {
@@ -4968,10 +4968,10 @@ test('loading accepts and normalises valid saved custom rooms', function () {
     })
   });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   assert.deepStrictEqual(
-    JSON.parse(JSON.stringify(w.Mopapa.store.data().customRooms)),
+    JSON.parse(JSON.stringify(w.Gregoir.store.data().customRooms)),
     [
       {
         id: 'custom_garden',
@@ -4982,12 +4982,12 @@ test('loading accepts and normalises valid saved custom rooms', function () {
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().rejectedCustomRooms,
+    w.Gregoir.store.data().rejectedCustomRooms,
     undefined
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().recoveryCopySaved,
+    w.Gregoir.store.data().recoveryCopySaved,
     undefined
   );
 });
@@ -5017,37 +5017,37 @@ test('loading rejects malformed custom rooms and preserves the original record',
   });
 
   const w = boot({
-    'mopapa.v1': originalRaw
+    'gregoir.v1': originalRaw
   });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   assert.strictEqual(
-    w.Mopapa.store.data().customRooms.length,
+    w.Gregoir.store.data().customRooms.length,
     1
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().customRooms[0].id,
+    w.Gregoir.store.data().customRooms[0].id,
     'custom_garden'
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().rejectedCustomRooms,
+    w.Gregoir.store.data().rejectedCustomRooms,
     true
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().recoveryCopySaved,
+    w.Gregoir.store.data().recoveryCopySaved,
     true
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().recoveryBlocked,
+    w.Gregoir.store.data().recoveryBlocked,
     false
   );
 
-  const copies = w.Mopapa.store.recoveryCopies();
+  const copies = w.Gregoir.store.recoveryCopies();
 
   assert.strictEqual(copies.length, 1);
   assert.strictEqual(copies[0].kind, 'recovery');
@@ -5057,7 +5057,7 @@ test('loading rejects malformed custom rooms and preserves the original record',
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().entries[0].id,
+    w.Gregoir.store.data().entries[0].id,
     'valid-entry'
   );
 });
@@ -5076,37 +5076,37 @@ test('loading locks changes when invalid custom rooms cannot be preserved', func
   });
 
   const w = boot({
-    'mopapa.v1': originalRaw
+    'gregoir.v1': originalRaw
   });
 
   w.localStorage.failWrites = true;
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   assert.strictEqual(
-    w.Mopapa.store.data().rejectedCustomRooms,
+    w.Gregoir.store.data().rejectedCustomRooms,
     true
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().customRooms.length,
+    w.Gregoir.store.data().customRooms.length,
     0
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().recoveryCopySaved,
+    w.Gregoir.store.data().recoveryCopySaved,
     false
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().recoveryBlocked,
+    w.Gregoir.store.data().recoveryBlocked,
     true
   );
 
-  assert.strictEqual(w.Mopapa.store.save(), false);
-  assert.strictEqual(w.Mopapa.store.saveError(), 'recovery');
+  assert.strictEqual(w.Gregoir.store.save(), false);
+  assert.strictEqual(w.Gregoir.store.saveError(), 'recovery');
 
   assert.strictEqual(
-    w.localStorage._['mopapa.v1'],
+    w.localStorage._['gregoir.v1'],
     originalRaw
   );
 });
@@ -5121,9 +5121,9 @@ test('search requires every meaningful query word to match', function () {
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const result = w.Mopapa.search.find('garden insurance');
+  const result = w.Gregoir.search.find('garden insurance');
 
   assert.strictEqual(result.total, 0);
   assert.deepStrictEqual(Array.from(result.results), []);
@@ -5140,9 +5140,9 @@ test('search combines saved text and tags to match a complete query', function (
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const result = w.Mopapa.search.find('boiler service');
+  const result = w.Gregoir.search.find('boiler service');
 
   assert.strictEqual(result.total, 1);
   assert.strictEqual(result.results[0].entry.id, 'boiler-service');
@@ -5165,9 +5165,9 @@ test('search combines room IDs and saved text to match a complete query', functi
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const result = w.Mopapa.search.find('todo insurance');
+  const result = w.Gregoir.search.find('todo insurance');
 
   assert.strictEqual(result.total, 1);
   assert.strictEqual(result.results[0].entry.id, 'insurance-task');
@@ -5185,9 +5185,9 @@ test('search does not return an entry when one meaningful term is missing across
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const result = w.Mopapa.search.find('todo insurance boiler service');
+  const result = w.Gregoir.search.find('todo insurance boiler service');
 
   assert.strictEqual(result.total, 0);
   assert.deepStrictEqual(Array.from(result.results), []);
@@ -5204,9 +5204,9 @@ test('search includes saved tags when matching entries', function () {
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const result = w.Mopapa.search.find('holiday');
+  const result = w.Gregoir.search.find('holiday');
 
   assert.strictEqual(result.total, 1);
   assert.strictEqual(result.results[0].entry.id, 'holiday');
@@ -5222,9 +5222,9 @@ test('search includes room names and IDs when matching entries', function () {
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const result = w.Mopapa.search.find('todo');
+  const result = w.Gregoir.search.find('todo');
 
   assert.strictEqual(result.total, 1);
   assert.strictEqual(result.results[0].entry.id, 'task-room');
@@ -5240,9 +5240,9 @@ test('search does not reuse one saved word to satisfy multiple terms', function 
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const result = w.Mopapa.search.find('boil boiler');
+  const result = w.Gregoir.search.find('boil boiler');
 
   assert.strictEqual(result.total, 0);
   assert.deepStrictEqual(Array.from(result.results), []);
@@ -5259,9 +5259,9 @@ test('search matches overlapping prefixes to separate words regardless of query 
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const result = w.Mopapa.search.find('key keyboard');
+  const result = w.Gregoir.search.find('key keyboard');
 
   assert.strictEqual(result.total, 1);
   assert.strictEqual(result.results[0].entry.id, 'keys');
@@ -5278,9 +5278,9 @@ test('search ignores repeated copies of the same query word', function () {
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const result = w.Mopapa.search.find('boiler boiler');
+  const result = w.Gregoir.search.find('boiler boiler');
 
   assert.strictEqual(result.total, 1);
   assert.strictEqual(result.results[0].entry.id, 'boiler');
@@ -5309,7 +5309,7 @@ test('search matches common irregular plurals', function () {
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   const cases = [
     { query: 'bus', id: 'buses' },
@@ -5318,7 +5318,7 @@ test('search matches common irregular plurals', function () {
   ];
 
   cases.forEach(function (item) {
-    const result = w.Mopapa.search.find(item.query);
+    const result = w.Gregoir.search.find(item.query);
 
     assert.strictEqual(
       result.total,
@@ -5341,9 +5341,9 @@ test('search supports incomplete final words', function () {
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const result = w.Mopapa.search.find('passpor');
+  const result = w.Gregoir.search.find('passpor');
 
   assert.strictEqual(result.total, 1);
   assert.strictEqual(result.results[0].entry.id, 'passport');
@@ -5359,12 +5359,12 @@ test('search rejects queries containing no meaningful words', function () {
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   const cases = ['a', 'i', 'in', 'to', 'of'];
 
   cases.forEach(function (query) {
-    const result = w.Mopapa.search.find(query);
+    const result = w.Gregoir.search.find(query);
 
     assert.strictEqual(
       result.tooShort,
@@ -5400,9 +5400,9 @@ test('search supports useful two-character prefixes', function () {
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const result = w.Mopapa.search.find('bo');
+  const result = w.Gregoir.search.find('bo');
 
   assert.strictEqual(result.tooShort, false);
   assert.strictEqual(result.total, 2);
@@ -5433,9 +5433,9 @@ test('search ranks exact words above longer words sharing the prefix', function 
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const result = w.Mopapa.search.find('spare key');
+  const result = w.Gregoir.search.find('spare key');
 
   assert.strictEqual(result.total, 2);
 
@@ -5468,11 +5468,11 @@ test('search matches common plural queries to singular saved words', function ()
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const keys = w.Mopapa.search.find('spare keys');
-  const batteries = w.Mopapa.search.find('batteries');
-  const boxes = w.Mopapa.search.find('boxes');
+  const keys = w.Gregoir.search.find('spare keys');
+  const batteries = w.Gregoir.search.find('batteries');
+  const boxes = w.Gregoir.search.find('boxes');
 
   assert.strictEqual(keys.total, 1);
   assert.strictEqual(keys.results[0].entry.id, 'spare-key');
@@ -5536,7 +5536,7 @@ test('search matches singular queries to common plural saved words', function ()
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   const cases = [
     ['key', 'keys'],
@@ -5550,7 +5550,7 @@ test('search matches singular queries to common plural saved words', function ()
   ];
 
   cases.forEach(function (item) {
-    const result = w.Mopapa.search.find(item[0]);
+    const result = w.Gregoir.search.find(item[0]);
 
     assert.strictEqual(
       result.total,
@@ -5627,9 +5627,9 @@ test('search matches common irregular plurals in both directions', function () {
       }
     ]));
 
-    w.Mopapa.store.load();
+    w.Gregoir.store.load();
 
-    const result = w.Mopapa.search.find(item[0]);
+    const result = w.Gregoir.search.find(item[0]);
 
     assert.strictEqual(
       result.total,
@@ -5696,7 +5696,7 @@ test('search does not apply plural stemming to common non-plural words', functio
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   const cases = [
     ['news', 0],
@@ -5710,7 +5710,7 @@ test('search does not apply plural stemming to common non-plural words', functio
   ];
 
   cases.forEach(function (item) {
-    const result = w.Mopapa.search.find(item[0]);
+    const result = w.Gregoir.search.find(item[0]);
 
     assert.strictEqual(
       result.total,
@@ -5730,14 +5730,14 @@ test('search ignores stop words and duplicate query words', function () {
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const result = w.Mopapa.search.find('the garden garden');
+  const result = w.Gregoir.search.find('the garden garden');
 
   assert.strictEqual(result.total, 1);
   assert.strictEqual(result.results[0].entry.id, 'garden');
 
-  const empty = w.Mopapa.search.find('the and to');
+  const empty = w.Gregoir.search.find('the and to');
 
   assert.strictEqual(empty.tooShort, true);
   assert.strictEqual(empty.total, 0);
@@ -5759,9 +5759,9 @@ test('search prioritises an exact phrase over separate word matches', function (
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const result = w.Mopapa.search.find('passport drawer');
+  const result = w.Gregoir.search.find('passport drawer');
 
   assert.strictEqual(result.total, 2);
   assert.strictEqual(result.results[0].entry.id, 'phrase');
@@ -5783,9 +5783,9 @@ test('search uses newest entries to break equal relevance scores', function () {
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const result = w.Mopapa.search.find('passport');
+  const result = w.Gregoir.search.find('passport');
 
   assert.strictEqual(result.total, 2);
   assert.strictEqual(result.results[0].entry.id, 'newer');
@@ -5802,9 +5802,9 @@ test('search is case-insensitive and normalises punctuation', function () {
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const result = w.Mopapa.search.find('PASSPORT, SPARE-KEY');
+  const result = w.Gregoir.search.find('PASSPORT, SPARE-KEY');
 
   assert.strictEqual(result.total, 1);
   assert.strictEqual(result.results[0].entry.id, 'punctuation');
@@ -5820,9 +5820,9 @@ test('search normalises apostrophes without losing the matching word', function 
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const result = w.Mopapa.search.find('mothers key');
+  const result = w.Gregoir.search.find('mothers key');
 
   assert.strictEqual(result.total, 1);
   assert.strictEqual(result.results[0].entry.id, 'apostrophe');
@@ -5838,10 +5838,10 @@ test('search supports pound amounts and numeric terms', function () {
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const amount = w.Mopapa.search.find('£125');
-  const number = w.Mopapa.search.find('125');
+  const amount = w.Gregoir.search.find('£125');
+  const number = w.Gregoir.search.find('125');
 
   assert.strictEqual(amount.total, 1);
   assert.strictEqual(amount.results[0].entry.id, 'payment');
@@ -5866,9 +5866,9 @@ test('search matches prefixes only at the beginning of a word', function () {
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const result = w.Mopapa.search.find('car');
+  const result = w.Gregoir.search.find('car');
 
   assert.strictEqual(result.total, 1);
   assert.strictEqual(result.results[0].entry.id, 'carpet');
@@ -5884,9 +5884,9 @@ test('search ignores single-character words when meaningful words exist', functi
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const result = w.Mopapa.search.find('a key');
+  const result = w.Gregoir.search.find('a key');
 
   assert.strictEqual(result.total, 1);
   assert.strictEqual(result.results[0].entry.id, 'key');
@@ -5903,9 +5903,9 @@ test('search can match words across text tags and room fields', function () {
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const result = w.Mopapa.search.find('document passport todo');
+  const result = w.Gregoir.search.find('document passport todo');
 
   assert.strictEqual(result.total, 1);
   assert.strictEqual(result.results[0].entry.id, 'cross-field');
@@ -5927,9 +5927,9 @@ test('search ranks exact word matches above prefix-only matches', function () {
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const result = w.Mopapa.search.find('key');
+  const result = w.Gregoir.search.find('key');
 
   assert.strictEqual(result.total, 2);
   assert.strictEqual(result.results[0].entry.id, 'exact');
@@ -5948,9 +5948,9 @@ test('search returns every match rather than applying the display limit', functi
   }
 
   const w = boot(stored(entries));
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const result = w.Mopapa.search.find('passport');
+  const result = w.Gregoir.search.find('passport');
 
   assert.strictEqual(result.total, 15);
   assert.strictEqual(result.results.length, 15);
@@ -5966,9 +5966,9 @@ test('search reports punctuation-only queries as too short', function () {
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const result = w.Mopapa.search.find('!?.,');
+  const result = w.Gregoir.search.find('!?.,');
 
   assert.strictEqual(result.tooShort, true);
   assert.strictEqual(result.total, 0);
@@ -5985,9 +5985,9 @@ test('search reports a single-character-only query as too short', function () {
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const result = w.Mopapa.search.find('x');
+  const result = w.Gregoir.search.find('x');
 
   assert.strictEqual(result.tooShort, true);
   assert.strictEqual(result.total, 0);
@@ -6004,9 +6004,9 @@ test('search normalises repeated whitespace in queries', function () {
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const result = w.Mopapa.search.find('  passport    drawer  ');
+  const result = w.Gregoir.search.find('  passport    drawer  ');
 
   assert.strictEqual(result.total, 1);
   assert.strictEqual(result.results[0].entry.id, 'whitespace');
@@ -6022,9 +6022,9 @@ test('search treats repeated punctuation as word separators', function () {
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const result = w.Mopapa.search.find('passport!!!drawer...');
+  const result = w.Gregoir.search.find('passport!!!drawer...');
 
   assert.strictEqual(result.total, 1);
   assert.strictEqual(result.results[0].entry.id, 'punctuation');
@@ -6040,9 +6040,9 @@ test('search matches decimal currency amounts', function () {
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const result = w.Mopapa.search.find('12.50');
+  const result = w.Gregoir.search.find('12.50');
 
   assert.strictEqual(result.total, 1);
   assert.strictEqual(result.results[0].entry.id, 'decimal-payment');
@@ -6058,9 +6058,9 @@ test('search matches partial numeric prefixes in currency amounts', function () 
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const result = w.Mopapa.search.find('125');
+  const result = w.Gregoir.search.find('125');
 
   assert.strictEqual(result.total, 1);
   assert.strictEqual(result.results[0].entry.id, 'large-payment');
@@ -6076,9 +6076,9 @@ test('search does not match numeric suffixes inside larger amounts', function ()
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const result = w.Mopapa.search.find('250');
+  const result = w.Gregoir.search.find('250');
 
   assert.strictEqual(result.total, 0);
 });
@@ -6094,9 +6094,9 @@ test('search matches multiple tags without duplicating an entry', function () {
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const result = w.Mopapa.search.find('passport travel');
+  const result = w.Gregoir.search.find('passport travel');
 
   assert.strictEqual(result.total, 1);
   assert.strictEqual(result.results.length, 1);
@@ -6114,9 +6114,9 @@ test('search does not duplicate an entry matching in several fields', function (
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const result = w.Mopapa.search.find('passport');
+  const result = w.Gregoir.search.find('passport');
 
   assert.strictEqual(result.total, 1);
   assert.strictEqual(result.results.length, 1);
@@ -6132,10 +6132,10 @@ test('search safely handles entries with no matching room definition', function 
     }
   ]));
 
-  w.Mopapa.store.load();
-  w.Mopapa.roomById = function () { return null; };
+  w.Gregoir.store.load();
+  w.Gregoir.roomById = function () { return null; };
 
-  const result = w.Mopapa.search.find('passport');
+  const result = w.Gregoir.search.find('passport');
 
   assert.strictEqual(result.total, 1);
   assert.strictEqual(result.results[0].entry.id, 'unknown-room');
@@ -6152,15 +6152,15 @@ test('search safely skips malformed live entries', function () {
     }
   ]));
 
-  w.Mopapa.store.load();
-  w.Mopapa.store.data().entries.unshift(
+  w.Gregoir.store.load();
+  w.Gregoir.store.data().entries.unshift(
     null,
     'not an entry',
     { id: 'missing-text', room: 'notes' },
     { id: 'array-text', text: ['not', 'text'], room: 'notes' }
   );
 
-  const result = w.Mopapa.search.find('passport');
+  const result = w.Gregoir.search.find('passport');
 
   assert.strictEqual(result.total, 1);
   assert.strictEqual(result.results[0].entry.id, 'valid');
@@ -6177,15 +6177,15 @@ test('search does not modify saved entry data', function () {
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const before = JSON.stringify(w.Mopapa.store.data().entries);
+  const before = JSON.stringify(w.Gregoir.store.data().entries);
 
-  w.Mopapa.search.find('passport travel');
-  w.Mopapa.search.find('PASS');
-  w.Mopapa.search.find('!?.');
+  w.Gregoir.search.find('passport travel');
+  w.Gregoir.search.find('PASS');
+  w.Gregoir.search.find('!?.');
 
-  const after = JSON.stringify(w.Mopapa.store.data().entries);
+  const after = JSON.stringify(w.Gregoir.store.data().entries);
 
   assert.strictEqual(after, before);
 });
@@ -6206,11 +6206,11 @@ test('search finds entries containing prototype-like words', function () {
     }
   ]));
 
-  w.Mopapa.store.load();
-  w.Mopapa.roomById = function () { return null; };
+  w.Gregoir.store.load();
+  w.Gregoir.roomById = function () { return null; };
 
-  const constructorResult = w.Mopapa.search.find('constructor');
-  const toStringResult = w.Mopapa.search.find('toString');
+  const constructorResult = w.Gregoir.search.find('constructor');
+  const toStringResult = w.Gregoir.search.find('toString');
 
   assert.strictEqual(constructorResult.total, 1);
   assert.strictEqual(constructorResult.results[0].entry.id, 'constructor-entry');
@@ -6222,7 +6222,7 @@ test('search finds entries containing prototype-like words', function () {
 
 test('load drops null and array entries instead of crashing later', function () {
   const w = boot({
-    'mopapa.v1': JSON.stringify({
+    'gregoir.v1': JSON.stringify({
       entries: [
         null,
         ['not', 'an', 'entry'],
@@ -6231,9 +6231,9 @@ test('load drops null and array entries instead of crashing later', function () 
     })
   });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const entries = w.Mopapa.store.data().entries;
+  const entries = w.Gregoir.store.data().entries;
 
   assert.strictEqual(entries.length, 1);
   assert.strictEqual(entries[0].id, 'a');
@@ -6292,7 +6292,7 @@ test('loading saved entries rejects malformed optional fields but keeps valid ne
   ];
 
   const w = boot({
-    'mopapa.v1': JSON.stringify({
+    'gregoir.v1': JSON.stringify({
       entries: [
         { id: 'valid-before', text: 'Valid memory before', room: 'notes' },
         ...malformedEntries,
@@ -6301,19 +6301,19 @@ test('loading saved entries rejects malformed optional fields but keeps valid ne
     })
   });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const entries = w.Mopapa.store.data().entries;
+  const entries = w.Gregoir.store.data().entries;
 
   assert.strictEqual(entries.length, 2);
   assert.strictEqual(entries[0].id, 'valid-before');
   assert.strictEqual(entries[1].id, 'valid-after');
 
-  assert.strictEqual(w.Mopapa.store.data().rejectedEntries, 15);
-  assert.strictEqual(w.Mopapa.store.data().recoveryCopySaved, true);
+  assert.strictEqual(w.Gregoir.store.data().rejectedEntries, 15);
+  assert.strictEqual(w.Gregoir.store.data().recoveryCopySaved, true);
 
   const recoveryKeys = Object.keys(w.localStorage._).filter(function (key) {
-    return key.indexOf('mopapa.v1.recovery.') === 0;
+    return key.indexOf('gregoir.v1.recovery.') === 0;
   });
 
   assert.strictEqual(recoveryKeys.length, 1);
@@ -6329,16 +6329,16 @@ test('reloading storage preserves valid saved entries', function () {
     }
   ]));
 
-  w.Mopapa.store.load();
-  w.Mopapa.store.data().entries.push({
+  w.Gregoir.store.load();
+  w.Gregoir.store.data().entries.push({
     id: 'temporary-entry',
     text: 'Not saved',
     room: 'notes'
   });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const entries = w.Mopapa.store.data().entries;
+  const entries = w.Gregoir.store.data().entries;
 
   assert.strictEqual(entries.length, 1);
   assert.strictEqual(entries[0].id, 'keep-entry');
@@ -6355,16 +6355,16 @@ test('loading after storage is cleared removes stale in-memory entries', functio
     }
   ]));
 
-  w.Mopapa.store.load();
-  assert.strictEqual(w.Mopapa.store.data().entries.length, 1);
+  w.Gregoir.store.load();
+  assert.strictEqual(w.Gregoir.store.data().entries.length, 1);
 
-  delete w.localStorage._['mopapa.v1'];
+  delete w.localStorage._['gregoir.v1'];
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  assert.strictEqual(w.Mopapa.store.data().entries.length, 0);
+  assert.strictEqual(w.Gregoir.store.data().entries.length, 0);
   assert.deepStrictEqual(
-    JSON.parse(JSON.stringify(w.Mopapa.store.data().ask.aliases)),
+    JSON.parse(JSON.stringify(w.Gregoir.store.data().ask.aliases)),
     []
   );
 });
@@ -6379,17 +6379,17 @@ test('corrupt storage does not preserve stale in-memory entries', function () {
     }
   ]));
 
-  w.Mopapa.store.load();
-  w.localStorage._['mopapa.v1'] = '{invalid json';
+  w.Gregoir.store.load();
+  w.localStorage._['gregoir.v1'] = '{invalid json';
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  assert.strictEqual(w.Mopapa.store.data().entries.length, 0);
-  assert.strictEqual(w.Mopapa.store.data().corrupt, true);
+  assert.strictEqual(w.Gregoir.store.data().entries.length, 0);
+  assert.strictEqual(w.Gregoir.store.data().corrupt, true);
 
   assert.ok(
     Object.keys(w.localStorage._).some(function (key) {
-      return key.indexOf('mopapa.v1.corrupt.') === 0;
+      return key.indexOf('gregoir.v1.corrupt.') === 0;
     })
   );
 });
@@ -6397,34 +6397,34 @@ test('corrupt storage does not preserve stale in-memory entries', function () {
 test('corrupt storage is not marked recovered when corrupt-copy write cannot be verified', function () {
   const originalRaw = '{invalid json';
   const w = boot({
-    'mopapa.v1': originalRaw
+    'gregoir.v1': originalRaw
   });
 
   const originalSetItem = w.localStorage.setItem;
 
   w.localStorage.setItem = function (key, value) {
-    if (key.indexOf('mopapa.v1.corrupt.') === 0) {
+    if (key.indexOf('gregoir.v1.corrupt.') === 0) {
       return;
     }
 
     return originalSetItem.call(this, key, value);
   };
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  assert.strictEqual(w.Mopapa.store.data().corrupt, true);
+  assert.strictEqual(w.Gregoir.store.data().corrupt, true);
   assert.strictEqual(
-    w.Mopapa.store.data().corruptCopySaved,
+    w.Gregoir.store.data().corruptCopySaved,
     false
   );
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     originalRaw
   );
 
   assert.strictEqual(
-    w.Mopapa.store.recoveryCopies().filter(function (copy) {
+    w.Gregoir.store.recoveryCopies().filter(function (copy) {
       return copy.kind === 'corrupt';
     }).length,
     0
@@ -6433,7 +6433,7 @@ test('corrupt storage is not marked recovered when corrupt-copy write cannot be 
 
 test('loading duplicate saved IDs keeps only the first valid record', function () {
   const w = boot({
-    'mopapa.v1': JSON.stringify({
+    'gregoir.v1': JSON.stringify({
       entries: [
         { id: 'duplicate', text: 'Original memory', room: 'notes' },
         { id: 'duplicate', text: 'Conflicting memory', room: 'ideas' },
@@ -6442,9 +6442,9 @@ test('loading duplicate saved IDs keeps only the first valid record', function (
     })
   });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const entries = w.Mopapa.store.data().entries;
+  const entries = w.Gregoir.store.data().entries;
 
   assert.strictEqual(entries.length, 2);
   assert.strictEqual(entries[0].text, 'Original memory');
@@ -6453,7 +6453,7 @@ test('loading duplicate saved IDs keeps only the first valid record', function (
 
 test('loading saved entries rejects text exceeding the 1000-character limit', function () {
   const w = boot({
-    'mopapa.v1': JSON.stringify({
+    'gregoir.v1': JSON.stringify({
       entries: [
         { id: 'too-long', text: 'x'.repeat(1001), room: 'notes' },
         { id: 'valid', text: 'Valid memory', room: 'notes' }
@@ -6461,9 +6461,9 @@ test('loading saved entries rejects text exceeding the 1000-character limit', fu
     })
   });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const entries = w.Mopapa.store.data().entries;
+  const entries = w.Gregoir.store.data().entries;
 
   assert.strictEqual(entries.length, 1);
   assert.strictEqual(entries[0].id, 'valid');
@@ -6471,7 +6471,7 @@ test('loading saved entries rejects text exceeding the 1000-character limit', fu
 
 test('loading saved entries rejects padded IDs and room names', function () {
   const w = boot({
-    'mopapa.v1': JSON.stringify({
+    'gregoir.v1': JSON.stringify({
       entries: [
         { id: ' padded ', text: 'Padded ID', room: 'notes' },
         { id: 'padded-room', text: 'Padded room', room: ' notes ' },
@@ -6480,9 +6480,9 @@ test('loading saved entries rejects padded IDs and room names', function () {
     })
   });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const entries = w.Mopapa.store.data().entries;
+  const entries = w.Gregoir.store.data().entries;
 
   assert.strictEqual(entries.length, 1);
   assert.strictEqual(entries[0].id, 'valid');
@@ -6490,7 +6490,7 @@ test('loading saved entries rejects padded IDs and room names', function () {
 
 test('loading saved entries handles prototype-like IDs safely', function () {
   const w = boot({
-    'mopapa.v1': JSON.stringify({
+    'gregoir.v1': JSON.stringify({
       entries: [
         { id: '__proto__', text: 'Prototype memory', room: 'notes' },
         { id: 'constructor', text: 'Constructor memory', room: 'notes' },
@@ -6499,9 +6499,9 @@ test('loading saved entries handles prototype-like IDs safely', function () {
     })
   });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const entries = w.Mopapa.store.data().entries;
+  const entries = w.Gregoir.store.data().entries;
 
   assert.strictEqual(entries.length, 3);
   assert.strictEqual(entries[0].id, '__proto__');
@@ -6511,7 +6511,7 @@ test('loading saved entries handles prototype-like IDs safely', function () {
 
 test('loading saved entries rejects IDs and room names over their limits', function () {
   const w = boot({
-    'mopapa.v1': JSON.stringify({
+    'gregoir.v1': JSON.stringify({
       entries: [
         { id: 'i'.repeat(101), text: 'Long ID', room: 'notes' },
         { id: 'long-room', text: 'Long room', room: 'r'.repeat(51) },
@@ -6520,24 +6520,24 @@ test('loading saved entries rejects IDs and room names over their limits', funct
     })
   });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const entries = w.Mopapa.store.data().entries;
+  const entries = w.Gregoir.store.data().entries;
 
   assert.strictEqual(entries.length, 1);
   assert.strictEqual(entries[0].id, 'valid');
 });
 
 test('corrupt storage is backed up, not lost', function () {
-  const w = boot({ 'mopapa.v1': '{"entries":[{"id":"a","text":"keep me"' });
+  const w = boot({ 'gregoir.v1': '{"entries":[{"id":"a","text":"keep me"' });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  assert.strictEqual(w.Mopapa.store.data().corrupt, true);
-  assert.strictEqual(w.Mopapa.store.data().corruptCopySaved, true);
+  assert.strictEqual(w.Gregoir.store.data().corrupt, true);
+  assert.strictEqual(w.Gregoir.store.data().corruptCopySaved, true);
 
   assert.ok(Object.keys(w.localStorage._).some(function (k) {
-    return k.indexOf('mopapa.v1.corrupt.') === 0;
+    return k.indexOf('gregoir.v1.corrupt.') === 0;
   }));
 });
 
@@ -6546,7 +6546,7 @@ test('repeated corrupt loads never overwrite an existing recovery copy', functio
   const secondRaw = '{second broken backup';
 
   const w = boot({
-    'mopapa.v1': firstRaw
+    'gregoir.v1': firstRaw
   });
 
   vm.runInContext(
@@ -6554,53 +6554,53 @@ test('repeated corrupt loads never overwrite an existing recovery copy', functio
     w
   );
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  assert.strictEqual(w.Mopapa.store.data().corruptCopySaved, true);
+  assert.strictEqual(w.Gregoir.store.data().corruptCopySaved, true);
 
-  w.localStorage.setItem('mopapa.v1', secondRaw);
+  w.localStorage.setItem('gregoir.v1', secondRaw);
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  assert.strictEqual(w.Mopapa.store.data().corruptCopySaved, true);
+  assert.strictEqual(w.Gregoir.store.data().corruptCopySaved, true);
 
   const keys = Object.keys(w.localStorage._).filter(function (key) {
-    return key.indexOf('mopapa.v1.corrupt.') === 0;
+    return key.indexOf('gregoir.v1.corrupt.') === 0;
   });
 
   assert.strictEqual(keys.length, 2);
 
   assert.strictEqual(
-    w.localStorage._['mopapa.v1.corrupt.123456'],
+    w.localStorage._['gregoir.v1.corrupt.123456'],
     firstRaw
   );
 
   assert.strictEqual(
-    w.localStorage._['mopapa.v1.corrupt.123456.1'],
+    w.localStorage._['gregoir.v1.corrupt.123456.1'],
     secondRaw
   );
 
-  assert.strictEqual(w.Mopapa.store.recoveryCopies().length, 2);
+  assert.strictEqual(w.Gregoir.store.recoveryCopies().length, 2);
 });
 
 test('corrupt storage reports when its recovery copy cannot be saved', function () {
-  const w = boot({ 'mopapa.v1': '{broken json' });
+  const w = boot({ 'gregoir.v1': '{broken json' });
 
   w.localStorage.failWrites = true;
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  assert.strictEqual(w.Mopapa.store.data().corrupt, true);
-  assert.strictEqual(w.Mopapa.store.data().corruptCopySaved, false);
+  assert.strictEqual(w.Gregoir.store.data().corrupt, true);
+  assert.strictEqual(w.Gregoir.store.data().corruptCopySaved, false);
 
   assert.strictEqual(
-    w.Mopapa.store.recoveryCopies().length,
+    w.Gregoir.store.recoveryCopies().length,
     0
   );
 });
 
 test('date-only entry strings are parsed as local calendar dates', function () {
   const w = boot({});
-  const date = w.Mopapa.rules.dateForEntry('2026-11-03', false);
+  const date = w.Gregoir.rules.dateForEntry('2026-11-03', false);
 
   assert.strictEqual(date.getFullYear(), 2026);
   assert.strictEqual(date.getMonth(), 10);
@@ -6610,7 +6610,7 @@ test('date-only entry strings are parsed as local calendar dates', function () {
 
 test('date-only entry parsing rejects impossible calendar dates', function () {
   const w = boot({});
-  const date = w.Mopapa.rules.dateForEntry('2026-02-30', false);
+  const date = w.Gregoir.rules.dateForEntry('2026-02-30', false);
 
   assert.strictEqual(Number.isNaN(date.getTime()), true);
 });
@@ -6619,7 +6619,7 @@ test('date-only agenda entries retain their intended calendar day', function () 
   const w = boot({});
   const now = new Date(2026, 10, 2, 12, 0, 0, 0);
 
-  w.localStorage.setItem('mopapa.v1', JSON.stringify({
+  w.localStorage.setItem('gregoir.v1', JSON.stringify({
     entries: [{
       id: 'calendar-day',
       text: 'Task due tomorrow',
@@ -6633,9 +6633,9 @@ test('date-only agenda entries retain their intended calendar day', function () 
     ask: { aliases: [], boosts: {}, unanswered: [] }
   }));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const items = Array.from(w.Mopapa.agenda.getItems(now));
+  const items = Array.from(w.Gregoir.agenda.getItems(now));
 
   assert.strictEqual(items.length, 1);
   assert.strictEqual(items[0].date.getFullYear(), 2026);
@@ -6664,11 +6664,11 @@ test('room ordering interprets date-only values in the local calendar timezone',
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const originalDateForEntry = w.Mopapa.rules.dateForEntry;
+  const originalDateForEntry = w.Gregoir.rules.dateForEntry;
 
-  w.Mopapa.rules.dateForEntry = function (value, hasTime) {
+  w.Gregoir.rules.dateForEntry = function (value, hasTime) {
     if (value === '2026-11-03' && hasTime === false) {
       return new Date('2026-11-03T08:00:00.000Z');
     }
@@ -6676,9 +6676,9 @@ test('room ordering interprets date-only values in the local calendar timezone',
     return originalDateForEntry(value, hasTime);
   };
 
-  const entries = w.Mopapa.entries.byRoom('appointments');
+  const entries = w.Gregoir.entries.byRoom('appointments');
 
-  w.Mopapa.rules.dateForEntry = originalDateForEntry;
+  w.Gregoir.rules.dateForEntry = originalDateForEntry;
 
   assert.strictEqual(entries.length, 2);
   assert.strictEqual(entries[0].id, 'timed-entry');
@@ -6690,7 +6690,7 @@ test('resurfacing returns no memories when storage is empty', function () {
   const now = new Date(2026, 10, 4, 12, 0);
 
   assert.deepStrictEqual(
-    Array.from(w.Mopapa.resurface.getToday(now)),
+    Array.from(w.Gregoir.resurface.getToday(now)),
     []
   );
 });
@@ -6710,7 +6710,7 @@ test('resurfacing includes only its selected memory rooms', function () {
     'custom_test'
   ];
 
-  w.Mopapa.store.data().entries = rooms.map(function (room) {
+  w.Gregoir.store.data().entries = rooms.map(function (room) {
     return {
       id: room,
       text: 'Memory in ' + room,
@@ -6721,7 +6721,7 @@ test('resurfacing includes only its selected memory rooms', function () {
   });
 
   const ids = Array.from(
-    w.Mopapa.resurface.getToday(now)
+    w.Gregoir.resurface.getToday(now)
   ).map(function (item) {
     return item.entry.id;
   });
@@ -6742,7 +6742,7 @@ test('resurfacing excludes memories younger than seven calendar days', function 
     return date.toISOString();
   }
 
-  w.Mopapa.store.data().entries = [
+  w.Gregoir.store.data().entries = [
     {
       id: 'six-days',
       text: 'Too recent',
@@ -6760,7 +6760,7 @@ test('resurfacing excludes memories younger than seven calendar days', function 
   ];
 
   const ids = Array.from(
-    w.Mopapa.resurface.getToday(now)
+    w.Gregoir.resurface.getToday(now)
   ).map(function (item) {
     return item.entry.id;
   });
@@ -6772,7 +6772,7 @@ test('resurfacing excludes completed memories', function () {
   const w = boot({});
   const now = new Date(2026, 10, 4, 12, 0);
 
-  w.Mopapa.store.data().entries = [
+  w.Gregoir.store.data().entries = [
     {
       id: 'completed',
       text: 'Already completed',
@@ -6790,7 +6790,7 @@ test('resurfacing excludes completed memories', function () {
   ];
 
   const ids = Array.from(
-    w.Mopapa.resurface.getToday(now)
+    w.Gregoir.resurface.getToday(now)
   ).map(function (item) {
     return item.entry.id;
   });
@@ -6802,7 +6802,7 @@ test('resurfacing safely ignores invalid creation dates', function () {
   const w = boot({});
   const now = new Date(2026, 10, 4, 12, 0);
 
-  w.Mopapa.store.data().entries = [
+  w.Gregoir.store.data().entries = [
     {
       id: 'invalid-date',
       text: 'Invalid date',
@@ -6820,7 +6820,7 @@ test('resurfacing safely ignores invalid creation dates', function () {
   ];
 
   const ids = Array.from(
-    w.Mopapa.resurface.getToday(now)
+    w.Gregoir.resurface.getToday(now)
   ).map(function (item) {
     return item.entry.id;
   });
@@ -6832,7 +6832,7 @@ test('anniversary memories appear before ordinary resurfaced memories', function
   const w = boot({});
   const now = new Date(2026, 10, 4, 12, 0);
 
-  w.Mopapa.store.data().entries = [
+  w.Gregoir.store.data().entries = [
     {
       id: 'ordinary',
       text: 'An older idea',
@@ -6850,7 +6850,7 @@ test('anniversary memories appear before ordinary resurfaced memories', function
   ];
 
   const items = Array.from(
-    w.Mopapa.resurface.getToday(now)
+    w.Gregoir.resurface.getToday(now)
   );
 
   assert.strictEqual(items[0].entry.id, 'anniversary');
@@ -6862,7 +6862,7 @@ test('anniversary resurfacing identifies the original year', function () {
   const w = boot({});
   const now = new Date(2026, 10, 4, 12, 0);
 
-  w.Mopapa.store.data().entries = [{
+  w.Gregoir.store.data().entries = [{
     id: 'anniversary',
     text: 'A memory from two years ago',
     room: 'notes',
@@ -6871,7 +6871,7 @@ test('anniversary resurfacing identifies the original year', function () {
   }];
 
   const items = Array.from(
-    w.Mopapa.resurface.getToday(now)
+    w.Gregoir.resurface.getToday(now)
   );
 
   assert.strictEqual(
@@ -6884,7 +6884,7 @@ test('ordinary resurfaced memories use the memory shelf label', function () {
   const w = boot({});
   const now = new Date(2026, 10, 4, 12, 0);
 
-  w.Mopapa.store.data().entries = [{
+  w.Gregoir.store.data().entries = [{
     id: 'ordinary',
     text: 'An older note',
     room: 'notes',
@@ -6893,7 +6893,7 @@ test('ordinary resurfaced memories use the memory shelf label', function () {
   }];
 
   const items = Array.from(
-    w.Mopapa.resurface.getToday(now)
+    w.Gregoir.resurface.getToday(now)
   );
 
   assert.strictEqual(
@@ -6906,7 +6906,7 @@ test('resurfacing order is stable for repeated calls on the same day', function 
   const w = boot({});
   const now = new Date(2026, 10, 4, 12, 0);
 
-  w.Mopapa.store.data().entries = [
+  w.Gregoir.store.data().entries = [
     {
       id: 'one',
       text: 'First memory',
@@ -6932,7 +6932,7 @@ test('resurfacing order is stable for repeated calls on the same day', function 
 
   function order() {
     return Array.from(
-      w.Mopapa.resurface.getToday(now)
+      w.Gregoir.resurface.getToday(now)
     ).map(function (item) {
       return item.entry.id;
     });
@@ -6953,11 +6953,11 @@ test('resurfacing does not modify saved memory records', function () {
     done: false
   };
 
-  w.Mopapa.store.data().entries = [entry];
+  w.Gregoir.store.data().entries = [entry];
 
   const before = JSON.stringify(entry);
 
-  w.Mopapa.resurface.getToday(now);
+  w.Gregoir.resurface.getToday(now);
 
   assert.strictEqual(
     JSON.stringify(entry),
@@ -6977,10 +6977,10 @@ test('resurfacing returns the original saved entry reference', function () {
     done: false
   };
 
-  w.Mopapa.store.data().entries = [entry];
+  w.Gregoir.store.data().entries = [entry];
 
   const items = Array.from(
-    w.Mopapa.resurface.getToday(now)
+    w.Gregoir.resurface.getToday(now)
   );
 
   assert.strictEqual(items.length, 1);
@@ -6992,7 +6992,7 @@ test('seven calendar days qualifies even when less than 168 hours have elapsed',
   const now = new Date(2026, 10, 4, 0, 1);
   const created = new Date(2026, 9, 28, 23, 59);
 
-  w.Mopapa.store.data().entries = [{
+  w.Gregoir.store.data().entries = [{
     id: 'calendar-seven',
     text: 'Seven calendar days old',
     room: 'notes',
@@ -7000,7 +7000,7 @@ test('seven calendar days qualifies even when less than 168 hours have elapsed',
     done: false
   }];
 
-  const items = Array.from(w.Mopapa.resurface.getToday(now));
+  const items = Array.from(w.Gregoir.resurface.getToday(now));
 
   assert.strictEqual(items.length, 1);
   assert.strictEqual(items[0].entry.id, 'calendar-seven');
@@ -7011,7 +7011,7 @@ test('six calendar days does not qualify even when nearly 168 hours have elapsed
   const now = new Date(2026, 10, 4, 23, 59);
   const created = new Date(2026, 9, 29, 0, 1);
 
-  w.Mopapa.store.data().entries = [{
+  w.Gregoir.store.data().entries = [{
     id: 'calendar-six',
     text: 'Six calendar days old',
     room: 'notes',
@@ -7020,7 +7020,7 @@ test('six calendar days does not qualify even when nearly 168 hours have elapsed
   }];
 
   assert.strictEqual(
-    Array.from(w.Mopapa.resurface.getToday(now)).length,
+    Array.from(w.Gregoir.resurface.getToday(now)).length,
     0
   );
 });
@@ -7029,7 +7029,7 @@ test('future-dated memories are excluded', function () {
   const w = boot({});
   const now = new Date(2026, 10, 4, 12, 0);
 
-  w.Mopapa.store.data().entries = [{
+  w.Gregoir.store.data().entries = [{
     id: 'future',
     text: 'A future memory',
     room: 'notes',
@@ -7038,7 +7038,7 @@ test('future-dated memories are excluded', function () {
   }];
 
   assert.strictEqual(
-    Array.from(w.Mopapa.resurface.getToday(now)).length,
+    Array.from(w.Gregoir.resurface.getToday(now)).length,
     0
   );
 });
@@ -7047,7 +7047,7 @@ test('anniversary does not activate one day before the original date', function 
   const w = boot({});
   const now = new Date(2026, 10, 3, 12, 0);
 
-  w.Mopapa.store.data().entries = [{
+  w.Gregoir.store.data().entries = [{
     id: 'anniversary-before',
     text: 'Original date is November fourth',
     room: 'notes',
@@ -7055,7 +7055,7 @@ test('anniversary does not activate one day before the original date', function 
     done: false
   }];
 
-  const items = Array.from(w.Mopapa.resurface.getToday(now));
+  const items = Array.from(w.Gregoir.resurface.getToday(now));
 
   assert.strictEqual(items.length, 1);
   assert.strictEqual(items[0].kind, 'shelf');
@@ -7065,7 +7065,7 @@ test('anniversary does not activate one day after the original date', function (
   const w = boot({});
   const now = new Date(2026, 10, 5, 12, 0);
 
-  w.Mopapa.store.data().entries = [{
+  w.Gregoir.store.data().entries = [{
     id: 'anniversary-after',
     text: 'Original date was November fourth',
     room: 'notes',
@@ -7073,7 +7073,7 @@ test('anniversary does not activate one day after the original date', function (
     done: false
   }];
 
-  const items = Array.from(w.Mopapa.resurface.getToday(now));
+  const items = Array.from(w.Gregoir.resurface.getToday(now));
 
   assert.strictEqual(items.length, 1);
   assert.strictEqual(items[0].kind, 'shelf');
@@ -7083,7 +7083,7 @@ test('February twenty ninth anniversary is recognised on a leap day', function (
   const w = boot({});
   const now = new Date(2024, 1, 29, 12, 0);
 
-  w.Mopapa.store.data().entries = [{
+  w.Gregoir.store.data().entries = [{
     id: 'leap-anniversary',
     text: 'A leap day memory',
     room: 'notes',
@@ -7091,7 +7091,7 @@ test('February twenty ninth anniversary is recognised on a leap day', function (
     done: false
   }];
 
-  const items = Array.from(w.Mopapa.resurface.getToday(now));
+  const items = Array.from(w.Gregoir.resurface.getToday(now));
 
   assert.strictEqual(items.length, 1);
   assert.strictEqual(items[0].kind, 'anniversary');
@@ -7102,7 +7102,7 @@ test('February twenty ninth anniversary is not shifted to February twenty eighth
   const w = boot({});
   const now = new Date(2025, 1, 28, 12, 0);
 
-  w.Mopapa.store.data().entries = [{
+  w.Gregoir.store.data().entries = [{
     id: 'leap-anniversary',
     text: 'A leap day memory',
     room: 'notes',
@@ -7110,7 +7110,7 @@ test('February twenty ninth anniversary is not shifted to February twenty eighth
     done: false
   }];
 
-  const items = Array.from(w.Mopapa.resurface.getToday(now));
+  const items = Array.from(w.Gregoir.resurface.getToday(now));
 
   assert.strictEqual(items.length, 1);
   assert.strictEqual(items[0].kind, 'shelf');
@@ -7120,7 +7120,7 @@ test('February twenty ninth anniversary is not shifted to March first', function
   const w = boot({});
   const now = new Date(2025, 2, 1, 12, 0);
 
-  w.Mopapa.store.data().entries = [{
+  w.Gregoir.store.data().entries = [{
     id: 'leap-anniversary',
     text: 'A leap day memory',
     room: 'notes',
@@ -7128,7 +7128,7 @@ test('February twenty ninth anniversary is not shifted to March first', function
     done: false
   }];
 
-  const items = Array.from(w.Mopapa.resurface.getToday(now));
+  const items = Array.from(w.Gregoir.resurface.getToday(now));
 
   assert.strictEqual(items.length, 1);
   assert.strictEqual(items[0].kind, 'shelf');
@@ -7162,18 +7162,18 @@ test('resurfacing order does not depend on storage entry order', function () {
     }
   ];
 
-  w.Mopapa.store.data().entries = entries.slice();
+  w.Gregoir.store.data().entries = entries.slice();
 
   const firstOrder = Array.from(
-    w.Mopapa.resurface.getToday(now)
+    w.Gregoir.resurface.getToday(now)
   ).map(function (item) {
     return item.entry.id;
   });
 
-  w.Mopapa.store.data().entries = entries.slice().reverse();
+  w.Gregoir.store.data().entries = entries.slice().reverse();
 
   const secondOrder = Array.from(
-    w.Mopapa.resurface.getToday(now)
+    w.Gregoir.resurface.getToday(now)
   ).map(function (item) {
     return item.entry.id;
   });
@@ -7184,7 +7184,7 @@ test('resurfacing order does not depend on storage entry order', function () {
 test('an eligible memory can resurface again on the following day', function () {
   const w = boot({});
 
-  w.Mopapa.store.data().entries = [{
+  w.Gregoir.store.data().entries = [{
     id: 'repeat-memory',
     text: 'A memory that remains eligible',
     room: 'notes',
@@ -7193,11 +7193,11 @@ test('an eligible memory can resurface again on the following day', function () 
   }];
 
   const firstDay = Array.from(
-    w.Mopapa.resurface.getToday(new Date(2026, 10, 4, 12, 0))
+    w.Gregoir.resurface.getToday(new Date(2026, 10, 4, 12, 0))
   );
 
   const followingDay = Array.from(
-    w.Mopapa.resurface.getToday(new Date(2026, 10, 5, 12, 0))
+    w.Gregoir.resurface.getToday(new Date(2026, 10, 5, 12, 0))
   );
 
   assert.strictEqual(firstDay.length, 1);
@@ -7208,7 +7208,7 @@ test('an eligible memory can resurface again on the following day', function () 
 test('legacy memories without a creation date are not resurfaced', function () {
   const w = boot({});
 
-  w.Mopapa.store.data().entries = [{
+  w.Gregoir.store.data().entries = [{
     id: 'legacy-no-date',
     text: 'An older memory without a timestamp',
     room: 'notes',
@@ -7216,7 +7216,7 @@ test('legacy memories without a creation date are not resurfaced', function () {
   }];
 
   const items = Array.from(
-    w.Mopapa.resurface.getToday(new Date(2026, 10, 4, 12, 0))
+    w.Gregoir.resurface.getToday(new Date(2026, 10, 4, 12, 0))
   );
 
   assert.strictEqual(items.length, 0);
@@ -7225,7 +7225,7 @@ test('legacy memories without a creation date are not resurfaced', function () {
 test('memories with null or empty creation dates are not resurfaced', function () {
   const w = boot({});
 
-  w.Mopapa.store.data().entries = [
+  w.Gregoir.store.data().entries = [
     {
       id: 'null-date',
       text: 'A memory with a null date',
@@ -7243,7 +7243,7 @@ test('memories with null or empty creation dates are not resurfaced', function (
   ];
 
   const items = Array.from(
-    w.Mopapa.resurface.getToday(new Date(2026, 10, 4, 12, 0))
+    w.Gregoir.resurface.getToday(new Date(2026, 10, 4, 12, 0))
   );
 
   assert.strictEqual(items.length, 0);
@@ -7252,7 +7252,7 @@ test('memories with null or empty creation dates are not resurfaced', function (
 test('date-only ISO dates use their written local calendar date', function () {
   const w = boot({});
 
-  w.Mopapa.store.data().entries = [{
+  w.Gregoir.store.data().entries = [{
     id: 'local-date-only',
     text: 'A date-only memory',
     room: 'notes',
@@ -7261,7 +7261,7 @@ test('date-only ISO dates use their written local calendar date', function () {
   }];
 
   const items = Array.from(
-    w.Mopapa.resurface.getToday(new Date(2026, 9, 1, 12, 0))
+    w.Gregoir.resurface.getToday(new Date(2026, 9, 1, 12, 0))
   );
 
   assert.strictEqual(items.length, 1);
@@ -7272,7 +7272,7 @@ test('date-only ISO dates use their written local calendar date', function () {
 test('invalid date-only calendar dates are not resurfaced', function () {
   const w = boot({});
 
-  w.Mopapa.store.data().entries = [{
+  w.Gregoir.store.data().entries = [{
     id: 'invalid-date-only',
     text: 'An impossible calendar date',
     room: 'notes',
@@ -7281,7 +7281,7 @@ test('invalid date-only calendar dates are not resurfaced', function () {
   }];
 
   const items = Array.from(
-    w.Mopapa.resurface.getToday(new Date(2026, 10, 4, 12, 0))
+    w.Gregoir.resurface.getToday(new Date(2026, 10, 4, 12, 0))
   );
 
   assert.strictEqual(items.length, 0);
@@ -7290,7 +7290,7 @@ test('invalid date-only calendar dates are not resurfaced', function () {
 test('date-only ISO creation dates remain eligible when old enough', function () {
   const w = boot({});
 
-  w.Mopapa.store.data().entries = [{
+  w.Gregoir.store.data().entries = [{
     id: 'date-only',
     text: 'A memory with a date-only timestamp',
     room: 'notes',
@@ -7299,7 +7299,7 @@ test('date-only ISO creation dates remain eligible when old enough', function ()
   }];
 
   const items = Array.from(
-    w.Mopapa.resurface.getToday(new Date(2026, 10, 4, 12, 0))
+    w.Gregoir.resurface.getToday(new Date(2026, 10, 4, 12, 0))
   );
 
   assert.strictEqual(items.length, 1);
@@ -7317,7 +7317,7 @@ test('creation timestamps with timezone offsets use their local calendar date', 
     0
   );
 
-  w.Mopapa.store.data().entries = [{
+  w.Gregoir.store.data().entries = [{
     id: 'offset-anniversary',
     text: 'A memory with a timezone offset',
     room: 'notes',
@@ -7326,7 +7326,7 @@ test('creation timestamps with timezone offsets use their local calendar date', 
   }];
 
   const items = Array.from(
-    w.Mopapa.resurface.getToday(now)
+    w.Gregoir.resurface.getToday(now)
   );
 
   assert.strictEqual(items.length, 1);
@@ -7337,7 +7337,7 @@ test('creation timestamps with timezone offsets use their local calendar date', 
 test('multiple anniversaries all appear before ordinary memories', function () {
   const w = boot({});
 
-  w.Mopapa.store.data().entries = [
+  w.Gregoir.store.data().entries = [
     {
       id: 'ordinary',
       text: 'An ordinary old memory',
@@ -7362,7 +7362,7 @@ test('multiple anniversaries all appear before ordinary memories', function () {
   ];
 
   const items = Array.from(
-    w.Mopapa.resurface.getToday(new Date(2026, 10, 4, 12, 0))
+    w.Gregoir.resurface.getToday(new Date(2026, 10, 4, 12, 0))
   );
 
   assert.strictEqual(items.length, 3);
@@ -7378,7 +7378,7 @@ test('multiple anniversaries all appear before ordinary memories', function () {
 test('multiple anniversaries retain their individual original years', function () {
   const w = boot({});
 
-  w.Mopapa.store.data().entries = [
+  w.Gregoir.store.data().entries = [
     {
       id: 'anniversary-2021',
       text: 'Memory from 2021',
@@ -7396,7 +7396,7 @@ test('multiple anniversaries retain their individual original years', function (
   ];
 
   const items = Array.from(
-    w.Mopapa.resurface.getToday(new Date(2026, 10, 4, 12, 0))
+    w.Gregoir.resurface.getToday(new Date(2026, 10, 4, 12, 0))
   );
 
   const years = items.map(function (item) {
@@ -7411,7 +7411,7 @@ test('multiple anniversaries retain their individual original years', function (
 test('anniversary matching uses the calendar date rather than time of day', function () {
   const w = boot({});
 
-  w.Mopapa.store.data().entries = [{
+  w.Gregoir.store.data().entries = [{
     id: 'late-anniversary',
     text: 'A memory saved late in the day',
     room: 'notes',
@@ -7420,7 +7420,7 @@ test('anniversary matching uses the calendar date rather than time of day', func
   }];
 
   const items = Array.from(
-    w.Mopapa.resurface.getToday(new Date(2026, 10, 4, 8, 0))
+    w.Gregoir.resurface.getToday(new Date(2026, 10, 4, 8, 0))
   );
 
   assert.strictEqual(items.length, 1);
@@ -7464,16 +7464,16 @@ test('anniversary ordering is independent of storage order', function () {
 
   function order() {
     return Array.from(
-      w.Mopapa.resurface.getToday(now)
+      w.Gregoir.resurface.getToday(now)
     ).map(function (item) {
       return item.entry.id;
     });
   }
 
-  w.Mopapa.store.data().entries = entries.slice();
+  w.Gregoir.store.data().entries = entries.slice();
   const firstOrder = order();
 
-  w.Mopapa.store.data().entries = entries.slice().reverse();
+  w.Gregoir.store.data().entries = entries.slice().reverse();
   const secondOrder = order();
 
   assert.deepStrictEqual(firstOrder, secondOrder);
@@ -7490,9 +7490,9 @@ test('tax-related direct instructions are confidently classified as to-dos', fun
   ];
 
   examples.forEach(function (text) {
-    const result = w.Mopapa.sorter.classify(
+    const result = w.Gregoir.sorter.classify(
       text,
-      w.Mopapa.rules.parse(text, new Date(2026, 9, 21, 10, 0))
+      w.Gregoir.rules.parse(text, new Date(2026, 9, 21, 10, 0))
     );
 
     assert.strictEqual(
@@ -7515,9 +7515,9 @@ test('dated boiler-service task intentions are classified as to-dos', function (
   ];
 
   examples.forEach(function (text) {
-    const result = w.Mopapa.sorter.classify(
+    const result = w.Gregoir.sorter.classify(
       text,
-      w.Mopapa.rules.parse(text, new Date(2026, 9, 21, 10, 0))
+      w.Gregoir.rules.parse(text, new Date(2026, 9, 21, 10, 0))
     );
 
     assert.strictEqual(
@@ -7541,9 +7541,9 @@ test('boiler-service questions are not confidently classified as tasks', functio
   ];
 
   examples.forEach(function (text) {
-    const result = w.Mopapa.sorter.classify(
+    const result = w.Gregoir.sorter.classify(
       text,
-      w.Mopapa.rules.parse(text, new Date(2026, 9, 21, 10, 0))
+      w.Gregoir.rules.parse(text, new Date(2026, 9, 21, 10, 0))
     );
 
     assert.notStrictEqual(
@@ -7565,7 +7565,7 @@ test('negative tax and maintenance instructions are not classified as tasks', fu
   ];
 
   examples.forEach(function (text) {
-    const result = w.Mopapa.sorter.classify(text, null);
+    const result = w.Gregoir.sorter.classify(text, null);
 
     assert.notStrictEqual(
       result.confident && result.room === 'todo',
@@ -7586,7 +7586,7 @@ test('boiler-service questions with question marks are recognised as questions',
 
   examples.forEach(function (text) {
     assert.strictEqual(
-      w.Mopapa.rules.questionLevel(text),
+      w.Gregoir.rules.questionLevel(text),
       'sure',
       'Question should be recognised: ' + text
     );
@@ -7597,8 +7597,8 @@ test('direct task instructions are classified as to-dos', function () {
   const w = boot({});
   const now = new Date(2026, 9, 21, 10, 0);
   const text = 'Do my tax return by Friday';
-  const parsed = w.Mopapa.rules.parse(text, now);
-  const result = w.Mopapa.sorter.classify(text, parsed);
+  const parsed = w.Gregoir.rules.parse(text, now);
+  const result = w.Gregoir.sorter.classify(text, parsed);
 
   assert.ok(parsed);
   assert.strictEqual(result.room, 'todo');
@@ -7608,7 +7608,7 @@ test('direct task instructions are classified as to-dos', function () {
 test('ordinary questions are not classified as direct task instructions', function () {
   const w = boot({});
   const text = 'What do you recommend about my tax return?';
-  const result = w.Mopapa.sorter.classify(text, null);
+  const result = w.Gregoir.sorter.classify(text, null);
 
   assert.notStrictEqual(result.room, 'todo');
 });
@@ -7638,7 +7638,7 @@ test('first-person task intentions are classified as to-dos', function () {
   ];
 
   examples.forEach(function (text) {
-    const result = w.Mopapa.sorter.classify(text, null);
+    const result = w.Gregoir.sorter.classify(text, null);
 
     assert.strictEqual(
       result.room,
@@ -7679,7 +7679,7 @@ test('direct action commands are classified as to-dos', function () {
   ];
 
   examples.forEach(function (text) {
-    const result = w.Mopapa.sorter.classify(text, null);
+    const result = w.Gregoir.sorter.classify(text, null);
 
     assert.strictEqual(
       result.room,
@@ -7712,7 +7712,7 @@ test('multi-word task actions are recognised correctly', function () {
   ];
 
   examples.forEach(function (text) {
-    const result = w.Mopapa.sorter.classify(text, null);
+    const result = w.Gregoir.sorter.classify(text, null);
 
     assert.strictEqual(
       result.room,
@@ -7736,7 +7736,7 @@ test('remember and do not forget instructions are classified as to-dos', functio
   ];
 
   examples.forEach(function (text) {
-    const result = w.Mopapa.sorter.classify(text, null);
+    const result = w.Gregoir.sorter.classify(text, null);
 
     assert.strictEqual(result.room, 'todo');
     assert.strictEqual(result.confident, true);
@@ -7760,7 +7760,7 @@ test('negative instructions are not confidently classified as tasks', function (
   ];
 
   examples.forEach(function (text) {
-    const result = w.Mopapa.sorter.classify(text, null);
+    const result = w.Gregoir.sorter.classify(text, null);
 
     assert.notStrictEqual(
       result.confident && result.room === 'todo',
@@ -7773,7 +7773,7 @@ test('negative instructions are not confidently classified as tasks', function (
 test('need to know is not automatically classified as a task', function () {
   const w = boot({});
 
-  const result = w.Mopapa.sorter.classify(
+  const result = w.Gregoir.sorter.classify(
     'I need to know how passport renewal works',
     null
   );
@@ -7787,7 +7787,7 @@ test('need to know is not automatically classified as a task', function () {
 test('should understand is not automatically classified as a task', function () {
   const w = boot({});
 
-  const result = w.Mopapa.sorter.classify(
+  const result = w.Gregoir.sorter.classify(
     'I should understand how the boiler works',
     null
   );
@@ -7811,7 +7811,7 @@ test('questions beginning do I or do you are not direct tasks', function () {
   ];
 
   examples.forEach(function (text) {
-    const result = w.Mopapa.sorter.classify(text, null);
+    const result = w.Gregoir.sorter.classify(text, null);
 
     assert.notStrictEqual(
       result.confident && result.room === 'todo',
@@ -7832,7 +7832,7 @@ test('hypothetical intentions are not confidently classified as tasks', function
   ];
 
   examples.forEach(function (text) {
-    const result = w.Mopapa.sorter.classify(text, null);
+    const result = w.Gregoir.sorter.classify(text, null);
 
     assert.notStrictEqual(
       result.confident && result.room === 'todo',
@@ -7852,7 +7852,7 @@ test('quoted task instructions are not confidently classified as tasks', functio
   ];
 
   examples.forEach(function (text) {
-    const result = w.Mopapa.sorter.classify(text, null);
+    const result = w.Gregoir.sorter.classify(text, null);
 
     assert.notStrictEqual(
       result.confident && result.room === 'todo',
@@ -7872,7 +7872,7 @@ test('reported instructions are not automatically classified as tasks', function
   ];
 
   examples.forEach(function (text) {
-    const result = w.Mopapa.sorter.classify(text, null);
+    const result = w.Gregoir.sorter.classify(text, null);
 
     assert.notStrictEqual(
       result.confident && result.room === 'todo',
@@ -7893,7 +7893,7 @@ test('indirect questions are not confidently classified as tasks', function () {
   ];
 
   examples.forEach(function (text) {
-    const result = w.Mopapa.sorter.classify(text, null);
+    const result = w.Gregoir.sorter.classify(text, null);
 
     assert.notStrictEqual(
       result.confident && result.room === 'todo',
@@ -7913,7 +7913,7 @@ test('completed actions are not automatically classified as new tasks', function
   ];
 
   examples.forEach(function (text) {
-    const result = w.Mopapa.sorter.classify(text, null);
+    const result = w.Gregoir.sorter.classify(text, null);
 
     assert.notStrictEqual(
       result.confident && result.room === 'todo',
@@ -7926,7 +7926,7 @@ test('completed actions are not automatically classified as new tasks', function
 test('how do I questions are not direct task instructions', function () {
   const w = boot({});
 
-  const result = w.Mopapa.sorter.classify(
+  const result = w.Gregoir.sorter.classify(
     'How do I renew my passport?',
     null
   );
@@ -7940,7 +7940,7 @@ test('how do I questions are not direct task instructions', function () {
 test('wishlist buying intentions remain in the wish list', function () {
   const w = boot({});
 
-  const result = w.Mopapa.sorter.classify(
+  const result = w.Gregoir.sorter.classify(
     'I want to buy a new laptop',
     null
   );
@@ -7952,11 +7952,11 @@ test('wishlist buying intentions remain in the wish list', function () {
 test('polite direct task instructions are classified as to-dos', function () {
   const w = boot({});
   const text = 'Please complete the application by Friday';
-  const parsed = w.Mopapa.rules.parse(
+  const parsed = w.Gregoir.rules.parse(
     text,
     new Date(2026, 9, 21, 10, 0)
   );
-  const result = w.Mopapa.sorter.classify(text, parsed);
+  const result = w.Gregoir.sorter.classify(text, parsed);
 
   assert.ok(parsed);
   assert.strictEqual(result.room, 'todo');
@@ -7965,17 +7965,17 @@ test('polite direct task instructions are classified as to-dos', function () {
 
 test('date-only saved entries use the calendar-date parser in Ask', function () {
   const w = boot({});
-  const date = w.Mopapa.rules.dateForEntry('2026-11-03', false);
+  const date = w.Gregoir.rules.dateForEntry('2026-11-03', false);
 
   assert.strictEqual(
-    w.Mopapa.rules.describe(date, false),
+    w.Gregoir.rules.describe(date, false),
     'Tuesday 3 November'
   );
 });
 
 test('date parser: tomorrow at 5pm', function () {
   const w = boot({});
-  const r = w.Mopapa.rules.parse('call mum tomorrow at 5pm', new Date(2026, 9, 21, 10, 0));
+  const r = w.Gregoir.rules.parse('call mum tomorrow at 5pm', new Date(2026, 9, 21, 10, 0));
   assert.ok(r && r.hasTime);
   assert.strictEqual(r.date.getDate(), 22);
   assert.strictEqual(r.date.getHours(), 17);
@@ -7985,7 +7985,7 @@ test('date parser does not guess AM or PM for a bare hour', function () {
   const w = boot({});
   const now = new Date(2026, 9, 21, 10, 0);
 
-  const r = w.Mopapa.rules.parse('call mum tomorrow at 5', now);
+  const r = w.Gregoir.rules.parse('call mum tomorrow at 5', now);
 
   assert.ok(r);
   assert.strictEqual(r.hasTime, false);
@@ -7995,7 +7995,7 @@ test('date parser does not guess AM or PM for a bare hour', function () {
 
 test('date parser accepts an explicit 24-hour time', function () {
   const w = boot({});
-  const r = w.Mopapa.rules.parse('call mum tomorrow at 17:00', new Date(2026, 9, 21, 10, 0));
+  const r = w.Gregoir.rules.parse('call mum tomorrow at 17:00', new Date(2026, 9, 21, 10, 0));
 
   assert.ok(r && r.hasTime);
   assert.strictEqual(r.date.getDate(), 22);
@@ -8005,7 +8005,7 @@ test('date parser accepts an explicit 24-hour time', function () {
 
 test('date parser interprets two-digit year 00 as 2000', function () {
   const w = boot({});
-  const result = w.Mopapa.rules.parse(
+  const result = w.Gregoir.rules.parse(
     'task on 1/2/00',
     new Date(2026, 9, 21, 10, 0)
   );
@@ -8018,7 +8018,7 @@ test('date parser interprets two-digit year 00 as 2000', function () {
 
 test('date parser interprets two-digit year 49 as 2049', function () {
   const w = boot({});
-  const result = w.Mopapa.rules.parse(
+  const result = w.Gregoir.rules.parse(
     'task on 1/2/49',
     new Date(2026, 9, 21, 10, 0)
   );
@@ -8031,7 +8031,7 @@ test('date parser interprets two-digit year 49 as 2049', function () {
 
 test('ask date-intent module distinguishes logged questions from scheduled questions', function () {
   const w = boot({});
-  const intent = w.Mopapa.askParts.dateIntent;
+  const intent = w.Gregoir.askParts.dateIntent;
 
   assert.strictEqual(intent.isLoggedQuestion('What did I save?'), true);
   assert.strictEqual(intent.isLoggedQuestion('What have I logged?'), true);
@@ -8078,9 +8078,9 @@ test('ask date-intent module distinguishes logged questions from scheduled quest
 
 test('date filter resolves next weekday in the following calendar week', function () {
   const w = boot({});
-  const dateFilter = w.Mopapa.askParts.dateFilter.dateFilter;
-  const norm = w.Mopapa.askParts.text.norm;
-  const isScheduled = w.Mopapa.askParts.dateIntent.isScheduledDateQuestion;
+  const dateFilter = w.Gregoir.askParts.dateFilter.dateFilter;
+  const norm = w.Gregoir.askParts.text.norm;
+  const isScheduled = w.Gregoir.askParts.dateIntent.isScheduledDateQuestion;
 
   const result = dateFilter(
     'Do I have anything planned or todo next Wednesday?',
@@ -8117,7 +8117,7 @@ test('Ask does not treat a doctors appointment as a general appointment query', 
   const w = boot();
 
   assert.strictEqual(
-    w.Mopapa.askParts.dateIntent.isGeneralNextAppointmentQuestion(
+    w.Gregoir.askParts.dateIntent.isGeneralNextAppointmentQuestion(
       "When is my next doctor's appointment?"
     ),
     false
@@ -8127,7 +8127,7 @@ test('Ask does not treat a doctors appointment as a general appointment query', 
 test('ask: historical event questions are treated as logged questions', function () {
   const w = boot({});
 
-  const intent = w.Mopapa.askParts.dateIntent;
+  const intent = w.Gregoir.askParts.dateIntent;
 
   assert.strictEqual(
     intent.isLoggedQuestion('What happened on 5 November?'),
@@ -8147,7 +8147,7 @@ test('ask: historical event questions are treated as logged questions', function
 
 test('date-overview next appointment handler selects the earliest upcoming appointment', function () {
   const w = boot({});
-  const dateOverview = w.Mopapa.askParts.dateOverview;
+  const dateOverview = w.Gregoir.askParts.dateOverview;
 
   const soon = new Date(Date.now() + 2 * 86400000).toISOString();
   const later = new Date(Date.now() + 5 * 86400000).toISOString();
@@ -8197,7 +8197,7 @@ test('date-overview next appointment handler selects the earliest upcoming appoi
 
 test('date-overview overdue handler excludes completed and non-task entries', function () {
   const w = boot({});
-  const dateOverview = w.Mopapa.askParts.dateOverview;
+  const dateOverview = w.Gregoir.askParts.dateOverview;
   const past = new Date(Date.now() - 4 * 86400000).toISOString();
 
   const entries = [
@@ -8263,7 +8263,7 @@ test('date-overview overdue handler excludes completed and non-task entries', fu
 
 test('ask money-intent module distinguishes cost questions from date questions', function () {
   const w = boot({});
-  const isCostQuestion = w.Mopapa.askParts.moneyIntent.isCostQuestion;
+  const isCostQuestion = w.Gregoir.askParts.moneyIntent.isCostQuestion;
 
   assert.strictEqual(isCostQuestion('How much did the car cost?'), true);
   assert.strictEqual(isCostQuestion('What was the price?'), true);
@@ -8275,7 +8275,7 @@ test('ask money-intent module distinguishes cost questions from date questions',
 
 test('ask money format module formats pounds correctly', function () {
   const w = boot({});
-  const formatMoney = w.Mopapa.askParts.moneyFormat.formatMoney;
+  const formatMoney = w.Gregoir.askParts.moneyFormat.formatMoney;
 
   assert.strictEqual(typeof formatMoney, 'function');
   assert.strictEqual(formatMoney(0), '£0');
@@ -8289,14 +8289,14 @@ test('ask money-answer module exposes its cost-answer function', function () {
   const w = boot({});
 
   assert.strictEqual(
-    typeof w.Mopapa.askParts.moneyAnswer.answerCost,
+    typeof w.Gregoir.askParts.moneyAnswer.answerCost,
     'function'
   );
 });
 
 test('ask date-filter module filters entries by logged and due dates', function () {
   const w = boot({});
-  const loggedOn = w.Mopapa.askParts.dateFilter.loggedOn;
+  const loggedOn = w.Gregoir.askParts.dateFilter.loggedOn;
 
   const start = new Date(2026, 9, 21);
   const end = new Date(2026, 9, 22);
@@ -8348,13 +8348,13 @@ test('ask date-filter module filters entries by logged and due dates', function 
 
 test('Ask date filters interpret date-only values using local calendar dates', function () {
   const w = boot({});
-  const loggedOn = w.Mopapa.askParts.dateFilter.loggedOn;
-  const originalDateForEntry = w.Mopapa.rules.dateForEntry;
+  const loggedOn = w.Gregoir.askParts.dateFilter.loggedOn;
+  const originalDateForEntry = w.Gregoir.rules.dateForEntry;
 
   const start = new Date('2026-11-03T08:00:00.000Z');
   const end = new Date('2026-11-04T08:00:00.000Z');
 
-  w.Mopapa.rules.dateForEntry = function (value, hasTime) {
+  w.Gregoir.rules.dateForEntry = function (value, hasTime) {
     if (value === '2026-11-03' && hasTime === false) {
       return new Date('2026-11-03T08:00:00.000Z');
     }
@@ -8387,12 +8387,12 @@ test('Ask date filters interpret date-only values using local calendar dates', f
     true
   );
 
-  w.Mopapa.rules.dateForEntry = originalDateForEntry;
+  w.Gregoir.rules.dateForEntry = originalDateForEntry;
 });
 
 test('date parser accepts leap day in year 2000', function () {
   const w = boot({});
-  const result = w.Mopapa.rules.parse(
+  const result = w.Gregoir.rules.parse(
     'task on 29/2/00',
     new Date(2026, 9, 21, 10, 0)
   );
@@ -8405,7 +8405,7 @@ test('date parser accepts leap day in year 2000', function () {
 
 test('date parser preserves four-digit years', function () {
   const w = boot({});
-  const result = w.Mopapa.rules.parse(
+  const result = w.Gregoir.rules.parse(
     'task on 1/2/2049',
     new Date(2026, 9, 21, 10, 0)
   );
@@ -8418,10 +8418,10 @@ test('date parser preserves four-digit years', function () {
 
 test('ask date-filter module handles explicit dates', function () {
   const w = boot({});
-  const dateParts = w.Mopapa.askParts.dateFilter;
-  const norm = w.Mopapa.askParts.text.norm;
-  const extractTextDate = w.Mopapa.askParts.dateText.extractTextDate;
-  const MONTH_NAMES = w.Mopapa.askParts.dateText.MONTH_NAMES;
+  const dateParts = w.Gregoir.askParts.dateFilter;
+  const norm = w.Gregoir.askParts.text.norm;
+  const extractTextDate = w.Gregoir.askParts.dateText.extractTextDate;
+  const MONTH_NAMES = w.Gregoir.askParts.dateText.MONTH_NAMES;
 
   const isLoggedQuestion = function (q) {
     return /\bwhat did i save\b/.test(q);
@@ -8468,9 +8468,9 @@ test('ask date-filter module handles explicit dates', function () {
     'What happened on 5 November?',
     now,
     norm,
-    w.Mopapa.askParts.dateText.extractTextDate,
-    w.Mopapa.askParts.dateIntent.isLoggedQuestion,
-    w.Mopapa.askParts.dateIntent.isScheduledDateQuestion,
+    w.Gregoir.askParts.dateText.extractTextDate,
+    w.Gregoir.askParts.dateIntent.isLoggedQuestion,
+    w.Gregoir.askParts.dateIntent.isScheduledDateQuestion,
     MONTH_NAMES
   );
 
@@ -8484,8 +8484,8 @@ test('ask date-filter module handles explicit dates', function () {
     new Date(2026, 11, 1, 12, 0, 0, 0),
     norm,
     extractTextDate,
-    w.Mopapa.askParts.dateIntent.isLoggedQuestion,
-    w.Mopapa.askParts.dateIntent.isScheduledDateQuestion,
+    w.Gregoir.askParts.dateIntent.isLoggedQuestion,
+    w.Gregoir.askParts.dateIntent.isScheduledDateQuestion,
     MONTH_NAMES
   );
 
@@ -8496,8 +8496,8 @@ test('ask date-filter module handles explicit dates', function () {
 
 test('ask date-filter module calculates date ranges', function () {
   const w = boot({});
-  const filter = w.Mopapa.askParts.dateFilter.dateFilter;
-  const norm = w.Mopapa.askParts.text.norm;
+  const filter = w.Gregoir.askParts.dateFilter.dateFilter;
+  const norm = w.Gregoir.askParts.text.norm;
   const isScheduledDateQuestion = function (q) {
     return /\b(when|due|scheduled|appointment|reminder)\b/.test(q);
   };
@@ -8577,9 +8577,9 @@ test('ask date ranges: last week filters logged entries to the previous Monday-S
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const result = w.Mopapa.ask.answer('What did I save last week?');
+  const result = w.Gregoir.ask.answer('What did I save last week?');
   const ids = result.sources.map(function (entry) { return entry.id; });
 
   assert.ok(ids.includes('previous-monday'), result.answer);
@@ -8615,9 +8615,9 @@ test('ask date ranges: this month excludes entries from the previous month', fun
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const result = w.Mopapa.ask.answer('What did I save this month?');
+  const result = w.Gregoir.ask.answer('What did I save this month?');
   const ids = result.sources.map(function (entry) { return entry.id; });
 
   assert.ok(ids.includes('this-month'), result.answer);
@@ -8652,9 +8652,9 @@ test('ask date ranges: last month includes entries from that month only', functi
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const result = w.Mopapa.ask.answer('What did I save last month?');
+  const result = w.Gregoir.ask.answer('What did I save last month?');
   const ids = result.sources.map(function (entry) { return entry.id; });
 
   assert.ok(ids.includes('last-month-start'), result.answer);
@@ -8664,7 +8664,7 @@ test('ask date ranges: last month includes entries from that month only', functi
 
 test('date parser interprets two-digit year 01 as 2001', function () {
   const w = boot({});
-  const result = w.Mopapa.rules.parse(
+  const result = w.Gregoir.rules.parse(
     'task on 1/2/01',
     new Date(2026, 9, 21, 10, 0)
   );
@@ -8677,7 +8677,7 @@ test('date parser interprets two-digit year 01 as 2001', function () {
 
 test('date parser interprets two-digit year 50 as 1950', function () {
   const w = boot({});
-  const result = w.Mopapa.rules.parse(
+  const result = w.Gregoir.rules.parse(
     'task on 1/2/50',
     new Date(2026, 9, 21, 10, 0)
   );
@@ -8690,7 +8690,7 @@ test('date parser interprets two-digit year 50 as 1950', function () {
 
 test('date parser rejects leap day in year 2001', function () {
   const w = boot({});
-  const result = w.Mopapa.rules.parse(
+  const result = w.Gregoir.rules.parse(
     'task on 29/2/01',
     new Date(2026, 9, 21, 10, 0)
   );
@@ -8700,7 +8700,7 @@ test('date parser rejects leap day in year 2001', function () {
 
 test('ask date-text module parses valid dates and rejects invalid dates', function () {
   const w = boot({});
-  const dates = w.Mopapa.askParts.dateText;
+  const dates = w.Gregoir.askParts.dateText;
 
   const dayFirst = dates.extractTextDate('Dentist appointment on 5 November');
   assert.ok(dayFirst);
@@ -8741,7 +8741,7 @@ test('ask date-text module parses valid dates and rejects invalid dates', functi
 
 test('date parser interprets two-digit year 99 as 1999', function () {
   const w = boot({});
-  const result = w.Mopapa.rules.parse(
+  const result = w.Gregoir.rules.parse(
     'task on 1/2/99',
     new Date(2026, 9, 21, 10, 0)
   );
@@ -8767,9 +8767,9 @@ test('ask recognises abbreviated, month-first and numeric dates in saved text', 
       created: new Date(2026, 9, 23, 10, 0).toISOString()
     }]));
 
-    w.Mopapa.store.load();
+    w.Gregoir.store.load();
 
-    const result = w.Mopapa.ask.answer(
+    const result = w.Gregoir.ask.answer(
       'When is the dentist appointment on 5 November 2026?'
     );
 
@@ -8784,7 +8784,7 @@ test('ask recognises abbreviated, month-first and numeric dates in saved text', 
 
 test('question-shaped text is not a dead end', function () {
   const w = boot({});
-  assert.notStrictEqual(w.Mopapa.rules.questionLevel('What if I built a cat cafe?'), 'sure');
+  assert.notStrictEqual(w.Gregoir.rules.questionLevel('What if I built a cat cafe?'), 'sure');
 });
 
 test('question detection recognises doctor-related sentence fragments', function () {
@@ -8815,7 +8815,7 @@ test('question detection recognises doctor-related sentence fragments', function
 
   statements.forEach(function (text) {
     assert.notStrictEqual(
-      w.Mopapa.rules.questionLevel(text),
+      w.Gregoir.rules.questionLevel(text),
       'sure',
       'Should be filed as a statement: ' + text
     );
@@ -8838,7 +8838,7 @@ test('question detection distinguishes possessive fragments from direct question
 
   cases.forEach(function (item) {
     assert.strictEqual(
-      w.Mopapa.rules.questionLevel(item.text),
+      w.Gregoir.rules.questionLevel(item.text),
       item.expected,
       'Unexpected question classification: ' + item.text
     );
@@ -8857,7 +8857,7 @@ test('boiler and appointment sentence fragments are not treated as direct questi
 
   fragments.forEach(function (text) {
     assert.notStrictEqual(
-      w.Mopapa.rules.questionLevel(text),
+      w.Gregoir.rules.questionLevel(text),
       'sure',
       'Sentence fragment should not be treated as a direct question: ' + text
     );
@@ -8876,7 +8876,7 @@ test('question detection recognises is and are questions with bare noun subjects
 
   questions.forEach(function (text) {
     assert.strictEqual(
-      w.Mopapa.rules.questionLevel(text),
+      w.Gregoir.rules.questionLevel(text),
       'sure',
       'Bare noun question should be recognised: ' + text
     );
@@ -8895,7 +8895,7 @@ test('question detection recognises be-verb questions with longer subjects', fun
 
   questions.forEach(function (text) {
     assert.strictEqual(
-      w.Mopapa.rules.questionLevel(text),
+      w.Gregoir.rules.questionLevel(text),
       'sure',
       'Be-verb question should be recognised: ' + text
     );
@@ -8914,7 +8914,7 @@ test('question detection does not treat passive fragments as direct questions', 
 
   fragments.forEach(function (text) {
     assert.notStrictEqual(
-      w.Mopapa.rules.questionLevel(text),
+      w.Gregoir.rules.questionLevel(text),
       'sure',
       'Passive fragment should not be treated as a direct question: ' + text
     );
@@ -8933,7 +8933,7 @@ test('question detection leaves subject-first boiler statements unchanged', func
 
   statements.forEach(function (text) {
     assert.notStrictEqual(
-      w.Mopapa.rules.questionLevel(text),
+      w.Gregoir.rules.questionLevel(text),
       'sure',
       'Statement should not be treated as a direct question: ' + text
     );
@@ -8957,7 +8957,7 @@ test('question detection recognises auxiliary questions with bare noun subjects'
 
   questions.forEach(function (text) {
     assert.strictEqual(
-      w.Mopapa.rules.questionLevel(text),
+      w.Gregoir.rules.questionLevel(text),
       'sure',
       'Auxiliary question should be recognised: ' + text
     );
@@ -8984,7 +8984,7 @@ test('question detection recognises a wider range of auxiliary question verbs', 
 
   questions.forEach(function (text) {
     assert.strictEqual(
-      w.Mopapa.rules.questionLevel(text),
+      w.Gregoir.rules.questionLevel(text),
       'sure',
       'Auxiliary question should be recognised: ' + text
     );
@@ -9006,7 +9006,7 @@ test('expanded auxiliary question detection does not misclassify task instructio
 
   statements.forEach(function (text) {
     assert.notStrictEqual(
-      w.Mopapa.rules.questionLevel(text),
+      w.Gregoir.rules.questionLevel(text),
       'sure',
       'Instruction or fragment should not be treated as a question: ' + text
     );
@@ -9026,7 +9026,7 @@ test('question detection does not treat auxiliary-led fragments as direct questi
 
   fragments.forEach(function (text) {
     assert.notStrictEqual(
-      w.Mopapa.rules.questionLevel(text),
+      w.Gregoir.rules.questionLevel(text),
       'sure',
       'Auxiliary-led fragment should not be treated as a direct question: ' + text
     );
@@ -9045,7 +9045,7 @@ test('question detection preserves ordinary statements after auxiliary words', f
 
   statements.forEach(function (text) {
     assert.notStrictEqual(
-      w.Mopapa.rules.questionLevel(text),
+      w.Gregoir.rules.questionLevel(text),
       'sure',
       'Subject-first statement should not be treated as a direct question: ' + text
     );
@@ -9068,7 +9068,7 @@ test('question detection still recognises direct questions without question mark
 
   questions.forEach(function (text) {
     assert.strictEqual(
-      w.Mopapa.rules.questionLevel(text),
+      w.Gregoir.rules.questionLevel(text),
       'sure',
       'Should be recognised as a question: ' + text
     );
@@ -9087,7 +9087,7 @@ test('question detection preserves explicit question marks', function () {
 
   questions.forEach(function (text) {
     assert.strictEqual(
-      w.Mopapa.rules.questionLevel(text),
+      w.Gregoir.rules.questionLevel(text),
       'sure'
     );
   });
@@ -9105,27 +9105,27 @@ test('question detection does not misroute statements into Ask', function () {
 
   statements.forEach(function (text) {
     assert.notStrictEqual(
-      w.Mopapa.rules.questionLevel(text),
+      w.Gregoir.rules.questionLevel(text),
       'sure',
       'Should not force Ask for: ' + text
     );
   });
 
   assert.strictEqual(
-    w.Mopapa.rules.questionLevel('Is the boiler service due in March'),
+    w.Gregoir.rules.questionLevel('Is the boiler service due in March'),
     'sure'
   );
 
   assert.strictEqual(
-    w.Mopapa.rules.questionLevel('Where are my keys'),
+    w.Gregoir.rules.questionLevel('Where are my keys'),
     'sure'
   );
 });
 
 test('ask: paid matches pay', function () {
   const w = boot(stored([{ id: 'a', text: 'Paid electric bill £84', room: 'notes', created: new Date().toISOString() }]));
-  w.Mopapa.store.load();
-  assert.strictEqual(w.Mopapa.ask.answer('Did I pay the electric bill?').sources.length, 1);
+  w.Gregoir.store.load();
+  assert.strictEqual(w.Gregoir.ask.answer('Did I pay the electric bill?').sources.length, 1);
 });
 
 test('ask: direct what-did-I-spend-on questions retrieve the saved cost', function () {
@@ -9138,9 +9138,9 @@ test('ask: direct what-did-I-spend-on questions retrieve the saved cost', functi
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const result = w.Mopapa.ask.answer(
+  const result = w.Gregoir.ask.answer(
     'What did I spend on the car?'
   );
 
@@ -9159,7 +9159,7 @@ test('ask: like and love aliases retrieve saved food preferences', function () {
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   const questions = [
     'What does Mum like?',
@@ -9168,7 +9168,7 @@ test('ask: like and love aliases retrieve saved food preferences', function () {
   ];
 
   questions.forEach(function (question) {
-    const result = w.Mopapa.ask.answer(question);
+    const result = w.Gregoir.ask.answer(question);
 
     assert.strictEqual(
       result.sources.length,
@@ -9193,9 +9193,9 @@ test('ask: person possession questions preserve lending direction and return sta
     }
   ]));
 
-  lent.Mopapa.store.load();
+  lent.Gregoir.store.load();
 
-  const outstanding = lent.Mopapa.ask.answer(
+  const outstanding = lent.Gregoir.ask.answer(
     'What does Dave have of mine?'
   );
 
@@ -9219,9 +9219,9 @@ test('ask: person possession questions preserve lending direction and return sta
     }
   ]));
 
-  returned.Mopapa.store.load();
+  returned.Gregoir.store.load();
 
-  const returnedResult = returned.Mopapa.ask.answer(
+  const returnedResult = returned.Gregoir.ask.answer(
     'What does Dave have of mine?'
   );
 
@@ -9262,9 +9262,9 @@ test('ask: person possession questions preserve lending direction and return sta
       }
     ]));
 
-    w.Mopapa.store.load();
+    w.Gregoir.store.load();
 
-    const result = w.Mopapa.ask.answer(
+    const result = w.Gregoir.ask.answer(
       'What does Dave have of mine?'
     );
 
@@ -9292,9 +9292,9 @@ test('ask: person possession questions preserve lending direction and return sta
     }
   ]));
 
-  unrelatedReturn.Mopapa.store.load();
+  unrelatedReturn.Gregoir.store.load();
 
-  const unrelatedResult = unrelatedReturn.Mopapa.ask.answer(
+  const unrelatedResult = unrelatedReturn.Gregoir.ask.answer(
     'What does Dave have of mine?'
   );
 
@@ -9319,9 +9319,9 @@ test('ask: person possession questions separate multiple items and people', func
     }
   ]));
 
-  multipleItems.Mopapa.store.load();
+  multipleItems.Gregoir.store.load();
 
-  const multipleResult = multipleItems.Mopapa.ask.answer(
+  const multipleResult = multipleItems.Gregoir.ask.answer(
     'What does Dave have of mine?'
   );
 
@@ -9362,9 +9362,9 @@ test('ask: person possession questions separate multiple items and people', func
     }
   ]));
 
-  partialReturn.Mopapa.store.load();
+  partialReturn.Gregoir.store.load();
 
-  const partialResult = partialReturn.Mopapa.ask.answer(
+  const partialResult = partialReturn.Gregoir.ask.answer(
     'What does Dave have of mine?'
   );
 
@@ -9406,9 +9406,9 @@ test('ask: person possession questions separate multiple items and people', func
     }
   ]));
 
-  multipleReturns.Mopapa.store.load();
+  multipleReturns.Gregoir.store.load();
 
-  const multipleReturnedResult = multipleReturns.Mopapa.ask.answer(
+  const multipleReturnedResult = multipleReturns.Gregoir.ask.answer(
     'What does Dave have of mine?'
   );
 
@@ -9435,9 +9435,9 @@ test('ask: person possession questions separate multiple items and people', func
     }
   ]));
 
-  multiplePeople.Mopapa.store.load();
+  multiplePeople.Gregoir.store.load();
 
-  const daveResult = multiplePeople.Mopapa.ask.answer(
+  const daveResult = multiplePeople.Gregoir.ask.answer(
     'What does Dave have of mine?'
   );
 
@@ -9446,7 +9446,7 @@ test('ask: person possession questions separate multiple items and people', func
   assert.strictEqual(daveResult.sources.length, 1);
   assert.strictEqual(daveResult.sources[0].id, 'loans-to-two-people');
 
-  const mumResult = multiplePeople.Mopapa.ask.answer(
+  const mumResult = multiplePeople.Gregoir.ask.answer(
     'What does Mum have of mine?'
   );
 
@@ -9464,9 +9464,9 @@ test('ask: person possession questions separate multiple items and people', func
     }
   ]));
 
-  borrowedList.Mopapa.store.load();
+  borrowedList.Gregoir.store.load();
 
-  const borrowedResult = borrowedList.Mopapa.ask.answer(
+  const borrowedResult = borrowedList.Gregoir.ask.answer(
     'What does Dave have of mine?'
   );
 
@@ -9481,20 +9481,20 @@ test('ask: person possession questions separate multiple items and people', func
 
 test('ask: no search words does not dump entries', function () {
   const w = boot(stored([{ id: 'a', text: 'Call mum', room: 'todo', created: new Date().toISOString() }]));
-  w.Mopapa.store.load();
-  assert.strictEqual(w.Mopapa.ask.answer('What do I have?').sources.length, 0);
+  w.Gregoir.store.load();
+  assert.strictEqual(w.Gregoir.ask.answer('What do I have?').sources.length, 0);
 });
 
 test('learned room scores stay dormant and unchanged', function () {
   const learned = { grocery: { wishlist: 99 } };
   const w = boot(stored([], learned));
-  w.Mopapa.store.load();
-  const before = JSON.stringify(w.Mopapa.store.data().learned);
-  const result = w.Mopapa.sorter.classify('grocery');
+  w.Gregoir.store.load();
+  const before = JSON.stringify(w.Gregoir.store.data().learned);
+  const result = w.Gregoir.sorter.classify('grocery');
   assert.strictEqual(result.confident, false);
   assert.strictEqual(result.room, null);
-  assert.strictEqual(w.Mopapa.sorter.learn('grocery', 'wishlist'), false);
-  assert.strictEqual(JSON.stringify(w.Mopapa.store.data().learned), before);
+  assert.strictEqual(w.Gregoir.sorter.learn('grocery', 'wishlist'), false);
+  assert.strictEqual(JSON.stringify(w.Gregoir.store.data().learned), before);
 });
 
 test('learning: damaged legacy room scores are cleaned and preserved on load', function () {
@@ -9510,21 +9510,21 @@ test('learning: damaged legacy room scores are cleaned and preserved on load', f
     customRooms: []
   });
 
-  const w = boot({ 'mopapa.v1': raw });
+  const w = boot({ 'gregoir.v1': raw });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const learned = w.Mopapa.store.data().learned;
+  const learned = w.Gregoir.store.data().learned;
 
   assert.strictEqual(learned.grocery.wishlist, 99);
   assert.strictEqual(learned.invalid, undefined);
   assert.strictEqual(learned.grocery.broken, undefined);
 
-  assert.strictEqual(w.Mopapa.store.data().rejectedLearned, true);
-  assert.strictEqual(w.Mopapa.store.data().recoveryCopySaved, true);
-  assert.strictEqual(w.Mopapa.store.data().recoveryBlocked, false);
+  assert.strictEqual(w.Gregoir.store.data().rejectedLearned, true);
+  assert.strictEqual(w.Gregoir.store.data().recoveryCopySaved, true);
+  assert.strictEqual(w.Gregoir.store.data().recoveryBlocked, false);
 
-  const copies = w.Mopapa.store.recoveryCopies();
+  const copies = w.Gregoir.store.recoveryCopies();
 
   assert.strictEqual(copies.length, 1);
   assert.strictEqual(
@@ -9543,17 +9543,17 @@ test('entry deletion preserves the exact original saved record', function () {
     }
   ]);
 
-  const originalRaw = initial['mopapa.v1'];
+  const originalRaw = initial['gregoir.v1'];
   const w = boot(initial);
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   assert.strictEqual(
-    w.Mopapa.entries.remove('recovery-delete'),
+    w.Gregoir.entries.remove('recovery-delete'),
     true
   );
 
-  const copies = w.Mopapa.store.recoveryCopies();
+  const copies = w.Gregoir.store.recoveryCopies();
 
   assert.strictEqual(copies.length, 1);
   assert.strictEqual(
@@ -9562,12 +9562,12 @@ test('entry deletion preserves the exact original saved record', function () {
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().entries.length,
+    w.Gregoir.store.data().entries.length,
     0
   );
 
   assert.strictEqual(
-    JSON.parse(w.localStorage.getItem('mopapa.v1')).entries.length,
+    JSON.parse(w.localStorage.getItem('gregoir.v1')).entries.length,
     0
   );
 });
@@ -9583,12 +9583,12 @@ test('entry deletion is cancelled when its recovery copy cannot be created', fun
   ]);
 
   const w = boot(initial);
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   const originalSetItem = w.localStorage.setItem;
 
   w.localStorage.setItem = function (key, value) {
-    if (key.indexOf('mopapa.v1.recovery.') === 0) {
+    if (key.indexOf('gregoir.v1.recovery.') === 0) {
       throw new Error('simulated recovery-copy failure');
     }
 
@@ -9596,23 +9596,23 @@ test('entry deletion is cancelled when its recovery copy cannot be created', fun
   };
 
   assert.strictEqual(
-    w.Mopapa.entries.remove('recovery-failure'),
+    w.Gregoir.entries.remove('recovery-failure'),
     false
   );
 
-  assert.strictEqual(w.Mopapa.store.saveError(), 'recovery');
+  assert.strictEqual(w.Gregoir.store.saveError(), 'recovery');
 
   assert.strictEqual(
-    w.Mopapa.store.data().entries[0].text,
+    w.Gregoir.store.data().entries[0].text,
     'Keep this memory'
   );
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
-    initial['mopapa.v1']
+    w.localStorage.getItem('gregoir.v1'),
+    initial['gregoir.v1']
   );
 
-  assert.strictEqual(w.Mopapa.store.recoveryCopies().length, 0);
+  assert.strictEqual(w.Gregoir.store.recoveryCopies().length, 0);
 });
 
 test('entry deletion is cancelled in read-only mode without creating a recovery copy', function () {
@@ -9625,22 +9625,22 @@ test('entry deletion is cancelled in read-only mode without creating a recovery 
     }
   ]));
 
-  w.Mopapa.store.load();
-  w.Mopapa.store.setWriteMode('readonly');
+  w.Gregoir.store.load();
+  w.Gregoir.store.setWriteMode('readonly');
 
   assert.strictEqual(
-    w.Mopapa.entries.remove('readonly-delete'),
+    w.Gregoir.entries.remove('readonly-delete'),
     false
   );
 
-  assert.strictEqual(w.Mopapa.store.saveError(), 'readonly');
+  assert.strictEqual(w.Gregoir.store.saveError(), 'readonly');
 
   assert.strictEqual(
-    w.Mopapa.store.data().entries[0].text,
+    w.Gregoir.store.data().entries[0].text,
     'Keep this memory'
   );
 
-  assert.strictEqual(w.Mopapa.store.recoveryCopies().length, 0);
+  assert.strictEqual(w.Gregoir.store.recoveryCopies().length, 0);
 });
 
 test('entry deletion is cancelled when another tab changes saved data', function () {
@@ -9653,7 +9653,7 @@ test('entry deletion is cancelled when another tab changes saved data', function
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   const newerRaw = JSON.stringify({
     entries: [
@@ -9673,26 +9673,26 @@ test('entry deletion is cancelled when another tab changes saved data', function
     }
   });
 
-  w.localStorage.setItem('mopapa.v1', newerRaw);
+  w.localStorage.setItem('gregoir.v1', newerRaw);
 
   assert.strictEqual(
-    w.Mopapa.entries.remove('concurrent-delete'),
+    w.Gregoir.entries.remove('concurrent-delete'),
     false
   );
 
-  assert.strictEqual(w.Mopapa.store.saveError(), 'conflict');
+  assert.strictEqual(w.Gregoir.store.saveError(), 'conflict');
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     newerRaw
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().entries[0].text,
+    w.Gregoir.store.data().entries[0].text,
     'Original memory'
   );
 
-  assert.strictEqual(w.Mopapa.store.recoveryCopies().length, 0);
+  assert.strictEqual(w.Gregoir.store.recoveryCopies().length, 0);
 });
 
 test('entry deletion rolls back if saving fails after recovery preservation', function () {
@@ -9705,13 +9705,13 @@ test('entry deletion rolls back if saving fails after recovery preservation', fu
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const originalRaw = w.localStorage.getItem('mopapa.v1');
+  const originalRaw = w.localStorage.getItem('gregoir.v1');
   const originalSetItem = w.localStorage.setItem;
 
   w.localStorage.setItem = function (key, value) {
-    if (key === 'mopapa.v1') {
+    if (key === 'gregoir.v1') {
       throw new Error('simulated main storage failure');
     }
 
@@ -9719,23 +9719,23 @@ test('entry deletion rolls back if saving fails after recovery preservation', fu
   };
 
   assert.strictEqual(
-    w.Mopapa.entries.remove('rollback-delete'),
+    w.Gregoir.entries.remove('rollback-delete'),
     false
   );
 
-  assert.strictEqual(w.Mopapa.store.saveError(), 'storage');
+  assert.strictEqual(w.Gregoir.store.saveError(), 'storage');
 
   assert.strictEqual(
-    w.Mopapa.store.data().entries[0].text,
+    w.Gregoir.store.data().entries[0].text,
     'Keep this original memory'
   );
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     originalRaw
   );
 
-  const copies = w.Mopapa.store.recoveryCopies();
+  const copies = w.Gregoir.store.recoveryCopies();
 
   assert.strictEqual(copies.length, 1);
   assert.strictEqual(
@@ -9763,14 +9763,14 @@ test('saving unchanged entry text preserves its source choices', function () {
     }
   ], {}, ask));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   const before = JSON.stringify(
-    w.Mopapa.store.data().ask.boosts
+    w.Gregoir.store.data().ask.boosts
   );
 
   assert.strictEqual(
-    w.Mopapa.entries.updateText(
+    w.Gregoir.entries.updateText(
       'unchanged',
       'Car service £100'
     ),
@@ -9778,7 +9778,7 @@ test('saving unchanged entry text preserves its source choices', function () {
   );
 
   assert.strictEqual(
-    JSON.stringify(w.Mopapa.store.data().ask.boosts),
+    JSON.stringify(w.Gregoir.store.data().ask.boosts),
     before
   );
 });
@@ -9786,22 +9786,22 @@ test('saving unchanged entry text preserves its source choices', function () {
 
 test('failed add removes unsaved entry from list and leaves persisted data intact', function () {
   const w = boot(stored());
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
   w.localStorage.failWrites = true;
-  const result = w.Mopapa.entries.add({ text: 'Keep this text', room: 'notes' });
+  const result = w.Gregoir.entries.add({ text: 'Keep this text', room: 'notes' });
   assert.strictEqual(result.saved, false);
   assert.strictEqual(result.entry.text, 'Keep this text');
-  assert.strictEqual(w.Mopapa.entries.byRoom('notes').length, 0);
-  assert.strictEqual(JSON.parse(w.localStorage._['mopapa.v1']).entries.length, 0);
+  assert.strictEqual(w.Gregoir.entries.byRoom('notes').length, 0);
+  assert.strictEqual(JSON.parse(w.localStorage._['gregoir.v1']).entries.length, 0);
 });
 
 test('failed delete leaves entry visible and stored', function () {
   const w = boot(stored([{ id: 'a', text: 'Keep me', room: 'notes', tags: ['old'], created: new Date().toISOString() }]));
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
   w.localStorage.failWrites = true;
-  assert.strictEqual(w.Mopapa.entries.remove('a'), false);
-  assert.strictEqual(w.Mopapa.entries.byRoom('notes').length, 1);
-  assert.strictEqual(JSON.parse(w.localStorage._['mopapa.v1']).entries[0].text, 'Keep me');
+  assert.strictEqual(w.Gregoir.entries.remove('a'), false);
+  assert.strictEqual(w.Gregoir.entries.byRoom('notes').length, 1);
+  assert.strictEqual(JSON.parse(w.localStorage._['gregoir.v1']).entries[0].text, 'Keep me');
 });
 
 
@@ -9820,11 +9820,11 @@ test('editing an entry clears only its saved source choices', function () {
     { id: 'b', text: 'Boiler service £120', room: 'notes', created: ago(1) }
   ], {}, ask));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  assert.strictEqual(w.Mopapa.entries.updateText('a', 'Car service £150'), true);
+  assert.strictEqual(w.Gregoir.entries.updateText('a', 'Car service £150'), true);
 
-  const boosts = w.Mopapa.store.data().ask.boosts;
+  const boosts = w.Gregoir.store.data().ask.boosts;
   assert.deepStrictEqual(Object.keys(boosts), ['cost', 'other']);
   assert.deepStrictEqual(JSON.parse(JSON.stringify(boosts.cost)), { b: 1 });
   assert.deepStrictEqual(JSON.parse(JSON.stringify(boosts.other)), { c: 3 });
@@ -9845,11 +9845,11 @@ test('deleting an entry clears only its saved source choices', function () {
     { id: 'b', text: 'Boiler service £120', room: 'notes', created: ago(1) }
   ], {}, ask));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  assert.strictEqual(w.Mopapa.entries.remove('a'), true);
+  assert.strictEqual(w.Gregoir.entries.remove('a'), true);
 
-  const boosts = w.Mopapa.store.data().ask.boosts;
+  const boosts = w.Gregoir.store.data().ask.boosts;
   assert.deepStrictEqual(Object.keys(boosts), ['cost', 'other']);
   assert.deepStrictEqual(JSON.parse(JSON.stringify(boosts.cost)), { b: 1 });
   assert.deepStrictEqual(JSON.parse(JSON.stringify(boosts.other)), { c: 3 });
@@ -9865,13 +9865,13 @@ test('failed edit restores the original source choices', function () {
     { id: 'a', text: 'Car service £100', room: 'notes', created: ago(2) }
   ], {}, ask));
 
-  w.Mopapa.store.load();
-  const before = JSON.stringify(w.Mopapa.store.data().ask.boosts);
+  w.Gregoir.store.load();
+  const before = JSON.stringify(w.Gregoir.store.data().ask.boosts);
   w.localStorage.failWrites = true;
 
-  assert.strictEqual(w.Mopapa.entries.updateText('a', 'Car service £150'), false);
-  assert.strictEqual(w.Mopapa.store.data().entries[0].text, 'Car service £100');
-  assert.strictEqual(JSON.stringify(w.Mopapa.store.data().ask.boosts), before);
+  assert.strictEqual(w.Gregoir.entries.updateText('a', 'Car service £150'), false);
+  assert.strictEqual(w.Gregoir.store.data().entries[0].text, 'Car service £100');
+  assert.strictEqual(JSON.stringify(w.Gregoir.store.data().ask.boosts), before);
 });
 
 test('failed delete restores the original source choices', function () {
@@ -9884,13 +9884,13 @@ test('failed delete restores the original source choices', function () {
     { id: 'a', text: 'Car service £100', room: 'notes', created: ago(2) }
   ], {}, ask));
 
-  w.Mopapa.store.load();
-  const before = JSON.stringify(w.Mopapa.store.data().ask.boosts);
+  w.Gregoir.store.load();
+  const before = JSON.stringify(w.Gregoir.store.data().ask.boosts);
   w.localStorage.failWrites = true;
 
-  assert.strictEqual(w.Mopapa.entries.remove('a'), false);
-  assert.strictEqual(w.Mopapa.store.data().entries[0].text, 'Car service £100');
-  assert.strictEqual(JSON.stringify(w.Mopapa.store.data().ask.boosts), before);
+  assert.strictEqual(w.Gregoir.entries.remove('a'), false);
+  assert.strictEqual(w.Gregoir.store.data().entries[0].text, 'Car service £100');
+  assert.strictEqual(JSON.stringify(w.Gregoir.store.data().ask.boosts), before);
 });
 
 test('moving an entry to its existing room preserves its date and completion state', function () {
@@ -9908,22 +9908,22 @@ test('moving an entry to its existing room preserves its date and completion sta
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   let writes = 0;
   const originalSetItem = w.localStorage.setItem;
 
   w.localStorage.setItem = function (key, value) {
-    if (key === 'mopapa.v1') writes++;
+    if (key === 'gregoir.v1') writes++;
     return originalSetItem.call(this, key, value);
   };
 
   assert.strictEqual(
-    w.Mopapa.entries.move('same-room', 'appointments'),
+    w.Gregoir.entries.move('same-room', 'appointments'),
     true
   );
 
-  const entry = w.Mopapa.entries.byRoom('appointments')[0];
+  const entry = w.Gregoir.entries.byRoom('appointments')[0];
 
   assert.strictEqual(entry.room, 'appointments');
   assert.strictEqual(entry.when, future);
@@ -9947,17 +9947,17 @@ test('moving a dated entry to a non-dated room removes it from the agenda', func
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  assert.strictEqual(w.Mopapa.agenda.getItems().length, 1);
-  assert.strictEqual(w.Mopapa.entries.move('a', 'notes'), true);
+  assert.strictEqual(w.Gregoir.agenda.getItems().length, 1);
+  assert.strictEqual(w.Gregoir.entries.move('a', 'notes'), true);
 
-  const entry = w.Mopapa.entries.byRoom('notes')[0];
+  const entry = w.Gregoir.entries.byRoom('notes')[0];
 
   assert.strictEqual(entry.room, 'notes');
   assert.strictEqual(entry.when, null);
   assert.strictEqual(entry.hasTime, false);
-  assert.strictEqual(w.Mopapa.agenda.getItems().length, 0);
+  assert.strictEqual(w.Gregoir.agenda.getItems().length, 0);
 });
 
 
@@ -9974,13 +9974,13 @@ test('moving an entry to an unknown room is rejected without changing it', funct
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const before = Object.assign({}, w.Mopapa.entries.byRoom('appointments')[0]);
+  const before = Object.assign({}, w.Gregoir.entries.byRoom('appointments')[0]);
 
-  assert.strictEqual(w.Mopapa.entries.move('a', 'missing-room'), false);
+  assert.strictEqual(w.Gregoir.entries.move('a', 'missing-room'), false);
 
-  const after = w.Mopapa.entries.byRoom('appointments')[0];
+  const after = w.Gregoir.entries.byRoom('appointments')[0];
 
   assert.strictEqual(after.room, before.room);
   assert.strictEqual(after.when, before.when);
@@ -10003,17 +10003,17 @@ test('failed move restores the original date and time settings', function () {
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
   w.localStorage.failWrites = true;
 
-  assert.strictEqual(w.Mopapa.entries.move('a', 'notes'), false);
+  assert.strictEqual(w.Gregoir.entries.move('a', 'notes'), false);
 
-  const entry = w.Mopapa.entries.byRoom('appointments')[0];
+  const entry = w.Gregoir.entries.byRoom('appointments')[0];
 
   assert.strictEqual(entry.room, 'appointments');
   assert.strictEqual(entry.when, future);
   assert.strictEqual(entry.hasTime, true);
-  assert.strictEqual(w.Mopapa.agenda.getItems().length, 1);
+  assert.strictEqual(w.Gregoir.agenda.getItems().length, 1);
 });
 
 test('saving unchanged tags does not write to storage', function () {
@@ -10027,18 +10027,18 @@ test('saving unchanged tags does not write to storage', function () {
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   let writes = 0;
   const originalSetItem = w.localStorage.setItem;
 
   w.localStorage.setItem = function (key, value) {
-    if (key === 'mopapa.v1') writes++;
+    if (key === 'gregoir.v1') writes++;
     return originalSetItem.call(this, key, value);
   };
 
   assert.strictEqual(
-    w.Mopapa.entries.setTags('same-tags', ['Home', 'Important']),
+    w.Gregoir.entries.setTags('same-tags', ['Home', 'Important']),
     true
   );
 
@@ -10056,10 +10056,10 @@ test('tag cleaning handles prototype-like names and case-insensitive duplicates'
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   assert.strictEqual(
-    w.Mopapa.entries.setTags('a', [
+    w.Gregoir.entries.setTags('a', [
       'constructor',
       'toString',
       '__proto__',
@@ -10071,60 +10071,60 @@ test('tag cleaning handles prototype-like names and case-insensitive duplicates'
   );
 
   assert.strictEqual(
-    JSON.stringify(w.Mopapa.store.data().entries[0].tags),
+    JSON.stringify(w.Gregoir.store.data().entries[0].tags),
     JSON.stringify(['constructor', 'toString', '__proto__'])
   );
 });
 
 test('failed edits, tags, done, pin and move all revert in memory', function () {
   const w = boot(stored([{ id: 'a', text: 'Original', room: 'notes', tags: ['old'], done: false, pinned: false, created: new Date().toISOString() }]));
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
   w.localStorage.failWrites = true;
-  assert.strictEqual(w.Mopapa.entries.updateText('a', 'Changed'), false);
-  assert.strictEqual(w.Mopapa.store.data().entries[0].text, 'Original');
-  assert.strictEqual(w.Mopapa.entries.setTags('a', ['new']), false);
-  assert.strictEqual(w.Mopapa.store.data().entries[0].tags[0], 'old');
-  assert.strictEqual(w.Mopapa.entries.toggleDone('a'), false);
-  assert.strictEqual(w.Mopapa.store.data().entries[0].done, false);
-  assert.strictEqual(w.Mopapa.entries.togglePinned('a'), null);
-  assert.strictEqual(w.Mopapa.store.data().entries[0].pinned, false);
-  assert.strictEqual(w.Mopapa.entries.move('a', 'todo'), false);
-  assert.strictEqual(w.Mopapa.store.data().entries[0].room, 'notes');
+  assert.strictEqual(w.Gregoir.entries.updateText('a', 'Changed'), false);
+  assert.strictEqual(w.Gregoir.store.data().entries[0].text, 'Original');
+  assert.strictEqual(w.Gregoir.entries.setTags('a', ['new']), false);
+  assert.strictEqual(w.Gregoir.store.data().entries[0].tags[0], 'old');
+  assert.strictEqual(w.Gregoir.entries.toggleDone('a'), false);
+  assert.strictEqual(w.Gregoir.store.data().entries[0].done, false);
+  assert.strictEqual(w.Gregoir.entries.togglePinned('a'), null);
+  assert.strictEqual(w.Gregoir.store.data().entries[0].pinned, false);
+  assert.strictEqual(w.Gregoir.entries.move('a', 'todo'), false);
+  assert.strictEqual(w.Gregoir.store.data().entries[0].room, 'notes');
 });
 
 test('custom room reload does not repair entries when storage is unavailable', function () {
   const w = boot(stored());
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  w.Mopapa.store.data().storageUnavailable = true;
-  w.Mopapa.store.data().entries.push({
+  w.Gregoir.store.data().storageUnavailable = true;
+  w.Gregoir.store.data().entries.push({
     id: 'orphan',
     text: 'An entry with an unknown room',
     room: 'custom_missing'
   });
 
-  const before = JSON.stringify(w.Mopapa.store.data().entries);
+  const before = JSON.stringify(w.Gregoir.store.data().entries);
 
-  w.Mopapa.customRooms.init();
+  w.Gregoir.customRooms.init();
 
   assert.strictEqual(
-    JSON.stringify(w.Mopapa.store.data().entries),
+    JSON.stringify(w.Gregoir.store.data().entries),
     before
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().roomRepairSaveFailed,
+    w.Gregoir.store.data().roomRepairSaveFailed,
     undefined
   );
 
-  assert.strictEqual(w.Mopapa.store.saveError(), null);
+  assert.strictEqual(w.Gregoir.store.saveError(), null);
 });
 
 test('custom room operations revert when storage is unavailable', function () {
   const w = boot(stored());
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  w.Mopapa.store.data().storageUnavailable = true;
+  w.Gregoir.store.data().storageUnavailable = true;
 
   const room = {
     id: 'custom_books',
@@ -10132,8 +10132,8 @@ test('custom room operations revert when storage is unavailable', function () {
     icon: 'book'
   };
 
-  w.Mopapa.store.data().customRooms.push(room);
-  w.Mopapa.rooms.push({
+  w.Gregoir.store.data().customRooms.push(room);
+  w.Gregoir.rooms.push({
     id: room.id,
     name: room.name,
     icon: room.icon,
@@ -10141,26 +10141,26 @@ test('custom room operations revert when storage is unavailable', function () {
     words: ['Books']
   });
 
-  const added = w.Mopapa.customRooms.add('Travel', 'plane');
-  const renamed = w.Mopapa.customRooms.rename('custom_books', 'Reading');
-  const removed = w.Mopapa.customRooms.remove('custom_books');
+  const added = w.Gregoir.customRooms.add('Travel', 'plane');
+  const renamed = w.Gregoir.customRooms.rename('custom_books', 'Reading');
+  const removed = w.Gregoir.customRooms.remove('custom_books');
 
   assert.strictEqual(added.ok, false);
   assert.strictEqual(renamed.ok, false);
   assert.strictEqual(removed.ok, false);
 
   assert.strictEqual(
-    w.Mopapa.store.data().customRooms.length,
+    w.Gregoir.store.data().customRooms.length,
     1
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().customRooms[0].name,
+    w.Gregoir.store.data().customRooms[0].name,
     'Books'
   );
 
   assert.strictEqual(
-    w.Mopapa.rooms.some(function (item) {
+    w.Gregoir.rooms.some(function (item) {
       return item.id === 'custom_books' && item.name === 'Books';
     }),
     true
@@ -10169,26 +10169,26 @@ test('custom room operations revert when storage is unavailable', function () {
 
 test('custom room creation rejects non-string names', function () {
   const w = boot(stored());
-  w.Mopapa.store.load();
-  w.Mopapa.customRooms.init();
+  w.Gregoir.store.load();
+  w.Gregoir.customRooms.init();
 
   [null, 123, {}, ['Books']].forEach(function (name) {
-    const result = w.Mopapa.customRooms.add(name, 'book');
+    const result = w.Gregoir.customRooms.add(name, 'book');
     assert.strictEqual(result.ok, false);
   });
 
-  assert.strictEqual(w.Mopapa.store.data().customRooms.length, 0);
+  assert.strictEqual(w.Gregoir.store.data().customRooms.length, 0);
 });
 
 test('custom room creation enforces the minimum after whitespace cleaning', function () {
   const w = boot(stored());
-  w.Mopapa.store.load();
-  w.Mopapa.customRooms.init();
+  w.Gregoir.store.load();
+  w.Gregoir.customRooms.init();
 
-  assert.strictEqual(w.Mopapa.customRooms.add(' A ', 'book').ok, false);
-  assert.strictEqual(w.Mopapa.customRooms.add('   ', 'book').ok, false);
+  assert.strictEqual(w.Gregoir.customRooms.add(' A ', 'book').ok, false);
+  assert.strictEqual(w.Gregoir.customRooms.add('   ', 'book').ok, false);
 
-  const valid = w.Mopapa.customRooms.add('AB', 'book');
+  const valid = w.Gregoir.customRooms.add('AB', 'book');
 
   assert.strictEqual(valid.ok, true);
   assert.strictEqual(valid.room.name, 'AB');
@@ -10196,62 +10196,62 @@ test('custom room creation enforces the minimum after whitespace cleaning', func
 
 test('custom room creation accepts 20 characters but rejects 21', function () {
   const w = boot(stored());
-  w.Mopapa.store.load();
-  w.Mopapa.customRooms.init();
+  w.Gregoir.store.load();
+  w.Gregoir.customRooms.init();
 
-  const valid = w.Mopapa.customRooms.add('A'.repeat(20), 'book');
-  const invalid = w.Mopapa.customRooms.add('B'.repeat(21), 'book');
+  const valid = w.Gregoir.customRooms.add('A'.repeat(20), 'book');
+  const invalid = w.Gregoir.customRooms.add('B'.repeat(21), 'book');
 
   assert.strictEqual(valid.ok, true);
   assert.strictEqual(valid.room.name.length, 20);
   assert.strictEqual(invalid.ok, false);
-  assert.strictEqual(w.Mopapa.store.data().customRooms.length, 1);
+  assert.strictEqual(w.Gregoir.store.data().customRooms.length, 1);
 });
 
 test('custom room creation rejects case-insensitive built-in room duplicates', function () {
   const w = boot(stored());
-  w.Mopapa.store.load();
-  w.Mopapa.customRooms.init();
+  w.Gregoir.store.load();
+  w.Gregoir.customRooms.init();
 
-  const result = w.Mopapa.customRooms.add('  NOTES  ', 'book');
+  const result = w.Gregoir.customRooms.add('  NOTES  ', 'book');
 
   assert.strictEqual(result.ok, false);
-  assert.strictEqual(w.Mopapa.store.data().customRooms.length, 0);
+  assert.strictEqual(w.Gregoir.store.data().customRooms.length, 0);
 });
 
 test('custom room creation rejects duplicate names after case and whitespace normalisation', function () {
   const w = boot(stored());
-  w.Mopapa.store.load();
-  w.Mopapa.customRooms.init();
+  w.Gregoir.store.load();
+  w.Gregoir.customRooms.init();
 
-  const first = w.Mopapa.customRooms.add('Reading List', 'book');
-  const second = w.Mopapa.customRooms.add('  reading   list  ', 'star');
+  const first = w.Gregoir.customRooms.add('Reading List', 'book');
+  const second = w.Gregoir.customRooms.add('  reading   list  ', 'star');
 
   assert.strictEqual(first.ok, true);
   assert.strictEqual(second.ok, false);
-  assert.strictEqual(w.Mopapa.store.data().customRooms.length, 1);
-  assert.strictEqual(w.Mopapa.store.data().customRooms[0].name, 'Reading List');
+  assert.strictEqual(w.Gregoir.store.data().customRooms.length, 1);
+  assert.strictEqual(w.Gregoir.store.data().customRooms[0].name, 'Reading List');
 });
 
 test('custom room creation falls back to a supported icon', function () {
   const w = boot(stored());
-  w.Mopapa.store.load();
-  w.Mopapa.customRooms.init();
+  w.Gregoir.store.load();
+  w.Gregoir.customRooms.init();
 
-  const result = w.Mopapa.customRooms.add('Bookshelf', 'unknown-icon');
+  const result = w.Gregoir.customRooms.add('Bookshelf', 'unknown-icon');
 
   assert.strictEqual(result.ok, true);
   assert.strictEqual(result.room.icon, 'book');
-  assert.strictEqual(w.Mopapa.store.data().customRooms[0].icon, 'book');
+  assert.strictEqual(w.Gregoir.store.data().customRooms[0].icon, 'book');
 });
 
 test('custom room creation persists the normalised name', function () {
   const w = boot(stored());
-  w.Mopapa.store.load();
-  w.Mopapa.customRooms.init();
+  w.Gregoir.store.load();
+  w.Gregoir.customRooms.init();
 
-  const result = w.Mopapa.customRooms.add('  Reading   Room  ', 'book');
-  const saved = w.Mopapa.store.data().customRooms[0];
+  const result = w.Gregoir.customRooms.add('  Reading   Room  ', 'book');
+  const saved = w.Gregoir.store.data().customRooms[0];
 
   assert.strictEqual(result.ok, true);
   assert.strictEqual(result.room.name, 'Reading Room');
@@ -10260,17 +10260,17 @@ test('custom room creation persists the normalised name', function () {
 
 test('custom room reload is idempotent after successful creation', function () {
   const w = boot(stored());
-  w.Mopapa.store.load();
-  w.Mopapa.customRooms.init();
+  w.Gregoir.store.load();
+  w.Gregoir.customRooms.init();
 
-  const result = w.Mopapa.customRooms.add('Reading Room', 'book');
+  const result = w.Gregoir.customRooms.add('Reading Room', 'book');
 
   assert.strictEqual(result.ok, true);
 
-  w.Mopapa.customRooms.reload();
-  w.Mopapa.customRooms.reload();
+  w.Gregoir.customRooms.reload();
+  w.Gregoir.customRooms.reload();
 
-  const matches = w.Mopapa.rooms.filter(function (room) {
+  const matches = w.Gregoir.rooms.filter(function (room) {
     return room.id === result.room.id;
   });
 
@@ -10279,17 +10279,17 @@ test('custom room reload is idempotent after successful creation', function () {
 
 test('custom room creation survives a fresh storage load', function () {
   const w = boot(stored());
-  w.Mopapa.store.load();
-  w.Mopapa.customRooms.init();
+  w.Gregoir.store.load();
+  w.Gregoir.customRooms.init();
 
-  const result = w.Mopapa.customRooms.add('Travel Plans', 'plane');
+  const result = w.Gregoir.customRooms.add('Travel Plans', 'plane');
 
   assert.strictEqual(result.ok, true);
 
-  w.Mopapa.store.load();
-  w.Mopapa.customRooms.init();
+  w.Gregoir.store.load();
+  w.Gregoir.customRooms.init();
 
-  const room = w.Mopapa.rooms.filter(function (item) {
+  const room = w.Gregoir.rooms.filter(function (item) {
     return item.id === result.room.id;
   })[0];
 
@@ -10319,18 +10319,18 @@ test('custom room deletion preserves the exact original data before moving entri
   };
 
   const w = boot({
-    'mopapa.v1': JSON.stringify(original)
+    'gregoir.v1': JSON.stringify(original)
   });
 
-  w.Mopapa.store.load();
-  w.Mopapa.customRooms.init();
+  w.Gregoir.store.load();
+  w.Gregoir.customRooms.init();
 
-  const result = w.Mopapa.customRooms.remove('custom_books');
+  const result = w.Gregoir.customRooms.remove('custom_books');
 
   assert.strictEqual(result.ok, true);
   assert.strictEqual(result.moved, 1);
 
-  const copies = w.Mopapa.store.recoveryCopies();
+  const copies = w.Gregoir.store.recoveryCopies();
 
   assert.strictEqual(copies.length, 1);
   assert.strictEqual(copies[0].kind, 'recovery');
@@ -10350,7 +10350,7 @@ test('custom room deletion preserves the exact original data before moving entri
   );
 
   const saved = JSON.parse(
-    w.localStorage.getItem('mopapa.v1')
+    w.localStorage.getItem('gregoir.v1')
   );
 
   assert.strictEqual(saved.entries[0].room, 'notes');
@@ -10378,43 +10378,43 @@ test('custom room deletion is cancelled when its recovery copy cannot be preserv
   };
 
   const w = boot({
-    'mopapa.v1': JSON.stringify(original)
+    'gregoir.v1': JSON.stringify(original)
   });
 
-  w.Mopapa.store.load();
-  w.Mopapa.customRooms.init();
+  w.Gregoir.store.load();
+  w.Gregoir.customRooms.init();
 
   const originalSetItem = w.localStorage.setItem;
 
   w.localStorage.setItem = function (key, value) {
-    if (key.indexOf('mopapa.v1.recovery.') === 0) {
+    if (key.indexOf('gregoir.v1.recovery.') === 0) {
       throw new Error('simulated recovery-copy failure');
     }
 
     return originalSetItem.call(this, key, value);
   };
 
-  const result = w.Mopapa.customRooms.remove('custom_books');
+  const result = w.Gregoir.customRooms.remove('custom_books');
 
   assert.strictEqual(result.ok, false);
-  assert.strictEqual(w.Mopapa.store.saveError(), 'recovery');
+  assert.strictEqual(w.Gregoir.store.saveError(), 'recovery');
 
   assert.strictEqual(
-    w.Mopapa.store.data().entries[0].room,
+    w.Gregoir.store.data().entries[0].room,
     'custom_books'
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().customRooms[0].name,
+    w.Gregoir.store.data().customRooms[0].name,
     'Books'
   );
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     JSON.stringify(original)
   );
 
-  assert.strictEqual(w.Mopapa.store.recoveryCopies().length, 0);
+  assert.strictEqual(w.Gregoir.store.recoveryCopies().length, 0);
 });
 
 test('custom room deletion is cancelled when saved data changes in another tab', function () {
@@ -10438,11 +10438,11 @@ test('custom room deletion is cancelled when saved data changes in another tab',
   };
 
   const w = boot({
-    'mopapa.v1': JSON.stringify(original)
+    'gregoir.v1': JSON.stringify(original)
   });
 
-  w.Mopapa.store.load();
-  w.Mopapa.customRooms.init();
+  w.Gregoir.store.load();
+  w.Gregoir.customRooms.init();
 
   const newerRaw = JSON.stringify({
     entries: [
@@ -10461,29 +10461,29 @@ test('custom room deletion is cancelled when saved data changes in another tab',
     }
   });
 
-  w.localStorage.setItem('mopapa.v1', newerRaw);
+  w.localStorage.setItem('gregoir.v1', newerRaw);
 
-  const result = w.Mopapa.customRooms.remove('custom_books');
+  const result = w.Gregoir.customRooms.remove('custom_books');
 
   assert.strictEqual(result.ok, false);
-  assert.strictEqual(w.Mopapa.store.saveError(), 'conflict');
+  assert.strictEqual(w.Gregoir.store.saveError(), 'conflict');
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     newerRaw
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().entries[0].room,
+    w.Gregoir.store.data().entries[0].room,
     'custom_books'
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().customRooms[0].name,
+    w.Gregoir.store.data().customRooms[0].name,
     'Books'
   );
 
-  assert.strictEqual(w.Mopapa.store.recoveryCopies().length, 0);
+  assert.strictEqual(w.Gregoir.store.recoveryCopies().length, 0);
 });
 
 test('custom room deletion does not create recovery copies in read-only mode', function () {
@@ -10507,29 +10507,29 @@ test('custom room deletion does not create recovery copies in read-only mode', f
   };
 
   const w = boot({
-    'mopapa.v1': JSON.stringify(original)
+    'gregoir.v1': JSON.stringify(original)
   });
 
-  w.Mopapa.store.load();
-  w.Mopapa.customRooms.init();
-  w.Mopapa.store.setWriteMode('readonly');
+  w.Gregoir.store.load();
+  w.Gregoir.customRooms.init();
+  w.Gregoir.store.setWriteMode('readonly');
 
-  const result = w.Mopapa.customRooms.remove('custom_books');
+  const result = w.Gregoir.customRooms.remove('custom_books');
 
   assert.strictEqual(result.ok, false);
-  assert.strictEqual(w.Mopapa.store.saveError(), 'readonly');
+  assert.strictEqual(w.Gregoir.store.saveError(), 'readonly');
 
   assert.strictEqual(
-    w.Mopapa.store.data().entries[0].room,
+    w.Gregoir.store.data().entries[0].room,
     'custom_books'
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().customRooms[0].name,
+    w.Gregoir.store.data().customRooms[0].name,
     'Books'
   );
 
-  assert.strictEqual(w.Mopapa.store.recoveryCopies().length, 0);
+  assert.strictEqual(w.Gregoir.store.recoveryCopies().length, 0);
 });
 
 test('custom room rename is cancelled when saved data changes in another tab', function() {
@@ -10547,11 +10547,11 @@ test('custom room rename is cancelled when saved data changes in another tab', f
   };
   
   const w = boot({
-    'mopapa.v1': JSON.stringify(original)
+    'gregoir.v1': JSON.stringify(original)
   });
   
-  w.Mopapa.store.load();
-  w.Mopapa.customRooms.init();
+  w.Gregoir.store.load();
+  w.Gregoir.customRooms.init();
   
   const newerRaw = JSON.stringify({
     entries: [],
@@ -10566,28 +10566,28 @@ test('custom room rename is cancelled when saved data changes in another tab', f
     }
   });
   
-  w.localStorage.setItem('mopapa.v1', newerRaw);
+  w.localStorage.setItem('gregoir.v1', newerRaw);
   
-  const result = w.Mopapa.customRooms.rename(
+  const result = w.Gregoir.customRooms.rename(
     'custom_books',
     'Library'
   );
   
   assert.strictEqual(result.ok, false);
-  assert.strictEqual(w.Mopapa.store.saveError(), 'conflict');
+  assert.strictEqual(w.Gregoir.store.saveError(), 'conflict');
   
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     newerRaw
   );
   
   assert.strictEqual(
-    w.Mopapa.store.data().customRooms[0].name,
+    w.Gregoir.store.data().customRooms[0].name,
     'Books'
   );
   
   assert.strictEqual(
-    w.Mopapa.rooms.filter(function(room) {
+    w.Gregoir.rooms.filter(function(room) {
       return room.id === 'custom_books';
     })[0].name,
     'Books'
@@ -10596,14 +10596,14 @@ test('custom room rename is cancelled when saved data changes in another tab', f
 
 test('failed custom-room creation leaves no in-memory or stored room', function () {
   const w = boot(stored());
-  w.Mopapa.store.load();
-  w.Mopapa.customRooms.init();
+  w.Gregoir.store.load();
+  w.Gregoir.customRooms.init();
   w.localStorage.failWrites = true;
-  const result = w.Mopapa.customRooms.add('Bookshelf', 'book');
+  const result = w.Gregoir.customRooms.add('Bookshelf', 'book');
   assert.strictEqual(result.ok, false);
-  assert.strictEqual(w.Mopapa.store.data().customRooms.length, 0);
-  assert.strictEqual(w.Mopapa.rooms.some(function (room) { return room.name === 'Bookshelf'; }), false);
-  assert.strictEqual(JSON.parse(w.localStorage._['mopapa.v1']).customRooms.length, 0);
+  assert.strictEqual(w.Gregoir.store.data().customRooms.length, 0);
+  assert.strictEqual(w.Gregoir.rooms.some(function (room) { return room.name === 'Bookshelf'; }), false);
+  assert.strictEqual(JSON.parse(w.localStorage._['gregoir.v1']).customRooms.length, 0);
 });
 
 test('backup interface supports export and restore without claiming a backup timestamp', function () {
@@ -10617,11 +10617,11 @@ test('backup interface supports export and restore without claiming a backup tim
 
   assert.ok(main.includes('M.store.exportJSON()'));
   assert.ok(main.includes('M.store.importJSON(file'));
-  assert.ok(main.includes('Restoring this backup will replace all Mopapa data'));
+  assert.ok(main.includes('Restoring this backup will replace all Gregoir data'));
   assert.ok(main.includes('The existing saved data has been kept.'));
   assert.ok(main.includes('Backup restored successfully.'));
   assert.ok(main.includes('file.size > 5 * 1024 * 1024'));
-  assert.ok(!main.includes('mopapa.lastBackup'));
+  assert.ok(!main.includes('gregoir.lastBackup'));
   assert.ok(main.includes("Download started. I can't confirm the file was saved."));
 });
 
@@ -10630,7 +10630,7 @@ test('restore imports entries, room-learning data and Ask learning data', functi
     { id: 'old', text: 'Existing entry', room: 'notes' }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   const backup = {
     entries: [
@@ -10653,24 +10653,24 @@ test('restore imports entries, room-learning data and Ask learning data', functi
 
   let result = null;
 
-  w.Mopapa.store.importJSON(
+  w.Gregoir.store.importJSON(
     { size: 100, content: JSON.stringify(backup) },
     function (ok) { result = ok; }
   );
 
   assert.strictEqual(result, true);
-  assert.strictEqual(w.Mopapa.store.data().entries.length, 1);
-  assert.strictEqual(w.Mopapa.store.data().entries[0].id, 'restored');
-  assert.strictEqual(w.Mopapa.store.data().learned.example, 2);
-  assert.strictEqual(w.Mopapa.store.data().customRooms.length, 1);
-  assert.strictEqual(w.Mopapa.store.data().ask.aliases[0][0], 'gp');
+  assert.strictEqual(w.Gregoir.store.data().entries.length, 1);
+  assert.strictEqual(w.Gregoir.store.data().entries[0].id, 'restored');
+  assert.strictEqual(w.Gregoir.store.data().learned.example, 2);
+  assert.strictEqual(w.Gregoir.store.data().customRooms.length, 1);
+  assert.strictEqual(w.Gregoir.store.data().ask.aliases[0][0], 'gp');
   assert.strictEqual(
-    w.Mopapa.store.data().ask.boosts['gp doctor'].restored,
+    w.Gregoir.store.data().ask.boosts['gp doctor'].restored,
     2
   );
-  assert.strictEqual(w.Mopapa.store.data().ask.unanswered.length, 1);
+  assert.strictEqual(w.Gregoir.store.data().ask.unanswered.length, 1);
 
-  const saved = JSON.parse(w.localStorage._['mopapa.v1']);
+  const saved = JSON.parse(w.localStorage._['gregoir.v1']);
   assert.strictEqual(saved.entries[0].id, 'restored');
 });
 
@@ -10679,15 +10679,15 @@ test('restore preserves the exact existing record before replacing it', function
     { id: 'existing', text: 'Existing memory', room: 'notes' }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const before = w.localStorage.getItem('mopapa.v1');
+  const before = w.localStorage.getItem('gregoir.v1');
 
   installSuccessfulFileReader(w);
 
   let result = null;
 
-  w.Mopapa.store.importJSON(
+  w.Gregoir.store.importJSON(
     {
       size: 100,
       content: JSON.stringify({
@@ -10701,7 +10701,7 @@ test('restore preserves the exact existing record before replacing it', function
 
   assert.strictEqual(result, true);
 
-  const copies = w.Mopapa.store.recoveryCopies();
+  const copies = w.Gregoir.store.recoveryCopies();
 
   assert.strictEqual(copies.length, 1);
   assert.strictEqual(
@@ -10709,7 +10709,7 @@ test('restore preserves the exact existing record before replacing it', function
     before
   );
   assert.strictEqual(
-    w.Mopapa.store.data().entries[0].id,
+    w.Gregoir.store.data().entries[0].id,
     'restored'
   );
 });
@@ -10719,9 +10719,9 @@ test('restore is cancelled when the current record changes during file reading',
     { id: 'existing', text: 'Existing memory', room: 'notes' }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const before = w.localStorage.getItem('mopapa.v1');
+  const before = w.localStorage.getItem('gregoir.v1');
   const externalChange = JSON.stringify({
     entries: [
       { id: 'external', text: 'Newer external memory', room: 'notes' }
@@ -10730,7 +10730,7 @@ test('restore is cancelled when the current record changes during file reading',
 
   w.FileReader = function () {
     this.readAsText = function (file) {
-      w.localStorage._['mopapa.v1'] = externalChange;
+      w.localStorage._['gregoir.v1'] = externalChange;
       this.result = file.content;
       this.onload();
     };
@@ -10738,7 +10738,7 @@ test('restore is cancelled when the current record changes during file reading',
 
   let result = null;
 
-  w.Mopapa.store.importJSON(
+  w.Gregoir.store.importJSON(
     {
       size: 100,
       content: JSON.stringify({
@@ -10751,16 +10751,16 @@ test('restore is cancelled when the current record changes during file reading',
   );
 
   assert.strictEqual(result, false);
-  assert.strictEqual(w.Mopapa.store.saveError(), 'conflict');
+  assert.strictEqual(w.Gregoir.store.saveError(), 'conflict');
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     externalChange
   );
   assert.strictEqual(
-    w.Mopapa.store.data().entries[0].id,
+    w.Gregoir.store.data().entries[0].id,
     'existing'
   );
-  assert.strictEqual(w.Mopapa.store.recoveryCopies().length, 0);
+  assert.strictEqual(w.Gregoir.store.recoveryCopies().length, 0);
   assert.notStrictEqual(before, externalChange);
 });
 
@@ -10769,9 +10769,9 @@ test('restore is cancelled when the existing record cannot be preserved', functi
     { id: 'existing', text: 'Existing memory', room: 'notes' }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const before = w.localStorage.getItem('mopapa.v1');
+  const before = w.localStorage.getItem('gregoir.v1');
 
   installSuccessfulFileReader(w);
 
@@ -10779,7 +10779,7 @@ test('restore is cancelled when the existing record cannot be preserved', functi
 
   let result = null;
 
-  w.Mopapa.store.importJSON(
+  w.Gregoir.store.importJSON(
     {
       size: 100,
       content: JSON.stringify({
@@ -10792,13 +10792,13 @@ test('restore is cancelled when the existing record cannot be preserved', functi
   );
 
   assert.strictEqual(result, false);
-  assert.strictEqual(w.Mopapa.store.saveError(), 'recovery');
-  assert.strictEqual(w.localStorage._['mopapa.v1'], before);
+  assert.strictEqual(w.Gregoir.store.saveError(), 'recovery');
+  assert.strictEqual(w.localStorage._['gregoir.v1'], before);
   assert.strictEqual(
-    w.Mopapa.store.data().entries[0].id,
+    w.Gregoir.store.data().entries[0].id,
     'existing'
   );  
-  assert.strictEqual(w.Mopapa.store.recoveryCopies().length, 0);
+  assert.strictEqual(w.Gregoir.store.recoveryCopies().length, 0);
 });
 
 test('restore is rejected when existing storage cannot be read', function () {
@@ -10806,13 +10806,13 @@ test('restore is rejected when existing storage cannot be read', function () {
     { id: 'existing', text: 'Existing memory', room: 'notes' }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const before = w.localStorage._['mopapa.v1'];
+  const before = w.localStorage._['gregoir.v1'];
   const originalGetItem = w.localStorage.getItem;
 
   w.localStorage.getItem = function (key) {
-    if (key === 'mopapa.v1') {
+    if (key === 'gregoir.v1') {
       throw new Error('simulated storage read failure');
     }
 
@@ -10823,7 +10823,7 @@ test('restore is rejected when existing storage cannot be read', function () {
 
   let result = null;
 
-  w.Mopapa.store.importJSON(
+  w.Gregoir.store.importJSON(
     {
       size: 100,
       content: JSON.stringify({
@@ -10838,21 +10838,21 @@ test('restore is rejected when existing storage cannot be read', function () {
   );
 
   assert.strictEqual(result, false);
-  assert.strictEqual(w.Mopapa.store.saveError(), 'storage');
-  assert.strictEqual(w.localStorage._['mopapa.v1'], before);
-  assert.strictEqual(w.Mopapa.store.data().entries[0].id, 'existing');
+  assert.strictEqual(w.Gregoir.store.saveError(), 'storage');
+  assert.strictEqual(w.localStorage._['gregoir.v1'], before);
+  assert.strictEqual(w.Gregoir.store.data().entries[0].id, 'existing');
 });
 
 test('restore succeeds when no existing primary record is present', function () {
   const w = boot({});
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   installSuccessfulFileReader(w);
 
   let result = null;
 
-  w.Mopapa.store.importJSON(
+  w.Gregoir.store.importJSON(
     {
       size: 100,
       content: JSON.stringify({
@@ -10867,13 +10867,13 @@ test('restore succeeds when no existing primary record is present', function () 
   );
 
   assert.strictEqual(result, true);
-  assert.strictEqual(w.Mopapa.store.data().entries.length, 1);
-  assert.strictEqual(w.Mopapa.store.data().entries[0].id, 'first-entry');
+  assert.strictEqual(w.Gregoir.store.data().entries.length, 1);
+  assert.strictEqual(w.Gregoir.store.data().entries[0].id, 'first-entry');
 
-  const saved = JSON.parse(w.localStorage._['mopapa.v1']);
+  const saved = JSON.parse(w.localStorage._['gregoir.v1']);
 
   assert.strictEqual(saved.entries[0].id, 'first-entry');
-  assert.strictEqual(w.Mopapa.store.recoveryCopies().length, 0);
+  assert.strictEqual(w.Gregoir.store.recoveryCopies().length, 0);
 });
 
 test('read-only restore is rejected before creating a recovery copy', function () {
@@ -10881,22 +10881,22 @@ test('read-only restore is rejected before creating a recovery copy', function (
     { id: 'keep', text: 'Keep this entry', room: 'notes' }
   ]));
 
-  w.Mopapa.store.setWriteMode('readonly');
-  w.Mopapa.store.load();
+  w.Gregoir.store.setWriteMode('readonly');
+  w.Gregoir.store.load();
 
-  const before = w.localStorage._['mopapa.v1'];
+  const before = w.localStorage._['gregoir.v1'];
 
   let result = null;
 
-  w.Mopapa.store.importJSON(
+  w.Gregoir.store.importJSON(
     { size: 20 },
     function (ok) { result = ok; }
   );
 
   assert.strictEqual(result, false);
-  assert.strictEqual(w.Mopapa.store.saveError(), 'readonly');
-  assert.strictEqual(w.localStorage._['mopapa.v1'], before);
-  assert.strictEqual(w.Mopapa.store.recoveryCopies().length, 0);
+  assert.strictEqual(w.Gregoir.store.saveError(), 'readonly');
+  assert.strictEqual(w.localStorage._['gregoir.v1'], before);
+  assert.strictEqual(w.Gregoir.store.recoveryCopies().length, 0);
 });
 
 test('restore is cancelled if tab becomes read-only while file is being read', function () {
@@ -10904,9 +10904,9 @@ test('restore is cancelled if tab becomes read-only while file is being read', f
     { id: 'keep', text: 'Keep this entry', room: 'notes' }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const before = w.localStorage._['mopapa.v1'];
+  const before = w.localStorage._['gregoir.v1'];
 
   let reader = null;
   let result = null;
@@ -10917,14 +10917,14 @@ test('restore is cancelled if tab becomes read-only while file is being read', f
     this.readAsText = function () {};
   };
 
-  w.Mopapa.store.importJSON(
+  w.Gregoir.store.importJSON(
     { size: 20 },
     function (ok) { result = ok; }
   );
 
   assert.ok(reader);
 
-  w.Mopapa.store.setWriteMode('readonly');
+  w.Gregoir.store.setWriteMode('readonly');
 
   reader.result = JSON.stringify({
     entries: [
@@ -10935,10 +10935,10 @@ test('restore is cancelled if tab becomes read-only while file is being read', f
   reader.onload();
 
   assert.strictEqual(result, false);
-  assert.strictEqual(w.Mopapa.store.saveError(), 'readonly');
-  assert.strictEqual(w.localStorage._['mopapa.v1'], before);
-  assert.strictEqual(w.Mopapa.store.recoveryCopies().length, 0);
-  assert.strictEqual(w.Mopapa.store.data().entries[0].id, 'keep');
+  assert.strictEqual(w.Gregoir.store.saveError(), 'readonly');
+  assert.strictEqual(w.localStorage._['gregoir.v1'], before);
+  assert.strictEqual(w.Gregoir.store.recoveryCopies().length, 0);
+  assert.strictEqual(w.Gregoir.store.data().entries[0].id, 'keep');
 });
 
 test('restore rejects malformed JSON without changing existing data', function () {
@@ -10946,9 +10946,9 @@ test('restore rejects malformed JSON without changing existing data', function (
     { id: 'keep', text: 'Keep this entry', room: 'notes' }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const before = w.localStorage._['mopapa.v1'];
+  const before = w.localStorage._['gregoir.v1'];
 
   w.FileReader = function () {
     this.readAsText = function () {
@@ -10959,14 +10959,14 @@ test('restore rejects malformed JSON without changing existing data', function (
 
   let result = null;
 
-  w.Mopapa.store.importJSON(
+  w.Gregoir.store.importJSON(
     { size: 20 },
     function (ok) { result = ok; }
   );
 
   assert.strictEqual(result, false);
-  assert.strictEqual(w.Mopapa.store.data().entries[0].id, 'keep');
-  assert.strictEqual(w.localStorage._['mopapa.v1'], before);
+  assert.strictEqual(w.Gregoir.store.data().entries[0].id, 'keep');
+  assert.strictEqual(w.localStorage._['gregoir.v1'], before);
 });
 
 test('new restore attempts clear stale storage errors before reading', function () {
@@ -10974,11 +10974,11 @@ test('new restore attempts clear stale storage errors before reading', function 
     { id: 'keep', text: 'Keep this entry', room: 'notes' }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   w.localStorage.failWrites = true;
-  assert.strictEqual(w.Mopapa.store.save(), false);
-  assert.strictEqual(w.Mopapa.store.saveError(), 'storage');
+  assert.strictEqual(w.Gregoir.store.save(), false);
+  assert.strictEqual(w.Gregoir.store.saveError(), 'storage');
 
   w.localStorage.failWrites = false;
 
@@ -10991,24 +10991,24 @@ test('new restore attempts clear stale storage errors before reading', function 
 
   let result = null;
 
-  w.Mopapa.store.importJSON(
+  w.Gregoir.store.importJSON(
     { size: 20 },
     function (ok) { result = ok; }
   );
 
   assert.strictEqual(result, false);
-  assert.strictEqual(w.Mopapa.store.saveError(), null);
-  assert.strictEqual(w.Mopapa.store.data().entries[0].id, 'keep');
+  assert.strictEqual(w.Gregoir.store.saveError(), null);
+  assert.strictEqual(w.Gregoir.store.data().entries[0].id, 'keep');
 });
 
 test('new restore attempts clear stale errors when file reading fails', function () {
   const w = boot(stored());
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   w.localStorage.failWrites = true;
-  assert.strictEqual(w.Mopapa.store.save(), false);
-  assert.strictEqual(w.Mopapa.store.saveError(), 'storage');
+  assert.strictEqual(w.Gregoir.store.save(), false);
+  assert.strictEqual(w.Gregoir.store.saveError(), 'storage');
 
   w.localStorage.failWrites = false;
 
@@ -11020,13 +11020,13 @@ test('new restore attempts clear stale errors when file reading fails', function
 
   let result = null;
 
-  w.Mopapa.store.importJSON(
+  w.Gregoir.store.importJSON(
     { size: 20 },
     function (ok) { result = ok; }
   );
 
   assert.strictEqual(result, false);
-  assert.strictEqual(w.Mopapa.store.saveError(), null);
+  assert.strictEqual(w.Gregoir.store.saveError(), null);
 });
 
 test('restore rejects malformed optional entry fields without changing existing data', function () {
@@ -11061,14 +11061,14 @@ test('restore rejects malformed optional entry fields without changing existing 
       { id: 'keep', text: 'Keep this entry', room: 'notes' }
     ]));
 
-    w.Mopapa.store.load();
-    const before = w.localStorage._['mopapa.v1'];
+    w.Gregoir.store.load();
+    const before = w.localStorage._['gregoir.v1'];
 
     installSuccessfulFileReader(w);
 
     let result = null;
 
-    w.Mopapa.store.importJSON(
+    w.Gregoir.store.importJSON(
       {
         size: 100,
         content: JSON.stringify({ entries: [entry] })
@@ -11080,12 +11080,12 @@ test('restore rejects malformed optional entry fields without changing existing 
 
     assert.strictEqual(result, false, entry.id);
     assert.strictEqual(
-      w.Mopapa.store.data().entries[0].id,
+      w.Gregoir.store.data().entries[0].id,
       'keep',
       entry.id
     );
     assert.strictEqual(
-      w.localStorage._['mopapa.v1'],
+      w.localStorage._['gregoir.v1'],
       before,
       entry.id
     );
@@ -11095,13 +11095,13 @@ test('restore rejects malformed optional entry fields without changing existing 
 test('restore continues to accept older entries without optional fields', function () {
   const w = boot(stored());
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   installSuccessfulFileReader(w);
 
   let result = null;
 
-  w.Mopapa.store.importJSON(
+  w.Gregoir.store.importJSON(
     {
       size: 100,
       content: JSON.stringify({
@@ -11121,7 +11121,7 @@ test('restore continues to accept older entries without optional fields', functi
 
   assert.strictEqual(result, true);
   assert.strictEqual(
-    w.Mopapa.store.data().entries[0].id,
+    w.Gregoir.store.data().entries[0].id,
     'legacy-entry'
   );
 });
@@ -11129,13 +11129,13 @@ test('restore continues to accept older entries without optional fields', functi
 test('restore migrates legacy pound-string amounts before validation', function () {
   const w = boot(stored());
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   installSuccessfulFileReader(w);
 
   let result = null;
 
-  w.Mopapa.store.importJSON(
+  w.Gregoir.store.importJSON(
     {
       size: 300,
       content: JSON.stringify({
@@ -11161,13 +11161,13 @@ test('restore migrates legacy pound-string amounts before validation', function 
 
   assert.strictEqual(result, true);
 
-  const entry = w.Mopapa.store.data().entries[0];
+  const entry = w.Gregoir.store.data().entries[0];
 
   assert.strictEqual(entry.id, 'legacy-import');
   assert.strictEqual(entry.amount, 1200.5);
   assert.strictEqual(entry.text, 'Boiler repair £1,200.50');
 
-  const saved = JSON.parse(w.localStorage._['mopapa.v1']);
+  const saved = JSON.parse(w.localStorage._['gregoir.v1']);
 
   assert.strictEqual(saved.entries[0].amount, 1200.5);
 });
@@ -11176,7 +11176,7 @@ test('restore migrates legacy pound-string amounts before validation', function 
 test('restore accepts every supported entry field with valid values', function () {
   const w = boot(stored());
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   installSuccessfulFileReader(w);
 
@@ -11204,7 +11204,7 @@ test('restore accepts every supported entry field with valid values', function (
     }
   };
 
-  w.Mopapa.store.importJSON(
+  w.Gregoir.store.importJSON(
     {
       size: 500,
       content: JSON.stringify({
@@ -11218,7 +11218,7 @@ test('restore accepts every supported entry field with valid values', function (
 
   assert.strictEqual(result, true);
 
-  const restored = w.Mopapa.store.data().entries[0];
+  const restored = w.Gregoir.store.data().entries[0];
 
   assert.strictEqual(restored.id, entry.id);
   assert.strictEqual(restored.text, entry.text);
@@ -11251,7 +11251,7 @@ test('restore accepts every supported entry field with valid values', function (
   assert.strictEqual(restored.fact.value, 'in the kitchen drawer');
   assert.strictEqual(restored.fact.plural, false);
 
-  const saved = JSON.parse(w.localStorage._['mopapa.v1']);
+  const saved = JSON.parse(w.localStorage._['gregoir.v1']);
 
   assert.strictEqual(saved.entries.length, 1);
   assert.strictEqual(saved.entries[0].when, entry.when);
@@ -11290,15 +11290,15 @@ test('restore rejects malformed custom rooms without changing existing data', fu
       }
     ]));
 
-    w.Mopapa.store.load();
+    w.Gregoir.store.load();
 
-    const before = w.localStorage.getItem('mopapa.v1');
+    const before = w.localStorage.getItem('gregoir.v1');
 
     installSuccessfulFileReader(w);
 
     let result = null;
 
-    w.Mopapa.store.importJSON(
+    w.Gregoir.store.importJSON(
       {
         size: 300,
         content: JSON.stringify({
@@ -11320,12 +11320,12 @@ test('restore rejects malformed custom rooms without changing existing data', fu
     assert.strictEqual(result, false, 'Invalid case ' + index);
 
     assert.strictEqual(
-      w.Mopapa.store.data().entries[0].id,
+      w.Gregoir.store.data().entries[0].id,
       'keep'
     );
 
     assert.strictEqual(
-      w.localStorage.getItem('mopapa.v1'),
+      w.localStorage.getItem('gregoir.v1'),
       before
     );
   });
@@ -11350,15 +11350,15 @@ test('restore rejects more than ten custom rooms without changing existing data'
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const before = w.localStorage.getItem('mopapa.v1');
+  const before = w.localStorage.getItem('gregoir.v1');
 
   installSuccessfulFileReader(w);
 
   let result = null;
 
-  w.Mopapa.store.importJSON(
+  w.Gregoir.store.importJSON(
     {
       size: 300,
       content: JSON.stringify({
@@ -11374,12 +11374,12 @@ test('restore rejects more than ten custom rooms without changing existing data'
   assert.strictEqual(result, false);
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     before
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().entries[0].id,
+    w.Gregoir.store.data().entries[0].id,
     'keep'
   );
 });
@@ -11387,13 +11387,13 @@ test('restore rejects more than ten custom rooms without changing existing data'
 test('restore normalises legacy custom-room icons', function () {
   const w = boot(stored());
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   installSuccessfulFileReader(w);
 
   let result = null;
 
-  w.Mopapa.store.importJSON(
+  w.Gregoir.store.importJSON(
     {
       size: 300,
       content: JSON.stringify({
@@ -11414,7 +11414,7 @@ test('restore normalises legacy custom-room icons', function () {
 
   assert.strictEqual(result, true);
 
-  const room = w.Mopapa.store.data().customRooms[0];
+  const room = w.Gregoir.store.data().customRooms[0];
 
   assert.strictEqual(room.name, 'Reading Room');
   assert.strictEqual(room.icon, 'book');
@@ -11424,13 +11424,13 @@ test('restore normalises legacy custom-room icons', function () {
 test('restore accepts older backups without a customRooms field', function () {
   const w = boot(stored());
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   installSuccessfulFileReader(w);
 
   let result = null;
 
-  w.Mopapa.store.importJSON(
+  w.Gregoir.store.importJSON(
     {
       size: 100,
       content: JSON.stringify({
@@ -11451,12 +11451,12 @@ test('restore accepts older backups without a customRooms field', function () {
   assert.strictEqual(result, true);
 
   assert.strictEqual(
-    w.Mopapa.store.data().entries[0].id,
+    w.Gregoir.store.data().entries[0].id,
     'older-backup'
   );
 
   assert.deepStrictEqual(
-    Array.from(w.Mopapa.store.data().customRooms),
+    Array.from(w.Gregoir.store.data().customRooms),
     []
   );
 });
@@ -11464,13 +11464,13 @@ test('restore accepts older backups without a customRooms field', function () {
 test('restore rejects custom rooms that duplicate after whitespace normalisation', function () {
   const w = boot(stored());
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   installSuccessfulFileReader(w);
 
   let result = null;
 
-  w.Mopapa.store.importJSON(
+  w.Gregoir.store.importJSON(
     {
       size: 300,
       content: JSON.stringify({
@@ -11496,7 +11496,7 @@ test('restore rejects custom rooms that duplicate after whitespace normalisation
 
   assert.strictEqual(result, false);
   assert.strictEqual(
-    w.Mopapa.store.data().customRooms.length,
+    w.Gregoir.store.data().customRooms.length,
     0
   );
 });
@@ -11510,13 +11510,13 @@ test('failed custom-room restore preserves existing custom rooms', function () {
 
   const w = boot(stored());
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  w.Mopapa.store.data().customRooms = [existingRoom];
+  w.Gregoir.store.data().customRooms = [existingRoom];
 
-  assert.strictEqual(w.Mopapa.store.save(), true);
+  assert.strictEqual(w.Gregoir.store.save(), true);
 
-  const before = w.localStorage.getItem('mopapa.v1');
+  const before = w.localStorage.getItem('gregoir.v1');
 
   w.FileReader = function () {
     this.readAsText = function (file) {
@@ -11527,7 +11527,7 @@ test('failed custom-room restore preserves existing custom rooms', function () {
 
   let result = null;
 
-  w.Mopapa.store.importJSON(
+  w.Gregoir.store.importJSON(
     {
       size: 300,
       content: JSON.stringify({
@@ -11549,12 +11549,12 @@ test('failed custom-room restore preserves existing custom rooms', function () {
   assert.strictEqual(result, false);
 
   assert.strictEqual(
-    w.Mopapa.store.data().customRooms[0].id,
+    w.Gregoir.store.data().customRooms[0].id,
     'custom_existing'
   );
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     before
   );
 });
@@ -11577,14 +11577,14 @@ test('restore rejects malformed top-level data without changing existing data', 
     ]);
 
     const w = boot(initial);
-    w.Mopapa.store.load();
+    w.Gregoir.store.load();
 
     installSuccessfulFileReader(w);
 
-    const before = w.localStorage.getItem('mopapa.v1');
+    const before = w.localStorage.getItem('gregoir.v1');
     let result = null;
 
-    w.Mopapa.store.importJSON(
+    w.Gregoir.store.importJSON(
       {
         size: 300,
         content: JSON.stringify(backup)
@@ -11596,11 +11596,11 @@ test('restore rejects malformed top-level data without changing existing data', 
 
     assert.strictEqual(result, false);
     assert.strictEqual(
-      w.localStorage.getItem('mopapa.v1'),
+      w.localStorage.getItem('gregoir.v1'),
       before
     );
     assert.strictEqual(
-      w.Mopapa.store.data().entries[0].id,
+      w.Gregoir.store.data().entries[0].id,
       'keep-me'
     );
   });
@@ -11626,34 +11626,34 @@ test('restore rejects malformed entry records without changing existing data', f
       { id: 'keep', text: 'Keep this entry', room: 'notes' }
     ]));
 
-    w.Mopapa.store.load();
-    const before = w.localStorage._['mopapa.v1'];
+    w.Gregoir.store.load();
+    const before = w.localStorage._['gregoir.v1'];
 
     installSuccessfulFileReader(w);
 
     let result = null;
 
-    w.Mopapa.store.importJSON(
+    w.Gregoir.store.importJSON(
       { size: 100, content: JSON.stringify({ entries: entries }) },
       function (ok) { result = ok; }
     );
 
     assert.strictEqual(result, false);
-    assert.strictEqual(w.Mopapa.store.data().entries[0].id, 'keep');
-    assert.strictEqual(w.localStorage._['mopapa.v1'], before);
+    assert.strictEqual(w.Gregoir.store.data().entries[0].id, 'keep');
+    assert.strictEqual(w.localStorage._['gregoir.v1'], before);
   });
 });
 
 test('restore handles prototype-like entry IDs safely', function () {
   const w = boot(stored());
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   installSuccessfulFileReader(w);
 
   let result = null;
 
-  w.Mopapa.store.importJSON(
+  w.Gregoir.store.importJSON(
     {
       size: 100,
       content: JSON.stringify({
@@ -11667,7 +11667,7 @@ test('restore handles prototype-like entry IDs safely', function () {
   );
 
   assert.strictEqual(result, true);
-  assert.strictEqual(w.Mopapa.store.data().entries.length, 2);
+  assert.strictEqual(w.Gregoir.store.data().entries.length, 2);
 });
 
 test('restore rejects entries exceeding the 1000-character text limit', function () {
@@ -11675,14 +11675,14 @@ test('restore rejects entries exceeding the 1000-character text limit', function
     { id: 'keep', text: 'Keep this entry', room: 'notes' }
   ]));
 
-  w.Mopapa.store.load();
-  const before = w.localStorage._['mopapa.v1'];
+  w.Gregoir.store.load();
+  const before = w.localStorage._['gregoir.v1'];
 
   installSuccessfulFileReader(w);
 
   let result = null;
 
-  w.Mopapa.store.importJSON(
+  w.Gregoir.store.importJSON(
     {
       size: 1200,
       content: JSON.stringify({
@@ -11695,21 +11695,21 @@ test('restore rejects entries exceeding the 1000-character text limit', function
   );
 
   assert.strictEqual(result, false);
-  assert.strictEqual(w.Mopapa.store.data().entries[0].id, 'keep');
-  assert.strictEqual(w.localStorage._['mopapa.v1'], before);
+  assert.strictEqual(w.Gregoir.store.data().entries[0].id, 'keep');
+  assert.strictEqual(w.localStorage._['gregoir.v1'], before);
 });
 
 test('restore accepts an entry containing exactly 1000 characters', function () {
   const w = boot(stored());
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   installSuccessfulFileReader(w);
 
   const text = 'x'.repeat(1000);
   let result = null;
 
-  w.Mopapa.store.importJSON(
+  w.Gregoir.store.importJSON(
     {
       size: 1200,
       content: JSON.stringify({
@@ -11722,7 +11722,7 @@ test('restore accepts an entry containing exactly 1000 characters', function () 
   );
 
   assert.strictEqual(result, true);
-  assert.strictEqual(w.Mopapa.store.data().entries[0].text.length, 1000);
+  assert.strictEqual(w.Gregoir.store.data().entries[0].text.length, 1000);
 });
 
 test('restore handles file-reading errors without changing existing data', function () {
@@ -11730,8 +11730,8 @@ test('restore handles file-reading errors without changing existing data', funct
     { id: 'keep', text: 'Keep this entry', room: 'notes' }
   ]));
 
-  w.Mopapa.store.load();
-  const before = w.localStorage._['mopapa.v1'];
+  w.Gregoir.store.load();
+  const before = w.localStorage._['gregoir.v1'];
 
   w.FileReader = function () {
     this.readAsText = function () {
@@ -11741,14 +11741,14 @@ test('restore handles file-reading errors without changing existing data', funct
 
   let result = null;
 
-  w.Mopapa.store.importJSON(
+  w.Gregoir.store.importJSON(
     { size: 50 },
     function (ok) { result = ok; }
   );
 
   assert.strictEqual(result, false);
-  assert.strictEqual(w.Mopapa.store.data().entries[0].id, 'keep');
-  assert.strictEqual(w.localStorage._['mopapa.v1'], before);
+  assert.strictEqual(w.Gregoir.store.data().entries[0].id, 'keep');
+  assert.strictEqual(w.localStorage._['gregoir.v1'], before);
 });
 
 test('restore handles FileReader construction failures', function () {
@@ -11756,8 +11756,8 @@ test('restore handles FileReader construction failures', function () {
     { id: 'keep', text: 'Keep this entry', room: 'notes' }
   ]));
 
-  w.Mopapa.store.load();
-  const before = w.localStorage._['mopapa.v1'];
+  w.Gregoir.store.load();
+  const before = w.localStorage._['gregoir.v1'];
 
   w.FileReader = function () {
     throw new Error('simulated FileReader construction failure');
@@ -11765,14 +11765,14 @@ test('restore handles FileReader construction failures', function () {
 
   let result = null;
 
-  w.Mopapa.store.importJSON(
+  w.Gregoir.store.importJSON(
     { size: 50 },
     function (ok) { result = ok; }
   );
 
   assert.strictEqual(result, false);
-  assert.strictEqual(w.Mopapa.store.data().entries[0].id, 'keep');
-  assert.strictEqual(w.localStorage._['mopapa.v1'], before);
+  assert.strictEqual(w.Gregoir.store.data().entries[0].id, 'keep');
+  assert.strictEqual(w.localStorage._['gregoir.v1'], before);
 });
 
 test('restore handles synchronous readAsText failures', function () {
@@ -11780,8 +11780,8 @@ test('restore handles synchronous readAsText failures', function () {
     { id: 'keep', text: 'Keep this entry', room: 'notes' }
   ]));
 
-  w.Mopapa.store.load();
-  const before = w.localStorage._['mopapa.v1'];
+  w.Gregoir.store.load();
+  const before = w.localStorage._['gregoir.v1'];
 
   w.FileReader = function () {
     this.readAsText = function () {
@@ -11791,20 +11791,20 @@ test('restore handles synchronous readAsText failures', function () {
 
   let result = null;
 
-  w.Mopapa.store.importJSON(
+  w.Gregoir.store.importJSON(
     { size: 50 },
     function (ok) { result = ok; }
   );
 
   assert.strictEqual(result, false);
-  assert.strictEqual(w.Mopapa.store.data().entries[0].id, 'keep');
-  assert.strictEqual(w.localStorage._['mopapa.v1'], before);
+  assert.strictEqual(w.Gregoir.store.data().entries[0].id, 'keep');
+  assert.strictEqual(w.localStorage._['gregoir.v1'], before);
 });
 
 test('restore calls its callback only once when reading fails then succeeds', function () {
   const w = boot(stored());
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   w.FileReader = function () {
     this.readAsText = function (file) {
@@ -11816,7 +11816,7 @@ test('restore calls its callback only once when reading fails then succeeds', fu
 
   const results = [];
 
-  w.Mopapa.store.importJSON(
+  w.Gregoir.store.importJSON(
     {
       size: 50,
       content: JSON.stringify({
@@ -11829,13 +11829,13 @@ test('restore calls its callback only once when reading fails then succeeds', fu
   );
 
   assert.deepStrictEqual(results, [false]);
-  assert.strictEqual(w.Mopapa.store.data().entries.length, 0);
+  assert.strictEqual(w.Gregoir.store.data().entries.length, 0);
 });
 
 test('restore calls its callback only once when reading succeeds then throws', function () {
   const w = boot(stored());
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   w.FileReader = function () {
     this.readAsText = function (file) {
@@ -11847,7 +11847,7 @@ test('restore calls its callback only once when reading succeeds then throws', f
 
   const results = [];
 
-  w.Mopapa.store.importJSON(
+  w.Gregoir.store.importJSON(
     {
       size: 50,
       content: JSON.stringify({
@@ -11860,13 +11860,13 @@ test('restore calls its callback only once when reading succeeds then throws', f
   );
 
   assert.deepStrictEqual(results, [true]);
-  assert.strictEqual(w.Mopapa.store.data().entries[0].id, 'loaded');
+  assert.strictEqual(w.Gregoir.store.data().entries[0].id, 'loaded');
 });
 
 test('restore ignores repeated load events after the first successful import', function () {
   const w = boot(stored());
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   w.FileReader = function () {
     this.readAsText = function (file) {
@@ -11883,7 +11883,7 @@ test('restore ignores repeated load events after the first successful import', f
 
   const results = [];
 
-  w.Mopapa.store.importJSON(
+  w.Gregoir.store.importJSON(
     {
       size: 50,
       content: JSON.stringify({
@@ -11896,7 +11896,7 @@ test('restore ignores repeated load events after the first successful import', f
   );
 
   assert.deepStrictEqual(results, [true]);
-  assert.strictEqual(w.Mopapa.store.data().entries[0].id, 'first');
+  assert.strictEqual(w.Gregoir.store.data().entries[0].id, 'first');
 });
 
 test('restore accepts a valid empty backup', function () {
@@ -11904,13 +11904,13 @@ test('restore accepts a valid empty backup', function () {
     { id: 'old', text: 'Old entry', room: 'notes' }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   installSuccessfulFileReader(w);
 
   let result = null;
 
-  w.Mopapa.store.importJSON(
+  w.Gregoir.store.importJSON(
     {
       size: 20,
       content: JSON.stringify({
@@ -11924,22 +11924,22 @@ test('restore accepts a valid empty backup', function () {
   );
 
   assert.strictEqual(result, true);
-  assert.strictEqual(w.Mopapa.store.data().entries.length, 0);
+  assert.strictEqual(w.Gregoir.store.data().entries.length, 0);
 
-  const saved = JSON.parse(w.localStorage._['mopapa.v1']);
+  const saved = JSON.parse(w.localStorage._['gregoir.v1']);
   assert.deepStrictEqual(saved.entries, []);
 });
 
 test('restore reloads valid custom rooms into the active room list', function () {
   const w = boot(stored());
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   installSuccessfulFileReader(w);
 
   let result = null;
 
-  w.Mopapa.store.importJSON(
+  w.Gregoir.store.importJSON(
     {
       size: 100,
       content: JSON.stringify({
@@ -11956,9 +11956,9 @@ test('restore reloads valid custom rooms into the active room list', function ()
 
   assert.strictEqual(result, true);
 
-  w.Mopapa.customRooms.reload();
+  w.Gregoir.customRooms.reload();
 
-  const room = w.Mopapa.rooms.find(function (item) {
+  const room = w.Gregoir.rooms.find(function (item) {
     return item.id === 'custom_books';
   });
 
@@ -11969,7 +11969,7 @@ test('restore reloads valid custom rooms into the active room list', function ()
 
 test('custom room reload ignores malformed saved room records', function () {
   const w = boot({
-    'mopapa.v1': JSON.stringify({
+    'gregoir.v1': JSON.stringify({
       entries: [],
       learned: {},
       customRooms: [
@@ -11983,18 +11983,18 @@ test('custom room reload ignores malformed saved room records', function () {
     })
   });
 
-  w.Mopapa.store.load();
-  w.Mopapa.customRooms.reload();
+  w.Gregoir.store.load();
+  w.Gregoir.customRooms.reload();
 
   assert.strictEqual(
-    w.Mopapa.rooms.some(function (room) {
+    w.Gregoir.rooms.some(function (room) {
       return room.id === 'custom_valid';
     }),
     true
   );
 
   assert.strictEqual(
-    w.Mopapa.rooms.some(function (room) {
+    w.Gregoir.rooms.some(function (room) {
       return room.id === 'custom_badicon' || room.id === 'wrong-prefix';
     }),
     false
@@ -12009,15 +12009,15 @@ test('entries referencing missing custom rooms are recovered into notes', functi
     created: new Date().toISOString()
   }]));
 
-  w.Mopapa.store.load();
-  w.Mopapa.customRooms.init();
+  w.Gregoir.store.load();
+  w.Gregoir.customRooms.init();
 
-  const entry = w.Mopapa.store.data().entries[0];
+  const entry = w.Gregoir.store.data().entries[0];
 
   assert.strictEqual(entry.room, 'notes');
-  assert.strictEqual(w.Mopapa.entries.byRoom('notes').length, 1);
+  assert.strictEqual(w.Gregoir.entries.byRoom('notes').length, 1);
 
-  const copies = w.Mopapa.store.recoveryCopies();
+  const copies = w.Gregoir.store.recoveryCopies();
 
   assert.strictEqual(copies.length, 1);
   assert.strictEqual(copies[0].kind, 'recovery');
@@ -12032,7 +12032,7 @@ test('entries referencing missing custom rooms are recovered into notes', functi
   );
 
   const saved = JSON.parse(
-    w.localStorage.getItem('mopapa.v1')
+    w.localStorage.getItem('gregoir.v1')
   );
 
   assert.strictEqual(saved.entries[0].room, 'notes');
@@ -12045,7 +12045,7 @@ test('orphan-room repair is cancelled when saved data changes before preservatio
     room: 'custom_missing'
   }]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   const changedRaw = JSON.stringify({
     entries: [{
@@ -12062,32 +12062,32 @@ test('orphan-room repair is cancelled when saved data changes before preservatio
     }
   });
 
-  w.localStorage.setItem('mopapa.v1', changedRaw);
+  w.localStorage.setItem('gregoir.v1', changedRaw);
 
-  w.Mopapa.customRooms.init();
+  w.Gregoir.customRooms.init();
 
   assert.strictEqual(
-    w.Mopapa.store.data().entries[0].room,
+    w.Gregoir.store.data().entries[0].room,
     'custom_missing'
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().roomRepairSaveFailed,
+    w.Gregoir.store.data().roomRepairSaveFailed,
     true
   );
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     changedRaw
   );
 
   assert.strictEqual(
-    w.Mopapa.store.recoveryCopies().length,
+    w.Gregoir.store.recoveryCopies().length,
     0
   );
 
   assert.strictEqual(
-    w.Mopapa.store.saveError(),
+    w.Gregoir.store.saveError(),
     'conflict'
   );
 });
@@ -12097,14 +12097,14 @@ test('loading unversioned data upgrades it to schema version 2', function () {
     { id: 'legacy', text: 'Older saved memory', room: 'notes' }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  assert.strictEqual(w.Mopapa.store.data().schemaVersion, 2);
-  assert.strictEqual(w.Mopapa.store.data().entries.length, 1);
+  assert.strictEqual(w.Gregoir.store.data().schemaVersion, 2);
+  assert.strictEqual(w.Gregoir.store.data().entries.length, 1);
 
-  assert.strictEqual(w.Mopapa.store.save(), true);
+  assert.strictEqual(w.Gregoir.store.save(), true);
 
-  const saved = JSON.parse(w.localStorage.getItem('mopapa.v1'));
+  const saved = JSON.parse(w.localStorage.getItem('gregoir.v1'));
 
   assert.strictEqual(saved.schemaVersion, 2);
   assert.strictEqual(saved.entries[0].id, 'legacy');
@@ -12112,38 +12112,38 @@ test('loading unversioned data upgrades it to schema version 2', function () {
 
 test('loading a future schema version preserves it as corrupt recovery data', function () {
   const w = boot({
-    'mopapa.v1': JSON.stringify({
+    'gregoir.v1': JSON.stringify({
       schemaVersion: 3,
       entries: []
     })
   });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  assert.strictEqual(w.Mopapa.store.data().corrupt, true);
-  assert.strictEqual(w.Mopapa.store.data().corruptCopySaved, true);
-  assert.strictEqual(w.Mopapa.store.data().entries.length, 0);
+  assert.strictEqual(w.Gregoir.store.data().corrupt, true);
+  assert.strictEqual(w.Gregoir.store.data().corruptCopySaved, true);
+  assert.strictEqual(w.Gregoir.store.data().entries.length, 0);
 
-  assert.strictEqual(w.Mopapa.store.recoveryCopies().length, 1);
+  assert.strictEqual(w.Gregoir.store.recoveryCopies().length, 1);
 });
 
 test('loading an existing empty storage value treats it as corrupt', function () {
   const w = boot({
-    'mopapa.v1': ''
+    'gregoir.v1': ''
   });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  assert.strictEqual(w.Mopapa.store.data().corrupt, true);
-  assert.strictEqual(w.Mopapa.store.data().corruptCopySaved, true);
-  assert.strictEqual(w.Mopapa.store.data().entries.length, 0);
-  assert.strictEqual(w.Mopapa.store.recoveryCopies().length, 1);
+  assert.strictEqual(w.Gregoir.store.data().corrupt, true);
+  assert.strictEqual(w.Gregoir.store.data().corruptCopySaved, true);
+  assert.strictEqual(w.Gregoir.store.data().entries.length, 0);
+  assert.strictEqual(w.Gregoir.store.recoveryCopies().length, 1);
 
-  assert.strictEqual(w.Mopapa.store.save(), false);
-  assert.strictEqual(w.Mopapa.store.saveError(), 'corrupt');
+  assert.strictEqual(w.Gregoir.store.save(), false);
+  assert.strictEqual(w.Gregoir.store.saveError(), 'corrupt');
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     ''
   );
 });
@@ -12152,23 +12152,23 @@ test('corrupt data without a preserved copy can still be exported as original da
   const originalRaw = '{"entries":';
 
   const w = boot({
-    'mopapa.v1': originalRaw
+    'gregoir.v1': originalRaw
   });
 
   const originalSetItem = w.localStorage.setItem;
 
   w.localStorage.setItem = function (key, value) {
-    if (key.indexOf('mopapa.v1.corrupt.') === 0) {
+    if (key.indexOf('gregoir.v1.corrupt.') === 0) {
       throw new Error('simulated recovery-copy failure');
     }
 
     return originalSetItem.call(this, key, value);
   };
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  assert.strictEqual(w.Mopapa.store.data().corrupt, true);
-  assert.strictEqual(w.Mopapa.store.data().corruptCopySaved, false);
+  assert.strictEqual(w.Gregoir.store.data().corrupt, true);
+  assert.strictEqual(w.Gregoir.store.data().corruptCopySaved, false);
 
   let downloaded = null;
 
@@ -12200,32 +12200,32 @@ test('corrupt data without a preserved copy can still be exported as original da
   w.setTimeout = function () {};
 
   assert.strictEqual(
-    w.Mopapa.store.exportOriginalRecoveryCopy(),
+    w.Gregoir.store.exportOriginalRecoveryCopy(),
     true
   );
 
   assert.strictEqual(downloaded, originalRaw);
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     originalRaw
   );
 });
 
 test('normal backup refuses to export when existing storage is empty and corrupt', function () {
   const w = boot({
-    'mopapa.v1': ''
+    'gregoir.v1': ''
   });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   assert.throws(function () {
-    w.Mopapa.store.exportJSON();
+    w.Gregoir.store.exportJSON();
   }, /Saved data is unreadable/);
 
-  assert.strictEqual(w.Mopapa.store.saveError(), 'corrupt');
+  assert.strictEqual(w.Gregoir.store.saveError(), 'corrupt');
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     ''
   );
 });
@@ -12237,17 +12237,17 @@ test('store refuses to overwrite data loaded from an unsupported schema', functi
   });
 
   const w = boot({
-    'mopapa.v1': originalRaw
+    'gregoir.v1': originalRaw
   });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  assert.strictEqual(w.Mopapa.store.data().corrupt, true);
-  assert.strictEqual(w.Mopapa.store.save(), false);
-  assert.strictEqual(w.Mopapa.store.saveError(), 'corrupt');
+  assert.strictEqual(w.Gregoir.store.data().corrupt, true);
+  assert.strictEqual(w.Gregoir.store.save(), false);
+  assert.strictEqual(w.Gregoir.store.saveError(), 'corrupt');
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     originalRaw
   );
 });
@@ -12259,28 +12259,28 @@ test('store protects corrupt data even when recovery-copy creation fails', funct
   });
 
   const w = boot({
-    'mopapa.v1': originalRaw
+    'gregoir.v1': originalRaw
   });
 
   const originalSetItem = w.localStorage.setItem;
 
   w.localStorage.setItem = function (key, value) {
-    if (key.indexOf('mopapa.v1.corrupt.') === 0) {
+    if (key.indexOf('gregoir.v1.corrupt.') === 0) {
       throw new Error('simulated recovery-copy failure');
     }
 
     return originalSetItem.call(this, key, value);
   };
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  assert.strictEqual(w.Mopapa.store.data().corrupt, true);
-  assert.strictEqual(w.Mopapa.store.data().corruptCopySaved, false);
-  assert.strictEqual(w.Mopapa.store.save(), false);
-  assert.strictEqual(w.Mopapa.store.saveError(), 'corrupt');
+  assert.strictEqual(w.Gregoir.store.data().corrupt, true);
+  assert.strictEqual(w.Gregoir.store.data().corruptCopySaved, false);
+  assert.strictEqual(w.Gregoir.store.save(), false);
+  assert.strictEqual(w.Gregoir.store.saveError(), 'corrupt');
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     originalRaw
   );
 });
@@ -12292,19 +12292,19 @@ test('normal backup export refuses to export an empty replacement for corrupt da
   });
 
   const w = boot({
-    'mopapa.v1': originalRaw
+    'gregoir.v1': originalRaw
   });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   assert.throws(function () {
-    w.Mopapa.store.exportJSON();
+    w.Gregoir.store.exportJSON();
   }, /Saved data is unreadable/);
 
-  assert.strictEqual(w.Mopapa.store.saveError(), 'corrupt');
+  assert.strictEqual(w.Gregoir.store.saveError(), 'corrupt');
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     originalRaw
   );
 });
@@ -12316,16 +12316,16 @@ test('valid backup restore can replace corrupt saved data', function () {
   });
 
   const w = boot({
-    'mopapa.v1': originalRaw
+    'gregoir.v1': originalRaw
   });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   installSuccessfulFileReader(w);
 
   let result = null;
 
-  w.Mopapa.store.importJSON(
+  w.Gregoir.store.importJSON(
     {
       size: 100,
       content: JSON.stringify({
@@ -12343,11 +12343,11 @@ test('valid backup restore can replace corrupt saved data', function () {
   );
 
   assert.strictEqual(result, true);
-  assert.strictEqual(w.Mopapa.store.data().corrupt, undefined);
-  assert.strictEqual(w.Mopapa.store.data().entries.length, 1);
-  assert.strictEqual(w.Mopapa.store.data().entries[0].id, 'restored');
+  assert.strictEqual(w.Gregoir.store.data().corrupt, undefined);
+  assert.strictEqual(w.Gregoir.store.data().entries.length, 1);
+  assert.strictEqual(w.Gregoir.store.data().entries[0].id, 'restored');
 
-  const saved = JSON.parse(w.localStorage.getItem('mopapa.v1'));
+  const saved = JSON.parse(w.localStorage.getItem('gregoir.v1'));
 
   assert.strictEqual(saved.entries[0].id, 'restored');
   assert.strictEqual(saved.schemaVersion, 3);
@@ -12355,16 +12355,16 @@ test('valid backup restore can replace corrupt saved data', function () {
 
 test('loading rejects a non-numeric schema version', function () {
   const w = boot({
-    'mopapa.v1': JSON.stringify({
+    'gregoir.v1': JSON.stringify({
       schemaVersion: '1',
       entries: []
     })
   });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  assert.strictEqual(w.Mopapa.store.data().corrupt, true);
-  assert.strictEqual(w.Mopapa.store.data().corruptCopySaved, true);
+  assert.strictEqual(w.Gregoir.store.data().corrupt, true);
+  assert.strictEqual(w.Gregoir.store.data().corruptCopySaved, true);
 });
 
 test('failed orphan-room repair is reported without changing persisted data', function () {
@@ -12374,30 +12374,30 @@ test('failed orphan-room repair is reported without changing persisted data', fu
     room: 'custom_missing'
   }]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const before = w.localStorage.getItem('mopapa.v1');
+  const before = w.localStorage.getItem('gregoir.v1');
 
   w.localStorage.failWrites = true;
-  w.Mopapa.customRooms.init();
+  w.Gregoir.customRooms.init();
 
   assert.strictEqual(
-    w.Mopapa.store.data().entries[0].room,
+    w.Gregoir.store.data().entries[0].room,
     'custom_missing'
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().roomRepairSaveFailed,
+    w.Gregoir.store.data().roomRepairSaveFailed,
     true
   );
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     before
   );
 
   assert.strictEqual(
-    w.Mopapa.store.recoveryCopies().length,
+    w.Gregoir.store.recoveryCopies().length,
     0
   );  
 });
@@ -12409,36 +12409,36 @@ test('failed orphan-room repair can be retried without losing the original assig
     room: 'custom_missing'
   }]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   w.localStorage.failWrites = true;
-  w.Mopapa.customRooms.init();
+  w.Gregoir.customRooms.init();
 
   assert.strictEqual(
-    w.Mopapa.store.data().entries[0].room,
+    w.Gregoir.store.data().entries[0].room,
     'custom_missing'
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().roomRepairSaveFailed,
+    w.Gregoir.store.data().roomRepairSaveFailed,
     true
   );
 
   w.localStorage.failWrites = false;
-  w.Mopapa.customRooms.reload();
+  w.Gregoir.customRooms.reload();
 
   assert.strictEqual(
-    w.Mopapa.store.data().entries[0].room,
+    w.Gregoir.store.data().entries[0].room,
     'notes'
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().roomRepairSaveFailed,
+    w.Gregoir.store.data().roomRepairSaveFailed,
     false
   );
 
   const saved = JSON.parse(
-    w.localStorage.getItem('mopapa.v1')
+    w.localStorage.getItem('gregoir.v1')
   );
 
   assert.strictEqual(
@@ -12460,16 +12460,16 @@ test('store identifies unavailable storage during startup', function () {
     throw new Error('simulated storage access failure');
   };
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   assert.strictEqual(
-    w.Mopapa.store.data().storageUnavailable,
+    w.Gregoir.store.data().storageUnavailable,
     true
   );
 
-  assert.strictEqual(w.Mopapa.store.data().entries.length, 0);
-  assert.strictEqual(w.Mopapa.store.save(), false);
-  assert.strictEqual(w.Mopapa.store.saveError(), 'storage');
+  assert.strictEqual(w.Gregoir.store.data().entries.length, 0);
+  assert.strictEqual(w.Gregoir.store.save(), false);
+  assert.strictEqual(w.Gregoir.store.saveError(), 'storage');
 
   w.localStorage.getItem = originalGetItem;
 });
@@ -12481,27 +12481,27 @@ test('store refuses to overwrite unread data after storage becomes available aga
     room: 'notes'
   }]));
 
-  const originalRaw = w.localStorage.getItem('mopapa.v1');
+  const originalRaw = w.localStorage.getItem('gregoir.v1');
   const originalGetItem = w.localStorage.getItem;
 
   w.localStorage.getItem = function () {
     throw new Error('simulated temporary storage failure');
   };
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   w.localStorage.getItem = originalGetItem;
 
-  w.Mopapa.store.data().entries.push({
+  w.Gregoir.store.data().entries.push({
     id: 'accidental',
     text: 'Must not overwrite original data',
     room: 'notes'
   });
 
-  assert.strictEqual(w.Mopapa.store.save(), false);
-  assert.strictEqual(w.Mopapa.store.saveError(), 'storage');
+  assert.strictEqual(w.Gregoir.store.save(), false);
+  assert.strictEqual(w.Gregoir.store.saveError(), 'storage');
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     originalRaw
   );
 });
@@ -12517,10 +12517,10 @@ test('store refuses to export a backup when startup storage access failed', func
     throw new Error('simulated storage access failure');
   };
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   assert.throws(function () {
-    w.Mopapa.store.exportJSON();
+    w.Gregoir.store.exportJSON();
   }, /Storage is unavailable/);
 });
 
@@ -12531,14 +12531,14 @@ test('store saves successfully when storage has not changed', function () {
     room: 'notes'
   }]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  w.Mopapa.store.data().entries[0].text = 'Updated memory';
+  w.Gregoir.store.data().entries[0].text = 'Updated memory';
 
-  assert.strictEqual(w.Mopapa.store.save(), true);
-  assert.strictEqual(w.Mopapa.store.saveError(), null);
+  assert.strictEqual(w.Gregoir.store.save(), true);
+  assert.strictEqual(w.Gregoir.store.saveError(), null);
 
-  const saved = JSON.parse(w.localStorage.getItem('mopapa.v1'));
+  const saved = JSON.parse(w.localStorage.getItem('gregoir.v1'));
 
   assert.strictEqual(saved.entries[0].text, 'Updated memory');
 });
@@ -12552,18 +12552,18 @@ test('read-only tab cannot save or overwrite existing data', function () {
 
   const w = boot(original);
 
-  w.Mopapa.store.setWriteMode('readonly');
-  w.Mopapa.store.load();
+  w.Gregoir.store.setWriteMode('readonly');
+  w.Gregoir.store.load();
 
-  const originalRaw = w.localStorage.getItem('mopapa.v1');
+  const originalRaw = w.localStorage.getItem('gregoir.v1');
 
-  w.Mopapa.store.data().entries[0].text = 'Read-only attempted edit';
+  w.Gregoir.store.data().entries[0].text = 'Read-only attempted edit';
 
-  assert.strictEqual(w.Mopapa.store.save(), false);
-  assert.strictEqual(w.Mopapa.store.saveError(), 'readonly');
+  assert.strictEqual(w.Gregoir.store.save(), false);
+  assert.strictEqual(w.Gregoir.store.saveError(), 'readonly');
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     originalRaw
   );
 
@@ -12582,7 +12582,7 @@ test('store refuses to overwrite data changed by another tab', function () {
     room: 'notes'
   }]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   const newerData = JSON.stringify({
     entries: [{
@@ -12595,18 +12595,18 @@ test('store refuses to overwrite data changed by another tab', function () {
     ask: { aliases: [], boosts: {}, unanswered: [] }
   });
 
-  w.localStorage.setItem('mopapa.v1', newerData);
+  w.localStorage.setItem('gregoir.v1', newerData);
 
-  w.Mopapa.store.data().entries[0].text = 'Stale tab edit';
+  w.Gregoir.store.data().entries[0].text = 'Stale tab edit';
 
-  assert.strictEqual(w.Mopapa.store.save(), false);
-  assert.strictEqual(w.Mopapa.store.saveError(), 'conflict');
+  assert.strictEqual(w.Gregoir.store.save(), false);
+  assert.strictEqual(w.Gregoir.store.saveError(), 'conflict');
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     newerData
   );
 
-  const saved = JSON.parse(w.localStorage.getItem('mopapa.v1'));
+  const saved = JSON.parse(w.localStorage.getItem('gregoir.v1'));
 
   assert.strictEqual(saved.entries[0].id, 'newer');
   assert.strictEqual(saved.entries[0].text, 'Saved by another tab');
@@ -12619,7 +12619,7 @@ test('backup export refuses to create a stale copy after another tab changes sav
     room: 'notes'
   }]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   const newerData = JSON.stringify({
     entries: [{
@@ -12632,19 +12632,19 @@ test('backup export refuses to create a stale copy after another tab changes sav
     ask: { aliases: [], boosts: {}, unanswered: [] }
   });
 
-  w.localStorage.setItem('mopapa.v1', newerData);
+  w.localStorage.setItem('gregoir.v1', newerData);
 
   assert.throws(function () {
-    w.Mopapa.store.exportJSON();
+    w.Gregoir.store.exportJSON();
   }, /Saved data changed in another tab/);
 
   assert.strictEqual(
-    w.Mopapa.store.saveError(),
+    w.Gregoir.store.saveError(),
     'conflict'
   );
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     newerData
   );
 });
@@ -12656,19 +12656,19 @@ test('store refuses to save when the original storage key disappears', function 
     room: 'notes'
   }]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   w.localStorage.removeItem = function (key) {
     delete this._[key];
   };
 
-  w.localStorage.removeItem('mopapa.v1');
+  w.localStorage.removeItem('gregoir.v1');
 
-  w.Mopapa.store.data().entries[0].text = 'Local edit';
+  w.Gregoir.store.data().entries[0].text = 'Local edit';
 
-  assert.strictEqual(w.Mopapa.store.save(), false);
-  assert.strictEqual(w.Mopapa.store.saveError(), 'conflict');
-  assert.strictEqual(w.localStorage.getItem('mopapa.v1'), null);
+  assert.strictEqual(w.Gregoir.store.save(), false);
+  assert.strictEqual(w.Gregoir.store.saveError(), 'conflict');
+  assert.strictEqual(w.localStorage.getItem('gregoir.v1'), null);
 });
 
 test('backup export refuses to proceed when saved data cannot be checked', function () {
@@ -12678,18 +12678,18 @@ test('backup export refuses to proceed when saved data cannot be checked', funct
     room: 'notes'
   }]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   w.localStorage.getItem = function () {
     throw new Error('simulated storage access failure');
   };
 
   assert.throws(function () {
-    w.Mopapa.store.exportJSON();
+    w.Gregoir.store.exportJSON();
   }, /could not check the saved data/);
 
   assert.strictEqual(
-    w.Mopapa.store.saveError(),
+    w.Gregoir.store.saveError(),
     'storage'
   );
 });
@@ -12701,20 +12701,20 @@ test('store distinguishes storage failures from save conflicts', function () {
     room: 'notes'
   }]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   // Test storage failure
   w.localStorage.failWrites = true;
-  assert.strictEqual(w.Mopapa.store.save(), false);
-  assert.strictEqual(w.Mopapa.store.saveError(), 'storage');
+  assert.strictEqual(w.Gregoir.store.save(), false);
+  assert.strictEqual(w.Gregoir.store.saveError(), 'storage');
 
   // Test successful save after resolving storage issue
   w.localStorage.failWrites = false;
-  assert.strictEqual(w.Mopapa.store.save(), true);
-  assert.strictEqual(w.Mopapa.store.saveError(), null);
+  assert.strictEqual(w.Gregoir.store.save(), true);
+  assert.strictEqual(w.Gregoir.store.saveError(), null);
 
   const recovered = JSON.parse(
-    w.localStorage.getItem('mopapa.v1')
+    w.localStorage.getItem('gregoir.v1')
   );
 
   assert.strictEqual(recovered.schemaVersion, 2);
@@ -12733,24 +12733,24 @@ test('silent storage write failure is detected and original data is restored', f
     room: 'notes'
   }]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const originalRaw = w.localStorage.getItem('mopapa.v1');
+  const originalRaw = w.localStorage.getItem('gregoir.v1');
   const originalSetItem = w.localStorage.setItem;
 
-  w.Mopapa.store.data().entries[0].text = 'Updated memory';
+  w.Gregoir.store.data().entries[0].text = 'Updated memory';
 
   w.localStorage.setItem = function (key, value) {
-    if (key === 'mopapa.v1' && value !== originalRaw) {
+    if (key === 'gregoir.v1' && value !== originalRaw) {
       return;
     }
 
     return originalSetItem.call(this, key, value);
   };
 
-  assert.strictEqual(w.Mopapa.store.save(), false);
-  assert.strictEqual(w.Mopapa.store.saveError(), 'storage');
-  assert.strictEqual(w.localStorage.getItem('mopapa.v1'), originalRaw);
+  assert.strictEqual(w.Gregoir.store.save(), false);
+  assert.strictEqual(w.Gregoir.store.saveError(), 'storage');
+  assert.strictEqual(w.localStorage.getItem('gregoir.v1'), originalRaw);
 });
 
 test('storage read-back mismatch does not overwrite a changed record', function () {
@@ -12760,30 +12760,30 @@ test('storage read-back mismatch does not overwrite a changed record', function 
     room: 'notes'
   }]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const originalRaw = w.localStorage.getItem('mopapa.v1');
+  const originalRaw = w.localStorage.getItem('gregoir.v1');
   const originalSetItem = w.localStorage.setItem;
 
-  w.Mopapa.store.data().entries[0].text = 'Updated memory';
+  w.Gregoir.store.data().entries[0].text = 'Updated memory';
 
   const changedRaw = originalRaw + ' ';
 
   w.localStorage.setItem = function (key, value) {
-    if (key === 'mopapa.v1' && value !== originalRaw) {
+    if (key === 'gregoir.v1' && value !== originalRaw) {
       return originalSetItem.call(this, key, changedRaw);
     }
 
     return originalSetItem.call(this, key, value);
   };
 
-  assert.strictEqual(w.Mopapa.store.save(), false);
-  assert.strictEqual(w.Mopapa.store.saveError(), 'recovery');
-  assert.strictEqual(w.Mopapa.store.data().recoveryBlocked, true);
-  assert.strictEqual(w.Mopapa.store.data().recoveryCopySaved, true);
+  assert.strictEqual(w.Gregoir.store.save(), false);
+  assert.strictEqual(w.Gregoir.store.saveError(), 'recovery');
+  assert.strictEqual(w.Gregoir.store.data().recoveryBlocked, true);
+  assert.strictEqual(w.Gregoir.store.data().recoveryCopySaved, true);
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     changedRaw
   );
 });
@@ -12795,34 +12795,34 @@ test('failed storage writes preserve the exact saved record and can be retried',
     room: 'notes'
   }]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const originalRaw = w.localStorage.getItem('mopapa.v1');
+  const originalRaw = w.localStorage.getItem('gregoir.v1');
 
-  w.Mopapa.store.data().entries[0].text = 'Updated memory';
+  w.Gregoir.store.data().entries[0].text = 'Updated memory';
 
   w.localStorage.failWrites = true;
 
-  assert.strictEqual(w.Mopapa.store.save(), false);
-  assert.strictEqual(w.Mopapa.store.saveError(), 'storage');
+  assert.strictEqual(w.Gregoir.store.save(), false);
+  assert.strictEqual(w.Gregoir.store.saveError(), 'storage');
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     originalRaw
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().entries[0].text,
+    w.Gregoir.store.data().entries[0].text,
     'Updated memory'
   );
 
   w.localStorage.failWrites = false;
 
-  assert.strictEqual(w.Mopapa.store.save(), true);
-  assert.strictEqual(w.Mopapa.store.saveError(), null);
+  assert.strictEqual(w.Gregoir.store.save(), true);
+  assert.strictEqual(w.Gregoir.store.saveError(), null);
 
   const saved = JSON.parse(
-    w.localStorage.getItem('mopapa.v1')
+    w.localStorage.getItem('gregoir.v1')
   );
 
   assert.strictEqual(saved.entries[0].text, 'Updated memory');
@@ -12835,14 +12835,14 @@ test('failed storage writes retain conflict protection after another tab saves',
     room: 'notes'
   }]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  w.Mopapa.store.data().entries[0].text = 'Local attempted edit';
+  w.Gregoir.store.data().entries[0].text = 'Local attempted edit';
 
   w.localStorage.failWrites = true;
 
-  assert.strictEqual(w.Mopapa.store.save(), false);
-  assert.strictEqual(w.Mopapa.store.saveError(), 'storage');
+  assert.strictEqual(w.Gregoir.store.save(), false);
+  assert.strictEqual(w.Gregoir.store.saveError(), 'storage');
 
   w.localStorage.failWrites = false;
 
@@ -12858,18 +12858,18 @@ test('failed storage writes retain conflict protection after another tab saves',
     ask: { aliases: [], boosts: {}, unanswered: [] }
   });
 
-  w.localStorage.setItem('mopapa.v1', externalRaw);
+  w.localStorage.setItem('gregoir.v1', externalRaw);
 
-  assert.strictEqual(w.Mopapa.store.save(), false);
-  assert.strictEqual(w.Mopapa.store.saveError(), 'conflict');
+  assert.strictEqual(w.Gregoir.store.save(), false);
+  assert.strictEqual(w.Gregoir.store.saveError(), 'conflict');
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     externalRaw
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().entries[0].text,
+    w.Gregoir.store.data().entries[0].text,
     'Local attempted edit'
   );
 });
@@ -12881,7 +12881,7 @@ test('failed writes never roll back over a newer external storage value', functi
     room: 'notes'
   }]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   const originalSetItem = w.localStorage.setItem;
 
@@ -12897,10 +12897,10 @@ test('failed writes never roll back over a newer external storage value', functi
     ask: { aliases: [], boosts: {}, unanswered: [] }
   });
 
-  w.Mopapa.store.data().entries[0].text = 'Local attempted edit';
+  w.Gregoir.store.data().entries[0].text = 'Local attempted edit';
 
   w.localStorage.setItem = function (key, value) {
-    if (key === 'mopapa.v1' && value !== externalRaw) {
+    if (key === 'gregoir.v1' && value !== externalRaw) {
       originalSetItem.call(this, key, externalRaw);
       throw new Error('simulated concurrent external write');
     }
@@ -12908,23 +12908,23 @@ test('failed writes never roll back over a newer external storage value', functi
     return originalSetItem.call(this, key, value);
   };
 
-  assert.strictEqual(w.Mopapa.store.save(), false);
-  assert.strictEqual(w.Mopapa.store.saveError(), 'recovery');
-  assert.strictEqual(w.Mopapa.store.data().recoveryBlocked, true);
-  assert.strictEqual(w.Mopapa.store.data().recoveryCopySaved, true);
+  assert.strictEqual(w.Gregoir.store.save(), false);
+  assert.strictEqual(w.Gregoir.store.saveError(), 'recovery');
+  assert.strictEqual(w.Gregoir.store.data().recoveryBlocked, true);
+  assert.strictEqual(w.Gregoir.store.data().recoveryCopySaved, true);
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     externalRaw
   );
 
   assert.strictEqual(
-    JSON.parse(w.localStorage.getItem('mopapa.v1'))
+    JSON.parse(w.localStorage.getItem('gregoir.v1'))
       .entries[0].text,
     'Newer memory from another tab'
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().entries[0].text,
+    w.Gregoir.store.data().entries[0].text,
     'Local attempted edit'
   );
 });
@@ -12936,35 +12936,35 @@ test('failed JSON serialisation preserves the saved record and can be retried', 
     room: 'notes'
   }]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const originalRaw = w.localStorage.getItem('mopapa.v1');
+  const originalRaw = w.localStorage.getItem('gregoir.v1');
 
   const temporary = {};
   temporary.self = temporary;
 
-  w.Mopapa.store.data().temporary = temporary;
+  w.Gregoir.store.data().temporary = temporary;
 
-  assert.strictEqual(w.Mopapa.store.save(), false);
-  assert.strictEqual(w.Mopapa.store.saveError(), 'storage');
+  assert.strictEqual(w.Gregoir.store.save(), false);
+  assert.strictEqual(w.Gregoir.store.saveError(), 'storage');
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     originalRaw
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().entries[0].text,
+    w.Gregoir.store.data().entries[0].text,
     'Original memory'
   );
 
-  delete w.Mopapa.store.data().temporary;
+  delete w.Gregoir.store.data().temporary;
 
-  assert.strictEqual(w.Mopapa.store.save(), true);
-  assert.strictEqual(w.Mopapa.store.saveError(), null);
+  assert.strictEqual(w.Gregoir.store.save(), true);
+  assert.strictEqual(w.Gregoir.store.saveError(), null);
 
   const recovered = JSON.parse(
-    w.localStorage.getItem('mopapa.v1')
+    w.localStorage.getItem('gregoir.v1')
   );
 
   assert.strictEqual(recovered.schemaVersion, 2);
@@ -12983,17 +12983,17 @@ test('failed JSON serialisation retains conflict protection after another tab sa
     room: 'notes'
   }]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   const temporary = {};
   temporary.self = temporary;
 
-  w.Mopapa.store.data().temporary = temporary;
+  w.Gregoir.store.data().temporary = temporary;
 
-  assert.strictEqual(w.Mopapa.store.save(), false);
-  assert.strictEqual(w.Mopapa.store.saveError(), 'storage');
+  assert.strictEqual(w.Gregoir.store.save(), false);
+  assert.strictEqual(w.Gregoir.store.saveError(), 'storage');
 
-  delete w.Mopapa.store.data().temporary;
+  delete w.Gregoir.store.data().temporary;
 
   const externalRaw = JSON.stringify({
     schemaVersion: 1,
@@ -13007,20 +13007,20 @@ test('failed JSON serialisation retains conflict protection after another tab sa
     ask: { aliases: [], boosts: {}, unanswered: [] }
   });
 
-  w.localStorage.setItem('mopapa.v1', externalRaw);
+  w.localStorage.setItem('gregoir.v1', externalRaw);
 
-  assert.strictEqual(w.Mopapa.store.save(), false);
-  assert.strictEqual(w.Mopapa.store.saveError(), 'conflict');
+  assert.strictEqual(w.Gregoir.store.save(), false);
+  assert.strictEqual(w.Gregoir.store.saveError(), 'conflict');
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     externalRaw
   );
 });
 
 test('malformed saved rooms do not consume the custom-room limit', function () {
   const w = boot({
-    'mopapa.v1': JSON.stringify({
+    'gregoir.v1': JSON.stringify({
       entries: [],
       learned: {},
       customRooms: Array(10).fill(null),
@@ -13028,20 +13028,20 @@ test('malformed saved rooms do not consume the custom-room limit', function () {
     })
   });
 
-  w.Mopapa.store.load();
-  w.Mopapa.customRooms.init();
+  w.Gregoir.store.load();
+  w.Gregoir.customRooms.init();
 
-  const result = w.Mopapa.customRooms.add('Bookshelf', 'book');
+  const result = w.Gregoir.customRooms.add('Bookshelf', 'book');
 
   assert.strictEqual(result.ok, true);
-  assert.ok(w.Mopapa.rooms.some(function (room) {
+  assert.ok(w.Gregoir.rooms.some(function (room) {
     return room.name === 'Bookshelf';
   }));
 });
 
 test('custom room reload rejects duplicate saved room IDs', function () {
   const w = boot({
-    'mopapa.v1': JSON.stringify({
+    'gregoir.v1': JSON.stringify({
       entries: [],
       learned: {},
       customRooms: [
@@ -13052,10 +13052,10 @@ test('custom room reload rejects duplicate saved room IDs', function () {
     })
   });
 
-  w.Mopapa.store.load();
-  w.Mopapa.customRooms.reload();
+  w.Gregoir.store.load();
+  w.Gregoir.customRooms.reload();
 
-  const matches = w.Mopapa.rooms.filter(function (room) {
+  const matches = w.Gregoir.rooms.filter(function (room) {
     return room.id === 'custom_same';
   });
 
@@ -13071,7 +13071,7 @@ test('duplicate saved room records do not consume the custom-room limit', functi
   };
 
   const w = boot({
-    'mopapa.v1': JSON.stringify({
+    'gregoir.v1': JSON.stringify({
       entries: [],
       learned: {},
       customRooms: Array(10).fill(duplicate),
@@ -13079,10 +13079,10 @@ test('duplicate saved room records do not consume the custom-room limit', functi
     })
   });
 
-  w.Mopapa.store.load();
-  w.Mopapa.customRooms.init();
+  w.Gregoir.store.load();
+  w.Gregoir.customRooms.init();
 
-  const result = w.Mopapa.customRooms.add('Another room', 'music');
+  const result = w.Gregoir.customRooms.add('Another room', 'music');
 
   assert.strictEqual(result.ok, true);
 });
@@ -13099,7 +13099,7 @@ test('custom room reload enforces the maximum of ten valid rooms', function () {
   }
 
   const w = boot({
-    'mopapa.v1': JSON.stringify({
+    'gregoir.v1': JSON.stringify({
       entries: [
         {
           id: 'eleventh-room-entry',
@@ -13113,10 +13113,10 @@ test('custom room reload enforces the maximum of ten valid rooms', function () {
     })
   });
 
-  w.Mopapa.store.load();
-  w.Mopapa.customRooms.init();
+  w.Gregoir.store.load();
+  w.Gregoir.customRooms.init();
 
-  const customRooms = w.Mopapa.rooms.filter(function (room) {
+  const customRooms = w.Gregoir.rooms.filter(function (room) {
     return room.id.indexOf('custom_') === 0;
   });
 
@@ -13130,18 +13130,18 @@ test('custom room reload enforces the maximum of ten valid rooms', function () {
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().entries[0].room,
+    w.Gregoir.store.data().entries[0].room,
     'notes'
   );
 
-  const result = w.Mopapa.customRooms.add('Another room', 'music');
+  const result = w.Gregoir.customRooms.add('Another room', 'music');
 
   assert.strictEqual(result.ok, false);
 });
 
 test('custom room reload rejects duplicate names without regard to case', function () {
   const w = boot({
-    'mopapa.v1': JSON.stringify({
+    'gregoir.v1': JSON.stringify({
       entries: [],
       learned: {},
       customRooms: [
@@ -13152,10 +13152,10 @@ test('custom room reload rejects duplicate names without regard to case', functi
     })
   });
 
-  w.Mopapa.store.load();
-  w.Mopapa.customRooms.reload();
+  w.Gregoir.store.load();
+  w.Gregoir.customRooms.reload();
 
-  const matches = w.Mopapa.rooms.filter(function (room) {
+  const matches = w.Gregoir.rooms.filter(function (room) {
     return room.id.indexOf('custom_') === 0;
   });
 
@@ -13177,7 +13177,7 @@ test('nine valid rooms plus an invalid record still allow one more room', functi
   rooms.push(null);
 
   const w = boot({
-    'mopapa.v1': JSON.stringify({
+    'gregoir.v1': JSON.stringify({
       entries: [],
       learned: {},
       customRooms: rooms,
@@ -13185,14 +13185,14 @@ test('nine valid rooms plus an invalid record still allow one more room', functi
     })
   });
 
-  w.Mopapa.store.load();
-  w.Mopapa.customRooms.init();
+  w.Gregoir.store.load();
+  w.Gregoir.customRooms.init();
 
-  const result = w.Mopapa.customRooms.add('Room 10', 'music');
+  const result = w.Gregoir.customRooms.add('Room 10', 'music');
 
   assert.strictEqual(result.ok, true);
   assert.strictEqual(
-    w.Mopapa.rooms.filter(function (room) {
+    w.Gregoir.rooms.filter(function (room) {
       return room.id.indexOf('custom_') === 0;
     }).length,
     10
@@ -13201,7 +13201,7 @@ test('nine valid rooms plus an invalid record still allow one more room', functi
 
 test('custom room reload normalises surrounding and repeated name whitespace', function () {
   const w = boot({
-    'mopapa.v1': JSON.stringify({
+    'gregoir.v1': JSON.stringify({
       entries: [],
       learned: {},
       customRooms: [
@@ -13211,10 +13211,10 @@ test('custom room reload normalises surrounding and repeated name whitespace', f
     })
   });
 
-  w.Mopapa.store.load();
-  w.Mopapa.customRooms.reload();
+  w.Gregoir.store.load();
+  w.Gregoir.customRooms.reload();
 
-  const room = w.Mopapa.rooms.find(function (item) {
+  const room = w.Gregoir.rooms.find(function (item) {
     return item.id === 'custom_reading';
   });
 
@@ -13234,7 +13234,7 @@ test('custom-room limit still blocks an eleventh valid room', function () {
   }
 
   const w = boot({
-    'mopapa.v1': JSON.stringify({
+    'gregoir.v1': JSON.stringify({
       entries: [],
       learned: {},
       customRooms: rooms,
@@ -13242,14 +13242,14 @@ test('custom-room limit still blocks an eleventh valid room', function () {
     })
   });
 
-  w.Mopapa.store.load();
-  w.Mopapa.customRooms.init();
+  w.Gregoir.store.load();
+  w.Gregoir.customRooms.init();
 
-  const result = w.Mopapa.customRooms.add('Room 11', 'music');
+  const result = w.Gregoir.customRooms.add('Room 11', 'music');
 
   assert.strictEqual(result.ok, false);
   assert.strictEqual(
-    w.Mopapa.rooms.filter(function (room) {
+    w.Gregoir.rooms.filter(function (room) {
       return room.id.indexOf('custom_') === 0;
     }).length,
     10
@@ -13258,17 +13258,17 @@ test('custom-room limit still blocks an eleventh valid room', function () {
 
 test('custom room reload rejects names shorter than two characters after normalisation', function () {
   const w = boot(stored());
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  w.Mopapa.store.data().customRooms = [
+  w.Gregoir.store.data().customRooms = [
     { id: 'custom_single', name: ' A ', icon: 'book' },
     { id: 'custom_spaces', name: '   ', icon: 'book' },
     { id: 'custom_valid', name: 'AB', icon: 'book' }
   ];
 
-  w.Mopapa.customRooms.reload();
+  w.Gregoir.customRooms.reload();
 
-  const customRooms = w.Mopapa.rooms.filter(function (room) {
+  const customRooms = w.Gregoir.rooms.filter(function (room) {
     return room.id.indexOf('custom_') === 0;
   });
 
@@ -13279,16 +13279,16 @@ test('custom room reload rejects names shorter than two characters after normali
 
 test('custom room reload rejects names duplicated after whitespace normalisation', function () {
   const w = boot(stored());
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  w.Mopapa.store.data().customRooms = [
+  w.Gregoir.store.data().customRooms = [
     { id: 'custom_first', name: 'Reading List', icon: 'book' },
     { id: 'custom_second', name: '  Reading   List  ', icon: 'star' }
   ];
 
-  w.Mopapa.customRooms.reload();
+  w.Gregoir.customRooms.reload();
 
-  const customRooms = w.Mopapa.rooms.filter(function (room) {
+  const customRooms = w.Gregoir.rooms.filter(function (room) {
     return room.id.indexOf('custom_') === 0;
   });
 
@@ -13298,17 +13298,17 @@ test('custom room reload rejects names duplicated after whitespace normalisation
 
 test('custom room reload accepts a normalised name of exactly 20 characters', function () {
   const w = boot(stored());
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   const name = 'A'.repeat(20);
 
-  w.Mopapa.store.data().customRooms = [
+  w.Gregoir.store.data().customRooms = [
     { id: 'custom_boundary', name: name, icon: 'book' }
   ];
 
-  w.Mopapa.customRooms.reload();
+  w.Gregoir.customRooms.reload();
 
-  const room = w.Mopapa.rooms.filter(function (item) {
+  const room = w.Gregoir.rooms.filter(function (item) {
     return item.id === 'custom_boundary';
   })[0];
 
@@ -13318,15 +13318,15 @@ test('custom room reload accepts a normalised name of exactly 20 characters', fu
 
 test('custom room reload converts supported legacy emoji icons', function () {
   const w = boot(stored());
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  w.Mopapa.store.data().customRooms = [
+  w.Gregoir.store.data().customRooms = [
     { id: 'custom_legacy', name: 'Reading', icon: '📚' }
   ];
 
-  w.Mopapa.customRooms.reload();
+  w.Gregoir.customRooms.reload();
 
-  const room = w.Mopapa.rooms.filter(function (item) {
+  const room = w.Gregoir.rooms.filter(function (item) {
     return item.id === 'custom_legacy';
   })[0];
 
@@ -13336,7 +13336,7 @@ test('custom room reload converts supported legacy emoji icons', function () {
 
 test('custom room reload rejects names outside the permitted length', function () {
   const w = boot({
-    'mopapa.v1': JSON.stringify({
+    'gregoir.v1': JSON.stringify({
       entries: [],
       learned: {},
       customRooms: [
@@ -13347,11 +13347,11 @@ test('custom room reload rejects names outside the permitted length', function (
     })
   });
 
-  w.Mopapa.store.load();
-  w.Mopapa.customRooms.reload();
+  w.Gregoir.store.load();
+  w.Gregoir.customRooms.reload();
 
   assert.strictEqual(
-    w.Mopapa.rooms.some(function (room) {
+    w.Gregoir.rooms.some(function (room) {
       return room.id === 'custom_short' || room.id === 'custom_long';
     }),
     false
@@ -13380,19 +13380,19 @@ function assertRestoreRejectsBackup(backup) {
   };
 
   const w = boot({
-    'mopapa.v1': JSON.stringify(original)
+    'gregoir.v1': JSON.stringify(original)
   });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const beforeData = w.Mopapa.store.data();
-  const beforeRaw = w.localStorage.getItem('mopapa.v1');
+  const beforeData = w.Gregoir.store.data();
+  const beforeRaw = w.localStorage.getItem('gregoir.v1');
 
   installSuccessfulFileReader(w);
 
   let result = null;
 
-  w.Mopapa.store.importJSON(
+  w.Gregoir.store.importJSON(
     {
       size: 100,
       content: JSON.stringify(backup)
@@ -13404,17 +13404,17 @@ function assertRestoreRejectsBackup(backup) {
 
   assert.strictEqual(result, false);
   assert.strictEqual(
-    w.Mopapa.store.data(),
+    w.Gregoir.store.data(),
     beforeData,
     'Rejected restore must preserve the complete in-memory state'
   );
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     beforeRaw,
     'Rejected restore must preserve the original saved data'
   );
   assert.strictEqual(
-    w.Mopapa.store.data().entries[0].id,
+    w.Gregoir.store.data().entries[0].id,
     'existing-memory'
   );
 }
@@ -13832,15 +13832,15 @@ test('restore rejects a future schema version without replacing current data', f
     { id: 'keep', text: 'Keep this entry', room: 'notes' }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const before = w.localStorage.getItem('mopapa.v1');
+  const before = w.localStorage.getItem('gregoir.v1');
 
   installSuccessfulFileReader(w);
 
   let result = null;
 
-  w.Mopapa.store.importJSON(
+  w.Gregoir.store.importJSON(
     {
       size: 50,
       content: JSON.stringify({
@@ -13856,8 +13856,8 @@ test('restore rejects a future schema version without replacing current data', f
   );
 
   assert.strictEqual(result, false);
-  assert.strictEqual(w.Mopapa.store.data().entries[0].id, 'keep');
-  assert.strictEqual(w.localStorage.getItem('mopapa.v1'), before);
+  assert.strictEqual(w.Gregoir.store.data().entries[0].id, 'keep');
+  assert.strictEqual(w.localStorage.getItem('gregoir.v1'), before);
 });
 
 test('restore upgrades a valid unversioned backup to schema version 3', function () {
@@ -13865,13 +13865,13 @@ test('restore upgrades a valid unversioned backup to schema version 3', function
     { id: 'old', text: 'Old entry', room: 'notes' }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   installSuccessfulFileReader(w);
 
   let result = null;
 
-  w.Mopapa.store.importJSON(
+  w.Gregoir.store.importJSON(
     {
       size: 50,
       content: JSON.stringify({
@@ -13886,11 +13886,11 @@ test('restore upgrades a valid unversioned backup to schema version 3', function
   );
 
   assert.strictEqual(result, true);
-  assert.strictEqual(w.Mopapa.store.data().schemaVersion,
+  assert.strictEqual(w.Gregoir.store.data().schemaVersion,
   3);
-  assert.strictEqual(w.Mopapa.store.data().entries[0].id, 'imported');
+  assert.strictEqual(w.Gregoir.store.data().entries[0].id, 'imported');
 
-  const saved = JSON.parse(w.localStorage.getItem('mopapa.v1'));
+  const saved = JSON.parse(w.localStorage.getItem('gregoir.v1'));
 
   assert.strictEqual(saved.schemaVersion, 3);
 });
@@ -13902,9 +13902,9 @@ test('schema version 3 reload preserves populated conversations and exact messag
     id: 'con_reload_test',
     title: 'Reload test',
     origin: {
-      type: 'mopapa_native',
+      type: 'gregoir_native',
       sourceId: null,
-      label: 'Created in Mopapa'
+      label: 'Created in Gregoir'
     },
     status: 'active',
     participants: [],
@@ -13932,7 +13932,7 @@ test('schema version 3 reload preserves populated conversations and exact messag
     timestampStatus: 'unknown',
     receivedAt: '2026-11-28T12:00:00.000Z',
     origin: {
-      type: 'mopapa_native',
+      type: 'gregoir_native',
       sourceConversationId: null,
       sourceMessageId: null
     },
@@ -13958,53 +13958,53 @@ test('schema version 3 reload preserves populated conversations and exact messag
   };
 
   const w = boot({
-    'mopapa.v1': JSON.stringify(saved)
+    'gregoir.v1': JSON.stringify(saved)
   });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   assert.strictEqual(
-    w.Mopapa.store.data().corrupt,
+    w.Gregoir.store.data().corrupt,
     undefined
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().conversations.length,
+    w.Gregoir.store.data().conversations.length,
     1
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().messages.length,
+    w.Gregoir.store.data().messages.length,
     1
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().messages[0].text,
+    w.Gregoir.store.data().messages[0].text,
     originalText
   );
 
   assert.strictEqual(
-    JSON.stringify(w.Mopapa.store.data().conversations[0]),
+    JSON.stringify(w.Gregoir.store.data().conversations[0]),
     JSON.stringify(conversation)
   );
 
   assert.strictEqual(
-    JSON.stringify(w.Mopapa.store.data().messages[0]),
+    JSON.stringify(w.Gregoir.store.data().messages[0]),
     JSON.stringify(message)
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().memories.length,
+    w.Gregoir.store.data().memories.length,
     0
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().memorySources.length,
+    w.Gregoir.store.data().memorySources.length,
     0
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().memoryRelations.length,
+    w.Gregoir.store.data().memoryRelations.length,
     0
   );
 });
@@ -14014,9 +14014,9 @@ test('schema-v3 unknown fields survive load, update, backup and restore', functi
     id: 'con_unknown_fields',
     title: 'Unknown field preservation',
     origin: {
-      type: 'mopapa_native',
+      type: 'gregoir_native',
       sourceId: null,
-      label: 'Created in Mopapa',
+      label: 'Created in Gregoir',
       futureOriginField: {
         sourceRevision: 4
       }
@@ -14071,7 +14071,7 @@ test('schema-v3 unknown fields survive load, update, backup and restore', functi
     timestampStatus: 'unknown',
     receivedAt: '2026-11-28T12:00:00.000Z',
     origin: {
-      type: 'mopapa_native',
+      type: 'gregoir_native',
       sourceConversationId: null,
       sourceMessageId: null,
       futureMessageOriginField: {
@@ -14131,17 +14131,17 @@ test('schema-v3 unknown fields survive load, update, backup and restore', functi
   };
 
   const w = boot({
-    'mopapa.v1': JSON.stringify(saved)
+    'gregoir.v1': JSON.stringify(saved)
   });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   assert.strictEqual(
-    w.Mopapa.store.data().corrupt,
+    w.Gregoir.store.data().corrupt,
     undefined
   );
 
-  const loaded = w.Mopapa.store.data();
+  const loaded = w.Gregoir.store.data();
 
   assert.strictEqual(
     JSON.stringify(loaded.archiveExtension),
@@ -14176,19 +14176,19 @@ test('schema-v3 unknown fields survive load, update, backup and restore', functi
   updatedConversation.title = 'Updated without losing extensions';
 
   const updateResult =
-    w.Mopapa.store.updateConversation(updatedConversation);
+    w.Gregoir.store.updateConversation(updatedConversation);
 
   assert.strictEqual(updateResult.ok, true);
 
   assert.strictEqual(
     JSON.stringify(
-      w.Mopapa.store.data().conversations[0].futureConversationField
+      w.Gregoir.store.data().conversations[0].futureConversationField
     ),
     JSON.stringify(conversation.futureConversationField)
   );
 
   const persisted = JSON.parse(
-    w.localStorage.getItem('mopapa.v1')
+    w.localStorage.getItem('gregoir.v1')
   );
 
   assert.strictEqual(
@@ -14198,7 +14198,7 @@ test('schema-v3 unknown fields survive load, update, backup and restore', functi
 
   assert.strictEqual(
     JSON.stringify(persisted.conversations[0]),
-    JSON.stringify(w.Mopapa.store.data().conversations[0])
+    JSON.stringify(w.Gregoir.store.data().conversations[0])
   );
 
   assert.strictEqual(
@@ -14207,12 +14207,12 @@ test('schema-v3 unknown fields survive load, update, backup and restore', functi
   );
 
   const reloaded = boot({
-    'mopapa.v1': JSON.stringify(persisted)
+    'gregoir.v1': JSON.stringify(persisted)
   });
 
-  reloaded.Mopapa.store.load();
+  reloaded.Gregoir.store.load();
 
-  const reloadedData = reloaded.Mopapa.store.data();
+  const reloadedData = reloaded.Gregoir.store.data();
 
   assert.strictEqual(
     JSON.stringify(reloadedData.conversations[0].participants[0].futureParticipantField),
@@ -14289,7 +14289,7 @@ test('schema-v3 unknown fields survive load, update, backup and restore', functi
 
   w.setTimeout = function () {};
 
-  w.Mopapa.store.exportJSON();
+  w.Gregoir.store.exportJSON();
 
   assert.ok(backupText.length > 0);
 
@@ -14314,11 +14314,11 @@ test('schema-v3 unknown fields survive load, update, backup and restore', functi
     };
   };
 
-  restored.Mopapa.store.load();
+  restored.Gregoir.store.load();
 
   let importResult = null;
 
-  restored.Mopapa.store.importJSON(
+  restored.Gregoir.store.importJSON(
     {
       size: backupText.length,
       text: backupText
@@ -14330,7 +14330,7 @@ test('schema-v3 unknown fields survive load, update, backup and restore', functi
 
   assert.strictEqual(importResult, true);
 
-  const restoredData = restored.Mopapa.store.data();
+  const restoredData = restored.Gregoir.store.data();
 
   assert.strictEqual(
     JSON.stringify(restoredData.archiveExtension),
@@ -14369,21 +14369,21 @@ test('schema-v3 unknown fields survive load, update, backup and restore', functi
   );
 
   const finalReload = boot({
-    'mopapa.v1': restored.localStorage.getItem('mopapa.v1')
+    'gregoir.v1': restored.localStorage.getItem('gregoir.v1')
   });
 
-  finalReload.Mopapa.store.load();
+  finalReload.Gregoir.store.load();
 
   assert.strictEqual(
     JSON.stringify(
-      finalReload.Mopapa.store.data().archiveExtension
+      finalReload.Gregoir.store.data().archiveExtension
     ),
     JSON.stringify(saved.archiveExtension)
   );
 
   assert.strictEqual(
     JSON.stringify(
-      finalReload.Mopapa.store.data().messages[0]
+      finalReload.Gregoir.store.data().messages[0]
     ),
     JSON.stringify(message)
   );
@@ -14391,10 +14391,10 @@ test('schema-v3 unknown fields survive load, update, backup and restore', functi
 
 test('archive snapshot returns an independent validated copy of the live archive', function () {
   const w = boot({});
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   assert.strictEqual(
-    w.Mopapa.store.migrateSchemaV3().ok,
+    w.Gregoir.store.migrateSchemaV3().ok,
     true
   );
 
@@ -14402,9 +14402,9 @@ test('archive snapshot returns an independent validated copy of the live archive
     id: 'con_snapshot_test',
     title: 'Snapshot source',
     origin: {
-      type: 'mopapa_native',
+      type: 'gregoir_native',
       sourceId: null,
-      label: 'Created in Mopapa'
+      label: 'Created in Gregoir'
     },
     status: 'active',
     participants: [],
@@ -14415,18 +14415,18 @@ test('archive snapshot returns an independent validated copy of the live archive
   };
 
   assert.strictEqual(
-    w.Mopapa.store.createConversation(conversation).ok,
+    w.Gregoir.store.createConversation(conversation).ok,
     true
   );
 
-  const beforeRaw = w.localStorage.getItem('mopapa.v1');
-  const snapshot = w.Mopapa.store.getArchiveSnapshot();
+  const beforeRaw = w.localStorage.getItem('gregoir.v1');
+  const snapshot = w.Gregoir.store.getArchiveSnapshot();
 
   assert.strictEqual(snapshot.ok, true);
   assert.strictEqual(snapshot.formatVersion, 1);
   assert.strictEqual(
     snapshot.datasetId,
-    w.Mopapa.store.data().datasetId
+    w.Gregoir.store.data().datasetId
   );
   assert.strictEqual(snapshot.conversationCount, 1);
   assert.strictEqual(snapshot.messageCount, 0);
@@ -14446,44 +14446,44 @@ test('archive snapshot returns an independent validated copy of the live archive
   snapshot.conversations[0].title = 'Changed snapshot copy';
 
   assert.strictEqual(
-    w.Mopapa.store.data().conversations[0].title,
+    w.Gregoir.store.data().conversations[0].title,
     'Snapshot source'
   );
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     beforeRaw
   );
 });
 
 test('archive snapshot remains available in read-only tabs', function () {
   const w = boot({});
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   assert.strictEqual(
-    w.Mopapa.store.migrateSchemaV3().ok,
+    w.Gregoir.store.migrateSchemaV3().ok,
     true
   );
 
-  w.Mopapa.store.setWriteMode('readonly');
+  w.Gregoir.store.setWriteMode('readonly');
 
-  const beforeRaw = w.localStorage.getItem('mopapa.v1');
-  const result = w.Mopapa.store.getArchiveSnapshot();
+  const beforeRaw = w.localStorage.getItem('gregoir.v1');
+  const result = w.Gregoir.store.getArchiveSnapshot();
 
   assert.strictEqual(result.ok, true);
-  assert.strictEqual(result.datasetId, w.Mopapa.store.data().datasetId);
+  assert.strictEqual(result.datasetId, w.Gregoir.store.data().datasetId);
   assert.strictEqual(typeof result.sourceCanonicalJSON, 'string');
   assert.ok(result.sourceCanonicalJSON.length > 0);
-  assert.strictEqual(w.localStorage.getItem('mopapa.v1'), beforeRaw);
+  assert.strictEqual(w.localStorage.getItem('gregoir.v1'), beforeRaw);
 
   assert.strictEqual(
-    w.Mopapa.store.createConversation({
+    w.Gregoir.store.createConversation({
       id: 'con_readonly_snapshot_test',
       title: 'Must not be written',
       origin: {
-        type: 'mopapa_native',
+        type: 'gregoir_native',
         sourceId: null,
-        label: 'Created in Mopapa'
+        label: 'Created in Gregoir'
       },
       status: 'active',
       participants: [],
@@ -14495,7 +14495,7 @@ test('archive snapshot remains available in read-only tabs', function () {
     false
   );
 
-  assert.strictEqual(w.localStorage.getItem('mopapa.v1'), beforeRaw);
+  assert.strictEqual(w.localStorage.getItem('gregoir.v1'), beforeRaw);
 });
 
 function makeArchiveMigrationTestHarness(options) {
@@ -14524,7 +14524,7 @@ function makeArchiveMigrationTestHarness(options) {
     conversationCount: 1,
     messageCount: 0,
     sourceCanonicalJSON:
-      w.Mopapa.archiveIntegrity.canonicalize(payload)
+      w.Gregoir.archiveIntegrity.canonicalize(payload)
   };
 
   const state = {
@@ -14594,7 +14594,7 @@ function makeArchiveMigrationTestHarness(options) {
     }
   };
 
-  const migration = w.Mopapa.archiveMigration.create({
+  const migration = w.Gregoir.archiveMigration.create({
     getSnapshot: function () {
       return snapshot;
     },
@@ -14647,7 +14647,7 @@ test('archive migration preserves source order when IndexedDB returns key-sorted
   harness.snapshot.messageCount = 2;
 
   harness.snapshot.sourceCanonicalJSON =
-    harness.window.Mopapa.archiveIntegrity.canonicalize({
+    harness.window.Gregoir.archiveIntegrity.canonicalize({
       datasetId: harness.snapshot.datasetId,
       conversations: harness.snapshot.conversations,
       messages: harness.snapshot.messages
@@ -14685,21 +14685,21 @@ test('archive migration preserves source order when IndexedDB returns key-sorted
 
 test('archive migration accepts the real validated store snapshot', async function () {
   const w = boot({});
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   assert.strictEqual(
-    w.Mopapa.store.migrateSchemaV3().ok,
+    w.Gregoir.store.migrateSchemaV3().ok,
     true
   );
 
   assert.strictEqual(
-    w.Mopapa.store.createConversation({
+    w.Gregoir.store.createConversation({
       id: 'con_real_migration_snapshot',
       title: 'Real store snapshot',
       origin: {
-        type: 'mopapa_native',
+        type: 'gregoir_native',
         sourceId: null,
-        label: 'Created in Mopapa'
+        label: 'Created in Gregoir'
       },
       status: 'active',
       participants: [],
@@ -14711,8 +14711,8 @@ test('archive migration accepts the real validated store snapshot', async functi
     true
   );
 
-  const sourceBefore = w.localStorage.getItem('mopapa.v1');
-  const snapshot = w.Mopapa.store.getArchiveSnapshot();
+  const sourceBefore = w.localStorage.getItem('gregoir.v1');
+  const snapshot = w.Gregoir.store.getArchiveSnapshot();
 
   assert.strictEqual(snapshot.ok, true);
 
@@ -14750,7 +14750,7 @@ test('archive migration accepts the real validated store snapshot', async functi
     }
   };
 
-  const migration = w.Mopapa.archiveMigration.create({
+  const migration = w.Gregoir.archiveMigration.create({
     getSnapshot: function () {
       return snapshot;
     },
@@ -14772,7 +14772,7 @@ test('archive migration accepts the real validated store snapshot', async functi
   );
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     sourceBefore
   );
 });
@@ -14804,7 +14804,7 @@ test('archive migration copies, digests and verifies the source without changing
 
   assert.strictEqual(
     harness.state.metadata.migrationType,
-    'mopapa-schema-v3-indexeddb-copy'
+    'gregoir-schema-v3-indexeddb-copy'
   );
 
   assert.strictEqual(
@@ -14914,14 +14914,14 @@ test('archive migration reports failed readback verification without deleting th
 
 test('archive snapshot refuses data changed by another tab', function () {
   const w = boot({});
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   assert.strictEqual(
-    w.Mopapa.store.migrateSchemaV3().ok,
+    w.Gregoir.store.migrateSchemaV3().ok,
     true
   );
 
-  const beforeRaw = w.localStorage.getItem('mopapa.v1');
+  const beforeRaw = w.localStorage.getItem('gregoir.v1');
   const changed = JSON.parse(beforeRaw);
 
   changed.entries.push({
@@ -14932,11 +14932,11 @@ test('archive snapshot refuses data changed by another tab', function () {
   });
 
   w.localStorage.setItem(
-    'mopapa.v1',
+    'gregoir.v1',
     JSON.stringify(changed)
   );
 
-  const result = w.Mopapa.store.getArchiveSnapshot();
+  const result = w.Gregoir.store.getArchiveSnapshot();
 
   assert.strictEqual(result.ok, false);
   assert.strictEqual(result.reason, 'conflict');
@@ -14961,31 +14961,31 @@ test('archive snapshot refuses schema-v3 data without a dataset identity', funct
   };
 
   const w = boot({
-    'mopapa.v1': JSON.stringify(saved)
+    'gregoir.v1': JSON.stringify(saved)
   });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const result = w.Mopapa.store.getArchiveSnapshot();
+  const result = w.Gregoir.store.getArchiveSnapshot();
 
   assert.strictEqual(result.ok, false);
   assert.strictEqual(result.reason, 'dataset-identity');
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     JSON.stringify(saved)
   );
 });
 
 test('archive dataset identity is generated during schema-v3 migration and survives reload', function () {
   const w = boot({});
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const migrated = w.Mopapa.store.migrateSchemaV3();
+  const migrated = w.Gregoir.store.migrateSchemaV3();
 
   assert.strictEqual(migrated.ok, true);
 
-  const datasetId = w.Mopapa.store.data().datasetId;
+  const datasetId = w.Gregoir.store.data().datasetId;
 
   assert.strictEqual(
     /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(datasetId),
@@ -14993,19 +14993,19 @@ test('archive dataset identity is generated during schema-v3 migration and survi
   );
 
   const stored = JSON.parse(
-    w.localStorage.getItem('mopapa.v1')
+    w.localStorage.getItem('gregoir.v1')
   );
 
   assert.strictEqual(stored.datasetId, datasetId);
 
   const reloaded = boot({
-    'mopapa.v1': JSON.stringify(stored)
+    'gregoir.v1': JSON.stringify(stored)
   });
 
-  reloaded.Mopapa.store.load();
+  reloaded.Gregoir.store.load();
 
   assert.strictEqual(
-    reloaded.Mopapa.store.data().datasetId,
+    reloaded.Gregoir.store.data().datasetId,
     datasetId
   );
 });
@@ -15030,25 +15030,25 @@ test('existing schema-v3 archive receives one persistent dataset identity', func
   };
 
   const w = boot({
-    'mopapa.v1': JSON.stringify(saved)
+    'gregoir.v1': JSON.stringify(saved)
   });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   assert.strictEqual(
-    w.Mopapa.store.data().datasetId,
+    w.Gregoir.store.data().datasetId,
     undefined
   );
 
-  const first = w.Mopapa.store.ensureDatasetId();
+  const first = w.Gregoir.store.ensureDatasetId();
 
   assert.strictEqual(first.ok, true);
   assert.strictEqual(
-    w.Mopapa.store.data().datasetId,
+    w.Gregoir.store.data().datasetId,
     first.datasetId
   );
 
-  const savedRaw = w.localStorage.getItem('mopapa.v1');
+  const savedRaw = w.localStorage.getItem('gregoir.v1');
 
   assert.strictEqual(
     JSON.parse(savedRaw).datasetId,
@@ -15056,12 +15056,12 @@ test('existing schema-v3 archive receives one persistent dataset identity', func
   );
 
   const reloaded = boot({
-    'mopapa.v1': savedRaw
+    'gregoir.v1': savedRaw
   });
 
-  reloaded.Mopapa.store.load();
+  reloaded.Gregoir.store.load();
 
-  const second = reloaded.Mopapa.store.ensureDatasetId();
+  const second = reloaded.Gregoir.store.ensureDatasetId();
 
   assert.strictEqual(second.ok, true);
   assert.strictEqual(second.datasetId, first.datasetId);
@@ -15070,14 +15070,14 @@ test('existing schema-v3 archive receives one persistent dataset identity', func
 
 test('full-app backup and restore preserve the archive dataset identity', function () {
   const w = boot({});
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   assert.strictEqual(
-    w.Mopapa.store.migrateSchemaV3().ok,
+    w.Gregoir.store.migrateSchemaV3().ok,
     true
   );
 
-  const datasetId = w.Mopapa.store.data().datasetId;
+  const datasetId = w.Gregoir.store.data().datasetId;
   let backupText = '';
 
   w.Blob = function (parts) {
@@ -15105,7 +15105,7 @@ test('full-app backup and restore preserve the archive dataset identity', functi
 
   w.setTimeout = function () {};
 
-  w.Mopapa.store.exportJSON();
+  w.Gregoir.store.exportJSON();
 
   assert.ok(backupText.length > 0);
   assert.strictEqual(
@@ -15122,11 +15122,11 @@ test('full-app backup and restore preserve the archive dataset identity', functi
     };
   };
 
-  restored.Mopapa.store.load();
+  restored.Gregoir.store.load();
 
   let importResult = null;
 
-  restored.Mopapa.store.importJSON(
+  restored.Gregoir.store.importJSON(
     {
       size: backupText.length,
       text: backupText
@@ -15138,13 +15138,13 @@ test('full-app backup and restore preserve the archive dataset identity', functi
 
   assert.strictEqual(importResult, true);
   assert.strictEqual(
-    restored.Mopapa.store.data().datasetId,
+    restored.Gregoir.store.data().datasetId,
     datasetId
   );
 
   assert.strictEqual(
     JSON.parse(
-      restored.localStorage.getItem('mopapa.v1')
+      restored.localStorage.getItem('gregoir.v1')
     ).datasetId,
     datasetId
   );
@@ -15173,18 +15173,18 @@ test('schema-v3 archive with an invalid dataset identity is rejected without rep
   const originalRaw = JSON.stringify(saved);
 
   const w = boot({
-    'mopapa.v1': originalRaw
+    'gregoir.v1': originalRaw
   });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   assert.strictEqual(
-    w.Mopapa.store.data().corrupt,
+    w.Gregoir.store.data().corrupt,
     true
   );
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     originalRaw
   );
 });
@@ -15220,7 +15220,7 @@ test('schema version 3 rejects an archive message with a missing conversation wi
       timestampStatus: 'unknown',
       receivedAt: '2026-11-28T12:00:00.000Z',
       origin: {
-        type: 'mopapa_native',
+        type: 'gregoir_native',
         sourceConversationId: null,
         sourceMessageId: null
       },
@@ -15235,38 +15235,38 @@ test('schema version 3 rejects an archive message with a missing conversation wi
   const originalRaw = JSON.stringify(saved);
 
   const w = boot({
-    'mopapa.v1': originalRaw
+    'gregoir.v1': originalRaw
   });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   assert.strictEqual(
-    w.Mopapa.store.data().corrupt,
+    w.Gregoir.store.data().corrupt,
     true
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().corruptCopySaved,
+    w.Gregoir.store.data().corruptCopySaved,
     true
   );
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     originalRaw
   );
 });
 
 test('archive creation saves a conversation and message and preserves exact text after reload', function () {
   const w = boot({});
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   const conversation = {
     id: 'con_transaction_test',
     title: 'Transaction test',
     origin: {
-      type: 'mopapa_native',
+      type: 'gregoir_native',
       sourceId: null,
-      label: 'Created in Mopapa'
+      label: 'Created in Gregoir'
     },
     status: 'active',
     participants: [],
@@ -15296,7 +15296,7 @@ test('archive creation saves a conversation and message and preserves exact text
     timestampStatus: 'unknown',
     receivedAt: '2026-11-28T12:00:00.000Z',
     origin: {
-      type: 'mopapa_native',
+      type: 'gregoir_native',
       sourceConversationId: null,
       sourceMessageId: null
     },
@@ -15305,7 +15305,7 @@ test('archive creation saves a conversation and message and preserves exact text
   };
 
   const conversationResult =
-    w.Mopapa.store.createConversation(conversation);
+    w.Gregoir.store.createConversation(conversation);
 
   assert.strictEqual(conversationResult.ok, true);
   assert.strictEqual(
@@ -15314,54 +15314,54 @@ test('archive creation saves a conversation and message and preserves exact text
   );
 
   const messageResult =
-    w.Mopapa.store.addMessage(message);
+    w.Gregoir.store.addMessage(message);
 
   assert.strictEqual(messageResult.ok, true);
   assert.strictEqual(messageResult.id, message.id);
 
   assert.strictEqual(
-    w.Mopapa.store.data().conversations.length,
+    w.Gregoir.store.data().conversations.length,
     1
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().messages.length,
+    w.Gregoir.store.data().messages.length,
     1
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().messages[0].text,
+    w.Gregoir.store.data().messages[0].text,
     originalText
   );
 
   const reloaded = boot({
-    'mopapa.v1': w.localStorage.getItem('mopapa.v1')
+    'gregoir.v1': w.localStorage.getItem('gregoir.v1')
   });
 
-  reloaded.Mopapa.store.load();
+  reloaded.Gregoir.store.load();
 
   assert.strictEqual(
-    reloaded.Mopapa.store.data().conversations.length,
+    reloaded.Gregoir.store.data().conversations.length,
     1
   );
 
   assert.strictEqual(
-    reloaded.Mopapa.store.data().messages.length,
+    reloaded.Gregoir.store.data().messages.length,
     1
   );
 
   assert.strictEqual(
-    reloaded.Mopapa.store.data().messages[0].text,
+    reloaded.Gregoir.store.data().messages[0].text,
     originalText
   );
 });
 
 test('archive conversation update saves participants without changing message records', function () {
   const w = boot({});
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   assert.strictEqual(
-    w.Mopapa.store.migrateSchemaV3().ok,
+    w.Gregoir.store.migrateSchemaV3().ok,
     true
   );
 
@@ -15369,9 +15369,9 @@ test('archive conversation update saves participants without changing message re
     id: 'con_update_test',
     title: 'Participant update test',
     origin: {
-      type: 'mopapa_native',
+      type: 'gregoir_native',
       sourceId: null,
-      label: 'Created in Mopapa'
+      label: 'Created in Gregoir'
     },
     status: 'active',
     participants: [],
@@ -15382,7 +15382,7 @@ test('archive conversation update saves participants without changing message re
   };
 
   assert.strictEqual(
-    w.Mopapa.store.createConversation(conversation).ok,
+    w.Gregoir.store.createConversation(conversation).ok,
     true
   );
 
@@ -15398,44 +15398,44 @@ test('archive conversation update saves participants without changing message re
     identityHistory: []
   });
 
-  const result = w.Mopapa.store.updateConversation(updated);
+  const result = w.Gregoir.store.updateConversation(updated);
 
   assert.strictEqual(result.ok, true);
   assert.strictEqual(result.id, conversation.id);
 
   assert.strictEqual(
-    w.Mopapa.store.data().conversations[0].participants.length,
+    w.Gregoir.store.data().conversations[0].participants.length,
     1
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().conversations[0].participants[0].displayName,
+    w.Gregoir.store.data().conversations[0].participants[0].displayName,
     'Alex'
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().messages.length,
+    w.Gregoir.store.data().messages.length,
     0
   );
 
   const reloaded = boot({
-    'mopapa.v1': w.localStorage.getItem('mopapa.v1')
+    'gregoir.v1': w.localStorage.getItem('gregoir.v1')
   });
 
-  reloaded.Mopapa.store.load();
+  reloaded.Gregoir.store.load();
 
   assert.strictEqual(
-    reloaded.Mopapa.store.data().conversations[0].participants[0].id,
+    reloaded.Gregoir.store.data().conversations[0].participants[0].id,
     'par_update_test'
   );
 });
 
 test('archive conversation update rejects invalid participants without changing saved data', function () {
   const w = boot({});
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   assert.strictEqual(
-    w.Mopapa.store.migrateSchemaV3().ok,
+    w.Gregoir.store.migrateSchemaV3().ok,
     true
   );
 
@@ -15443,9 +15443,9 @@ test('archive conversation update rejects invalid participants without changing 
     id: 'con_invalid_update_test',
     title: 'Invalid update test',
     origin: {
-      type: 'mopapa_native',
+      type: 'gregoir_native',
       sourceId: null,
-      label: 'Created in Mopapa'
+      label: 'Created in Gregoir'
     },
     status: 'active',
     participants: [],
@@ -15456,11 +15456,11 @@ test('archive conversation update rejects invalid participants without changing 
   };
 
   assert.strictEqual(
-    w.Mopapa.store.createConversation(conversation).ok,
+    w.Gregoir.store.createConversation(conversation).ok,
     true
   );
 
-  const before = w.localStorage.getItem('mopapa.v1');
+  const before = w.localStorage.getItem('gregoir.v1');
   const invalid = JSON.parse(JSON.stringify(conversation));
 
   invalid.participants = [
@@ -15484,28 +15484,28 @@ test('archive conversation update rejects invalid participants without changing 
     }
   ];
 
-  const result = w.Mopapa.store.updateConversation(invalid);
+  const result = w.Gregoir.store.updateConversation(invalid);
 
   assert.strictEqual(result.ok, false);
   assert.strictEqual(result.reason, 'validation');
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     before
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().conversations[0].participants.length,
+    w.Gregoir.store.data().conversations[0].participants.length,
     0
   );
 });
 
 test('failed archive conversation update restores the previous record and permits retry', function () {
   const w = boot({});
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   assert.strictEqual(
-    w.Mopapa.store.migrateSchemaV3().ok,
+    w.Gregoir.store.migrateSchemaV3().ok,
     true
   );
 
@@ -15513,9 +15513,9 @@ test('failed archive conversation update restores the previous record and permit
     id: 'con_failed_update_test',
     title: 'Original title',
     origin: {
-      type: 'mopapa_native',
+      type: 'gregoir_native',
       sourceId: null,
-      label: 'Created in Mopapa'
+      label: 'Created in Gregoir'
     },
     status: 'active',
     participants: [],
@@ -15526,11 +15526,11 @@ test('failed archive conversation update restores the previous record and permit
   };
 
   assert.strictEqual(
-    w.Mopapa.store.createConversation(conversation).ok,
+    w.Gregoir.store.createConversation(conversation).ok,
     true
   );
 
-  const before = w.localStorage.getItem('mopapa.v1');
+  const before = w.localStorage.getItem('gregoir.v1');
   const updated = JSON.parse(JSON.stringify(conversation));
 
   updated.title = 'Changed title';
@@ -15547,26 +15547,26 @@ test('failed archive conversation update restores the previous record and permit
     return originalSetItem.call(this, key, value);
   };
 
-  const failed = w.Mopapa.store.updateConversation(updated);
+  const failed = w.Gregoir.store.updateConversation(updated);
 
   assert.strictEqual(failed.ok, false);
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     before
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().conversations[0].title,
+    w.Gregoir.store.data().conversations[0].title,
     'Original title'
   );
 
-  const retried = w.Mopapa.store.updateConversation(updated);
+  const retried = w.Gregoir.store.updateConversation(updated);
 
   assert.strictEqual(retried.ok, true);
 
   assert.strictEqual(
-    w.Mopapa.store.data().conversations[0].title,
+    w.Gregoir.store.data().conversations[0].title,
     'Changed title'
   );
 });
@@ -15574,16 +15574,16 @@ test('failed archive conversation update restores the previous record and permit
 
 test('archive messages enforce per-conversation sequence uniqueness and read-only protection', function () {
   const w = boot({});
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   function makeConversation(id, title) {
     return {
       id: id,
       title: title,
       origin: {
-        type: 'mopapa_native',
+        type: 'gregoir_native',
         sourceId: null,
-        label: 'Created in Mopapa'
+        label: 'Created in Gregoir'
       },
       status: 'active',
       participants: [],
@@ -15613,7 +15613,7 @@ test('archive messages enforce per-conversation sequence uniqueness and read-onl
       timestampStatus: 'unknown',
       receivedAt: '2026-11-28T12:00:00.000Z',
       origin: {
-        type: 'mopapa_native',
+        type: 'gregoir_native',
         sourceConversationId: null,
         sourceMessageId: null
       },
@@ -15633,17 +15633,17 @@ test('archive messages enforce per-conversation sequence uniqueness and read-onl
   );
 
   assert.strictEqual(
-    w.Mopapa.store.createConversation(first).ok,
+    w.Gregoir.store.createConversation(first).ok,
     true
   );
 
   assert.strictEqual(
-    w.Mopapa.store.createConversation(second).ok,
+    w.Gregoir.store.createConversation(second).ok,
     true
   );
 
   assert.strictEqual(
-    w.Mopapa.store.addMessage(
+    w.Gregoir.store.addMessage(
       makeMessage(
         'msg_sequence_first_0',
         first.id,
@@ -15655,7 +15655,7 @@ test('archive messages enforce per-conversation sequence uniqueness and read-onl
   );
 
   assert.strictEqual(
-    w.Mopapa.store.addMessage(
+    w.Gregoir.store.addMessage(
       makeMessage(
         'msg_sequence_second_0',
         second.id,
@@ -15667,7 +15667,7 @@ test('archive messages enforce per-conversation sequence uniqueness and read-onl
   );
 
   assert.strictEqual(
-    w.Mopapa.store.addMessage(
+    w.Gregoir.store.addMessage(
       makeMessage(
         'msg_sequence_first_1',
         first.id,
@@ -15678,9 +15678,9 @@ test('archive messages enforce per-conversation sequence uniqueness and read-onl
     true
   );
 
-  const beforeDuplicate = w.localStorage.getItem('mopapa.v1');
+  const beforeDuplicate = w.localStorage.getItem('gregoir.v1');
 
-  const duplicate = w.Mopapa.store.addMessage(
+  const duplicate = w.Gregoir.store.addMessage(
     makeMessage(
       'msg_sequence_duplicate',
       first.id,
@@ -15693,22 +15693,22 @@ test('archive messages enforce per-conversation sequence uniqueness and read-onl
   assert.strictEqual(duplicate.reason, 'validation');
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     beforeDuplicate
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().messages.length,
+    w.Gregoir.store.data().messages.length,
     3
   );
 
   const reloaded = boot({
-    'mopapa.v1': beforeDuplicate
+    'gregoir.v1': beforeDuplicate
   });
 
-  reloaded.Mopapa.store.load();
+  reloaded.Gregoir.store.load();
 
-  const savedMessages = reloaded.Mopapa.store.data().messages;
+  const savedMessages = reloaded.Gregoir.store.data().messages;
 
   assert.strictEqual(savedMessages.length, 3);
 
@@ -15739,11 +15739,11 @@ test('archive messages enforce per-conversation sequence uniqueness and read-onl
     JSON.stringify([0])
   );
 
-  reloaded.Mopapa.store.setWriteMode('readonly');
+  reloaded.Gregoir.store.setWriteMode('readonly');
 
-  const readOnlyRaw = reloaded.localStorage.getItem('mopapa.v1');
+  const readOnlyRaw = reloaded.localStorage.getItem('gregoir.v1');
 
-  const blocked = reloaded.Mopapa.store.addMessage(
+  const blocked = reloaded.Gregoir.store.addMessage(
     makeMessage(
       'msg_sequence_readonly',
       first.id,
@@ -15755,35 +15755,35 @@ test('archive messages enforce per-conversation sequence uniqueness and read-onl
   assert.strictEqual(blocked.ok, false);
   assert.strictEqual(blocked.reason, 'readonly');
   assert.strictEqual(
-    reloaded.Mopapa.store.saveError(),
+    reloaded.Gregoir.store.saveError(),
     'readonly'
   );
 
   assert.strictEqual(
-    reloaded.localStorage.getItem('mopapa.v1'),
+    reloaded.localStorage.getItem('gregoir.v1'),
     readOnlyRaw
   );
 
   assert.strictEqual(
-    reloaded.Mopapa.store.data().messages.length,
+    reloaded.Gregoir.store.data().messages.length,
     3
   );
 });
 
 test('failed archive creation restores in-memory and persisted data and permits retry with the same ID', function () {
   const w = boot({});
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const beforeData = JSON.stringify(w.Mopapa.store.data());
-  const beforeRaw = w.localStorage.getItem('mopapa.v1');
+  const beforeData = JSON.stringify(w.Gregoir.store.data());
+  const beforeRaw = w.localStorage.getItem('gregoir.v1');
 
   const conversation = {
     id: 'con_retry_test',
     title: 'Retry test',
     origin: {
-      type: 'mopapa_native',
+      type: 'gregoir_native',
       sourceId: null,
-      label: 'Created in Mopapa'
+      label: 'Created in Gregoir'
     },
     status: 'active',
     participants: [],
@@ -15795,51 +15795,51 @@ test('failed archive creation restores in-memory and persisted data and permits 
 
   w.localStorage.failWrites = true;
 
-  const failed = w.Mopapa.store.createConversation(conversation);
+  const failed = w.Gregoir.store.createConversation(conversation);
 
   assert.strictEqual(failed.ok, false);
   assert.strictEqual(failed.id, conversation.id);
 
   assert.strictEqual(
-    JSON.stringify(w.Mopapa.store.data()),
+    JSON.stringify(w.Gregoir.store.data()),
     beforeData
   );
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     beforeRaw
   );
 
   w.localStorage.failWrites = false;
 
   const retried =
-    w.Mopapa.store.createConversation(conversation);
+    w.Gregoir.store.createConversation(conversation);
 
   assert.strictEqual(retried.ok, true);
   assert.strictEqual(retried.id, conversation.id);
 
   assert.strictEqual(
-    w.Mopapa.store.data().conversations.length,
+    w.Gregoir.store.data().conversations.length,
     1
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().conversations[0].id,
+    w.Gregoir.store.data().conversations[0].id,
     conversation.id
   );
 });
 
 test('archive creation rejects duplicate IDs and messages without an existing conversation', function () {
   const w = boot({});
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   const conversation = {
     id: 'con_duplicate_test',
     title: 'Duplicate test',
     origin: {
-      type: 'mopapa_native',
+      type: 'gregoir_native',
       sourceId: null,
-      label: 'Created in Mopapa'
+      label: 'Created in Gregoir'
     },
     status: 'active',
     participants: [],
@@ -15850,14 +15850,14 @@ test('archive creation rejects duplicate IDs and messages without an existing co
   };
 
   assert.strictEqual(
-    w.Mopapa.store.createConversation(conversation).ok,
+    w.Gregoir.store.createConversation(conversation).ok,
     true
   );
 
-  const before = JSON.stringify(w.Mopapa.store.data());
+  const before = JSON.stringify(w.Gregoir.store.data());
 
   assert.strictEqual(
-    w.Mopapa.store.createConversation(conversation).ok,
+    w.Gregoir.store.createConversation(conversation).ok,
     false
   );
 
@@ -15879,7 +15879,7 @@ test('archive creation rejects duplicate IDs and messages without an existing co
     timestampStatus: 'unknown',
     receivedAt: '2026-11-28T12:00:00.000Z',
     origin: {
-      type: 'mopapa_native',
+      type: 'gregoir_native',
       sourceConversationId: null,
       sourceMessageId: null
     },
@@ -15888,23 +15888,23 @@ test('archive creation rejects duplicate IDs and messages without an existing co
   };
 
   assert.strictEqual(
-    w.Mopapa.store.addMessage(orphan).ok,
+    w.Gregoir.store.addMessage(orphan).ok,
     false
   );
 
   assert.strictEqual(
-    JSON.stringify(w.Mopapa.store.data()),
+    JSON.stringify(w.Gregoir.store.data()),
     before
   );
 });
 
 test('archive creation rejects whitespace-only message text without changing saved data', function () {
   const w = boot({});
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const before = JSON.stringify(w.Mopapa.store.data());
+  const before = JSON.stringify(w.Gregoir.store.data());
 
-  const result = w.Mopapa.store.addMessage({
+  const result = w.Gregoir.store.addMessage({
     id: 'msg_empty_transaction',
     conversationId: 'con_any',
     sequence: 0,
@@ -15922,7 +15922,7 @@ test('archive creation rejects whitespace-only message text without changing sav
     timestampStatus: 'unknown',
     receivedAt: '2026-11-28T12:00:00.000Z',
     origin: {
-      type: 'mopapa_native',
+      type: 'gregoir_native',
       sourceConversationId: null,
       sourceMessageId: null
     },
@@ -15934,22 +15934,22 @@ test('archive creation rejects whitespace-only message text without changing sav
   assert.strictEqual(result.reason, 'empty-message');
 
   assert.strictEqual(
-    JSON.stringify(w.Mopapa.store.data()),
+    JSON.stringify(w.Gregoir.store.data()),
     before
   );
 });
 
 test('failed message persistence restores the archive and permits retry with the same ID', function () {
   const w = boot({});
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   const conversation = {
     id: 'con_message_retry',
     title: 'Message retry',
     origin: {
-      type: 'mopapa_native',
+      type: 'gregoir_native',
       sourceId: null,
-      label: 'Created in Mopapa'
+      label: 'Created in Gregoir'
     },
     status: 'active',
     participants: [],
@@ -15960,18 +15960,18 @@ test('failed message persistence restores the archive and permits retry with the
   };
 
   assert.strictEqual(
-    w.Mopapa.store.createConversation(conversation).ok,
+    w.Gregoir.store.createConversation(conversation).ok,
     true
   );
 
-  const beforeData = JSON.stringify(w.Mopapa.store.data());
-  const beforeRaw = w.localStorage.getItem('mopapa.v1');
+  const beforeData = JSON.stringify(w.Gregoir.store.data());
+  const beforeRaw = w.localStorage.getItem('gregoir.v1');
 
   const originalSetItem = w.localStorage.setItem;
   let failPrimaryWrite = true;
 
   w.localStorage.setItem = function (key, value) {
-    if (key === 'mopapa.v1' && failPrimaryWrite) {
+    if (key === 'gregoir.v1' && failPrimaryWrite) {
       failPrimaryWrite = false;
       throw new Error('simulated primary write failure');
     }
@@ -15997,7 +15997,7 @@ test('failed message persistence restores the archive and permits retry with the
     timestampStatus: 'unknown',
     receivedAt: '2026-11-28T12:00:00.000Z',
     origin: {
-      type: 'mopapa_native',
+      type: 'gregoir_native',
       sourceConversationId: null,
       sourceMessageId: null
     },
@@ -16005,48 +16005,48 @@ test('failed message persistence restores the archive and permits retry with the
     governance: {}
   };
 
-  const failed = w.Mopapa.store.addMessage(message);
+  const failed = w.Gregoir.store.addMessage(message);
 
   assert.strictEqual(failed.ok, false);
   assert.strictEqual(failed.id, message.id);
   assert.strictEqual(failed.reason, 'storage');
 
   assert.strictEqual(
-    JSON.stringify(w.Mopapa.store.data()),
+    JSON.stringify(w.Gregoir.store.data()),
     beforeData
   );
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     beforeRaw
   );
 
-  const retried = w.Mopapa.store.addMessage(message);
+  const retried = w.Gregoir.store.addMessage(message);
 
   assert.strictEqual(retried.ok, true);
   assert.strictEqual(retried.id, message.id);
 
   assert.strictEqual(
-    w.Mopapa.store.data().messages.length,
+    w.Gregoir.store.data().messages.length,
     1
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().messages[0].text,
+    w.Gregoir.store.data().messages[0].text,
     message.text
   );
 });
 
 test('ChatGPT conversation import saves the complete archive in one transaction', function () {
   const w = boot({});
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   assert.strictEqual(
-    w.Mopapa.store.migrateSchemaV3().ok,
+    w.Gregoir.store.migrateSchemaV3().ok,
     true
   );
 
-  const parsed = w.Mopapa.chatgptImport.parse(
+  const parsed = w.Gregoir.chatgptImport.parse(
     [{
       id: 'atomic-import-conversation',
       title: 'Atomic import',
@@ -16077,7 +16077,7 @@ test('ChatGPT conversation import saves the complete archive in one transaction'
   assert.strictEqual(parsed.ok, true);
 
   const preview =
-    w.Mopapa.store.inspectConversationImport(parsed);
+    w.Gregoir.store.inspectConversationImport(parsed);
 
   assert.strictEqual(preview.ok, true);
   assert.strictEqual(preview.stats.conversations, 1);
@@ -16089,79 +16089,79 @@ test('ChatGPT conversation import saves the complete archive in one transaction'
   assert.ok(preview.stats.estimatedStorageBytes > 0);
 
   const result =
-    w.Mopapa.store.importConversations(parsed);
+    w.Gregoir.store.importConversations(parsed);
 
   assert.strictEqual(result.ok, true);
   assert.strictEqual(result.stats.conversations, 1);
   assert.strictEqual(result.stats.messages, 2);
 
   assert.strictEqual(
-    w.Mopapa.store.data().conversations.length,
+    w.Gregoir.store.data().conversations.length,
     1
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().messages.length,
+    w.Gregoir.store.data().messages.length,
     2
   );
 
   assert.strictEqual(
     preview.stats.estimatedStorageBytes,
-    JSON.stringify(w.Mopapa.store.data()).length * 2
+    JSON.stringify(w.Gregoir.store.data()).length * 2
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().messages[0].text,
+    w.Gregoir.store.data().messages[0].text,
     'Original user message'
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().messages[1].text,
+    w.Gregoir.store.data().messages[1].text,
     'Original assistant response'
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().memories.length,
+    w.Gregoir.store.data().memories.length,
     0
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().memorySources.length,
+    w.Gregoir.store.data().memorySources.length,
     0
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().memoryRelations.length,
+    w.Gregoir.store.data().memoryRelations.length,
     0
   );
 
   const reloaded = boot({
-    'mopapa.v1': w.localStorage.getItem('mopapa.v1')
+    'gregoir.v1': w.localStorage.getItem('gregoir.v1')
   });
 
-  reloaded.Mopapa.store.load();
+  reloaded.Gregoir.store.load();
 
   assert.strictEqual(
-    reloaded.Mopapa.store.data().conversations.length,
+    reloaded.Gregoir.store.data().conversations.length,
     1
   );
 
   assert.strictEqual(
-    reloaded.Mopapa.store.data().messages.length,
+    reloaded.Gregoir.store.data().messages.length,
     2
   );
 });
 
 test('ChatGPT conversation import rejects an already imported source without changing data', function () {
   const w = boot({});
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   assert.strictEqual(
-    w.Mopapa.store.migrateSchemaV3().ok,
+    w.Gregoir.store.migrateSchemaV3().ok,
     true
   );
 
-  const parsed = w.Mopapa.chatgptImport.parse(
+  const parsed = w.Gregoir.chatgptImport.parse(
     [{
       id: 'duplicate-import-source',
       title: 'Duplicate source',
@@ -16181,14 +16181,14 @@ test('ChatGPT conversation import rejects an already imported source without cha
 
   assert.strictEqual(parsed.ok, true);
   assert.strictEqual(
-    w.Mopapa.store.importConversations(parsed).ok,
+    w.Gregoir.store.importConversations(parsed).ok,
     true
   );
 
-  const before = JSON.stringify(w.Mopapa.store.data());
+  const before = JSON.stringify(w.Gregoir.store.data());
 
   const preview =
-    w.Mopapa.store.inspectConversationImport(parsed);
+    w.Gregoir.store.inspectConversationImport(parsed);
 
   assert.strictEqual(preview.ok, false);
   assert.strictEqual(
@@ -16197,7 +16197,7 @@ test('ChatGPT conversation import rejects an already imported source without cha
   );
 
   const result =
-    w.Mopapa.store.importConversations(parsed);
+    w.Gregoir.store.importConversations(parsed);
 
   assert.strictEqual(result.ok, false);
   assert.strictEqual(
@@ -16206,21 +16206,21 @@ test('ChatGPT conversation import rejects an already imported source without cha
   );
 
   assert.strictEqual(
-    JSON.stringify(w.Mopapa.store.data()),
+    JSON.stringify(w.Gregoir.store.data()),
     before
   );
 });
 
 test('ChatGPT conversation import rejects an invalid batch without partially saving it', function () {
   const w = boot({});
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   assert.strictEqual(
-    w.Mopapa.store.migrateSchemaV3().ok,
+    w.Gregoir.store.migrateSchemaV3().ok,
     true
   );
 
-  const parsed = w.Mopapa.chatgptImport.parse(
+  const parsed = w.Gregoir.chatgptImport.parse(
     [{
       id: 'valid-first-conversation',
       title: 'Valid conversation',
@@ -16283,51 +16283,51 @@ test('ChatGPT conversation import rejects an invalid batch without partially sav
     }]
   });
 
-  const before = JSON.stringify(w.Mopapa.store.data());
+  const before = JSON.stringify(w.Gregoir.store.data());
 
   const result =
-    w.Mopapa.store.importConversations(parsed);
+    w.Gregoir.store.importConversations(parsed);
 
   assert.strictEqual(result.ok, false);
   assert.strictEqual(result.reason, 'validation');
 
   assert.strictEqual(
-    JSON.stringify(w.Mopapa.store.data()),
+    JSON.stringify(w.Gregoir.store.data()),
     before
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().conversations.length,
+    w.Gregoir.store.data().conversations.length,
     0
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().messages.length,
+    w.Gregoir.store.data().messages.length,
     0
   );
 });
 
 test('archive creation refuses to overwrite newer data from another tab', function () {
   const w = boot({});
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const beforeData = JSON.stringify(w.Mopapa.store.data());
+  const beforeData = JSON.stringify(w.Gregoir.store.data());
 
   const externalData = JSON.parse(
-    w.localStorage.getItem('mopapa.v1')
+    w.localStorage.getItem('gregoir.v1')
   );
 
   const externalRaw = JSON.stringify(externalData, null, 2);
 
-  w.localStorage.setItem('mopapa.v1', externalRaw);
+  w.localStorage.setItem('gregoir.v1', externalRaw);
 
-  const result = w.Mopapa.store.createConversation({
+  const result = w.Gregoir.store.createConversation({
     id: 'con_conflict_test',
     title: 'Conflict test',
     origin: {
-      type: 'mopapa_native',
+      type: 'gregoir_native',
       sourceId: null,
-      label: 'Created in Mopapa'
+      label: 'Created in Gregoir'
     },
     status: 'active',
     participants: [],
@@ -16341,17 +16341,17 @@ test('archive creation refuses to overwrite newer data from another tab', functi
   assert.strictEqual(result.reason, 'conflict');
 
   assert.strictEqual(
-    JSON.stringify(w.Mopapa.store.data()),
+    JSON.stringify(w.Gregoir.store.data()),
     beforeData
   );
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     externalRaw
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().conversations.length,
+    w.Gregoir.store.data().conversations.length,
     0
   );
 });
@@ -16377,16 +16377,16 @@ test('archive creation enters recovery protection when persisted rollback also f
 
   const beforeRaw = JSON.stringify(original);
   const w = boot({
-    'mopapa.v1': beforeRaw
+    'gregoir.v1': beforeRaw
   });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   const originalSetItem = w.localStorage.setItem;
   let primaryWrites = 0;
 
   w.localStorage.setItem = function (key, value) {
-    if (key === 'mopapa.v1') {
+    if (key === 'gregoir.v1') {
       primaryWrites++;
 
       if (primaryWrites === 1) {
@@ -16402,13 +16402,13 @@ test('archive creation enters recovery protection when persisted rollback also f
     return originalSetItem.call(this, key, value);
   };
 
-  const result = w.Mopapa.store.createConversation({
+  const result = w.Gregoir.store.createConversation({
     id: 'con_rollback_failure',
     title: 'Rollback failure',
     origin: {
-      type: 'mopapa_native',
+      type: 'gregoir_native',
       sourceId: null,
-      label: 'Created in Mopapa'
+      label: 'Created in Gregoir'
     },
     status: 'active',
     participants: [],
@@ -16422,37 +16422,37 @@ test('archive creation enters recovery protection when persisted rollback also f
   assert.strictEqual(result.reason, 'recovery');
 
   assert.strictEqual(
-    w.Mopapa.store.data().conversations.length,
+    w.Gregoir.store.data().conversations.length,
     0
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().recoveryBlocked,
+    w.Gregoir.store.data().recoveryBlocked,
     true
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().recoveryCopySaved,
+    w.Gregoir.store.data().recoveryCopySaved,
     true
   );
 
   assert.notStrictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     beforeRaw
   );
 
   assert.strictEqual(
-    w.Mopapa.store.save(),
+    w.Gregoir.store.save(),
     false
   );
 
   assert.strictEqual(
-    w.Mopapa.store.saveError(),
+    w.Gregoir.store.saveError(),
     'recovery'
   );
 
   const recoveryKeys = Object.keys(w.localStorage._).filter(function (key) {
-    return key.indexOf('mopapa.v1.recovery.') === 0;
+    return key.indexOf('gregoir.v1.recovery.') === 0;
   });
 
   assert.ok(recoveryKeys.length > 0);
@@ -16479,37 +16479,37 @@ test('schema version 2 requires all five empty memory collections', function () 
   };
 
   const w = boot({
-    'mopapa.v1': JSON.stringify(valid)
+    'gregoir.v1': JSON.stringify(valid)
   });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  assert.strictEqual(w.Mopapa.store.data().corrupt, undefined);
+  assert.strictEqual(w.Gregoir.store.data().corrupt, undefined);
   assert.deepStrictEqual(
-    Array.from(w.Mopapa.store.data().conversations),
+    Array.from(w.Gregoir.store.data().conversations),
     []
   );
   assert.deepStrictEqual(
-    Array.from(w.Mopapa.store.data().messages),
+    Array.from(w.Gregoir.store.data().messages),
     []
   );
   assert.deepStrictEqual(
-    Array.from(w.Mopapa.store.data().memories),
+    Array.from(w.Gregoir.store.data().memories),
     []
   );
   assert.deepStrictEqual(
-    Array.from(w.Mopapa.store.data().memorySources),
+    Array.from(w.Gregoir.store.data().memorySources),
     []
   );
   assert.deepStrictEqual(
-    Array.from(w.Mopapa.store.data().memoryRelations),
+    Array.from(w.Gregoir.store.data().memoryRelations),
     []
   );
 });
 
 test('schema version 2 rejects a non-empty proposed memory collection', function () {
   const w = boot({
-    'mopapa.v1': JSON.stringify({
+    'gregoir.v1': JSON.stringify({
       schemaVersion: 2,
       entries: [],
       learned: {},
@@ -16523,16 +16523,16 @@ test('schema version 2 rejects a non-empty proposed memory collection', function
     })
   });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  assert.strictEqual(w.Mopapa.store.data().corrupt, true);
-  assert.strictEqual(w.Mopapa.store.data().corruptCopySaved, true);
-  assert.strictEqual(w.Mopapa.store.save(), false);
+  assert.strictEqual(w.Gregoir.store.data().corrupt, true);
+  assert.strictEqual(w.Gregoir.store.data().corruptCopySaved, true);
+  assert.strictEqual(w.Gregoir.store.save(), false);
 });
 
 test('schema version 2 rejects a missing memory collection', function () {
   const w = boot({
-    'mopapa.v1': JSON.stringify({
+    'gregoir.v1': JSON.stringify({
       schemaVersion: 2,
       entries: [],
       learned: {},
@@ -16545,10 +16545,10 @@ test('schema version 2 rejects a missing memory collection', function () {
     })
   });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  assert.strictEqual(w.Mopapa.store.data().corrupt, true);
-  assert.strictEqual(w.Mopapa.store.data().corruptCopySaved, true);
+  assert.strictEqual(w.Gregoir.store.data().corrupt, true);
+  assert.strictEqual(w.Gregoir.store.data().corruptCopySaved, true);
 });
 
 
@@ -16575,60 +16575,60 @@ test('failed schema migration preserves the original data and blocks writes', fu
   });
 
   const w = boot({
-    'mopapa.v1': originalRaw
+    'gregoir.v1': originalRaw
   });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   assert.strictEqual(
-    w.Mopapa.store.data().corrupt,
+    w.Gregoir.store.data().corrupt,
     undefined,
     'The schema-v1 fixture must load as valid data'
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().entries.length,
+    w.Gregoir.store.data().entries.length,
     1,
     'The original entry must survive loading'
   );
 
   assert.strictEqual(
-    w.Mopapa.store.preserveCurrentRecoveryCopy(),
+    w.Gregoir.store.preserveCurrentRecoveryCopy(),
     true,
     'A verified recovery copy must exist before migration is attempted'
   );
 
-  const copiesBeforeFailure = w.Mopapa.store.recoveryCopies();
+  const copiesBeforeFailure = w.Gregoir.store.recoveryCopies();
 
   assert.ok(copiesBeforeFailure.length >= 1);
 
   w.localStorage.failWrites = true;
 
   assert.strictEqual(
-    w.Mopapa.store.migrate(),
+    w.Gregoir.store.migrate(),
     false,
     'Migration must fail when the primary storage write fails'
   );
 
   assert.strictEqual(
-    w.Mopapa.store.migrationBlocked(),
+    w.Gregoir.store.migrationBlocked(),
     true,
     'Failed migration must block further writes'
   );
 
   assert.strictEqual(
-    w.Mopapa.store.save(),
+    w.Gregoir.store.save(),
     false,
     'Normal saves must remain blocked after failed migration'
   );
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     originalRaw,
     'The original saved data must remain unchanged'
   );
 
-  const copiesAfterFailure = w.Mopapa.store.recoveryCopies();
+  const copiesAfterFailure = w.Gregoir.store.recoveryCopies();
 
   assert.ok(copiesAfterFailure.length >= 1);
 
@@ -16646,22 +16646,22 @@ test('restore rejects JSON without an entries array', function () {
     { id: 'keep', text: 'Keep this entry', room: 'notes' }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const before = w.localStorage._['mopapa.v1'];
+  const before = w.localStorage._['gregoir.v1'];
 
   installSuccessfulFileReader(w);
 
   let result = null;
 
-  w.Mopapa.store.importJSON(
+  w.Gregoir.store.importJSON(
     { size: 30, content: JSON.stringify({ entries: 'not-an-array' }) },
     function (ok) { result = ok; }
   );
 
   assert.strictEqual(result, false);
-  assert.strictEqual(w.Mopapa.store.data().entries[0].id, 'keep');
-  assert.strictEqual(w.localStorage._['mopapa.v1'], before);
+  assert.strictEqual(w.Gregoir.store.data().entries[0].id, 'keep');
+  assert.strictEqual(w.localStorage._['gregoir.v1'], before);
 });
 
 test('restore rolls back every in-memory data domain when the primary storage write fails', function () {
@@ -16701,18 +16701,18 @@ test('restore rolls back every in-memory data domain when the primary storage wr
   };
 
   const w = boot({
-    'mopapa.v1': JSON.stringify(original)
+    'gregoir.v1': JSON.stringify(original)
   });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const beforeRaw = w.localStorage._['mopapa.v1'];
-  const beforeData = JSON.stringify(w.Mopapa.store.data());
+  const beforeRaw = w.localStorage._['gregoir.v1'];
+  const beforeData = JSON.stringify(w.Gregoir.store.data());
 
   const originalSetItem = w.localStorage.setItem;
 
   w.localStorage.setItem = function (key, value) {
-    if (key === 'mopapa.v1') {
+    if (key === 'gregoir.v1') {
       throw new Error('simulated primary storage failure');
     }
 
@@ -16723,7 +16723,7 @@ test('restore rolls back every in-memory data domain when the primary storage wr
 
   let result = null;
 
-  w.Mopapa.store.importJSON(
+  w.Gregoir.store.importJSON(
     {
       size: 200,
       content: JSON.stringify({
@@ -16752,20 +16752,20 @@ test('restore rolls back every in-memory data domain when the primary storage wr
   );
 
   assert.strictEqual(result, false);
-  assert.strictEqual(w.Mopapa.store.saveError(), 'storage');
+  assert.strictEqual(w.Gregoir.store.saveError(), 'storage');
 
   assert.strictEqual(
-    w.localStorage._['mopapa.v1'],
+    w.localStorage._['gregoir.v1'],
     beforeRaw
   );
 
   assert.strictEqual(
-    JSON.stringify(w.Mopapa.store.data()),
+    JSON.stringify(w.Gregoir.store.data()),
     beforeData
   );
 
   const recoveryKeys = Object.keys(w.localStorage._).filter(function (key) {
-    return key.indexOf('mopapa.v1.recovery.') === 0;
+    return key.indexOf('gregoir.v1.recovery.') === 0;
   });
 
   assert.strictEqual(recoveryKeys.length, 1);
@@ -16780,7 +16780,7 @@ test('restore rejects files larger than 5 MB before reading them', function () {
     { id: 'keep', text: 'Keep this entry', room: 'notes' }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   let readerCreated = false;
   let result = null;
@@ -16789,14 +16789,14 @@ test('restore rejects files larger than 5 MB before reading them', function () {
     readerCreated = true;
   };
 
-  w.Mopapa.store.importJSON(
+  w.Gregoir.store.importJSON(
     { size: 5 * 1024 * 1024 + 1 },
     function (ok) { result = ok; }
   );
 
   assert.strictEqual(result, false);
   assert.strictEqual(readerCreated, false);
-  assert.strictEqual(w.Mopapa.store.data().entries[0].id, 'keep');
+  assert.strictEqual(w.Gregoir.store.data().entries[0].id, 'keep');
 });
 
 
@@ -16805,9 +16805,9 @@ test('restore preserves existing data when FileReader reports a read error', fun
     { id: 'keep', text: 'Keep this entry', room: 'notes' }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const before = w.localStorage._['mopapa.v1'];
+  const before = w.localStorage._['gregoir.v1'];
 
   w.FileReader = function () {
     this.readAsText = function () {
@@ -16817,14 +16817,14 @@ test('restore preserves existing data when FileReader reports a read error', fun
 
   let result = null;
 
-  w.Mopapa.store.importJSON(
+  w.Gregoir.store.importJSON(
     { size: 50 },
     function (ok) { result = ok; }
   );
 
   assert.strictEqual(result, false);
-  assert.strictEqual(w.Mopapa.store.data().entries[0].id, 'keep');
-  assert.strictEqual(w.localStorage._['mopapa.v1'], before);
+  assert.strictEqual(w.Gregoir.store.data().entries[0].id, 'keep');
+  assert.strictEqual(w.localStorage._['gregoir.v1'], before);
 });
 
 test('restore preserves existing data when FileReader throws while reading', function () {
@@ -16832,9 +16832,9 @@ test('restore preserves existing data when FileReader throws while reading', fun
     { id: 'keep', text: 'Keep this entry', room: 'notes' }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const before = w.localStorage._['mopapa.v1'];
+  const before = w.localStorage._['gregoir.v1'];
 
   w.FileReader = function () {
     this.readAsText = function () {
@@ -16844,14 +16844,14 @@ test('restore preserves existing data when FileReader throws while reading', fun
 
   let result = null;
 
-  w.Mopapa.store.importJSON(
+  w.Gregoir.store.importJSON(
     { size: 50 },
     function (ok) { result = ok; }
   );
 
   assert.strictEqual(result, false);
-  assert.strictEqual(w.Mopapa.store.data().entries[0].id, 'keep');
-  assert.strictEqual(w.localStorage._['mopapa.v1'], before);
+  assert.strictEqual(w.Gregoir.store.data().entries[0].id, 'keep');
+  assert.strictEqual(w.localStorage._['gregoir.v1'], before);
 });
 
 test('restore rolls back when saved data changes before the import commits', function () {
@@ -16859,7 +16859,7 @@ test('restore rolls back when saved data changes before the import commits', fun
     { id: 'keep', text: 'Keep this entry', room: 'notes' }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   const external = JSON.stringify({
     schemaVersion: 1,
@@ -16875,7 +16875,7 @@ test('restore rolls back when saved data changes before the import commits', fun
     this.readAsText = function (file) {
       this.result = file.content;
 
-      w.localStorage.setItem('mopapa.v1', external);
+      w.localStorage.setItem('gregoir.v1', external);
 
       this.onload();
     };
@@ -16883,7 +16883,7 @@ test('restore rolls back when saved data changes before the import commits', fun
 
   let result = null;
 
-  w.Mopapa.store.importJSON(
+  w.Gregoir.store.importJSON(
     {
       size: 50,
       content: JSON.stringify({
@@ -16896,9 +16896,9 @@ test('restore rolls back when saved data changes before the import commits', fun
   );
 
   assert.strictEqual(result, false);
-  assert.strictEqual(w.Mopapa.store.data().entries[0].id, 'keep');
-  assert.strictEqual(w.localStorage._['mopapa.v1'], external);
-  assert.strictEqual(w.Mopapa.store.saveError(), 'conflict');
+  assert.strictEqual(w.Gregoir.store.data().entries[0].id, 'keep');
+  assert.strictEqual(w.localStorage._['gregoir.v1'], external);
+  assert.strictEqual(w.Gregoir.store.saveError(), 'conflict');
 });
 
 test('restore completes its callback only once when FileReader fires multiple events', function () {
@@ -16906,7 +16906,7 @@ test('restore completes its callback only once when FileReader fires multiple ev
     { id: 'keep', text: 'Keep this entry', room: 'notes' }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   w.FileReader = function () {
     this.readAsText = function (file) {
@@ -16919,7 +16919,7 @@ test('restore completes its callback only once when FileReader fires multiple ev
   let callbackCount = 0;
   let result = null;
 
-  w.Mopapa.store.importJSON(
+  w.Gregoir.store.importJSON(
     {
       size: 50,
       content: JSON.stringify({
@@ -16936,9 +16936,9 @@ test('restore completes its callback only once when FileReader fires multiple ev
 
   assert.strictEqual(callbackCount, 1);
   assert.strictEqual(result, true);
-  assert.strictEqual(w.Mopapa.store.data().entries[0].id, 'replacement');
+  assert.strictEqual(w.Gregoir.store.data().entries[0].id, 'replacement');
 
-  const saved = JSON.parse(w.localStorage._['mopapa.v1']);
+  const saved = JSON.parse(w.localStorage._['gregoir.v1']);
 
   assert.strictEqual(saved.entries[0].id, 'replacement');
 });
@@ -16947,7 +16947,7 @@ test('capture code preserves text after failed save and does not ask for a room 
   const talk = fs.readFileSync(__dirname + '/../js/ui/talk.js', 'utf8');
   assert.ok(talk.includes('input.value = ctx.text;'));
   assert.ok(talk.includes("ctx.room = 'notes';"));
-  assert.ok(!talk.includes('Mopapa.sorter.learn'));
+  assert.ok(!talk.includes('Gregoir.sorter.learn'));
 });
 
 const askEvaluationSourceAudit = [];
@@ -17187,9 +17187,9 @@ function getAskEvaluationSourceSupport(testName, question) {
 
 function askWith(entries, question, supports) {
   const w = boot(stored(entries));
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const result = w.Mopapa.ask.answer(question);
+  const result = w.Gregoir.ask.answer(question);
 
   if (activeAskEvaluationTest !== null) {
     const predicate = typeof supports === 'function'
@@ -17224,9 +17224,9 @@ test('diagnostic: 50-note Ask benchmark baseline', function () {
     const corpus = loadAskEvaluationCorpus();
     const w = boot(stored(corpus.entries));
 
-    w.Mopapa.store.load();
+    w.Gregoir.store.load();
 
-    const validRooms = w.Mopapa.rooms.map(function (room) {
+    const validRooms = w.Gregoir.rooms.map(function (room) {
       return room.id;
     });
 
@@ -17241,7 +17241,7 @@ test('diagnostic: 50-note Ask benchmark baseline', function () {
       knownEntryIds[entry.id] = true;
     });
 
-    const data = w.Mopapa.store.data();
+    const data = w.Gregoir.store.data();
 
     const persistentStateBefore = JSON.stringify({
       entries: data.entries,
@@ -17264,7 +17264,7 @@ test('diagnostic: 50-note Ask benchmark baseline', function () {
     let substantiveRequiredMatches = 0;
 
     corpus.questions.forEach(function (item) {
-      const result = w.Mopapa.ask.answer(item.question);
+      const result = w.Gregoir.ask.answer(item.question);
 
       const answer = String(result.answer || '');
 
@@ -17411,7 +17411,7 @@ test('diagnostic: 50-note Ask benchmark baseline', function () {
     // Run the complete corpus again against the same fixture and
     // fixed clock. Answers and source sets must be identical.
     const repeatedResults = corpus.questions.map(function (item) {
-      const result = w.Mopapa.ask.answer(item.question);
+      const result = w.Gregoir.ask.answer(item.question);
 
       return {
         number: item.number,
@@ -17805,15 +17805,15 @@ test('agenda determines timed deadlines using the supplied reference time', func
     }
   ];
 
-  w.localStorage.setItem('mopapa.v1', JSON.stringify({
+  w.localStorage.setItem('gregoir.v1', JSON.stringify({
     entries: entries,
     learned: {},
     customRooms: [],
     ask: { aliases: [], boosts: {}, unanswered: [] }
   }));
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const items = Array.from(w.Mopapa.agenda.getItems(now));
+  const items = Array.from(w.Gregoir.agenda.getItems(now));
 
   assert.deepStrictEqual(
     items.map(function (item) {
@@ -17847,15 +17847,15 @@ test('agenda includes the correct date range and orders overdue items first', fu
     { id: 'done', text: 'Completed task', room: 'todo', when: dateAt(0), hasTime: false, done: true }
   ];
 
-  w.localStorage.setItem('mopapa.v1', JSON.stringify({
+  w.localStorage.setItem('gregoir.v1', JSON.stringify({
     entries: entries,
     learned: {},
     customRooms: [],
     ask: { aliases: [], boosts: {}, unanswered: [] }
   }));
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const items = Array.from(w.Mopapa.agenda.getItems(now));
+  const items = Array.from(w.Gregoir.agenda.getItems(now));
   const ids = items.map(function (item) { return item.entry.id; });
 
   assert.deepStrictEqual(ids, ['old', 'recent', 'today', 'tomorrow', 'week']);
@@ -17881,7 +17881,7 @@ test('ask identifies people in for-phrases regardless of name capitalisation', f
 
 test('ask match module detects typos without relaxing short words or numbers', function () {
   const w = boot({});
-  const match = w.Mopapa.askParts.match;
+  const match = w.Gregoir.askParts.match;
 
   assert.strictEqual(match.editDistance('cat', 'cat', 1), 0);
   assert.strictEqual(match.editDistance('cat', 'car', 1), 1);
@@ -17904,7 +17904,7 @@ test('ask match module detects typos without relaxing short words or numbers', f
 
 test('ask ranking module exposes its matching functions', function () {
   const w = boot({});
-  const ranking = w.Mopapa.askParts.ranking;
+  const ranking = w.Gregoir.askParts.ranking;
 
   assert.strictEqual(typeof ranking.termStrength, 'function');
   assert.strictEqual(typeof ranking.rankedMatches, 'function');
@@ -17914,7 +17914,7 @@ test('match-context module exposes its factory', function () {
   const w = boot({});
 
   assert.strictEqual(
-    typeof w.Mopapa.askParts.matchContext.create,
+    typeof w.Gregoir.askParts.matchContext.create,
     'function'
   );
 });
@@ -17922,11 +17922,11 @@ test('match-context module exposes its factory', function () {
 
 test('match-context exposes all three matching operations', function () {
   const w = boot({});
-  const context = w.Mopapa.askParts.matchContext.create({
-    norm: w.Mopapa.askParts.text.norm,
-    stem: w.Mopapa.askParts.text.stem,
+  const context = w.Gregoir.askParts.matchContext.create({
+    norm: w.Gregoir.askParts.text.norm,
+    stem: w.Gregoir.askParts.text.stem,
     aliases: {},
-    termsClose: w.Mopapa.askParts.match.termsClose,
+    termsClose: w.Gregoir.askParts.match.termsClose,
     learnedData: function () {
       return { boosts: {} };
     },
@@ -17943,11 +17943,11 @@ test('match-context exposes all three matching operations', function () {
 
 test('match-context matches saved words through the shared stemmer', function () {
   const w = boot({});
-  const context = w.Mopapa.askParts.matchContext.create({
-    norm: w.Mopapa.askParts.text.norm,
-    stem: w.Mopapa.askParts.text.stem,
+  const context = w.Gregoir.askParts.matchContext.create({
+    norm: w.Gregoir.askParts.text.norm,
+    stem: w.Gregoir.askParts.text.stem,
     aliases: {},
-    termsClose: w.Mopapa.askParts.match.termsClose,
+    termsClose: w.Gregoir.askParts.match.termsClose,
     learnedData: function () {
       return { boosts: {} };
     },
@@ -17976,11 +17976,11 @@ test('match-context matches saved words through the shared stemmer', function ()
 
 test('match-context passes alias matching into the shared matcher', function () {
   const w = boot({});
-  const context = w.Mopapa.askParts.matchContext.create({
-    norm: w.Mopapa.askParts.text.norm,
-    stem: w.Mopapa.askParts.text.stem,
+  const context = w.Gregoir.askParts.matchContext.create({
+    norm: w.Gregoir.askParts.text.norm,
+    stem: w.Gregoir.askParts.text.stem,
     aliases: { gp: ['doctor'] },
-    termsClose: w.Mopapa.askParts.match.termsClose,
+    termsClose: w.Gregoir.askParts.match.termsClose,
     learnedData: function () {
       return { boosts: {} };
     },
@@ -18004,11 +18004,11 @@ test('match-context passes alias matching into the shared matcher', function () 
 
 test('match-context ranking returns matching saved entries', function () {
   const w = boot({});
-  const context = w.Mopapa.askParts.matchContext.create({
-    norm: w.Mopapa.askParts.text.norm,
-    stem: w.Mopapa.askParts.text.stem,
+  const context = w.Gregoir.askParts.matchContext.create({
+    norm: w.Gregoir.askParts.text.norm,
+    stem: w.Gregoir.askParts.text.stem,
     aliases: {},
-    termsClose: w.Mopapa.askParts.match.termsClose,
+    termsClose: w.Gregoir.askParts.match.termsClose,
     learnedData: function () {
       return { boosts: {} };
     },
@@ -18036,7 +18036,7 @@ test('match-context ranking returns matching saved entries', function () {
 
 test('ask facts keeps prototype-like location words', function () {
   const w = boot({});
-  const facts = w.Mopapa.askParts.facts;
+  const facts = w.Gregoir.askParts.facts;
 
   assert.deepStrictEqual(
     Array.from(facts.whereStems({
@@ -18055,7 +18055,7 @@ test('ask facts keeps prototype-like location words', function () {
 
 test('ask facts module exposes structured answer functions', function () {
   const w = boot({});
-  const facts = w.Mopapa.askParts.facts;
+  const facts = w.Gregoir.askParts.facts;
 
   assert.strictEqual(typeof facts.structuredWhere, 'function');
   assert.strictEqual(typeof facts.structuredItems, 'function');
@@ -18065,7 +18065,7 @@ test('fact-answer module exposes its structured answer handler', function () {
   const w = boot({});
 
   assert.strictEqual(
-    typeof w.Mopapa.askParts.factAnswer.answerStructured,
+    typeof w.Gregoir.askParts.factAnswer.answerStructured,
     'function'
   );
 });
@@ -18073,7 +18073,7 @@ test('fact-answer module exposes its structured answer handler', function () {
 
 test('fact-answer skips structured lookups when a date filter is active', function () {
   const w = boot({});
-  const facts = w.Mopapa.askParts.facts;
+  const facts = w.Gregoir.askParts.facts;
   const originalItems = facts.structuredItems;
   const originalWhere = facts.structuredWhere;
   let called = false;
@@ -18088,7 +18088,7 @@ test('fact-answer skips structured lookups when a date filter is active', functi
     return null;
   };
 
-  const result = w.Mopapa.askParts.factAnswer.answerStructured(
+  const result = w.Gregoir.askParts.factAnswer.answerStructured(
     'What is in the kitchen?',
     ['kitchen'],
     [],
@@ -18113,7 +18113,7 @@ test('fact-answer skips structured lookups when a date filter is active', functi
 
 test('fact-answer checks item lists before structured location answers', function () {
   const w = boot({});
-  const facts = w.Mopapa.askParts.facts;
+  const facts = w.Gregoir.askParts.facts;
   const originalItems = facts.structuredItems;
   const originalWhere = facts.structuredWhere;
   const order = [];
@@ -18132,7 +18132,7 @@ test('fact-answer checks item lists before structured location answers', functio
     return null;
   };
 
-  const result = w.Mopapa.askParts.factAnswer.answerStructured(
+  const result = w.Gregoir.askParts.factAnswer.answerStructured(
     'What is in the kitchen?',
     ['kitchen'],
     [],
@@ -18157,7 +18157,7 @@ test('fact-answer checks item lists before structured location answers', functio
 
 test('fact-answer does not run location lookup for non-location questions', function () {
   const w = boot({});
-  const facts = w.Mopapa.askParts.facts;
+  const facts = w.Gregoir.askParts.facts;
   const originalItems = facts.structuredItems;
   const originalWhere = facts.structuredWhere;
   let whereCalled = false;
@@ -18171,7 +18171,7 @@ test('fact-answer does not run location lookup for non-location questions', func
     return null;
   };
 
-  const result = w.Mopapa.askParts.factAnswer.answerStructured(
+  const result = w.Gregoir.askParts.factAnswer.answerStructured(
     'Tell me about the kitchen',
     ['kitchen'],
     [],
@@ -18195,7 +18195,7 @@ test('fact-answer does not run location lookup for non-location questions', func
 
 test('ask text module normalises text and matches words consistently', function () {
   const w = boot({});
-  const text = w.Mopapa.askParts.text;
+  const text = w.Gregoir.askParts.text;
 
   assert.strictEqual(
     text.norm("  John's KEYS   are here! "),
@@ -18231,7 +18231,7 @@ test('ask text module normalises text and matches words consistently', function 
 
 test('Ask retrieves previous and original distinct locations', function () {
   const w = boot({});
-  const facts = w.Mopapa.askParts.facts;
+  const facts = w.Gregoir.askParts.facts;
 
   function location(id, where, created) {
     return {
@@ -18285,7 +18285,7 @@ test('Ask retrieves previous and original distinct locations', function () {
 
 test('Ask historical locations ignore repeated copies of the same location', function () {
   const w = boot({});
-  const facts = w.Mopapa.askParts.facts;
+  const facts = w.Gregoir.askParts.facts;
 
   function location(id, where, created) {
     return {
@@ -18341,7 +18341,7 @@ test('Ask historical locations ignore repeated copies of the same location', fun
 
 test('Ask refuses to order historical locations with missing dates', function () {
   const w = boot({});
-  const facts = w.Mopapa.askParts.facts;
+  const facts = w.Gregoir.askParts.facts;
 
   const entries = [
     {
@@ -18387,7 +18387,7 @@ test('Ask refuses to order historical locations with missing dates', function ()
 
 test('Ask refuses to order conflicting locations saved at the same time', function () {
   const w = boot({});
-  const facts = w.Mopapa.askParts.facts;
+  const facts = w.Gregoir.askParts.facts;
   const created = '2026-11-20T12:00:00.000Z';
 
   function location(id, where) {
@@ -18423,7 +18423,7 @@ test('Ask refuses to order conflicting locations saved at the same time', functi
 
 test('fact-answer routes historical location questions to structured history', function () {
   const w = boot({});
-  const facts = w.Mopapa.askParts.facts;
+  const facts = w.Gregoir.askParts.facts;
   const originalHistory = facts.structuredHistory;
   let receivedMode = null;
 
@@ -18437,7 +18437,7 @@ test('fact-answer routes historical location questions to structured history', f
   };
 
   try {
-    const result = w.Mopapa.askParts.factAnswer.answerStructured(
+    const result = w.Gregoir.askParts.factAnswer.answerStructured(
       'Where were my keys before?',
       ['key'],
       [],
@@ -18460,7 +18460,7 @@ test('fact-answer routes historical location questions to structured history', f
 
 test('fact-answer routes original-location questions to the oldest distinct location', function () {
   const w = boot({});
-  const facts = w.Mopapa.askParts.facts;
+  const facts = w.Gregoir.askParts.facts;
   const originalHistory = facts.structuredHistory;
   let receivedMode = null;
 
@@ -18474,7 +18474,7 @@ test('fact-answer routes original-location questions to the oldest distinct loca
   };
 
   try {
-    const result = w.Mopapa.askParts.factAnswer.answerStructured(
+    const result = w.Gregoir.askParts.factAnswer.answerStructured(
       'Where were my keys originally?',
       ['key'],
       [],
@@ -18497,9 +18497,9 @@ test('fact-answer routes original-location questions to the oldest distinct loca
 
 test('Ask rebuilds a malformed saved location fact from its entry text', function () {
   const w = boot({});
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const facts = w.Mopapa.askParts.facts;
+  const facts = w.Gregoir.askParts.facts;
   const locations = facts.currentLocations([
     {
       id: 'damaged-fact',
@@ -18519,9 +18519,9 @@ test('Ask rebuilds a malformed saved location fact from its entry text', functio
 
 test('Ask rebuilds an inconsistent location fact from its entry text', function () {
   const w = boot({});
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const facts = w.Mopapa.askParts.facts;
+  const facts = w.Gregoir.askParts.facts;
   const locations = facts.currentLocations([
     {
       id: 'inconsistent-fact',
@@ -18552,9 +18552,9 @@ test('Ask rebuilds an inconsistent location fact from its entry text', function 
 
 test('Ask ignores a malformed location fact when its text cannot recover it', function () {
   const w = boot({});
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const facts = w.Mopapa.askParts.facts;
+  const facts = w.Gregoir.askParts.facts;
   const locations = facts.currentLocations([
     {
       id: 'unrecoverable-fact',
@@ -18574,7 +18574,7 @@ test('Ask ignores a malformed location fact when its text cannot recover it', fu
 
 test('ask people module handles names and question types directly', function () {
   const w = boot({});
-  const people = w.Mopapa.askParts.people;
+  const people = w.Gregoir.askParts.people;
 
   assert.strictEqual(
     people.asksWhoSomethingIsFor('Who is this for?'),
@@ -18709,7 +18709,7 @@ test('ask continues past a non-person for-phrase to find a recipient', function 
 
   cases.forEach(function (item, index) {
     const w = boot({});
-    const people = w.Mopapa.askParts.people;
+    const people = w.Gregoir.askParts.people;
 
     assert.strictEqual(
       people.extractForPerson(item.text),
@@ -18745,7 +18745,7 @@ test('ask remains cautious when several entries identify different recipients', 
 
 test('recipient extraction handles punctuation, conjunctions and boundaries', function () {
   const w = boot({});
-  const people = w.Mopapa.askParts.people;
+  const people = w.Gregoir.askParts.people;
 
   const cases = [
     ['The parcel is for O’Neil', 'O’Neil'],
@@ -18838,7 +18838,7 @@ test('ask does not invent a recipient for an ambiguous single entry', function (
 
 test('extract: finds where things are and ignores dates and times', function () {
   const w = boot({});
-  const r = w.Mopapa.rules;
+  const r = w.Gregoir.rules;
   assert.strictEqual(r.extract('Keys are in the kitchen drawer').fact.value, 'in the kitchen drawer');
   assert.strictEqual(r.extract('Passport and charger are in the top drawer').fact.items.length, 2);
   assert.strictEqual(r.extract('Car is parked on level 3').fact.where, 'level 3');
@@ -18851,7 +18851,7 @@ test('extract: finds where things are and ignores dates and times', function () 
 
 test('money parser: reads large amounts with and without thousands separators', function () {
   const w = boot({});
-  const r = w.Mopapa.rules;
+  const r = w.Gregoir.rules;
 
   assert.strictEqual(r.money('Car repair £2500.00'), '£2500.00');
   assert.strictEqual(r.money('Car repair £2,500.00'), '£2,500.00');
@@ -18865,16 +18865,16 @@ test('money parser: reads large amounts with and without thousands separators', 
 
 test('entries.add and updateText save and revert structured fields', function () {
   const w = boot(stored());
-  w.Mopapa.store.load();
-  const saved = w.Mopapa.entries.add({ text: 'Keys are in the kitchen drawer', room: 'notes' });
+  w.Gregoir.store.load();
+  const saved = w.Gregoir.entries.add({ text: 'Keys are in the kitchen drawer', room: 'notes' });
   assert.strictEqual(saved.entry.fact.value, 'in the kitchen drawer');
-  assert.strictEqual(JSON.parse(w.localStorage._['mopapa.v1']).entries[0].fact.attr, 'location');
+  assert.strictEqual(JSON.parse(w.localStorage._['gregoir.v1']).entries[0].fact.attr, 'location');
   w.localStorage.failWrites = true;
-  assert.strictEqual(w.Mopapa.entries.updateText(saved.entry.id, 'Keys are in the car'), false);
-  assert.strictEqual(w.Mopapa.store.data().entries[0].fact.value, 'in the kitchen drawer');
+  assert.strictEqual(w.Gregoir.entries.updateText(saved.entry.id, 'Keys are in the car'), false);
+  assert.strictEqual(w.Gregoir.store.data().entries[0].fact.value, 'in the kitchen drawer');
   w.localStorage.failWrites = false;
-  assert.strictEqual(w.Mopapa.entries.updateText(saved.entry.id, 'Keys are in the car'), true);
-  assert.strictEqual(w.Mopapa.store.data().entries[0].fact.value, 'in the car');
+  assert.strictEqual(w.Gregoir.entries.updateText(saved.entry.id, 'Keys are in the car'), true);
+  assert.strictEqual(w.Gregoir.store.data().entries[0].fact.value, 'in the car');
 });
 
 test('editing an entry recalculates its displayed amount and rolls back on save failure', function () {
@@ -18889,23 +18889,23 @@ test('editing an entry recalculates its displayed amount and rolls back on save 
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   w.localStorage.failWrites = true;
   assert.strictEqual(
-    w.Mopapa.entries.updateText('amount-edit', 'Car repair £70'),
+    w.Gregoir.entries.updateText('amount-edit', 'Car repair £70'),
     false
   );
-  assert.strictEqual(w.Mopapa.store.data().entries[0].amount, 50);
-  assert.strictEqual(w.Mopapa.store.data().entries[0].text, 'Car repair £50');
+  assert.strictEqual(w.Gregoir.store.data().entries[0].amount, 50);
+  assert.strictEqual(w.Gregoir.store.data().entries[0].text, 'Car repair £50');
 
   w.localStorage.failWrites = false;
   assert.strictEqual(
-    w.Mopapa.entries.updateText('amount-edit', 'Car repair £70'),
+    w.Gregoir.entries.updateText('amount-edit', 'Car repair £70'),
     true
   );
 
-  const entry = w.Mopapa.store.data().entries[0];
+  const entry = w.Gregoir.store.data().entries[0];
   assert.strictEqual(entry.amount, 70);
   assert.deepStrictEqual(Array.from(entry.amounts), [70]);
 });
@@ -20363,11 +20363,11 @@ test('Ask historical ordering interprets date-only creation dates locally', func
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const originalDateForEntry = w.Mopapa.rules.dateForEntry;
+  const originalDateForEntry = w.Gregoir.rules.dateForEntry;
 
-  w.Mopapa.rules.dateForEntry = function (value, hasTime) {
+  w.Gregoir.rules.dateForEntry = function (value, hasTime) {
     if (value === '2026-11-03' && hasTime === false) {
       return new Date('2026-11-03T08:00:00.000Z');
     }
@@ -20375,11 +20375,11 @@ test('Ask historical ordering interprets date-only creation dates locally', func
     return originalDateForEntry(value, hasTime);
   };
 
-  const result = w.Mopapa.ask.answer(
+  const result = w.Gregoir.ask.answer(
     'When was my dentist appointment?'
   );
 
-  w.Mopapa.rules.dateForEntry = originalDateForEntry;
+  w.Gregoir.rules.dateForEntry = originalDateForEntry;
 
   assert.strictEqual(result.sources.length, 1);
   assert.strictEqual(result.sources[0].id, 'historical-date-only');
@@ -20513,7 +20513,7 @@ test('ask: negative location questions do not produce positive location claims',
 
 test('ask: location negation is scoped to the first location-question clause', function () {
   const w = boot(stored([]));
-  const intent = w.Mopapa.askParts.questionIntent;
+  const intent = w.Gregoir.askParts.questionIntent;
 
   const negativeQuestions = [
     "Where didn't I put my spare keys?",
@@ -20997,37 +20997,37 @@ test('test harness restores the real clock after Ask evaluation cases', function
 function reboot(w) {
   const copy = Object.assign({}, w.localStorage._);
   const next = boot(copy);
-  next.Mopapa.store.load();
+  next.Gregoir.store.load();
   return next;
 }
 
 test('learning: taught words persist, work after reload, and leave room learning alone', function () {
   const learned = { grocery: { wishlist: 99 } };
   const w = boot(stored([{ id: 's', text: 'Sofa is in the lounge', room: 'notes', created: ago(2) }], learned));
-  w.Mopapa.store.load();
-  const before = JSON.stringify(w.Mopapa.store.data().learned);
-  assert.ok(/could not find/i.test(w.Mopapa.ask.answer('Where is the couch?').answer));
-  assert.strictEqual(w.Mopapa.ask.teachAlias('couch', 'sofa'), true);
-  assert.ok(/in the lounge/.test(w.Mopapa.ask.answer('Where is the couch?').answer));
-  assert.strictEqual(JSON.stringify(w.Mopapa.store.data().learned), before);
+  w.Gregoir.store.load();
+  const before = JSON.stringify(w.Gregoir.store.data().learned);
+  assert.ok(/could not find/i.test(w.Gregoir.ask.answer('Where is the couch?').answer));
+  assert.strictEqual(w.Gregoir.ask.teachAlias('couch', 'sofa'), true);
+  assert.ok(/in the lounge/.test(w.Gregoir.ask.answer('Where is the couch?').answer));
+  assert.strictEqual(JSON.stringify(w.Gregoir.store.data().learned), before);
   const again = reboot(w);
-  assert.ok(/in the lounge/.test(again.Mopapa.ask.answer('Where is the couch?').answer));
-  assert.strictEqual(again.Mopapa.ask.forgetAlias('couch', 'sofa'), true);
-  const gone = again.Mopapa.ask.answer('Where is the couch?');
+  assert.ok(/in the lounge/.test(again.Gregoir.ask.answer('Where is the couch?').answer));
+  assert.strictEqual(again.Gregoir.ask.forgetAlias('couch', 'sofa'), true);
+  const gone = again.Gregoir.ask.answer('Where is the couch?');
   assert.ok(/could not find/i.test(gone.answer));
   assert.strictEqual(gone.missed, true);
 });
 
 test('learning: failed saves are not remembered', function () {
   const w = boot(stored());
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
   w.localStorage.failWrites = true;
-  assert.strictEqual(w.Mopapa.ask.teachAlias('couch', 'sofa'), false);
-  assert.strictEqual(w.Mopapa.ask.logUnanswered('Where is my umbrella?'), false);
-  assert.strictEqual(w.Mopapa.ask.confirmSource('Where is my umbrella?', 'x'), false);
-  const l = w.Mopapa.ask.learned();
+  assert.strictEqual(w.Gregoir.ask.teachAlias('couch', 'sofa'), false);
+  assert.strictEqual(w.Gregoir.ask.logUnanswered('Where is my umbrella?'), false);
+  assert.strictEqual(w.Gregoir.ask.confirmSource('Where is my umbrella?', 'x'), false);
+  const l = w.Gregoir.ask.learned();
   assert.strictEqual(l.aliases.length + l.unanswered.length + l.taps, 0);
-  assert.strictEqual(w.Mopapa.ask.teachAlias('two words', 'sofa'), false);
+  assert.strictEqual(w.Gregoir.ask.teachAlias('two words', 'sofa'), false);
 });
 
 test('learning: a tapped source settles a "which do you mean" cost question', function () {
@@ -21035,13 +21035,13 @@ test('learning: a tapped source settles a "which do you mean" cost question', fu
     { id: 'a', text: 'Car service £100', room: 'notes', created: ago(8) },
     { id: 'b', text: 'Car service £150', room: 'notes', created: ago(2) }
   ]));
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
   const q = 'How much did the car service cost?';
-  assert.ok(/Which job or purchase/.test(w.Mopapa.ask.answer(q).answer));
-  assert.strictEqual(w.Mopapa.ask.confirmSource(q, 'b'), true);
-  assert.ok(/^It cost £150/.test(w.Mopapa.ask.answer(q).answer), w.Mopapa.ask.answer(q).answer);
-  assert.strictEqual(w.Mopapa.ask.clearConfirmed(), true);
-  assert.ok(/Which job or purchase/.test(w.Mopapa.ask.answer(q).answer));
+  assert.ok(/Which job or purchase/.test(w.Gregoir.ask.answer(q).answer));
+  assert.strictEqual(w.Gregoir.ask.confirmSource(q, 'b'), true);
+  assert.ok(/^It cost £150/.test(w.Gregoir.ask.answer(q).answer), w.Gregoir.ask.answer(q).answer);
+  assert.strictEqual(w.Gregoir.ask.clearConfirmed(), true);
+  assert.ok(/Which job or purchase/.test(w.Gregoir.ask.answer(q).answer));
 });
 
 test('ask does not assume a single priced entry is unambiguous', function () {
@@ -21071,11 +21071,11 @@ test('learning: a tapped appointment settles a "which entry" date question', fun
     { id: 'a', text: 'Dentist check up', room: 'appointments', when: soon, created: ago(2) },
     { id: 'b', text: 'Dentist hygiene visit', room: 'appointments', when: later, created: ago(1) }
   ]));
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
   const q = 'When is the dentist?';
-  assert.ok(/Which entry do you mean/.test(w.Mopapa.ask.answer(q).answer));
-  w.Mopapa.ask.confirmSource(q, 'b');
-  const r = w.Mopapa.ask.answer(q);
+  assert.ok(/Which entry do you mean/.test(w.Gregoir.ask.answer(q).answer));
+  w.Gregoir.ask.confirmSource(q, 'b');
+  const r = w.Gregoir.ask.answer(q);
   assert.ok(!/Which entry do you mean/.test(r.answer), r.answer);
   assert.strictEqual(r.sources.length, 1);
   assert.strictEqual(r.sources[0].id, 'b');
@@ -21108,10 +21108,10 @@ test('learning: a tapped appointment settles same-time appointment ambiguity', f
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   const q = 'When is the dentist?';
-  const initial = w.Mopapa.ask.answer(q);
+  const initial = w.Gregoir.ask.answer(q);
 
   assert.ok(
     /Which appointment do you mean/i.test(initial.answer),
@@ -21121,11 +21121,11 @@ test('learning: a tapped appointment settles same-time appointment ambiguity', f
   assert.strictEqual(initial.sources.length, 2);
 
   assert.strictEqual(
-    w.Mopapa.ask.confirmSource(q, 'same-time-hygiene'),
+    w.Gregoir.ask.confirmSource(q, 'same-time-hygiene'),
     true
   );
 
-  const resolved = w.Mopapa.ask.answer(q);
+  const resolved = w.Gregoir.ask.answer(q);
 
   assert.ok(
     /Dentist hygiene appointment/i.test(resolved.answer),
@@ -21138,16 +21138,16 @@ test('learning: a tapped appointment settles same-time appointment ambiguity', f
 
 test('learning: unanswered questions are logged once, capped, and clearable', function () {
   const w = boot(stored([{ id: 'a', text: 'Call mum', room: 'todo', created: ago(1) }]));
-  w.Mopapa.store.load();
-  assert.strictEqual(w.Mopapa.ask.answer('Where is my umbrella?').missed, true);
-  assert.notStrictEqual(w.Mopapa.ask.answer('Where is mum?').missed, true);
-  w.Mopapa.ask.logUnanswered('Where is my umbrella?');
-  w.Mopapa.ask.logUnanswered('where is my umbrella?');
-  assert.strictEqual(w.Mopapa.ask.learned().unanswered.length, 1);
-  for (let i = 0; i < 40; i++) w.Mopapa.ask.logUnanswered('question number ' + i);
-  assert.strictEqual(w.Mopapa.ask.learned().unanswered.length, 30);
-  assert.strictEqual(w.Mopapa.ask.clearUnanswered(), true);
-  assert.strictEqual(w.Mopapa.ask.learned().unanswered.length, 0);
+  w.Gregoir.store.load();
+  assert.strictEqual(w.Gregoir.ask.answer('Where is my umbrella?').missed, true);
+  assert.notStrictEqual(w.Gregoir.ask.answer('Where is mum?').missed, true);
+  w.Gregoir.ask.logUnanswered('Where is my umbrella?');
+  w.Gregoir.ask.logUnanswered('where is my umbrella?');
+  assert.strictEqual(w.Gregoir.ask.learned().unanswered.length, 1);
+  for (let i = 0; i < 40; i++) w.Gregoir.ask.logUnanswered('question number ' + i);
+  assert.strictEqual(w.Gregoir.ask.learned().unanswered.length, 30);
+  assert.strictEqual(w.Gregoir.ask.clearUnanswered(), true);
+  assert.strictEqual(w.Gregoir.ask.learned().unanswered.length, 0);
 });
 
 test('learning: damaged saved learning data is cleaned and preserved on load', function () {
@@ -21160,21 +21160,21 @@ test('learning: damaged saved learning data is cleaned and preserved on load', f
     }
   });
 
-  const w = boot({ 'mopapa.v1': raw });
+  const w = boot({ 'gregoir.v1': raw });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const l = w.Mopapa.ask.learned();
+  const l = w.Gregoir.ask.learned();
 
   assert.strictEqual(l.aliases.length, 1);
   assert.strictEqual(l.unanswered.length, 1);
   assert.strictEqual(l.taps, 0);
 
-  assert.strictEqual(w.Mopapa.store.data().rejectedAsk, true);
-  assert.strictEqual(w.Mopapa.store.data().recoveryCopySaved, true);
-  assert.strictEqual(w.Mopapa.store.data().recoveryBlocked, false);
+  assert.strictEqual(w.Gregoir.store.data().rejectedAsk, true);
+  assert.strictEqual(w.Gregoir.store.data().recoveryCopySaved, true);
+  assert.strictEqual(w.Gregoir.store.data().recoveryBlocked, false);
 
-  const copies = w.Mopapa.store.recoveryCopies();
+  const copies = w.Gregoir.store.recoveryCopies();
 
   assert.strictEqual(copies.length, 1);
   assert.strictEqual(
@@ -21192,7 +21192,7 @@ test('learning screen is wired in and teaches without touching room learning', f
       .includes('Select an entry to improve future answers')
   );
   assert.ok(talk.includes('teachAliasFrom'));
-  assert.ok(!talk.includes('Mopapa.sorter.learn'));
+  assert.ok(!talk.includes('Gregoir.sorter.learn'));
   assert.ok(html.includes('js/ui/ask-learning.js'));
   assert.ok(html.includes('id="ask-learning"'));
   assert.ok(main.includes('M.askLearningUI.init();'));
@@ -21421,11 +21421,11 @@ test('ask: invalid scheduled dates are not reported as past dates', function () 
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  w.Mopapa.store.data().entries[0].when = 'not-a-valid-date';
+  w.Gregoir.store.data().entries[0].when = 'not-a-valid-date';
 
-  const result = w.Mopapa.ask.answer('When is the dentist?');
+  const result = w.Gregoir.ask.answer('When is the dentist?');
 
   assert.ok(
     !/date has already passed/i.test(result.answer),
@@ -21500,9 +21500,9 @@ test('ask: explicit scheduled-date search excludes completed entries', function 
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const result = w.Mopapa.ask.answer(
+  const result = w.Gregoir.ask.answer(
     'When is my dentist appointment on 5 November 2026?'
   );
 
@@ -21524,9 +21524,9 @@ test('ask: explicit scheduled-date search still finds open entries', function ()
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const result = w.Mopapa.ask.answer(
+  const result = w.Gregoir.ask.answer(
     'When is my dentist appointment on 5 November 2026?'
   );
 
@@ -21553,9 +21553,9 @@ test('ask: completed entries remain searchable by subject', function () {
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const result = w.Mopapa.ask.answer(
+  const result = w.Gregoir.ask.answer(
     'What do you know about my dentist appointment?'
   );
 
@@ -21652,7 +21652,7 @@ test('agenda UI guards entries whose room is unavailable', function () {
   );
 
   assert.ok(
-    agendaUI.includes('var entryRoom = Mopapa.roomById(entry.room);')
+    agendaUI.includes('var entryRoom = Gregoir.roomById(entry.room);')
   );
 
   assert.ok(
@@ -21663,7 +21663,7 @@ test('agenda UI guards entries whose room is unavailable', function () {
 
 test('learning: fractional source counts are discarded after flooring', function () {
   const w = boot({
-    'mopapa.v1': JSON.stringify({
+    'gregoir.v1': JSON.stringify({
       entries: [],
       ask: {
         boosts: {
@@ -21676,9 +21676,9 @@ test('learning: fractional source counts are discarded after flooring', function
     })
   });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const boosts = w.Mopapa.store.data().ask.boosts;
+  const boosts = w.Gregoir.store.data().ask.boosts;
 
   assert.strictEqual(
     Object.prototype.hasOwnProperty.call(boosts.test, 'fraction'),
@@ -21690,7 +21690,7 @@ test('learning: fractional source counts are discarded after flooring', function
 
 test('load rejects array-shaped learned data', function () {
   const w = boot({
-    'mopapa.v1': JSON.stringify({
+    'gregoir.v1': JSON.stringify({
       entries: [],
       learned: ['invalid', 'array'],
       customRooms: [],
@@ -21698,22 +21698,22 @@ test('load rejects array-shaped learned data', function () {
     })
   });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   assert.strictEqual(
-    Array.isArray(w.Mopapa.store.data().learned),
+    Array.isArray(w.Gregoir.store.data().learned),
     false
   );
 
   assert.deepStrictEqual(
-    JSON.parse(JSON.stringify(w.Mopapa.store.data().learned)),
+    JSON.parse(JSON.stringify(w.Gregoir.store.data().learned)),
     {}
   );
 });
 
 test('legacy learned data keeps valid scores and discards malformed values', function () {
   const w = boot({
-    'mopapa.v1': JSON.stringify({
+    'gregoir.v1': JSON.stringify({
       entries: [],
       learned: {
         grocery: {
@@ -21729,10 +21729,10 @@ test('legacy learned data keeps valid scores and discards malformed values', fun
     })
   });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   const learned = JSON.parse(
-    JSON.stringify(w.Mopapa.store.data().learned)
+    JSON.stringify(w.Gregoir.store.data().learned)
   );
 
   assert.deepStrictEqual(learned, {
@@ -21744,7 +21744,7 @@ test('legacy learned data keeps valid scores and discards malformed values', fun
 
 test('learning: invalid aliases are discarded during cleanup', function () {
   const w = boot({
-    'mopapa.v1': JSON.stringify({
+    'gregoir.v1': JSON.stringify({
       entries: [],
       ask: {
         aliases: [
@@ -21758,17 +21758,17 @@ test('learning: invalid aliases are discarded during cleanup', function () {
     })
   });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   assert.deepStrictEqual(
-    JSON.parse(JSON.stringify(w.Mopapa.store.data().ask.aliases)),
+    JSON.parse(JSON.stringify(w.Gregoir.store.data().ask.aliases)),
     [['gp', 'doctor']]
   );
 });
 
 test('learning: reversed duplicate aliases are stored only once', function () {
   const w = boot({
-    'mopapa.v1': JSON.stringify({
+    'gregoir.v1': JSON.stringify({
       entries: [],
       ask: {
         aliases: [
@@ -21779,17 +21779,17 @@ test('learning: reversed duplicate aliases are stored only once', function () {
     })
   });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   assert.strictEqual(
-    w.Mopapa.store.data().ask.aliases.length,
+    w.Gregoir.store.data().ask.aliases.length,
     1
   );
 });
 
 test('learning: empty and duplicate unanswered questions are discarded', function () {
   const w = boot({
-    'mopapa.v1': JSON.stringify({
+    'gregoir.v1': JSON.stringify({
       entries: [],
       ask: {
         unanswered: [
@@ -21802,9 +21802,9 @@ test('learning: empty and duplicate unanswered questions are discarded', functio
     })
   });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const unanswered = w.Mopapa.store.data().ask.unanswered;
+  const unanswered = w.Gregoir.store.data().ask.unanswered;
 
   assert.strictEqual(unanswered.length, 2);
   assert.strictEqual(unanswered[0].q, 'Where are my keys?');
@@ -21813,7 +21813,7 @@ test('learning: empty and duplicate unanswered questions are discarded', functio
 
 test('learning: malformed boost buckets are discarded', function () {
   const w = boot({
-    'mopapa.v1': JSON.stringify({
+    'gregoir.v1': JSON.stringify({
       entries: [],
       ask: {
         boosts: {
@@ -21826,9 +21826,9 @@ test('learning: malformed boost buckets are discarded', function () {
     })
   });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const boosts = w.Mopapa.store.data().ask.boosts;
+  const boosts = w.Gregoir.store.data().ask.boosts;
 
   assert.strictEqual(Object.prototype.hasOwnProperty.call(boosts, 'broken'), false);
   assert.strictEqual(Object.prototype.hasOwnProperty.call(boosts, 'array'), false);
@@ -21848,15 +21848,15 @@ test('learning: invalid unanswered records do not consume the record limit', fun
   }
 
   const w = boot({
-    'mopapa.v1': JSON.stringify({
+    'gregoir.v1': JSON.stringify({
       entries: [],
       ask: { unanswered: unanswered }
     })
   });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const saved = w.Mopapa.store.data().ask.unanswered;
+  const saved = w.Gregoir.store.data().ask.unanswered;
 
   assert.strictEqual(saved.length, 30);
   assert.strictEqual(saved[0].q, 'Question 0');
@@ -21865,7 +21865,7 @@ test('learning: invalid unanswered records do not consume the record limit', fun
 
 
 test('learning: imported source feedback rejects invalid counts', function () {
-  const w = boot({ 'mopapa.v1': JSON.stringify({
+  const w = boot({ 'gregoir.v1': JSON.stringify({
     entries: [],
     learned: {},
     customRooms: [],
@@ -21885,9 +21885,9 @@ test('learning: imported source feedback rejects invalid counts', function () {
     }
   }) });
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const boosts = w.Mopapa.store.data().ask.boosts;
+  const boosts = w.Gregoir.store.data().ask.boosts;
 
   assert.strictEqual(boosts.valid.positive, 4);
   assert.strictEqual(Object.prototype.hasOwnProperty.call(boosts.valid, 'zero'), false);
@@ -21900,7 +21900,7 @@ test('learning: imported source feedback rejects invalid counts', function () {
 test('learning: source feedback uses safe dictionaries for prototype-like IDs', function () {
   const w = boot();
 
-  const ask = w.Mopapa.store.data().ask;
+  const ask = w.Gregoir.store.data().ask;
   ask.boosts = Object.create(null);
   ask.boosts.test = Object.create(null);
   ask.boosts.test.constructor = 2;
@@ -21930,14 +21930,14 @@ test('learning: confirming a source records feedback', function () {
     }
   ]));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   assert.strictEqual(
-    w.Mopapa.ask.confirmSource('Where are the spare keys?', 'garage-entry'),
+    w.Gregoir.ask.confirmSource('Where are the spare keys?', 'garage-entry'),
     true
   );
 
-  const boosts = w.Mopapa.store.data().ask.boosts;
+  const boosts = w.Gregoir.store.data().ask.boosts;
   const signatures = Object.keys(boosts);
 
   assert.strictEqual(signatures.length, 1);
@@ -21946,12 +21946,12 @@ test('learning: confirming a source records feedback', function () {
 
 test('learning: confirming the same source increments its count', function () {
   const w = boot();
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  assert.strictEqual(w.Mopapa.ask.confirmSource('Where are my keys?', 'key-entry'), true);
-  assert.strictEqual(w.Mopapa.ask.confirmSource('Where are my keys?', 'key-entry'), true);
+  assert.strictEqual(w.Gregoir.ask.confirmSource('Where are my keys?', 'key-entry'), true);
+  assert.strictEqual(w.Gregoir.ask.confirmSource('Where are my keys?', 'key-entry'), true);
 
-  const boosts = w.Mopapa.store.data().ask.boosts;
+  const boosts = w.Gregoir.store.data().ask.boosts;
   const sig = Object.keys(boosts)[0];
 
   assert.strictEqual(boosts[sig]['key-entry'], 2);
@@ -21959,78 +21959,78 @@ test('learning: confirming the same source increments its count', function () {
 
 test('learning: invalid source confirmation is rejected', function () {
   const w = boot();
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  assert.strictEqual(w.Mopapa.ask.confirmSource('Where are my keys?', ''), false);
-  assert.strictEqual(w.Mopapa.ask.confirmSource('Where are my keys?', null), false);
-  assert.strictEqual(w.Mopapa.ask.confirmSource('Where are my keys?', 123), false);
+  assert.strictEqual(w.Gregoir.ask.confirmSource('Where are my keys?', ''), false);
+  assert.strictEqual(w.Gregoir.ask.confirmSource('Where are my keys?', null), false);
+  assert.strictEqual(w.Gregoir.ask.confirmSource('Where are my keys?', 123), false);
 
   assert.strictEqual(
-    Object.keys(w.Mopapa.store.data().ask.boosts).length,
+    Object.keys(w.Gregoir.store.data().ask.boosts).length,
     0
   );
 });
 
 test('learning: failed source confirmation rolls back feedback', function () {
   const w = boot();
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  assert.strictEqual(w.Mopapa.ask.confirmSource('Where are my keys?', 'key-entry'), true);
+  assert.strictEqual(w.Gregoir.ask.confirmSource('Where are my keys?', 'key-entry'), true);
 
-  const before = JSON.stringify(w.Mopapa.store.data().ask.boosts);
+  const before = JSON.stringify(w.Gregoir.store.data().ask.boosts);
   w.localStorage.failWrites = true;
 
-  assert.strictEqual(w.Mopapa.ask.confirmSource('Where are my keys?', 'key-entry'), false);
+  assert.strictEqual(w.Gregoir.ask.confirmSource('Where are my keys?', 'key-entry'), false);
   assert.strictEqual(
-    JSON.stringify(w.Mopapa.store.data().ask.boosts),
+    JSON.stringify(w.Gregoir.store.data().ask.boosts),
     before
   );
 
   assert.strictEqual(
-    Object.getPrototypeOf(w.Mopapa.store.data().ask.boosts),
+    Object.getPrototypeOf(w.Gregoir.store.data().ask.boosts),
     null
   );
 });
 
 test('learning: clearing source feedback removes all boosts', function () {
   const w = boot();
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  assert.strictEqual(w.Mopapa.ask.confirmSource('Where are my keys?', 'key-entry'), true);
-  assert.strictEqual(w.Mopapa.ask.clearConfirmed(), true);
+  assert.strictEqual(w.Gregoir.ask.confirmSource('Where are my keys?', 'key-entry'), true);
+  assert.strictEqual(w.Gregoir.ask.clearConfirmed(), true);
 
   assert.strictEqual(
-    Object.keys(w.Mopapa.store.data().ask.boosts).length,
+    Object.keys(w.Gregoir.store.data().ask.boosts).length,
     0
   );
 });
 
 test('learning: failed clearing restores source feedback', function () {
   const w = boot();
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  assert.strictEqual(w.Mopapa.ask.confirmSource('Where are my keys?', 'key-entry'), true);
+  assert.strictEqual(w.Gregoir.ask.confirmSource('Where are my keys?', 'key-entry'), true);
 
-  const before = JSON.stringify(w.Mopapa.store.data().ask.boosts);
+  const before = JSON.stringify(w.Gregoir.store.data().ask.boosts);
   w.localStorage.failWrites = true;
 
-  assert.strictEqual(w.Mopapa.ask.clearConfirmed(), false);
+  assert.strictEqual(w.Gregoir.ask.clearConfirmed(), false);
   assert.strictEqual(
-    JSON.stringify(w.Mopapa.store.data().ask.boosts),
+    JSON.stringify(w.Gregoir.store.data().ask.boosts),
     before
   );
 });
 
 test('learning: logging an unanswered question keeps it', function () {
   const w = boot();
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   assert.strictEqual(
-    w.Mopapa.ask.logUnanswered('Where did I put my spare keys?'),
+    w.Gregoir.ask.logUnanswered('Where did I put my spare keys?'),
     true
   );
 
-  const unanswered = w.Mopapa.store.data().ask.unanswered;
+  const unanswered = w.Gregoir.store.data().ask.unanswered;
 
   assert.strictEqual(unanswered.length, 1);
   assert.strictEqual(unanswered[0].q, 'Where did I put my spare keys?');
@@ -22039,16 +22039,16 @@ test('learning: logging an unanswered question keeps it', function () {
 
 test('learning: failed unanswered-question logging rolls back', function () {
   const w = boot();
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  assert.strictEqual(w.Mopapa.ask.logUnanswered('Where are my keys?'), true);
+  assert.strictEqual(w.Gregoir.ask.logUnanswered('Where are my keys?'), true);
 
-  const before = JSON.stringify(w.Mopapa.store.data().ask.unanswered);
+  const before = JSON.stringify(w.Gregoir.store.data().ask.unanswered);
   w.localStorage.failWrites = true;
 
-  assert.strictEqual(w.Mopapa.ask.logUnanswered('Where is my wallet?'), false);
+  assert.strictEqual(w.Gregoir.ask.logUnanswered('Where is my wallet?'), false);
   assert.strictEqual(
-    JSON.stringify(w.Mopapa.store.data().ask.unanswered),
+    JSON.stringify(w.Gregoir.store.data().ask.unanswered),
     before
   );
 });
@@ -22069,11 +22069,11 @@ test('opening a saved entry targets and focuses that exact entry', function () {
   );
 
   assert.ok(
-    entryUI.includes("li.id = 'mopapa-entry-' + e.id;")
+    entryUI.includes("li.id = 'gregoir-entry-' + e.id;")
   );
 
   assert.ok(
-    roomUI.includes("var target = $('mopapa-entry-' + entryId);")
+    roomUI.includes("var target = $('gregoir-entry-' + entryId);")
   );
 
   assert.ok(
@@ -22094,19 +22094,19 @@ test('search, agenda, pinned and resurfaced Open buttons target the selected ent
   const files = [
     {
       path: '../js/ui/search.js',
-      expected: 'Mopapa.room.open(entry.room, entry.id)'
+      expected: 'Gregoir.room.open(entry.room, entry.id)'
     },
     {
       path: '../js/ui/agenda.js',
-      expected: 'Mopapa.room.open(entry.room, entry.id)'
+      expected: 'Gregoir.room.open(entry.room, entry.id)'
     },
     {
       path: '../js/ui/keepsakes.js',
-      expected: 'Mopapa.room.open(entry.room, entry.id)'
+      expected: 'Gregoir.room.open(entry.room, entry.id)'
     },
     {
       path: '../js/ui/resurface.js',
-      expected: 'Mopapa.room.open(item.entry.room, item.entry.id)'
+      expected: 'Gregoir.room.open(item.entry.room, item.entry.id)'
     }
   ];
 
@@ -22200,7 +22200,7 @@ test('dialog only dismisses from clicks outside its visible bounds', function ()
 
 test('custom room rename preserves its ID and saved entries', function () {
   const w = boot({
-    'mopapa.v1': JSON.stringify({
+    'gregoir.v1': JSON.stringify({
       entries: [
         { id: 'entry-1', text: 'My book list', room: 'custom_books' }
       ],
@@ -22210,22 +22210,22 @@ test('custom room rename preserves its ID and saved entries', function () {
     })
   });
 
-  w.Mopapa.store.load();
-  w.Mopapa.customRooms.init();
+  w.Gregoir.store.load();
+  w.Gregoir.customRooms.init();
 
-  const result = w.Mopapa.customRooms.rename('custom_books', 'Reading');
+  const result = w.Gregoir.customRooms.rename('custom_books', 'Reading');
 
   assert.strictEqual(result.ok, true);
   assert.strictEqual(result.room.id, 'custom_books');
   assert.strictEqual(result.room.name, 'Reading');
-  assert.strictEqual(w.Mopapa.store.data().entries[0].room, 'custom_books');
-  assert.strictEqual(w.Mopapa.roomById('custom_books').name, 'Reading');
+  assert.strictEqual(w.Gregoir.store.data().entries[0].room, 'custom_books');
+  assert.strictEqual(w.Gregoir.roomById('custom_books').name, 'Reading');
 });
 
 
 test('custom room rename rejects duplicate and invalid names', function () {
   const w = boot({
-    'mopapa.v1': JSON.stringify({
+    'gregoir.v1': JSON.stringify({
       entries: [],
       customRooms: [
         { id: 'custom_books', name: 'Books', icon: 'book' }
@@ -22233,21 +22233,21 @@ test('custom room rename rejects duplicate and invalid names', function () {
     })
   });
 
-  w.Mopapa.store.load();
-  w.Mopapa.customRooms.init();
+  w.Gregoir.store.load();
+  w.Gregoir.customRooms.init();
 
   assert.strictEqual(
-    w.Mopapa.customRooms.rename('custom_books', 'Notes').ok,
+    w.Gregoir.customRooms.rename('custom_books', 'Notes').ok,
     false
   );
 
   assert.strictEqual(
-    w.Mopapa.customRooms.rename('custom_books', 'X').ok,
+    w.Gregoir.customRooms.rename('custom_books', 'X').ok,
     false
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().customRooms[0].name,
+    w.Gregoir.store.data().customRooms[0].name,
     'Books'
   );
 });
@@ -22255,7 +22255,7 @@ test('custom room rename rejects duplicate and invalid names', function () {
 
 test('custom room rename rolls back when storage fails', function () {
   const w = boot({
-    'mopapa.v1': JSON.stringify({
+    'gregoir.v1': JSON.stringify({
       entries: [],
       customRooms: [
         { id: 'custom_books', name: 'Books', icon: 'book' }
@@ -22263,21 +22263,21 @@ test('custom room rename rolls back when storage fails', function () {
     })
   });
 
-  w.Mopapa.store.load();
-  w.Mopapa.customRooms.init();
+  w.Gregoir.store.load();
+  w.Gregoir.customRooms.init();
   w.localStorage.failWrites = true;
 
-  const result = w.Mopapa.customRooms.rename('custom_books', 'Reading');
+  const result = w.Gregoir.customRooms.rename('custom_books', 'Reading');
 
   assert.strictEqual(result.ok, false);
-  assert.strictEqual(w.Mopapa.store.data().customRooms[0].name, 'Books');
-  assert.strictEqual(w.Mopapa.roomById('custom_books').name, 'Books');
+  assert.strictEqual(w.Gregoir.store.data().customRooms[0].name, 'Books');
+  assert.strictEqual(w.Gregoir.roomById('custom_books').name, 'Books');
 });
 
 
 test('deleting a custom room moves its entries to Notes', function () {
   const w = boot({
-    'mopapa.v1': JSON.stringify({
+    'gregoir.v1': JSON.stringify({
       entries: [
         { id: 'entry-1', text: 'First saved item', room: 'custom_books' },
         { id: 'entry-2', text: 'Second saved item', room: 'custom_books' },
@@ -22289,24 +22289,24 @@ test('deleting a custom room moves its entries to Notes', function () {
     })
   });
 
-  w.Mopapa.store.load();
-  w.Mopapa.customRooms.init();
+  w.Gregoir.store.load();
+  w.Gregoir.customRooms.init();
 
-  const result = w.Mopapa.customRooms.remove('custom_books');
+  const result = w.Gregoir.customRooms.remove('custom_books');
 
   assert.strictEqual(result.ok, true);
   assert.strictEqual(result.moved, 2);
-  assert.strictEqual(w.Mopapa.store.data().customRooms.length, 0);
-  assert.strictEqual(w.Mopapa.store.data().entries[0].room, 'notes');
-  assert.strictEqual(w.Mopapa.store.data().entries[1].room, 'notes');
-  assert.strictEqual(w.Mopapa.store.data().entries[2].room, 'notes');
-  assert.strictEqual(w.Mopapa.roomById('custom_books').id, 'unsorted');
+  assert.strictEqual(w.Gregoir.store.data().customRooms.length, 0);
+  assert.strictEqual(w.Gregoir.store.data().entries[0].room, 'notes');
+  assert.strictEqual(w.Gregoir.store.data().entries[1].room, 'notes');
+  assert.strictEqual(w.Gregoir.store.data().entries[2].room, 'notes');
+  assert.strictEqual(w.Gregoir.roomById('custom_books').id, 'unsorted');
 });
 
 
 test('deleting a custom room rolls back when storage fails', function () {
   const w = boot({
-    'mopapa.v1': JSON.stringify({
+    'gregoir.v1': JSON.stringify({
       entries: [
         { id: 'entry-1', text: 'Saved book', room: 'custom_books' }
       ],
@@ -22316,35 +22316,35 @@ test('deleting a custom room rolls back when storage fails', function () {
     })
   });
 
-  w.Mopapa.store.load();
-  w.Mopapa.customRooms.init();
+  w.Gregoir.store.load();
+  w.Gregoir.customRooms.init();
   w.localStorage.failWrites = true;
 
-  const result = w.Mopapa.customRooms.remove('custom_books');
+  const result = w.Gregoir.customRooms.remove('custom_books');
 
   assert.strictEqual(result.ok, false);
-  assert.strictEqual(w.Mopapa.store.data().customRooms.length, 1);
-  assert.strictEqual(w.Mopapa.store.data().entries[0].room, 'custom_books');
-  assert.strictEqual(w.Mopapa.roomById('custom_books').name, 'Books');
+  assert.strictEqual(w.Gregoir.store.data().customRooms.length, 1);
+  assert.strictEqual(w.Gregoir.store.data().entries[0].room, 'custom_books');
+  assert.strictEqual(w.Gregoir.roomById('custom_books').name, 'Books');
 });
 
 
 test('built-in rooms cannot be renamed or deleted', function () {
   const w = boot();
-  w.Mopapa.store.load();
-  w.Mopapa.customRooms.init();
+  w.Gregoir.store.load();
+  w.Gregoir.customRooms.init();
 
   assert.strictEqual(
-    w.Mopapa.customRooms.rename('notes', 'Archive').ok,
+    w.Gregoir.customRooms.rename('notes', 'Archive').ok,
     false
   );
 
   assert.strictEqual(
-    w.Mopapa.customRooms.remove('notes').ok,
+    w.Gregoir.customRooms.remove('notes').ok,
     false
   );
 
-  assert.ok(w.Mopapa.roomById('notes'));
+  assert.ok(w.Gregoir.roomById('notes'));
 });
 
 
@@ -22356,15 +22356,15 @@ test('custom room rows expose separate rename and delete controls', function () 
 
   assert.ok(source.includes("el('button', 'link', 'Rename')"));
   assert.ok(source.includes("el('button', 'link del', 'Delete')"));
-  assert.ok(source.includes('Mopapa.customRooms.rename(r.id, name)'));
-  assert.ok(source.includes('Mopapa.customRooms.remove(r.id)'));
+  assert.ok(source.includes('Gregoir.customRooms.rename(r.id, name)'));
+  assert.ok(source.includes('Gregoir.customRooms.remove(r.id)'));
   assert.ok(source.includes("entry.room === r.id"));
   assert.ok(source.includes("entry.room = 'notes'") === false);
 });
 
 test('question intent identifies location questions', function () {
   const w = boot();
-  const intent = w.Mopapa.askParts.questionIntent;
+  const intent = w.Gregoir.askParts.questionIntent;
 
   assert.strictEqual(intent.isLocationQuestion('Where are my keys?'), true);
   assert.strictEqual(intent.isLocationQuestion('Which room has my books?'), true);
@@ -22390,7 +22390,7 @@ test('question intent identifies location questions', function () {
 
 test('question intent identifies direct memory questions', function () {
   const w = boot();
-  const intent = w.Mopapa.askParts.questionIntent;
+  const intent = w.Gregoir.askParts.questionIntent;
 
   assert.strictEqual(intent.isDirectQuestion('What did I save?'), true);
   assert.strictEqual(
@@ -22420,7 +22420,7 @@ test('question intent identifies direct memory questions', function () {
 
 test('question intent identifies item-list questions', function () {
   const w = boot();
-  const intent = w.Mopapa.askParts.questionIntent;
+  const intent = w.Gregoir.askParts.questionIntent;
 
   assert.strictEqual(intent.isItemsQuestion('What items are in the garage?'), true);
   assert.strictEqual(intent.isItemsQuestion('Which things are inside the cupboard?'), true);
@@ -22430,7 +22430,7 @@ test('question intent identifies item-list questions', function () {
 
 test('room intent identifies built-in room questions', function () {
   const w = boot();
-  const intent = w.Mopapa.askParts.roomIntent;
+  const intent = w.Gregoir.askParts.roomIntent;
 
   assert.strictEqual(intent.roomForQuestion('Show me my tasks'), 'todo');
   assert.strictEqual(intent.roomForQuestion('When is my dentist appointment?'), 'appointments');
@@ -22443,7 +22443,7 @@ test('room intent identifies built-in room questions', function () {
 
 test('room intent returns null when no room is identified', function () {
   const w = boot();
-  const intent = w.Mopapa.askParts.roomIntent;
+  const intent = w.Gregoir.askParts.roomIntent;
 
   assert.strictEqual(intent.roomForQuestion('What is my car worth?'), null);
   assert.strictEqual(intent.roomForQuestion('Where are my keys?'), null);
@@ -22452,9 +22452,9 @@ test('room intent returns null when no room is identified', function () {
 
 test('room intent identifies custom rooms by their names', function () {
   const w = boot();
-  const intent = w.Mopapa.askParts.roomIntent;
+  const intent = w.Gregoir.askParts.roomIntent;
 
-  w.Mopapa.rooms.push({
+  w.Gregoir.rooms.push({
     id: 'custom_garden',
     name: 'Garden Projects'
   });
@@ -22468,17 +22468,17 @@ test('room intent identifies custom rooms by their names', function () {
 
 test('room intent exposes a separate room vocabulary list', function () {
   const w = boot();
-  const intent = w.Mopapa.askParts.roomIntent;
+  const intent = w.Gregoir.askParts.roomIntent;
 
   assert.ok(Array.isArray(intent.roomStems));
   assert.ok(intent.roomStems.includes('task'));
   assert.ok(intent.roomStems.includes('idea'));
-  assert.ok(intent.roomStems.includes(w.Mopapa.askParts.text.stem('note')));
+  assert.ok(intent.roomStems.includes(w.Gregoir.askParts.text.stem('note')));
 });
 
 test('query terms remove ordinary stop words and room vocabulary', function () {
   const w = boot();
-  const query = w.Mopapa.askParts.query;
+  const query = w.Gregoir.askParts.query;
 
   assert.deepStrictEqual(
     Array.from(query.queryTerms('Show me tasks about the garden tomorrow', 'todo')),
@@ -22509,8 +22509,8 @@ test('query terms remove ordinary stop words and room vocabulary', function () {
 
 test('Ask normalises common memory and question vocabulary', function () {
   const w = boot();
-  const text = w.Mopapa.askParts.text;
-  const aliases = w.Mopapa.askParts.aliases.map;
+  const text = w.Gregoir.askParts.text;
+  const aliases = w.Gregoir.askParts.aliases.map;
 
   assert.strictEqual(text.stem('lent'), 'lend');
   assert.strictEqual(text.stem('sold'), 'sell');
@@ -22532,7 +22532,7 @@ test('Ask normalises common memory and question vocabulary', function () {
 
 test('query terms preserve useful subject words', function () {
   const w = boot();
-  const query = w.Mopapa.askParts.query;
+  const query = w.Gregoir.askParts.query;
 
   assert.deepStrictEqual(
     Array.from(query.queryTerms('Find my dentist appointment')),
@@ -22557,13 +22557,13 @@ test('query terms preserve useful subject words', function () {
     Array.from(query.queryTerms(
       'When is the boiler service reminder?'
     )),
-    ['boiler', w.Mopapa.askParts.text.stem('service'), 'reminder']
+    ['boiler', w.Gregoir.askParts.text.stem('service'), 'reminder']
   );
 });
 
 test('query terms preserve identifying numbers', function () {
   const w = boot();
-  const query = w.Mopapa.askParts.query;
+  const query = w.Gregoir.askParts.query;
 
   assert.deepStrictEqual(
     Array.from(query.queryTerms('Where is flat 4?')),
@@ -22579,9 +22579,9 @@ test('query terms preserve identifying numbers', function () {
 
 test('query terms exclude custom room names from search terms', function () {
   const w = boot();
-  const query = w.Mopapa.askParts.query;
+  const query = w.Gregoir.askParts.query;
 
-  w.Mopapa.rooms.push({
+  w.Gregoir.rooms.push({
     id: 'custom_garden',
     name: 'Garden Projects'
   });
@@ -22594,8 +22594,8 @@ test('query terms exclude custom room names from search terms', function () {
 
 test('alias module exposes built-in aliases in both directions', function () {
   const w = boot();
-  const aliases = w.Mopapa.askParts.aliases;
-  const stem = w.Mopapa.askParts.text.stem;
+  const aliases = w.Gregoir.askParts.aliases;
+  const stem = w.Gregoir.askParts.text.stem;
 
   assert.ok(
     aliases.map[stem('gp')].includes(stem('doctor'))
@@ -22613,8 +22613,8 @@ test('alias module exposes built-in aliases in both directions', function () {
 
 test('alias module normalises and adds custom aliases bidirectionally', function () {
   const w = boot();
-  const aliases = w.Mopapa.askParts.aliases;
-  const stem = w.Mopapa.askParts.text.stem;
+  const aliases = w.Gregoir.askParts.aliases;
+  const stem = w.Gregoir.askParts.text.stem;
 
   assert.strictEqual(aliases.addAlias('Couch', 'Sofa'), true);
 
@@ -22630,8 +22630,8 @@ test('alias module normalises and adds custom aliases bidirectionally', function
 
 test('resetting aliases restores built-ins and removes temporary aliases', function () {
   const w = boot();
-  const aliases = w.Mopapa.askParts.aliases;
-  const stem = w.Mopapa.askParts.text.stem;
+  const aliases = w.Gregoir.askParts.aliases;
+  const stem = w.Gregoir.askParts.text.stem;
 
   aliases.addAlias('couch', 'sofa');
   aliases.resetBuiltIns();
@@ -22648,7 +22648,7 @@ test('resetting aliases restores built-ins and removes temporary aliases', funct
 
 test('learning module exposes its complete public interface', function () {
   const w = boot();
-  const learning = w.Mopapa.askParts.learning;
+  const learning = w.Gregoir.askParts.learning;
 
   [
     'learnedData',
@@ -22675,7 +22675,7 @@ test('learning module exposes its complete public interface', function () {
 
 test('learning module creates stable question signatures', function () {
   const w = boot();
-  const learning = w.Mopapa.askParts.learning;
+  const learning = w.Gregoir.askParts.learning;
 
   assert.strictEqual(
     learning.signatureOf('Where is my car?'),
@@ -22698,14 +22698,14 @@ test('learning module returns independent copies of saved summaries', function (
     ]
   }));
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  const first = w.Mopapa.askParts.learning.learned();
+  const first = w.Gregoir.askParts.learning.learned();
 
   first.aliases[0][0] = 'changed';
   first.unanswered[0].q = 'changed';
 
-  const second = w.Mopapa.askParts.learning.learned();
+  const second = w.Gregoir.askParts.learning.learned();
 
   assert.strictEqual(second.aliases[0][0], 'couch');
   assert.strictEqual(
@@ -22718,7 +22718,7 @@ test('match-resolution module exposes its resolver', function () {
   const w = boot();
 
   assert.strictEqual(
-    typeof w.Mopapa.askParts.matchResolution.resolveMatches,
+    typeof w.Gregoir.askParts.matchResolution.resolveMatches,
     'function'
   );
 });
@@ -22726,7 +22726,7 @@ test('match-resolution module exposes its resolver', function () {
 
 test('match resolution finds exact matches in the requested room', function () {
   const w = boot();
-  const resolve = w.Mopapa.askParts.matchResolution.resolveMatches;
+  const resolve = w.Gregoir.askParts.matchResolution.resolveMatches;
 
   const wanted = { id: 'wanted', room: 'ideas', text: 'Garden project' };
   const other = { id: 'other', room: 'notes', text: 'Garden tools' };
@@ -22761,7 +22761,7 @@ test('match resolution finds exact matches in the requested room', function () {
 
 test('match resolution searches other rooms when the guessed room has no match', function () {
   const w = boot();
-  const resolve = w.Mopapa.askParts.matchResolution.resolveMatches;
+  const resolve = w.Gregoir.askParts.matchResolution.resolveMatches;
 
   const entry = { id: 'fallback', room: 'notes', text: 'Garden project' };
 
@@ -22816,7 +22816,7 @@ test('ask does not search other rooms when an empty Ideas room is requested', fu
 
 test('match resolution excludes completed tasks from due-date matches', function () {
   const w = boot();
-  const resolve = w.Mopapa.askParts.matchResolution.resolveMatches;
+  const resolve = w.Gregoir.askParts.matchResolution.resolveMatches;
 
   const open = { id: 'open', room: 'todo', text: 'Pay bill', done: false };
   const done = { id: 'done', room: 'todo', text: 'Pay bill', done: true };
@@ -22848,7 +22848,7 @@ test('match resolution excludes completed tasks from due-date matches', function
 
 test('match resolution returns close suggestions when exact matches are absent', function () {
   const w = boot();
-  const resolve = w.Mopapa.askParts.matchResolution.resolveMatches;
+  const resolve = w.Gregoir.askParts.matchResolution.resolveMatches;
 
   const close = { id: 'close', text: 'Dentist appointment' };
 
@@ -22880,7 +22880,7 @@ test('match resolution returns close suggestions when exact matches are absent',
 
 test('match resolution does not use typo suggestions for cost questions', function () {
   const w = boot();
-  const resolve = w.Mopapa.askParts.matchResolution.resolveMatches;
+  const resolve = w.Gregoir.askParts.matchResolution.resolveMatches;
   let ranked = false;
 
   const result = resolve(
@@ -22914,7 +22914,7 @@ test('match resolution does not use typo suggestions for cost questions', functi
 
 test('match resolution prefers the most specific location subject', function () {
   const w = boot();
-  const resolve = w.Mopapa.askParts.matchResolution.resolveMatches;
+  const resolve = w.Gregoir.askParts.matchResolution.resolveMatches;
 
   const spare = { id: 'spare', text: 'My spare key is in the kitchen' };
   const wallet = { id: 'wallet', text: 'My wallet is in the kitchen' };
@@ -22949,7 +22949,7 @@ test('match resolution prefers the most specific location subject', function () 
 
 test('match resolution keeps equally scored location matches ambiguous', function () {
   const w = boot();
-  const resolve = w.Mopapa.askParts.matchResolution.resolveMatches;
+  const resolve = w.Gregoir.askParts.matchResolution.resolveMatches;
 
   const first = { id: 'first', text: 'My key is in the kitchen' };
   const second = { id: 'second', text: 'My key is in the hallway' };
@@ -22981,7 +22981,7 @@ test('results module exposes its answer handler', function () {
   const w = boot();
 
   assert.strictEqual(
-    typeof w.Mopapa.askParts.results.answerMatches,
+    typeof w.Gregoir.askParts.results.answerMatches,
     'function'
   );
 });
@@ -22989,7 +22989,7 @@ test('results module exposes its answer handler', function () {
 
 test('results module returns a clear empty-result response', function () {
   const w = boot();
-  const results = w.Mopapa.askParts.results;
+  const results = w.Gregoir.askParts.results;
 
   const result = results.answerMatches('garden', [], {
     all: [],
@@ -23015,7 +23015,7 @@ test('results module answers a direct question with one saved entry', function (
   const w = boot();
   const entry = { id: 'direct-1', text: 'My passport is in the safe.' };
 
-  const result = w.Mopapa.askParts.results.answerMatches(
+  const result = w.Gregoir.askParts.results.answerMatches(
     'What did I save?',
     [entry],
     {
@@ -23052,7 +23052,7 @@ test('results module limits ordinary answers to five entries', function () {
     });
   }
 
-  const result = w.Mopapa.askParts.results.answerMatches(
+  const result = w.Gregoir.askParts.results.answerMatches(
     'garden',
     entries,
     {
@@ -23080,7 +23080,7 @@ test('results module hides stale entries when newer entries exist', function () 
   const oldEntry = { id: 'old', text: 'Old address' };
   const newEntry = { id: 'new', text: 'New address' };
 
-  const result = w.Mopapa.askParts.results.answerMatches(
+  const result = w.Gregoir.askParts.results.answerMatches(
     'address',
     [newEntry, oldEntry],
     {
@@ -23107,7 +23107,7 @@ test('results module hides stale entries when newer entries exist', function () 
 
 test('date-overview module exposes both answer handlers', function () {
   const w = boot();
-  const overview = w.Mopapa.askParts.dateOverview;
+  const overview = w.Gregoir.askParts.dateOverview;
 
   assert.strictEqual(typeof overview.answerNextAppointment, 'function');
   assert.strictEqual(typeof overview.answerOverdueTasks, 'function');
@@ -23116,7 +23116,7 @@ test('date-overview module exposes both answer handlers', function () {
 
 test('date-overview identifies the next upcoming appointment', function () {
   const w = boot();
-  const overview = w.Mopapa.askParts.dateOverview;
+  const overview = w.Gregoir.askParts.dateOverview;
 
   const entry = {
     id: 'next-appointment-test',
@@ -23143,7 +23143,7 @@ test('date-overview identifies the next upcoming appointment', function () {
 
 test('date-overview identifies overdue unfinished tasks', function () {
   const w = boot();
-  const overview = w.Mopapa.askParts.dateOverview;
+  const overview = w.Gregoir.askParts.dateOverview;
 
   const entry = {
     id: 'overdue-task-test',
@@ -23170,7 +23170,7 @@ test('date-overview identifies overdue unfinished tasks', function () {
 
 test('date-overview ignores unrelated questions', function () {
   const w = boot();
-  const overview = w.Mopapa.askParts.dateOverview;
+  const overview = w.Gregoir.askParts.dateOverview;
 
   assert.strictEqual(
     overview.answerNextAppointment('What did I save?', [], function () {
@@ -23191,14 +23191,14 @@ test('date-answer module exposes its public function', function () {
   const w = boot();
 
   assert.strictEqual(
-    typeof w.Mopapa.askParts.dateAnswer.answerWhen,
+    typeof w.Gregoir.askParts.dateAnswer.answerWhen,
     'function'
   );
 });
 
 test('date-answer module ignores unrelated questions and empty matches', function () {
   const w = boot();
-  const answerWhen = w.Mopapa.askParts.dateAnswer.answerWhen;
+  const answerWhen = w.Gregoir.askParts.dateAnswer.answerWhen;
 
   const helpers = {
     isWhenQuestion: function () { return false; },
@@ -23227,7 +23227,7 @@ test('date-answer module answers from a single readable text date', function () 
     when: null
   };
 
-  const result = w.Mopapa.askParts.dateAnswer.answerWhen(
+  const result = w.Gregoir.askParts.dateAnswer.answerWhen(
     'When do I pay council tax?',
     [entry],
     'council tax',
@@ -23252,7 +23252,7 @@ test('date-answer module answers from a single readable text date', function () 
 
 test('date-answer lists multiple planned items on the same date', function () {
   const w = boot();
-  const answerWhen = w.Mopapa.askParts.dateAnswer.answerWhen;
+  const answerWhen = w.Gregoir.askParts.dateAnswer.answerWhen;
 
   const entries = [
     {
@@ -23307,7 +23307,7 @@ test('date-answer uses the creation date when asked when a note was saved', func
     created: '2026-11-16T10:00:00.000Z'
   };
 
-  const result = w.Mopapa.askParts.dateAnswer.answerWhen(
+  const result = w.Gregoir.askParts.dateAnswer.answerWhen(
     'When did I last save a note about comparing boiler service providers?',
     [entry],
     'boiler service',
@@ -23526,7 +23526,7 @@ test('location-answer module exposes its public function', function () {
   const w = boot();
 
   assert.strictEqual(
-    typeof w.Mopapa.askParts.locationAnswer.answerLocation,
+    typeof w.Gregoir.askParts.locationAnswer.answerLocation,
     'function'
   );
 });
@@ -23539,11 +23539,11 @@ test('location-answer module answers a singular location question', function () 
     text: 'My spare key is in the kitchen drawer.'
   };
 
-  const result = w.Mopapa.askParts.locationAnswer.answerLocation(
+  const result = w.Gregoir.askParts.locationAnswer.answerLocation(
     'Where is my spare key?',
     [entry],
     true,
-    w.Mopapa.askParts.text.norm
+    w.Gregoir.askParts.text.norm
   );
 
   assert.strictEqual(result.answer, 'It is in the kitchen drawer.');
@@ -23558,11 +23558,11 @@ test('location-answer module answers plural location questions', function () {
     text: 'My keys are in the kitchen drawer.'
   };
 
-  const result = w.Mopapa.askParts.locationAnswer.answerLocation(
+  const result = w.Gregoir.askParts.locationAnswer.answerLocation(
     'Where are my keys?',
     [entry],
     true,
-    w.Mopapa.askParts.text.norm
+    w.Gregoir.askParts.text.norm
   );
 
   assert.strictEqual(result.answer, 'They are in the kitchen drawer.');
@@ -23577,11 +23577,11 @@ test('location-answer module does not misrepresent a singular saved item as plur
     text: 'My spare key is in the kitchen drawer.'
   };
 
-  const result = w.Mopapa.askParts.locationAnswer.answerLocation(
+  const result = w.Gregoir.askParts.locationAnswer.answerLocation(
     'Where are my keys?',
     [entry],
     true,
-    w.Mopapa.askParts.text.norm
+    w.Gregoir.askParts.text.norm
   );
 
   assert.strictEqual(
@@ -23593,8 +23593,8 @@ test('location-answer module does not misrepresent a singular saved item as plur
 
 test('location-answer module ignores unrelated questions and ambiguous matches', function () {
   const w = boot();
-  const answerLocation = w.Mopapa.askParts.locationAnswer.answerLocation;
-  const norm = w.Mopapa.askParts.text.norm;
+  const answerLocation = w.Gregoir.askParts.locationAnswer.answerLocation;
+  const norm = w.Gregoir.askParts.text.norm;
 
   const first = {
     id: 'one',
@@ -23897,7 +23897,7 @@ test('Ask refuses to choose between conflicting person facts saved at the same t
 
 test('person fact extraction recognises natural preference wording', function () {
   const w = boot({});
-  const people = w.Mopapa.askParts.people;
+  const people = w.Gregoir.askParts.people;
 
   const fan = people.extractPersonFact(
     'Jasmine is a fan of Friends'
@@ -23935,7 +23935,7 @@ test('person fact extraction recognises natural preference wording', function ()
 
 test('person fact extraction recognises compact possessive attribute notes', function () {
   const w = boot({});
-  const people = w.Mopapa.askParts.people;
+  const people = w.Gregoir.askParts.people;
 
   const fact = people.extractPersonFact(
     "Jasmine's favourite TV show: Friends"
@@ -23984,7 +23984,7 @@ test('Ask retrieves a compact person attribute note', function () {
 
 test('person fact extraction rejects unrelated descriptive wording', function () {
   const w = boot({});
-  const people = w.Mopapa.askParts.people;
+  const people = w.Gregoir.askParts.people;
 
   assert.strictEqual(
     people.extractPersonFact('Jasmine is in the garden'),
@@ -23999,7 +23999,7 @@ test('person fact extraction rejects unrelated descriptive wording', function ()
 
 test('person fact extraction supports compound and multi-part names', function () {
   const w = boot({});
-  const people = w.Mopapa.askParts.people;
+  const people = w.Gregoir.askParts.people;
 
   const cases = [
     {
@@ -24030,7 +24030,7 @@ test('person fact extraction supports compound and multi-part names', function (
 
 test('person fact extraction rejects common non-person subjects', function () {
   const w = boot({});
-  const people = w.Mopapa.askParts.people;
+  const people = w.Gregoir.askParts.people;
 
   const cases = [
     "Today's weather is sunny",
@@ -24051,7 +24051,7 @@ test('person fact extraction rejects common non-person subjects', function () {
 
 test('person fact extraction handles straight and curly apostrophes', function () {
   const w = boot({});
-  const people = w.Mopapa.askParts.people;
+  const people = w.Gregoir.askParts.people;
 
   const straight = people.extractPersonFact(
     "Jasmine's favourite TV show is Friends"
@@ -24071,7 +24071,7 @@ test('person fact extraction handles straight and curly apostrophes', function (
 
 test('person extraction handles curly apostrophes in second name parts', function () {
   const w = boot({});
-  const people = w.Mopapa.askParts.people;
+  const people = w.Gregoir.askParts.people;
 
   assert.strictEqual(
     people.extractForPerson('The parcel is for Jean O’Neil tomorrow'),
@@ -24081,7 +24081,7 @@ test('person extraction handles curly apostrophes in second name parts', functio
 
 test('person name question matching retains supported question forms', function () {
   const w = boot({});
-  const people = w.Mopapa.askParts.people;
+  const people = w.Gregoir.askParts.people;
 
   [
     'What is the dentist called?',
@@ -24100,7 +24100,7 @@ test('person name question matching retains supported question forms', function 
 
 test('person name question matching rejects unrelated questions', function () {
   const w = boot({});
-  const people = w.Mopapa.askParts.people;
+  const people = w.Gregoir.askParts.people;
 
   [
     'Who is waiting for the train?',
@@ -24118,7 +24118,7 @@ test('person name question matching rejects unrelated questions', function () {
 
 test('person fact extraction does not confuse different people or attributes', function () {
   const w = boot({});
-  const people = w.Mopapa.askParts.people;
+  const people = w.Gregoir.askParts.people;
 
   const jasmine = people.extractPersonFact(
     "Jasmine's favourite TV show is Friends"
@@ -24148,7 +24148,7 @@ test('person fact extraction does not confuse different people or attributes', f
 
 test('person-answer module exposes both answer handlers', function () {
   const w = boot();
-  const answers = w.Mopapa.askParts.personAnswer;
+  const answers = w.Gregoir.askParts.personAnswer;
 
   assert.strictEqual(
     typeof answers.answerWhoSomethingIsFor,
@@ -24164,7 +24164,7 @@ test('person-answer module exposes both answer handlers', function () {
 
 test('person-answer module identifies one recipient without changing its source', function () {
   const w = boot();
-  const answers = w.Mopapa.askParts.personAnswer;
+  const answers = w.Gregoir.askParts.personAnswer;
 
   const entry = {
     id: 'recipient-test',
@@ -24207,7 +24207,7 @@ test('Ask answers both the gift and recipient in a combined question', function 
 
 test('person-answer module identifies a called name from its saved entry', function () {
   const w = boot();
-  const answers = w.Mopapa.askParts.personAnswer;
+  const answers = w.Gregoir.askParts.personAnswer;
 
   const entry = {
     id: 'called-name-test',
@@ -24267,7 +24267,7 @@ test('answer-flow module exposes its resolve function', function () {
   const w = boot();
 
   assert.strictEqual(
-    typeof w.Mopapa.askParts.answerFlow.resolve,
+    typeof w.Gregoir.askParts.answerFlow.resolve,
     'function'
   );
 });
@@ -24281,7 +24281,7 @@ test('answer-flow stops at the first successful handler', function () {
     }
   });
 
-  const result = w.Mopapa.askParts.answerFlow.resolve(
+  const result = w.Gregoir.askParts.answerFlow.resolve(
     'What did I save?',
     [],
     context
@@ -24295,7 +24295,7 @@ test('answer-flow preserves the complete answer-handler order', function () {
   const w = boot();
   const context = makeAnswerFlowContext();
 
-  w.Mopapa.askParts.answerFlow.resolve(
+  w.Gregoir.askParts.answerFlow.resolve(
     'What did I save?',
     [],
     context
@@ -24322,7 +24322,7 @@ test('answer-flow checks cost answers before general fallback', function () {
     return true;
   };
 
-  const result = w.Mopapa.askParts.answerFlow.resolve(
+  const result = w.Gregoir.askParts.answerFlow.resolve(
     'How much did it cost?',
     [],
     context
@@ -24351,7 +24351,7 @@ test('answer-flow sorts matches before passing them to fallback', function () {
     { id: 'middle', created: 2 }
   ];
 
-  const result = w.Mopapa.askParts.answerFlow.resolve(
+  const result = w.Gregoir.askParts.answerFlow.resolve(
     'What did I save?',
     entries,
     context
@@ -24391,7 +24391,7 @@ test('answer-flow dispatches successfully through every ordered handler', functi
       return marker;
     };
 
-    const result = w.Mopapa.askParts.answerFlow.resolve(
+    const result = w.Gregoir.askParts.answerFlow.resolve(
       'test question',
       [],
       context
@@ -24412,7 +24412,7 @@ test('answer-flow safely skips an unavailable optional handler', function () {
 
   delete context.handlers.nextAppointment;
 
-  w.Mopapa.askParts.answerFlow.resolve(
+  w.Gregoir.askParts.answerFlow.resolve(
     'test question',
     [],
     context
@@ -24440,7 +24440,7 @@ test('answer-flow continues when a handler returns undefined', function () {
     return undefined;
   };
 
-  const result = w.Mopapa.askParts.answerFlow.resolve(
+  const result = w.Gregoir.askParts.answerFlow.resolve(
     'test question',
     [],
     context
@@ -24460,7 +24460,7 @@ test('answer-flow continues when a handler returns false', function () {
     return false;
   };
 
-  const result = w.Mopapa.askParts.answerFlow.resolve(
+  const result = w.Gregoir.askParts.answerFlow.resolve(
     'test question',
     [],
     context
@@ -24487,7 +24487,7 @@ test('answer-flow passes the original question and matches to handlers', functio
     return { answer: 'captured' };
   };
 
-  w.Mopapa.askParts.answerFlow.resolve(
+  w.Gregoir.askParts.answerFlow.resolve(
     'Where did I put my keys?',
     entries,
     context
@@ -24516,7 +24516,7 @@ test('answer-flow does not reorder matches after an early answer', function () {
     return { answer: 'found' };
   };
 
-  w.Mopapa.askParts.answerFlow.resolve(
+  w.Gregoir.askParts.answerFlow.resolve(
     'test question',
     entries,
     context
@@ -24554,7 +24554,7 @@ test('answer-flow passes sorted matches and question to cost handler', function 
     return { answer: 'cost' };
   };
 
-  w.Mopapa.askParts.answerFlow.resolve(
+  w.Gregoir.askParts.answerFlow.resolve(
     'How much did the dentist cost?',
     entries,
     context
@@ -24585,7 +24585,7 @@ test('answer-flow passes the original question to general fallback', function ()
     return { answer: 'fallback', matches: matches };
   };
 
-  const result = w.Mopapa.askParts.answerFlow.resolve(
+  const result = w.Gregoir.askParts.answerFlow.resolve(
     'What did I save about the garden?',
     [],
     context
@@ -24622,7 +24622,7 @@ test('archive persistence boundary keeps the legacy store active and exposes Ind
   };
 
   const boundary =
-    w.Mopapa.archivePersistenceBoundary.create({
+    w.Gregoir.archivePersistenceBoundary.create({
       legacyStore: legacyStore,
       indexedDBRepository: repository
     });
@@ -24669,7 +24669,7 @@ test('archive persistence boundary rejects incomplete legacy stores and incompat
   const w = boot();
 
   assert.throws(function () {
-    w.Mopapa.archivePersistenceBoundary.create({
+    w.Gregoir.archivePersistenceBoundary.create({
       legacyStore: {}
     });
   }, /compatible legacy store is required/);
@@ -24686,7 +24686,7 @@ test('archive persistence boundary rejects incomplete legacy stores and incompat
   };
 
   assert.throws(function () {
-    w.Mopapa.archivePersistenceBoundary.create({
+    w.Gregoir.archivePersistenceBoundary.create({
       legacyStore: legacyStore,
       indexedDBRepository: {}
     });
@@ -24708,7 +24708,7 @@ test('archive persistence boundary remains usable without an IndexedDB candidate
   };
 
   const boundary =
-    w.Mopapa.archivePersistenceBoundary.create({
+    w.Gregoir.archivePersistenceBoundary.create({
       legacyStore: legacyStore
     });
 
@@ -24783,7 +24783,7 @@ test('portable archive backup creates and verifies a dual-store envelope', async
     }
   };
 
-  const service = w.Mopapa.archiveBackup.create({
+  const service = w.Gregoir.archiveBackup.create({
     legacyStore: store,
     indexedDBRepository: repository
   });
@@ -24839,7 +24839,7 @@ test('portable archive backup rejects different application and IndexedDB conver
     }
   };
 
-  const service = w.Mopapa.archiveBackup.create({
+  const service = w.Gregoir.archiveBackup.create({
     legacyStore: store,
     indexedDBRepository: repository
   });
@@ -24884,7 +24884,7 @@ test('portable archive backup rejects mismatched dataset identities', async func
     }
   };
 
-  const service = w.Mopapa.archiveBackup.create({
+  const service = w.Gregoir.archiveBackup.create({
     legacyStore: store,
     indexedDBRepository: repository
   });
@@ -24930,7 +24930,7 @@ test('portable archive backup rejects an invalid IndexedDB archive before produc
     }
   };
 
-  const service = w.Mopapa.archiveBackup.create({
+  const service = w.Gregoir.archiveBackup.create({
     legacyStore: store,
     indexedDBRepository: repository
   });
@@ -24973,7 +24973,7 @@ test('portable archive backup detects changes to a signed backup', async functio
     }
   };
 
-  const service = w.Mopapa.archiveBackup.create({
+  const service = w.Gregoir.archiveBackup.create({
     legacyStore: store,
     indexedDBRepository: repository
   });
@@ -25024,7 +25024,7 @@ test('portable archive backup serializes and parses a verified backup', async fu
     }
   };
 
-  const service = w.Mopapa.archiveBackup.create({
+  const service = w.Gregoir.archiveBackup.create({
     legacyStore: store,
     indexedDBRepository: repository
   });
@@ -25033,7 +25033,7 @@ test('portable archive backup serializes and parses a verified backup', async fu
 
   assert.strictEqual(created.ok, true);
 
-  const serialized = await w.Mopapa.archiveBackup.serialize(
+  const serialized = await w.Gregoir.archiveBackup.serialize(
     created.backup
   );
 
@@ -25044,13 +25044,13 @@ test('portable archive backup serializes and parses a verified backup', async fu
     datasetId
   );
 
-  const parsed = await w.Mopapa.archiveBackup.parse(serialized.text);
+  const parsed = await w.Gregoir.archiveBackup.parse(serialized.text);
 
   assert.strictEqual(parsed.ok, true);
   assert.strictEqual(parsed.datasetId, datasetId);
   assert.strictEqual(
-    w.Mopapa.archiveIntegrity.canonicalize(parsed.backup),
-    w.Mopapa.archiveIntegrity.canonicalize(created.backup)
+    w.Gregoir.archiveIntegrity.canonicalize(parsed.backup),
+    w.Gregoir.archiveIntegrity.canonicalize(created.backup)
   );
 });
 
@@ -25160,7 +25160,7 @@ test('portable backup coordinator migrates and verifies the archive before seria
         conversationCount: 0,
         messageCount: 0,
         sourceCanonicalJSON:
-          w.Mopapa.archiveIntegrity.canonicalize(
+          w.Gregoir.archiveIntegrity.canonicalize(
             archivePayload
           )
       };
@@ -25175,7 +25175,7 @@ test('portable backup coordinator migrates and verifies the archive before seria
     }
   };
 
-  const service = w.Mopapa.portableBackup.create({
+  const service = w.Gregoir.portableBackup.create({
     legacyStore: legacyStore,
     indexedDBRepository: repository
   });
@@ -25190,7 +25190,7 @@ test('portable backup coordinator migrates and verifies the archive before seria
         result: result,
         metadata: state.metadata,
         proofValid: state.metadata.length === 1 &&
-          w.Mopapa.archiveValidation.validMigrationProof(
+          w.Gregoir.archiveValidation.validMigrationProof(
             state.metadata[0].value
           )
       })
@@ -25202,7 +25202,7 @@ test('portable backup coordinator migrates and verifies the archive before seria
   assert.strictEqual(result.conversationCount, 0);
   assert.strictEqual(result.messageCount, 0);
 
-  const parsed = await w.Mopapa.archiveBackup.parse(
+  const parsed = await w.Gregoir.archiveBackup.parse(
     result.text
   );
 
@@ -25225,9 +25225,9 @@ test('portable backup coordinator creates a fresh verified repository for every 
       id: 'con_repeat_portable_export',
       title: conversationTitle,
       origin: {
-        type: 'mopapa_native',
+        type: 'gregoir_native',
         sourceId: null,
-        label: 'Created in Mopapa'
+        label: 'Created in Gregoir'
       },
       status: 'active',
       participants: [],
@@ -25260,7 +25260,7 @@ test('portable backup coordinator creates a fresh verified repository for every 
       conversationCount: conversations.length,
       messageCount: messages.length,
       sourceCanonicalJSON:
-        w.Mopapa.archiveIntegrity.canonicalize(payload)
+        w.Gregoir.archiveIntegrity.canonicalize(payload)
     };
   }
 
@@ -25311,7 +25311,7 @@ test('portable backup coordinator creates a fresh verified repository for every 
     return cloned;
   }
 
-  const service = w.Mopapa.portableBackup.create({
+  const service = w.Gregoir.portableBackup.create({
     legacyStore: legacyStore,
 
     createRepository: function () {
@@ -25402,7 +25402,7 @@ test('portable backup coordinator creates a fresh verified repository for every 
   );
   assert.strictEqual(first.migration.imported, true);
 
-  const firstParsed = await w.Mopapa.archiveBackup.parse(
+  const firstParsed = await w.Gregoir.archiveBackup.parse(
     first.text
   );
 
@@ -25424,7 +25424,7 @@ test('portable backup coordinator creates a fresh verified repository for every 
 
   assert.strictEqual(second.migration.imported, true);
 
-  const secondParsed = await w.Mopapa.archiveBackup.parse(
+  const secondParsed = await w.Gregoir.archiveBackup.parse(
     second.text
   );
 
@@ -25488,7 +25488,7 @@ test('portable backup coordinator refuses to continue when archive migration fai
     }
   };
 
-  const service = w.Mopapa.portableBackup.create({
+  const service = w.Gregoir.portableBackup.create({
     legacyStore: legacyStore,
     indexedDBRepository: repository
   });
@@ -25507,7 +25507,7 @@ test('portable backup coordinator refuses to continue when archive migration fai
 
 test('portable archive backup parser rejects malformed and empty input', async function () {
   const w = boot();
-  const service = w.Mopapa.archiveBackup;
+  const service = w.Gregoir.archiveBackup;
 
   const empty = await service.parse('');
   const whitespace = await service.parse('   ');
@@ -25564,7 +25564,7 @@ test('portable archive backup parser rejects unsupported versions and unknown en
     }
   };
 
-  const service = w.Mopapa.archiveBackup.create({
+  const service = w.Gregoir.archiveBackup.create({
     legacyStore: store,
     indexedDBRepository: repository
   });
@@ -25579,7 +25579,7 @@ test('portable archive backup parser rejects unsupported versions and unknown en
 
   unsupported.formatVersion = 2;
 
-  const unsupportedResult = await w.Mopapa.archiveBackup.parse(
+  const unsupportedResult = await w.Gregoir.archiveBackup.parse(
     JSON.stringify(unsupported)
   );
 
@@ -25595,7 +25595,7 @@ test('portable archive backup parser rejects unsupported versions and unknown en
 
   extended.unrecognisedEnvelopeField = true;
 
-  const extendedResult = await w.Mopapa.archiveBackup.parse(
+  const extendedResult = await w.Gregoir.archiveBackup.parse(
     JSON.stringify(extended)
   );
 
@@ -25638,7 +25638,7 @@ test('portable archive backup parser rejects altered serialized integrity data',
     }
   };
 
-  const service = w.Mopapa.archiveBackup.create({
+  const service = w.Gregoir.archiveBackup.create({
     legacyStore: store,
     indexedDBRepository: repository
   });
@@ -25654,7 +25654,7 @@ test('portable archive backup parser rejects altered serialized integrity data',
   altered.integrity.digest =
     '0'.repeat(128);
 
-  const result = await w.Mopapa.archiveBackup.parse(
+  const result = await w.Gregoir.archiveBackup.parse(
     JSON.stringify(altered)
   );
 
@@ -25670,7 +25670,7 @@ test('storage adapter delegates browser storage operations', function () {
     primary: 'original'
   });
 
-  const storage = w.Mopapa.storeStorage.create(w);
+  const storage = w.Gregoir.storeStorage.create(w);
 
   assert.strictEqual(storage.getItem('primary'), 'original');
 
@@ -25700,7 +25700,7 @@ test('storage adapter defers browser storage access until an operation', functio
     }
   });
 
-  const storage = w.Mopapa.storeStorage.create(host);
+  const storage = w.Gregoir.storeStorage.create(host);
 
   assert.strictEqual(accessCount, 0);
 
@@ -25724,7 +25724,7 @@ test('storage adapter rejects invalid hosts', function () {
     'invalid-host'
   ].forEach(function (host) {
     assert.throws(function () {
-      w.Mopapa.storeStorage.create(host);
+      w.Gregoir.storeStorage.create(host);
     }, /A storage host is required/);
   });
 });
@@ -25768,7 +25768,7 @@ test('storage adapter preserves the native storage contract', function () {
     localStorage: native
   };
 
-  const adapter = w.Mopapa.storeStorage.create(host);
+  const adapter = w.Gregoir.storeStorage.create(host);
 
   assert.deepStrictEqual(
     Object.keys(adapter).sort(),
@@ -25815,7 +25815,7 @@ test('storage adapter preserves the native storage contract', function () {
 
   const failure = new Error('native storage failure');
 
-  const failingAdapter = w.Mopapa.storeStorage.create({
+  const failingAdapter = w.Gregoir.storeStorage.create({
     localStorage: {
       getItem: function () {
         throw failure;
@@ -25834,7 +25834,7 @@ test('vault repository contract rejects incomplete providers and invalid capabil
   const w = boot();
 
   assert.throws(function () {
-    w.Mopapa.vaultRepositoryContract.create({});
+    w.Gregoir.vaultRepositoryContract.create({});
   }, /complete vault repository provider is required/);
 
   const methods = {
@@ -25882,7 +25882,7 @@ test('vault repository contract rejects incomplete providers and invalid capabil
 
   invalid.forEach(function (provider) {
     assert.throws(function () {
-      w.Mopapa.vaultRepositoryContract.create(provider);
+      w.Gregoir.vaultRepositoryContract.create(provider);
     });
   });
 });
@@ -25921,7 +25921,7 @@ test('vault repository contract requires opening before reads and commits', asyn
   };
 
   const repository =
-    w.Mopapa.vaultRepositoryContract.create(provider);
+    w.Gregoir.vaultRepositoryContract.create(provider);
 
   await assert.rejects(
     repository.readSnapshot(),
@@ -25975,7 +25975,7 @@ test('vault repository contract shares concurrent opens and exposes detached cap
   };
 
   const repository =
-    w.Mopapa.vaultRepositoryContract.create(provider);
+    w.Gregoir.vaultRepositoryContract.create(provider);
 
   const first = repository.open();
   const second = repository.open();
@@ -26037,7 +26037,7 @@ test('vault repository contract returns detached consistent snapshot values', as
   };
 
   const repository =
-    w.Mopapa.vaultRepositoryContract.create(provider);
+    w.Gregoir.vaultRepositoryContract.create(provider);
 
   await repository.open();
 
@@ -26087,7 +26087,7 @@ test('vault repository contract detaches commit values and preserves revision co
   };
 
   const repository =
-    w.Mopapa.vaultRepositoryContract.create(provider);
+    w.Gregoir.vaultRepositoryContract.create(provider);
 
   await repository.open();
 
@@ -26152,7 +26152,7 @@ test('vault repository contract rejects malformed snapshots and commit results',
   };
 
   const repository =
-    w.Mopapa.vaultRepositoryContract.create(provider);
+    w.Gregoir.vaultRepositoryContract.create(provider);
 
   await repository.open();
 
@@ -26237,7 +26237,7 @@ test('vault repository contract closes providers and blocks later operations', a
   };
 
   const repository =
-    w.Mopapa.vaultRepositoryContract.create(provider);
+    w.Gregoir.vaultRepositoryContract.create(provider);
 
   await repository.open();
   await repository.close();
@@ -26284,7 +26284,7 @@ test('async storage adapter exposes the required Promise contract', async functi
     }
   };
 
-  const adapter = w.Mopapa.asyncStoreStorage.create(backend);
+  const adapter = w.Gregoir.asyncStoreStorage.create(backend);
 
   assert.deepStrictEqual(
     Object.keys(adapter).sort(),
@@ -26326,7 +26326,7 @@ test('async storage adapter converts synchronous backend errors into rejections'
   const w = boot();
   const failure = new Error('backend failure');
 
-  const adapter = w.Mopapa.asyncStoreStorage.create({
+  const adapter = w.Gregoir.asyncStoreStorage.create({
     getItem: function () {
       throw failure;
     },
@@ -26350,7 +26350,7 @@ test('async storage adapter preserves asynchronous backend rejections', async fu
   const w = boot();
   const failure = new Error('asynchronous backend failure');
 
-  const adapter = w.Mopapa.asyncStoreStorage.create({
+  const adapter = w.Gregoir.asyncStoreStorage.create({
     getItem: function () {
       return Promise.reject(failure);
     },
@@ -26385,11 +26385,11 @@ test('async storage adapter rejects invalid backends and invalid key results', a
     }
   ].forEach(function (backend) {
     assert.throws(function () {
-      w.Mopapa.asyncStoreStorage.create(backend);
+      w.Gregoir.asyncStoreStorage.create(backend);
     }, /compatible asynchronous storage backend is required/);
   });
 
-  const adapter = w.Mopapa.asyncStoreStorage.create({
+  const adapter = w.Gregoir.asyncStoreStorage.create({
     getItem: function () {
       return null;
     },
@@ -26413,9 +26413,9 @@ test('async storage adapter bridges the existing synchronous storage adapter', a
     primary: 'original'
   });
 
-  const synchronous = w.Mopapa.storeStorage.create(w);
+  const synchronous = w.Gregoir.storeStorage.create(w);
   const asynchronous =
-    w.Mopapa.asyncStoreStorage.createLegacy(synchronous);
+    w.Gregoir.asyncStoreStorage.createLegacy(synchronous);
 
   assert.strictEqual(
     await asynchronous.getItem('primary'),
@@ -26460,7 +26460,7 @@ test('async storage adapter rejects an incompatible legacy adapter', function ()
     }
   ].forEach(function (storage) {
     assert.throws(function () {
-      w.Mopapa.asyncStoreStorage.createLegacy(storage);
+      w.Gregoir.asyncStoreStorage.createLegacy(storage);
     }, /compatible synchronous storage adapter is required/);
   });
 });
@@ -26470,7 +26470,7 @@ test('application lifecycle prepares and hydrates before activation', async func
   const events = [];
   const order = [];
 
-  const lifecycle = w.Mopapa.applicationLifecycle.create({
+  const lifecycle = w.Gregoir.applicationLifecycle.create({
     onStateChange: function (status) {
       events.push(status.state);
     },
@@ -26530,7 +26530,7 @@ test('application lifecycle shares concurrent startup calls', async function () 
   let hydrateCount = 0;
   let activateCount = 0;
 
-  const lifecycle = w.Mopapa.applicationLifecycle.create({
+  const lifecycle = w.Gregoir.applicationLifecycle.create({
     prepare: function () {
       prepareCount++;
 
@@ -26580,7 +26580,7 @@ test('application lifecycle failure blocks hydration or activation after a faile
   let hydrateCount = 0;
   let activateCount = 0;
 
-  const lifecycle = w.Mopapa.applicationLifecycle.create({
+  const lifecycle = w.Gregoir.applicationLifecycle.create({
     prepare: function () {
       return Promise.reject(failure);
     },
@@ -26626,7 +26626,7 @@ test('application lifecycle distinguishes read-only and degraded completion', as
   ];
 
   for (const expected of states) {
-    const lifecycle = w.Mopapa.applicationLifecycle.create({
+    const lifecycle = w.Gregoir.applicationLifecycle.create({
       prepare: function () {},
       hydrate: function () {
         return Promise.resolve({});
@@ -26647,7 +26647,7 @@ test('application lifecycle rejects incomplete configuration', function () {
   const w = boot();
 
   assert.throws(function () {
-    w.Mopapa.applicationLifecycle.create({});
+    w.Gregoir.applicationLifecycle.create({});
   }, /requires prepare, hydrate and activate functions/);
 });
 
@@ -26664,7 +26664,7 @@ test('IndexedDB storage adapter validates its host and configuration', function 
     }
   ].forEach(function (host) {
     assert.throws(function () {
-      w.Mopapa.indexedDBStorage.create(host);
+      w.Gregoir.indexedDBStorage.create(host);
     }, /compatible IndexedDB host is required/);
   });
 
@@ -26685,7 +26685,7 @@ test('IndexedDB storage adapter validates its host and configuration', function 
     { version: '1' }
   ].forEach(function (options) {
     assert.throws(function () {
-      w.Mopapa.indexedDBStorage.create(host, options);
+      w.Gregoir.indexedDBStorage.create(host, options);
     });
   });
 });
@@ -26694,7 +26694,7 @@ test('IndexedDB storage adapter exposes the asynchronous storage contract withou
   const w = boot();
   let openCount = 0;
 
-  const adapter = w.Mopapa.indexedDBStorage.create({
+  const adapter = w.Gregoir.indexedDBStorage.create({
     indexedDB: {
       open: function () {
         openCount++;
@@ -26718,7 +26718,7 @@ test('store accesses browser data through the storage adapter', function () {
   );
 
   assert.ok(
-    store.includes('Mopapa.storeStorage.create(window)')
+    store.includes('Gregoir.storeStorage.create(window)')
   );
 
   assert.ok(
@@ -26731,7 +26731,7 @@ test('IndexedDB storage adapter retries after a synchronous database-open failur
   const w = boot();
   let attempts = 0;
 
-  const adapter = w.Mopapa.indexedDBStorage.create({
+  const adapter = w.Gregoir.indexedDBStorage.create({
     indexedDB: {
       open: function () {
         attempts++;
@@ -26773,7 +26773,7 @@ test('IndexedDB storage adapter retries after a synchronous database-open failur
 
 test('storage persistence reports unsupported browsers', async function () {
   const w = boot();
-  const result = await w.Mopapa.store.storagePersistenceStatus();
+  const result = await w.Gregoir.store.storagePersistenceStatus();
 
   assert.strictEqual(result.supported, false);
   assert.strictEqual(result.persisted, false);
@@ -26786,7 +26786,7 @@ test('storage persistence reports an existing browser grant', async function () 
     }
   });
 
-  const result = await w.Mopapa.store.storagePersistenceStatus();
+  const result = await w.Gregoir.store.storagePersistenceStatus();
 
   assert.strictEqual(result.supported, true);
   assert.strictEqual(result.persisted, true);
@@ -26799,7 +26799,7 @@ test('storage persistence handles a denied status check', async function () {
     }
   });
 
-  const result = await w.Mopapa.store.storagePersistenceStatus();
+  const result = await w.Gregoir.store.storagePersistenceStatus();
 
   assert.strictEqual(result.supported, true);
   assert.strictEqual(result.persisted, false);
@@ -26808,7 +26808,7 @@ test('storage persistence handles a denied status check', async function () {
 
 test('storage persistence request reports unsupported browsers', async function () {
   const w = boot();
-  const result = await w.Mopapa.store.requestStoragePersistence();
+  const result = await w.Gregoir.store.requestStoragePersistence();
 
   assert.strictEqual(result.supported, false);
   assert.strictEqual(result.granted, false);
@@ -26821,7 +26821,7 @@ test('storage persistence request records a browser grant', async function () {
     }
   });
 
-  const result = await w.Mopapa.store.requestStoragePersistence();
+  const result = await w.Gregoir.store.requestStoragePersistence();
 
   assert.strictEqual(result.supported, true);
   assert.strictEqual(result.granted, true);
@@ -26835,7 +26835,7 @@ test('storage persistence request handles denial and rejection', async function 
   });
 
   const deniedResult =
-    await denied.Mopapa.store.requestStoragePersistence();
+    await denied.Gregoir.store.requestStoragePersistence();
 
   assert.strictEqual(deniedResult.supported, true);
   assert.strictEqual(deniedResult.granted, false);
@@ -26847,7 +26847,7 @@ test('storage persistence request handles denial and rejection', async function 
   });
 
   const rejectedResult =
-    await rejected.Mopapa.store.requestStoragePersistence();
+    await rejected.Gregoir.store.requestStoragePersistence();
 
   assert.strictEqual(rejectedResult.supported, true);
   assert.strictEqual(rejectedResult.granted, false);
@@ -26871,11 +26871,11 @@ test('storage protection interface explains that it does not replace backups', f
 
 test('legacy vault provider declares no unsupported persistence guarantees', async function () {
   const w = boot();
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   const repository =
-    w.Mopapa.legacyVaultRepositoryProvider.create(
-      w.Mopapa.store
+    w.Gregoir.legacyVaultRepositoryProvider.create(
+      w.Gregoir.store
     );
 
   const opened = await repository.open();
@@ -26896,8 +26896,8 @@ test('legacy vault provider requires the store to load before reading', async fu
   const w = boot();
 
   const repository =
-    w.Mopapa.legacyVaultRepositoryProvider.create(
-      w.Mopapa.store
+    w.Gregoir.legacyVaultRepositoryProvider.create(
+      w.Gregoir.store
     );
 
   await repository.open();
@@ -26911,16 +26911,16 @@ test('legacy vault provider requires the store to load before reading', async fu
 test('legacy vault provider returns detached persisted snapshots, not unsaved mutations', async function () {
   const w = boot();
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  w.Mopapa.store.data().entries.push({
+  w.Gregoir.store.data().entries.push({
     id: 'unsaved-entry',
     text: 'Not yet committed'
   });
 
   const repository =
-    w.Mopapa.legacyVaultRepositoryProvider.create(
-      w.Mopapa.store
+    w.Gregoir.legacyVaultRepositoryProvider.create(
+      w.Gregoir.store
     );
 
   await repository.open();
@@ -26945,12 +26945,12 @@ test('legacy vault provider returns detached persisted snapshots, not unsaved mu
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data().entries.length,
+    w.Gregoir.store.data().entries.length,
     1
   );
 
   assert.strictEqual(
-    w.Mopapa.store.save(),
+    w.Gregoir.store.save(),
     true
   );
 
@@ -26975,11 +26975,11 @@ test('legacy vault provider returns detached persisted snapshots, not unsaved mu
 test('legacy vault provider rejects snapshots after an external storage change', async function () {
   const w = boot();
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   const repository =
-    w.Mopapa.legacyVaultRepositoryProvider.create(
-      w.Mopapa.store
+    w.Gregoir.legacyVaultRepositoryProvider.create(
+      w.Gregoir.store
     );
 
   await repository.open();
@@ -26987,7 +26987,7 @@ test('legacy vault provider rejects snapshots after an external storage change',
   await repository.readSnapshot();
 
   w.localStorage.setItem(
-    'mopapa.v1',
+    'gregoir.v1',
     JSON.stringify({
       schemaVersion: 3,
       entries: [],
@@ -27012,11 +27012,11 @@ test('legacy vault provider rejects snapshots after an external storage change',
 test('legacy vault provider reports storage read failures', async function () {
   const w = boot();
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   const repository =
-    w.Mopapa.legacyVaultRepositoryProvider.create(
-      w.Mopapa.store
+    w.Gregoir.legacyVaultRepositoryProvider.create(
+      w.Gregoir.store
     );
 
   await repository.open();
@@ -27034,23 +27034,23 @@ test('legacy vault provider reports storage read failures', async function () {
 test('legacy vault provider refuses commits without changing stored data', async function () {
   const w = boot();
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
-  w.Mopapa.store.data().entries.push({
+  w.Gregoir.store.data().entries.push({
     id: 'existing-entry',
     text: 'Existing data'
   });
 
   assert.strictEqual(
-    w.Mopapa.store.save(),
+    w.Gregoir.store.save(),
     true
   );
 
-  const before = w.localStorage.getItem('mopapa.v1');
+  const before = w.localStorage.getItem('gregoir.v1');
 
   const repository =
-    w.Mopapa.legacyVaultRepositoryProvider.create(
-      w.Mopapa.store
+    w.Gregoir.legacyVaultRepositoryProvider.create(
+      w.Gregoir.store
     );
 
   await repository.open();
@@ -27067,7 +27067,7 @@ test('legacy vault provider refuses commits without changing stored data', async
   assert.strictEqual(result.reason, 'read-only');
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     before
   );
 });
@@ -27075,11 +27075,11 @@ test('legacy vault provider refuses commits without changing stored data', async
 test('legacy vault provider supports closing and reopening', async function () {
   const w = boot();
 
-  w.Mopapa.store.load();
+  w.Gregoir.store.load();
 
   const repository =
-    w.Mopapa.legacyVaultRepositoryProvider.create(
-      w.Mopapa.store
+    w.Gregoir.legacyVaultRepositoryProvider.create(
+      w.Gregoir.store
     );
 
   await repository.open();
@@ -27121,7 +27121,7 @@ test('vault repository provider conformance verifies atomic revisions and snapsh
         backend
       );
 
-    return w.Mopapa.vaultRepositoryContract.create(
+    return w.Gregoir.vaultRepositoryContract.create(
       provider
     );
   }
@@ -27440,7 +27440,7 @@ test('dataset bootstrap creates one secure dataset manifest and is idempotent', 
   const w = boot();
   const repository = createDatasetBootstrapTestRepository();
 
-  const bootstrap = w.Mopapa.vaultDatasetBootstrap.create(
+  const bootstrap = w.Gregoir.vaultDatasetBootstrap.create(
     repository,
     {
       crypto: {
@@ -27491,7 +27491,7 @@ test('dataset bootstrap refuses a newer application data-model version', async f
     createdAt: '2026-12-17T00:00:00.000Z'
   });
 
-  const bootstrap = w.Mopapa.vaultDatasetBootstrap.create(
+  const bootstrap = w.Gregoir.vaultDatasetBootstrap.create(
     repository
   );
 
@@ -27518,7 +27518,7 @@ test('dataset bootstrap refuses malformed existing manifests', async function ()
     createdAt: '2026-12-17T00:00:00.000Z'
   });
 
-  const bootstrap = w.Mopapa.vaultDatasetBootstrap.create(
+  const bootstrap = w.Gregoir.vaultDatasetBootstrap.create(
     repository
   );
 
@@ -27536,7 +27536,7 @@ test('dataset bootstrap requires secure randomness for a new dataset', async fun
   const w = boot();
   const repository = createDatasetBootstrapTestRepository();
 
-  const bootstrap = w.Mopapa.vaultDatasetBootstrap.create(
+  const bootstrap = w.Gregoir.vaultDatasetBootstrap.create(
     repository,
     {}
   );
@@ -27555,7 +27555,7 @@ test('vault initialisation opens before creating the dataset and retains the ope
     createVaultInitializationTestRepository();
 
   const service =
-    w.Mopapa.vaultInitialization.create(
+    w.Gregoir.vaultInitialization.create(
       repository,
       w
     );
@@ -27590,7 +27590,7 @@ test('vault initialisation closes the repository when the dataset manifest is un
     });
 
   const service =
-    w.Mopapa.vaultInitialization.create(
+    w.Gregoir.vaultInitialization.create(
       repository,
       w
     );
@@ -27633,7 +27633,7 @@ test('vault initialisation allows retry after repository opening fails', async f
   };
 
   const service =
-    w.Mopapa.vaultInitialization.create(
+    w.Gregoir.vaultInitialization.create(
       repository,
       w
     );
@@ -27664,7 +27664,7 @@ test('vault initialisation closes after a dataset bootstrap exception', async fu
     createVaultInitializationTestRepository();
 
   const service =
-    w.Mopapa.vaultInitialization.create(
+    w.Gregoir.vaultInitialization.create(
       repository,
       {
         crypto: {
@@ -27694,7 +27694,7 @@ test('vault initialisation shares concurrent calls and opens only once', async f
     createVaultInitializationTestRepository();
 
   const service =
-    w.Mopapa.vaultInitialization.create(
+    w.Gregoir.vaultInitialization.create(
       repository,
       w
     );
@@ -27719,7 +27719,7 @@ test('vault initialisation closes once and can reopen using the existing dataset
     createVaultInitializationTestRepository();
 
   const service =
-    w.Mopapa.vaultInitialization.create(
+    w.Gregoir.vaultInitialization.create(
       repository,
       w
     );
@@ -27749,7 +27749,7 @@ test('domain repository contract rejects incomplete providers and capabilities',
   const w = boot();
 
   assert.throws(function () {
-    w.Mopapa.vaultDomainRepository.create({});
+    w.Gregoir.vaultDomainRepository.create({});
   }, /valid repository provider/);
 
   const provider = createDomainTestProvider({
@@ -27759,7 +27759,7 @@ test('domain repository contract rejects incomplete providers and capabilities',
   });
 
   assert.throws(function () {
-    w.Mopapa.vaultDomainRepository.create(provider);
+    w.Gregoir.vaultDomainRepository.create(provider);
   }, /capabilities are incomplete/);
 });
 
@@ -27767,7 +27767,7 @@ test('domain repository contract requires opening before operations', async func
   const w = boot();
 
   const repository =
-    w.Mopapa.vaultDomainRepository.create(
+    w.Gregoir.vaultDomainRepository.create(
       createDomainTestProvider()
     );
 
@@ -27809,7 +27809,7 @@ test('domain repository contract returns detached records and query results', as
   };
 
   const repository =
-    w.Mopapa.vaultDomainRepository.create(
+    w.Gregoir.vaultDomainRepository.create(
       createDomainTestProvider({
         getRecord: function () {
           return Promise.resolve({
@@ -27862,7 +27862,7 @@ test('domain repository contract rejects unbounded and malformed queries', async
   const w = boot();
 
   const repository =
-    w.Mopapa.vaultDomainRepository.create(
+    w.Gregoir.vaultDomainRepository.create(
       createDomainTestProvider({
         capabilities: {
           atomicBatches: true,
@@ -27934,7 +27934,7 @@ test('domain repository contract validates and detaches atomic batches', async f
   var submitted = null;
 
   const repository =
-    w.Mopapa.vaultDomainRepository.create(
+    w.Gregoir.vaultDomainRepository.create(
       createDomainTestProvider({
         commitBatch: function (batch) {
           submitted = batch;
@@ -27987,7 +27987,7 @@ test('domain repository contract rejects unsafe and ambiguous batches', async fu
   var providerCalls = 0;
 
   const repository =
-    w.Mopapa.vaultDomainRepository.create(
+    w.Gregoir.vaultDomainRepository.create(
       createDomainTestProvider({
         commitBatch: function () {
           providerCalls++;
@@ -28080,7 +28080,7 @@ test('domain repository contract rejects malformed provider batch results', asyn
   const w = boot();
 
   const repository =
-    w.Mopapa.vaultDomainRepository.create(
+    w.Gregoir.vaultDomainRepository.create(
       createDomainTestProvider({
         commitBatch: function () {
           return Promise.resolve({
@@ -28115,7 +28115,7 @@ test('domain repository contract stages and finalises imports through explicit o
   const calls = [];
 
   const repository =
-    w.Mopapa.vaultDomainRepository.create(
+    w.Gregoir.vaultDomainRepository.create(
       createDomainTestProvider({
         startImport: function (metadata) {
           calls.push(['start', metadata.source]);
@@ -28210,7 +28210,7 @@ test('domain repository contract rejects staged imports when the provider does n
   };
 
   const repository =
-    w.Mopapa.vaultDomainRepository.create(
+    w.Gregoir.vaultDomainRepository.create(
       createDomainTestProvider({
         capabilities: capabilities
       })
@@ -28233,7 +28233,7 @@ test('domain repository contract requires stable import and chunk identities', a
   const w = boot();
 
   const repository =
-    w.Mopapa.vaultDomainRepository.create(
+    w.Gregoir.vaultDomainRepository.create(
       createDomainTestProvider()
     );
 
@@ -28276,7 +28276,7 @@ test('domain repository contract waits for opening and active operations before 
   let closeCalls = 0;
 
   const repository =
-    w.Mopapa.vaultDomainRepository.create(
+    w.Gregoir.vaultDomainRepository.create(
       createDomainTestProvider({
         open: function () {
           openCalls++;
@@ -28352,7 +28352,7 @@ test('domain repository contract rejects provider records with mismatched IDs', 
   const w = boot();
 
   const repository =
-    w.Mopapa.vaultDomainRepository.create(
+    w.Gregoir.vaultDomainRepository.create(
       createDomainTestProvider({
         getRecord: function () {
           return Promise.resolve({
@@ -28381,7 +28381,7 @@ test('domain repository contract accepts opaque pagination cursors', async funct
   const w = boot();
 
   const repository =
-    w.Mopapa.vaultDomainRepository.create(
+    w.Gregoir.vaultDomainRepository.create(
       createDomainTestProvider({
         queryRecords: function () {
           return Promise.resolve({
@@ -28413,15 +28413,15 @@ test('domain repository contract accepts opaque pagination cursors', async funct
 test('vault repository bootstrap verifies the real legacy store snapshot without changing storage', async function () {
   const w = boot();
 
-  w.Mopapa.store.load();
-  w.Mopapa.store.migrate();
+  w.Gregoir.store.load();
+  w.Gregoir.store.migrate();
 
-  const originalData = w.Mopapa.store.data();
-  const originalRaw = w.localStorage.getItem('mopapa.v1');
+  const originalData = w.Gregoir.store.data();
+  const originalRaw = w.localStorage.getItem('gregoir.v1');
 
   const result =
-    await w.Mopapa.vaultRepositoryBootstrap
-      .verifyLegacySnapshot(w.Mopapa.store);
+    await w.Gregoir.vaultRepositoryBootstrap
+      .verifyLegacySnapshot(w.Gregoir.store);
 
   assert.strictEqual(result.ok, true);
 
@@ -28451,12 +28451,12 @@ test('vault repository bootstrap verifies the real legacy store snapshot without
   );
 
   assert.strictEqual(
-    w.Mopapa.store.data(),
+    w.Gregoir.store.data(),
     originalData
   );
 
   assert.strictEqual(
-    w.localStorage.getItem('mopapa.v1'),
+    w.localStorage.getItem('gregoir.v1'),
     originalRaw
   );
 });
@@ -28464,19 +28464,19 @@ test('vault repository bootstrap verifies the real legacy store snapshot without
 test('vault repository bootstrap rejects a persisted snapshot changed outside the loaded store', async function () {
   const w = boot();
 
-  w.Mopapa.store.load();
-  w.Mopapa.store.migrate();
+  w.Gregoir.store.load();
+  w.Gregoir.store.migrate();
 
   w.localStorage.setItem(
-    'mopapa.v1',
+    'gregoir.v1',
     JSON.stringify({
       externallyChanged: true
     })
   );
 
   const result =
-    await w.Mopapa.vaultRepositoryBootstrap
-      .verifyLegacySnapshot(w.Mopapa.store);
+    await w.Gregoir.vaultRepositoryBootstrap
+      .verifyLegacySnapshot(w.Gregoir.store);
 
   assert.strictEqual(result.ok, false);
 

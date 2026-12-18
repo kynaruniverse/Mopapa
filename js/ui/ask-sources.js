@@ -1,7 +1,7 @@
 
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.askSourcesUI = (function () {
+Gregoir.askSourcesUI = (function () {
   function render(result, onSelect) {
     var box = document.getElementById('answer-sources');
     if (!box) return;
@@ -92,12 +92,12 @@ Mopapa.askSourcesUI = (function () {
       var meta = document.createElement('div');
       meta.className = 'source-meta';
 
-      var room = Mopapa.roomById(entry.room);
+      var room = Gregoir.roomById(entry.room);
       var parts = [room ? room.name : 'Saved entry'];
 
       if (entry.when) {
-        parts.push(Mopapa.rules.describe(
-          Mopapa.rules.dateForEntry(entry.when, entry.hasTime),
+        parts.push(Gregoir.rules.describe(
+          Gregoir.rules.dateForEntry(entry.when, entry.hasTime),
           entry.hasTime
         ));
       }
@@ -124,8 +124,8 @@ Mopapa.askSourcesUI = (function () {
       );
 
       openButton.addEventListener('click', function () {
-        if (Mopapa.room && Mopapa.room.open) {
-          Mopapa.room.open(entry.room, entry.id);
+        if (Gregoir.room && Gregoir.room.open) {
+          Gregoir.room.open(entry.room, entry.id);
         }
       });
 

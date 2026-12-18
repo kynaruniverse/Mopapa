@@ -1,6 +1,6 @@
 # Historical Schema v4 Identity Registry Benchmark Protocol
 
-**Status:** Historical benchmark-design proposal from the predecessor Mopapa project  
+**Status:** Historical benchmark-design proposal from the predecessor Gregoir project  
 **Original scope:** Empirical registry-size, validation, storage and performance limits  
 **Implementation authority:** None  
 **Current production data model:** Schema v3  

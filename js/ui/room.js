@@ -1,7 +1,7 @@
 
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.room = (function () {
+Gregoir.room = (function () {
   var current = null;
   var entryRenderer = null;
   var homeY = 0;
@@ -16,15 +16,15 @@ Mopapa.room = (function () {
   }
 
   function entrySaveFailure(action, fallback) {
-    var error = Mopapa.store.saveError();
+    var error = Gregoir.store.saveError();
 
     if (error === 'conflict') {
-      return 'Saved data changed in another tab. Reload Mopapa before ' +
+      return 'Saved data changed in another tab. Reload Gregoir before ' +
         action + '. Your change was not applied.';
     }
 
     if (error === 'readonly') {
-      return 'This tab is read-only. Close the other Mopapa tab and reload before ' +
+      return 'This tab is read-only. Close the other Gregoir tab and reload before ' +
         action + '.';
     }
 
@@ -37,7 +37,7 @@ Mopapa.room = (function () {
     }
 
     if (error === 'quota') {
-      return 'Your browser storage may be full. Mopapa could not save this change. ' +
+      return 'Your browser storage may be full. Gregoir could not save this change. ' +
         'Your original data is unchanged. Free storage space and try again.';
     }
 
@@ -45,7 +45,7 @@ Mopapa.room = (function () {
   }
 
   function init() {
-    entryRenderer = Mopapa.roomEntriesUI.create({
+    entryRenderer = Gregoir.roomEntriesUI.create({
       currentRoom: function () {
         return current;
       },
@@ -68,20 +68,20 @@ Mopapa.room = (function () {
     var grid = $('rooms');
     grid.innerHTML = '';
 
-    Mopapa.rooms.forEach(function (r) {
+    Gregoir.rooms.forEach(function (r) {
       var row = el('div', 'room-row');
       var b = el('button', 'room-card');
       b.type = 'button';
 
       var ic = el('span', 'room-icon');
-      ic.innerHTML = Mopapa.icon(r.icon);
+      ic.innerHTML = Gregoir.icon(r.icon);
 
       b.appendChild(ic);
       b.appendChild(el('span', 'room-name', r.name));
       b.appendChild(el(
         'span',
         'room-count',
-        String(Mopapa.entries.count(r.id))
+        String(Gregoir.entries.count(r.id))
       ));
 
       b.addEventListener('click', function () {
@@ -98,15 +98,15 @@ Mopapa.room = (function () {
         renameButton.setAttribute('aria-label', 'Rename ' + r.name);
 
         renameButton.addEventListener('click', function () {
-          Mopapa.dialog.prompt(
+          Gregoir.dialog.prompt(
             'Choose a new name for ' + r.name + '.',
             r.name,
             'Save name',
             function (name) {
-              var result = Mopapa.customRooms.rename(r.id, name);
+              var result = Gregoir.customRooms.rename(r.id, name);
 
               if (!result.ok) {
-                Mopapa.dialog.notice(result.message);
+                Gregoir.dialog.notice(result.message);
                 return;
               }
 
@@ -116,7 +116,7 @@ Mopapa.room = (function () {
                 $('room-title').textContent = result.room.name;
               }
 
-              Mopapa.pet.say('Room renamed to ' + result.room.name + '.');
+              Gregoir.pet.say('Room renamed to ' + result.room.name + '.');
             }
           );
         });
@@ -126,7 +126,7 @@ Mopapa.room = (function () {
         deleteButton.setAttribute('aria-label', 'Delete ' + r.name);
 
         deleteButton.addEventListener('click', function () {
-          var count = Mopapa.store.data().entries.filter(function (entry) {
+          var count = Gregoir.store.data().entries.filter(function (entry) {
             return entry.room === r.id;
           }).length;
 
@@ -136,11 +136,11 @@ Mopapa.room = (function () {
               ' be moved to Notes. No saved entries will be deleted.'
             : 'Delete the empty room ' + r.name + '?';
 
-          Mopapa.dialog.confirm(message, 'Delete room', function () {
-            var result = Mopapa.customRooms.remove(r.id);
+          Gregoir.dialog.confirm(message, 'Delete room', function () {
+            var result = Gregoir.customRooms.remove(r.id);
 
             if (!result.ok) {
-              Mopapa.dialog.notice(result.message);
+              Gregoir.dialog.notice(result.message);
               return;
             }
 
@@ -149,9 +149,9 @@ Mopapa.room = (function () {
             }
 
             renderRooms();
-            Mopapa.refreshPanels();
+            Gregoir.refreshPanels();
 
-            Mopapa.pet.say(result.moved
+            Gregoir.pet.say(result.moved
               ? 'Room deleted. ' + result.moved +
                 ' saved ' + (result.moved === 1 ? 'entry was' : 'entries were') +
                 ' moved to Notes.'
@@ -176,7 +176,7 @@ Mopapa.room = (function () {
       history.pushState({ room: id }, '');
     } catch (err) {}
 
-    var r = Mopapa.roomById(id);
+    var r = Gregoir.roomById(id);
 
     if (!r) {
       current = null;
@@ -191,7 +191,7 @@ Mopapa.room = (function () {
     window.scrollTo(0, 0);
 
     if (entryId) {
-      var target = $('mopapa-entry-' + entryId);
+      var target = $('gregoir-entry-' + entryId);
 
       if (target) {
         target.classList.add('entry-opened');

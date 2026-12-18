@@ -1,9 +1,9 @@
 
 'use strict';
 
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.chatgptShards = (function () {
+Gregoir.chatgptShards = (function () {
   function fail(reason, detail) {
     return {
       ok: false,

@@ -1,8 +1,8 @@
 'use strict';
 
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.archiveIntegrity = (function () {
+Gregoir.archiveIntegrity = (function () {
   function fail(message) {
     throw new TypeError(message);
   }

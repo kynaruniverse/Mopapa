@@ -1,8 +1,8 @@
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.askParts = Mopapa.askParts || {};
+Gregoir.askParts = Gregoir.askParts || {};
 
-Mopapa.askParts.locationAnswer = (function () {
+Gregoir.askParts.locationAnswer = (function () {
   function answerLocation(q, matches, isLocationQuestion, norm, historical) {
     if (!isLocationQuestion || !matches.length) return null;
 

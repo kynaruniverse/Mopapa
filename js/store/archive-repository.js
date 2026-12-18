@@ -1,7 +1,7 @@
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.archiveRepository = (function () {
-  var DATABASE_NAME = 'mopapa-archive-v1';
+Gregoir.archiveRepository = (function () {
+  var DATABASE_NAME = 'gregoir-archive-v1';
   var DATABASE_VERSION = 1;
 
   function validIdentifier(value) {
@@ -72,7 +72,7 @@ Mopapa.archiveRepository = (function () {
   }
 
   function snapshotSchemaV3Value(value) {
-    var integrity = Mopapa.archiveIntegrity;
+    var integrity = Gregoir.archiveIntegrity;
 
     if (
       !integrity ||
@@ -113,8 +113,8 @@ Mopapa.archiveRepository = (function () {
     if (
       schemaV3Validation &&
       (
-        !Mopapa.archiveValidation ||
-        typeof Mopapa.archiveValidation
+        !Gregoir.archiveValidation ||
+        typeof Gregoir.archiveValidation
           .validSchemaV3ArchiveRepositoryCollections !== 'function'
       )
     ) {
@@ -347,7 +347,7 @@ Mopapa.archiveRepository = (function () {
 
     function validCandidateCollections(conversations, messages) {
       if (schemaV3Validation) {
-        return Mopapa.archiveValidation
+        return Gregoir.archiveValidation
           .validSchemaV3ArchiveRepositoryCollections(
             conversations,
             messages
@@ -574,7 +574,7 @@ function replaceAll(conversations, messages, metadata) {
         : metadata;
 
       if (schemaV3Validation) {
-        var integrity = Mopapa.archiveIntegrity;
+        var integrity = Gregoir.archiveIntegrity;
 
         if (
           !integrity ||
@@ -666,7 +666,7 @@ function replaceAll(conversations, messages, metadata) {
       var safeMetadata = metadata;
 
       if (schemaV3Validation) {
-        var integrity = Mopapa.archiveIntegrity;
+        var integrity = Gregoir.archiveIntegrity;
 
         if (
           !integrity ||
@@ -1230,8 +1230,8 @@ function replaceAll(conversations, messages, metadata) {
         );
       }
     
-      var validation = Mopapa.archiveValidation;
-      var integrity = Mopapa.archiveIntegrity;
+      var validation = Gregoir.archiveValidation;
+      var integrity = Gregoir.archiveIntegrity;
     
       if (
         !validation ||
@@ -1636,8 +1636,8 @@ function replaceAll(conversations, messages, metadata) {
 
         var runtimeMetadata = runtimeRecords[0].value;
         var archiveMetadata = archiveRecords[0].value;
-        var validation = Mopapa.archiveValidation;
-        var integrity = Mopapa.archiveIntegrity;
+        var validation = Gregoir.archiveValidation;
+        var integrity = Gregoir.archiveIntegrity;
 
         if (
           !validation ||

@@ -1,12 +1,12 @@
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.askParts = Mopapa.askParts || {};
+Gregoir.askParts = Gregoir.askParts || {};
 
-Mopapa.askParts.factAnswer = (function () {
+Gregoir.askParts.factAnswer = (function () {
   function answerStructured(q, terms, all, date, isLocationQuestion, helpers) {
     if (date) return null;
 
-    var facts = Mopapa.askParts.facts;
+    var facts = Gregoir.askParts.facts;
 
     if (
       isLocationQuestion &&

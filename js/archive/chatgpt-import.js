@@ -1,8 +1,8 @@
 'use strict';
 
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.chatgptImport = (function () {
+Gregoir.chatgptImport = (function () {
   var EMPTY_TEXT =
     '[Original message contains no plain text. ' +
     'The original source payload is preserved.]';

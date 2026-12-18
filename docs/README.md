@@ -50,13 +50,13 @@ Schema v4 is not the current production data model. These documents are retained
 
 The current live application remains on schema v3.
 
-A separately tested IndexedDB archive repository supports strict schema-v3 validation. It is an isolated implementation and test foundation, not the live archive persistence system. The live archive UI continues to use the existing application store and its schema-v3 collections in `mopapa.v1`. No production migration to IndexedDB has been completed.
+A separately tested IndexedDB archive repository supports strict schema-v3 validation. It is an isolated implementation and test foundation, not the live archive persistence system. The live archive UI continues to use the existing application store and its schema-v3 collections in `gregoir.v1`. No production migration to IndexedDB has been completed.
 
 Schema-v4 proposals and benchmark fixtures must not be confused with either the live schema-v3 application or the isolated IndexedDB repository.
 
 ### Legacy predecessor personal-memory design
 
-The `legacy/predecessor-personal-memory/` directory preserves documents originating during the predecessor Mopapa Personal Memory Companion project:
+The `legacy/predecessor-personal-memory/` directory preserves documents originating during the predecessor Gregoir Personal Memory Companion project:
 
 - `legacy/predecessor-personal-memory/personal-memory-architecture.md`
 - `legacy/predecessor-personal-memory/personal-memory-build-plan.md`
@@ -86,7 +86,7 @@ Their historical approval statements, stage numbers, roadmap priorities and prod
 
 The portable archive v0.2 package is maintained at:
 
-`tests/fixtures/portable-archive/mopapa-portable-archive-spec-0.2.zip`
+`tests/fixtures/portable-archive/gregoir-portable-archive-spec-0.2.zip`
 
 The package preserves the proposed portable format, schemas, canonicalisation vectors and minimal BagIt fixture.
 

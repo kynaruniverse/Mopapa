@@ -1,9 +1,9 @@
 
 'use strict';
 
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.chatgptZip = (function () {
+Gregoir.chatgptZip = (function () {
   var DEFAULT_LIMITS = {
     maxArchiveBytes: 1024 * 1024 * 1024,
     maxEntries: 10000,

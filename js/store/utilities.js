@@ -1,7 +1,7 @@
 
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.storeUtilities = (function () {
+Gregoir.storeUtilities = (function () {
   function cleanAsk(a) {
     var out = {
       aliases: [],

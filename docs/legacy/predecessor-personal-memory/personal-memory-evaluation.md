@@ -1,6 +1,6 @@
 # Legacy Personal Memory Evaluation Specification
 
-**Status:** Historical evaluation specification from the predecessor Mopapa Personal Memory Companion project.
+**Status:** Historical evaluation specification from the predecessor Gregoir Personal Memory Companion project.
 
 **Purpose:** Preserve the earlier evaluation design for deterministic Ask, source-grounded answers, original conversation preservation and future personal-memory capabilities.
 
@@ -10,7 +10,7 @@
 
 ## 1. Evaluation boundaries
 
-The predecessor Mopapa project used several distinct evaluation responsibilities. They must not be combined into one misleading score.
+The predecessor Gregoir project used several distinct evaluation responsibilities. They must not be combined into one misleading score.
 
 | Evaluation area | What it checks |
 |---|---|
@@ -30,7 +30,7 @@ Critical privacy, attribution, provenance, permission, deletion and data-integri
 
 Stage 2 must be evaluated as a native, source-independent original-evidence preservation system. It is not an extraction, external-import or retrieval benchmark.
 
-The evaluation must use synthetic conversations created specifically for Mopapa's test fixtures. No personal ChatGPT export or third-party account data is required.
+The evaluation must use synthetic conversations created specifically for Gregoir's test fixtures. No personal ChatGPT export or third-party account data is required.
 
 The fixtures must cover:
 
@@ -51,7 +51,7 @@ The fixtures must cover:
 - Unsupported source-role values where relevant to user-supplied material.
 - Quoted speech and nested quotations.
 - Conflicting speaker attribution.
-- Duplicate Mopapa-generated identifiers.
+- Duplicate Gregoir-generated identifiers.
 - Invalid conversation and participant references.
 - Repeated save attempts using the same pending operation identifiers.
 - Failed saves and interrupted operations.
@@ -111,7 +111,7 @@ Required fixture categories:
 5. Native creation and retry:
    - Repeated save of the same pending native operation using its original identifiers.
    - Interrupted native conversation or message creation followed by retry.
-   - Duplicate Mopapa-generated identifiers already assigned to different records, with identical or conflicting content.
+   - Duplicate Gregoir-generated identifiers already assigned to different records, with identical or conflicting content.
    - Missing conversation or message identifiers in malformed native records.
    - Identical or similar wording in separate messages or conversations must not cause automatic merging.
 
@@ -1354,7 +1354,7 @@ These are future evaluation tasks, not claims that the proposed personal-memory 
 
 ## 8. Document authority and maintenance
 
-This document is a historical supporting evaluation reference from the predecessor Mopapa Personal Memory Companion project.
+This document is a historical supporting evaluation reference from the predecessor Gregoir Personal Memory Companion project.
 
 It preserves evaluation methods, fixtures, historical results and research crosswalks that may remain useful to GREGOIR.
 

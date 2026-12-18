@@ -1,6 +1,6 @@
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.resurface = (function () {
+Gregoir.resurface = (function () {
   // Begin with non-sensitive memory rooms. Add another room id here later if wanted.
   var INCLUDED_ROOMS = ['wishlist', 'ideas', 'notes'];
   var MIN_AGE_DAYS = 7;
@@ -55,7 +55,7 @@ Mopapa.resurface = (function () {
   function getToday(now) {
     now = now || new Date();
     var todayNumber = localDayNumber(now);
-    var entries = Mopapa.store.data().entries || [];
+    var entries = Gregoir.store.data().entries || [];
     var candidates = [];
 
     entries.forEach(function (entry) {

@@ -1,7 +1,7 @@
 
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.asyncStoreStorage = (function () {
+Gregoir.asyncStoreStorage = (function () {
   function validBackend(backend) {
     return !!backend &&
       (

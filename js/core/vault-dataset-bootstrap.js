@@ -1,9 +1,9 @@
 
 'use strict';
 
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.vaultDatasetBootstrap = (function () {
+Gregoir.vaultDatasetBootstrap = (function () {
   var MANIFEST_COLLECTION = 'system';
   var MANIFEST_ID = 'dataset-manifest';
   var DATA_MODEL_VERSION = 1;

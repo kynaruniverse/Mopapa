@@ -61,8 +61,8 @@ async function run(openPage) {
 
     try {
       var result = await opened.page.evaluate(function (input) {
-        var KEY = 'mopapa.v1';
-        var store = window.Mopapa.store;
+        var KEY = 'gregoir.v1';
+        var store = window.Gregoir.store;
         var raw = JSON.stringify(input.projection);
         var expected = {
           conversations: input.projection.conversations.length,

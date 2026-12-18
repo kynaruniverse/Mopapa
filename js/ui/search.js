@@ -1,6 +1,6 @@
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.searchUI = (function () {
+Gregoir.searchUI = (function () {
   var form, input, clearButton, status, resultsList;
   var MAX_RESULTS = 10;
 
@@ -27,7 +27,7 @@ Mopapa.searchUI = (function () {
 
   function runSearch() {
     var query = input.value.trim();
-    var found = Mopapa.search.find(query);
+    var found = Gregoir.search.find(query);
     resultsList.innerHTML = '';
 
     if (found.tooShort) {
@@ -60,7 +60,7 @@ Mopapa.searchUI = (function () {
       var parts = [result.room ? result.room.name : 'Saved entry'];
       var created = new Date(entry.created);
       if (!isNaN(created.getTime())) parts.push('saved ' + created.toLocaleDateString());
-      if (entry.when) parts.push('for ' + Mopapa.rules.describe(Mopapa.rules.dateForEntry(entry.when, entry.hasTime), entry.hasTime));
+      if (entry.when) parts.push('for ' + Gregoir.rules.describe(Gregoir.rules.dateForEntry(entry.when, entry.hasTime), entry.hasTime));
       meta.textContent = parts.join(', ');
       body.appendChild(meta);
       item.appendChild(body);
@@ -70,8 +70,8 @@ Mopapa.searchUI = (function () {
       openButton.className = 'memory-search-open';
       openButton.textContent = 'Open';
       openButton.addEventListener('click', function () {
-        if (Mopapa.room && Mopapa.room.open) {
-          Mopapa.room.open(entry.room, entry.id);
+        if (Gregoir.room && Gregoir.room.open) {
+          Gregoir.room.open(entry.room, entry.id);
         }
       });
       item.appendChild(openButton);

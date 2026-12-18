@@ -1,6 +1,6 @@
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.rooms = [
+Gregoir.rooms = [
   { id: 'todo', name: 'To-dos', icon: 'check', dated: true, words: [
     'remind me', 'reminder', 'dont forget', 'to do', 'todo',
     'remember to', 'call', 'email', 'pay', 'book', 'renew',
@@ -29,17 +29,17 @@ Mopapa.rooms = [
   ]}
 ];
 
-Mopapa.roomById = function (id) {
-  for (var i = 0; i < Mopapa.rooms.length; i++) {
-    if (Mopapa.rooms[i].id === id) return Mopapa.rooms[i];
+Gregoir.roomById = function (id) {
+  for (var i = 0; i < Gregoir.rooms.length; i++) {
+    if (Gregoir.rooms[i].id === id) return Gregoir.rooms[i];
   }
   return { id: 'unsorted', name: 'Unsorted', icon: 'inbox', words: [] };
 };
 
-Mopapa.refreshPanels = function () {
-  if (Mopapa.keepsakesUI) Mopapa.keepsakesUI.render();
-  if (Mopapa.agendaUI) Mopapa.agendaUI.render();
-  if (Mopapa.resurfaceUI) Mopapa.resurfaceUI.refresh();
-  if (Mopapa.searchUI) Mopapa.searchUI.refresh();
-  if (Mopapa.tagExplorerUI) Mopapa.tagExplorerUI.render();
+Gregoir.refreshPanels = function () {
+  if (Gregoir.keepsakesUI) Gregoir.keepsakesUI.render();
+  if (Gregoir.agendaUI) Gregoir.agendaUI.render();
+  if (Gregoir.resurfaceUI) Gregoir.resurfaceUI.refresh();
+  if (Gregoir.searchUI) Gregoir.searchUI.refresh();
+  if (Gregoir.tagExplorerUI) Gregoir.tagExplorerUI.render();
 };

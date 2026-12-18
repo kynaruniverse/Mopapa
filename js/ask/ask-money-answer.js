@@ -1,9 +1,9 @@
 
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.askParts = Mopapa.askParts || {};
+Gregoir.askParts = Gregoir.askParts || {};
 
-Mopapa.askParts.moneyAnswer = (function () {
+Gregoir.askParts.moneyAnswer = (function () {
   function isIncomingMoneyQuestion(n) {
     return /\b(receive|received|refund|refunded|money back|back)\b/.test(n);
   }
@@ -81,7 +81,7 @@ Mopapa.askParts.moneyAnswer = (function () {
 
       if (isGeneralSpendingTotal) {
         return /\b(spend|spent|spending)\b/i.test(e.text) &&
-          !!Mopapa.rules.money(e.text);
+          !!Gregoir.rules.money(e.text);
       }
 
       return subjectTerms.length > 0 &&
@@ -115,7 +115,7 @@ Mopapa.askParts.moneyAnswer = (function () {
     }
 
     var priced = candidates.filter(function (e) {
-      return !!Mopapa.rules.money(e.text);
+      return !!Gregoir.rules.money(e.text);
     });
 
     if (!priced.length) {
@@ -144,7 +144,7 @@ Mopapa.askParts.moneyAnswer = (function () {
     if (wantsIncomingMoney && priced.length === 1) {
       return {
         answer: 'You received ' +
-          Mopapa.rules.money(priced[0].text) + ' back.',
+          Gregoir.rules.money(priced[0].text) + ' back.',
         sources: [priced[0]]
       };
     }
@@ -152,7 +152,7 @@ Mopapa.askParts.moneyAnswer = (function () {
     if (wantsQuote && priced.length === 1) {
       return {
         answer: 'The quoted amount was ' +
-          Mopapa.rules.money(priced[0].text) + '.',
+          Gregoir.rules.money(priced[0].text) + '.',
         sources: [priced[0]]
       };
     }
@@ -165,7 +165,7 @@ Mopapa.askParts.moneyAnswer = (function () {
 
       return {
         answer: 'The original recorded cost was ' +
-          Mopapa.rules.money(priced[0].text) + '.',
+          Gregoir.rules.money(priced[0].text) + '.',
         sources: [priced[0]]
       };
     }
@@ -182,7 +182,7 @@ Mopapa.askParts.moneyAnswer = (function () {
 
       return {
         answer: 'The previous recorded cost was ' +
-          Mopapa.rules.money(priced[1].text) + '.',
+          Gregoir.rules.money(priced[1].text) + '.',
         sources: [priced[1]]
       };
     }
@@ -190,7 +190,7 @@ Mopapa.askParts.moneyAnswer = (function () {
     if (wantsLatest) {
       return {
         answer: 'The most recent cost was ' +
-          Mopapa.rules.money(priced[0].text) + '.',
+          Gregoir.rules.money(priced[0].text) + '.',
         sources: [priced[0]]
       };
     }
@@ -200,10 +200,10 @@ Mopapa.askParts.moneyAnswer = (function () {
       candidates.length === 1 &&
       !(
         /\b(total|altogether|spend|spent|spending)\b/.test(n) &&
-        Mopapa.rules.moneyAll(priced[0].text).length > 1
+        Gregoir.rules.moneyAll(priced[0].text).length > 1
       )
     ) {
-      var cost = Mopapa.rules.money(priced[0].text);
+      var cost = Gregoir.rules.money(priced[0].text);
       var subjectWords = helpers.words(subject);
       var subjectText = subjectTerms.map(function (t) {
         var raw = subjectWords.filter(function (x) {
@@ -235,7 +235,7 @@ Mopapa.askParts.moneyAnswer = (function () {
       var counted = [];
 
       priced.forEach(function (e) {
-        var amounts = Mopapa.rules.moneyAll(e.text);
+        var amounts = Gregoir.rules.moneyAll(e.text);
         var entryTotal = 0;
         var hasAmount = false;
 
@@ -263,7 +263,7 @@ Mopapa.askParts.moneyAnswer = (function () {
 
     if (tappedCost) {
       return {
-        answer: 'It cost ' + Mopapa.rules.money(tappedCost.text) + '.',
+        answer: 'It cost ' + Gregoir.rules.money(tappedCost.text) + '.',
         sources: [tappedCost]
       };
     }

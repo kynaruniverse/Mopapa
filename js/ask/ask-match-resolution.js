@@ -1,8 +1,8 @@
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.askParts = Mopapa.askParts || {};
+Gregoir.askParts = Gregoir.askParts || {};
 
-Mopapa.askParts.matchResolution = (function () {
+Gregoir.askParts.matchResolution = (function () {
   function resolveMatches(q, all, terms, room, date, sig, helpers) {
     function findMatches(roomFilter) {
       return all.filter(function (e) {

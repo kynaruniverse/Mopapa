@@ -1,9 +1,9 @@
 
 'use strict';
 
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.archivePersistenceBoundary = (function () {
+Gregoir.archivePersistenceBoundary = (function () {
   var LEGACY_METHODS = [
     'data',
     'save',

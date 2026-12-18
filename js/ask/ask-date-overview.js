@@ -1,9 +1,9 @@
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.askParts = Mopapa.askParts || {};
+Gregoir.askParts = Gregoir.askParts || {};
 
-Mopapa.askParts.dateOverview = (function () {
-  var dateIntent = Mopapa.askParts.dateIntent;
+Gregoir.askParts.dateOverview = (function () {
+  var dateIntent = Gregoir.askParts.dateIntent;
 
   function answerNextAppointment(q, all, sortByWhen) {
     if (!dateIntent.isGeneralNextAppointmentQuestion(q)) return null;
@@ -12,14 +12,14 @@ Mopapa.askParts.dateOverview = (function () {
       return e.room === 'appointments' &&
         !e.done &&
         e.when &&
-        !isNaN(Mopapa.rules.dateForEntry(e.when, e.hasTime).getTime()) &&
-        !Mopapa.rules.isPast(e.when, e.hasTime);
+        !isNaN(Gregoir.rules.dateForEntry(e.when, e.hasTime).getTime()) &&
+        !Gregoir.rules.isPast(e.when, e.hasTime);
     }).sort(sortByWhen);
 
     if (upcomingAppointments.length) {
       var nextAppointment = upcomingAppointments[0];
-      var nextLabel = Mopapa.rules.describe(
-        Mopapa.rules.dateForEntry(nextAppointment.when, nextAppointment.hasTime),
+      var nextLabel = Gregoir.rules.describe(
+        Gregoir.rules.dateForEntry(nextAppointment.when, nextAppointment.hasTime),
         nextAppointment.hasTime
       );
 
@@ -49,8 +49,8 @@ Mopapa.askParts.dateOverview = (function () {
       return e.room === 'todo' &&
         !e.done &&
         e.when &&
-        !isNaN(Mopapa.rules.dateForEntry(e.when, e.hasTime).getTime()) &&
-        Mopapa.rules.isPast(e.when, e.hasTime);
+        !isNaN(Gregoir.rules.dateForEntry(e.when, e.hasTime).getTime()) &&
+        Gregoir.rules.isPast(e.when, e.hasTime);
     }).sort(sortByWhen);
 
     if (overdueTasks.length) {

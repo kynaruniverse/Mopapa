@@ -1,6 +1,6 @@
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.talk = (function () {
+Gregoir.talk = (function () {
   var input, form, box, keepMode, askMode, sendButton;
   var busy = false, composing = false, lastQuestion = '';
   var mode = 'keep';
@@ -100,33 +100,33 @@ Mopapa.talk = (function () {
 
   function cancel() {
     endChoices();
-    Mopapa.pet.say('Okay, I dropped that one. Your text is still in the box.');
+    Gregoir.pet.say('Okay, I dropped that one. Your text is still in the box.');
   }
 
   function renderSources(result) {
-    Mopapa.askSourcesUI.render(result, chooseSource);
+    Gregoir.askSourcesUI.render(result, chooseSource);
   }
 
   function chooseSource(entry, card) {
-    if (!lastQuestion || !Mopapa.ask.confirmSource) return;
+    if (!lastQuestion || !Gregoir.ask.confirmSource) return;
 
-    if (Mopapa.ask.confirmSource(lastQuestion, entry.id)) {
+    if (Gregoir.ask.confirmSource(lastQuestion, entry.id)) {
       card.classList.add('chosen');
-      Mopapa.pet.say('Got it. I will remember that one for questions like that.');
-      if (Mopapa.askLearningUI) Mopapa.askLearningUI.render();
+      Gregoir.pet.say('Got it. I will remember that one for questions like that.');
+      if (Gregoir.askLearningUI) Gregoir.askLearningUI.render();
     } else {
-      Mopapa.pet.say("I couldn't save that on your device, so I won't remember it.");
+      Gregoir.pet.say("I couldn't save that on your device, so I won't remember it.");
     }
   }
 
   function teachAliasFrom(a, b) {
-    if (Mopapa.ask.teachAlias(a, b)) {
+    if (Gregoir.ask.teachAlias(a, b)) {
       input.value = '';
       input.focus();
-      Mopapa.pet.say('Okay. When you ask, I will treat "' + a + '" and "' + b + '" as the same thing.');
-      if (Mopapa.askLearningUI) Mopapa.askLearningUI.render();
+      Gregoir.pet.say('Okay. When you ask, I will treat "' + a + '" and "' + b + '" as the same thing.');
+      if (Gregoir.askLearningUI) Gregoir.askLearningUI.render();
     } else {
-      Mopapa.pet.say("I couldn't save that, so I won't use it. Use one word each, for example: by GP I mean doctor.");
+      Gregoir.pet.say("I couldn't save that, so I won't use it. Use one word each, for example: by GP I mean doctor.");
     }
   }
 
@@ -152,19 +152,19 @@ Mopapa.talk = (function () {
   function noAnswer(text) {
     lastQuestion = text;
 
-    var result = Mopapa.ask.answer(text);
+    var result = Gregoir.ask.answer(text);
 
-    Mopapa.pet.say(result.answer + (result.missed
+    Gregoir.pet.say(result.answer + (result.missed
       ? ' If I should treat two words as the same, tell me, for example: by GP I mean doctor.'
       : ''));
 
-    if (result.missed && Mopapa.ask.logUnanswered(text) && Mopapa.askLearningUI) {
-      Mopapa.askLearningUI.render();
+    if (result.missed && Gregoir.ask.logUnanswered(text) && Gregoir.askLearningUI) {
+      Gregoir.askLearningUI.render();
     }
 
     renderSources(result);
 
-    Mopapa.pet.react(result.sources.length ? 'helpful' : 'curious');
+    Gregoir.pet.react(result.sources.length ? 'helpful' : 'curious');
 
     if (result.missed) {
       showChoices([
@@ -185,9 +185,9 @@ Mopapa.talk = (function () {
   }
 
   function fileIt(text) {
-    var parse = Mopapa.rules.parse(text, new Date());
-    var res = Mopapa.sorter.classify(text, parse);
-    var ctx = { text: text, parse: parse, money: Mopapa.rules.money(text) };
+    var parse = Gregoir.rules.parse(text, new Date());
+    var res = Gregoir.sorter.classify(text, parse);
+    var ctx = { text: text, parse: parse, money: Gregoir.rules.money(text) };
     if (res.confident) {
       ctx.room = res.room;
     } else {
@@ -198,10 +198,10 @@ Mopapa.talk = (function () {
   }
 
   function afterRoom(ctx) {
-    var room = Mopapa.roomById(ctx.room);
+    var room = Gregoir.roomById(ctx.room);
     if (room.dated && ctx.parse) {
-      var d = Mopapa.rules.describe(ctx.parse.date, ctx.parse.hasTime);
-      Mopapa.pet.say('I read that as ' + d + '. Right?');
+      var d = Gregoir.rules.describe(ctx.parse.date, ctx.parse.hasTime);
+      Gregoir.pet.say('I read that as ' + d + '. Right?');
       showChoices([
         { label: 'Yes', primary: true, fn: function () { save(ctx, true); } },
         { label: 'No, file without a date', fn: function () { save(ctx, false); } },
@@ -214,14 +214,14 @@ Mopapa.talk = (function () {
 
   function save(ctx, withDate) {
     endChoices();
-    var room = Mopapa.roomById(ctx.room);
+    var room = Gregoir.roomById(ctx.room);
     var dateOnly = withDate && !ctx.parse.hasTime
       ? ctx.parse.date.getFullYear() + '-' +
         String(ctx.parse.date.getMonth() + 1).padStart(2, '0') + '-' +
         String(ctx.parse.date.getDate()).padStart(2, '0')
       : null;
 
-    var r = Mopapa.entries.add({
+    var r = Gregoir.entries.add({
       text: ctx.text,
       room: ctx.room,
       when: !withDate
@@ -236,42 +236,42 @@ Mopapa.talk = (function () {
     if (!r.saved) {
       input.value = ctx.text;
 
-      if (Mopapa.store.saveError() === 'readonly') {
-        Mopapa.pet.say(
-          'This tab is read-only because Mopapa is already open in another tab. Your text is still in the box. Close the other tab, then reload this one to make changes.'
+      if (Gregoir.store.saveError() === 'readonly') {
+        Gregoir.pet.say(
+          'This tab is read-only because Gregoir is already open in another tab. Your text is still in the box. Close the other tab, then reload this one to make changes.'
         );
-      } else if (Mopapa.store.saveError() === 'conflict') {
-        Mopapa.pet.say(
-          'Another tab changed your saved data. I kept your text in the box, and I did not overwrite the newer data. Copy your text, reload Mopapa, then add it again.'
+      } else if (Gregoir.store.saveError() === 'conflict') {
+        Gregoir.pet.say(
+          'Another tab changed your saved data. I kept your text in the box, and I did not overwrite the newer data. Copy your text, reload Gregoir, then add it again.'
         );
-      } else if (Mopapa.store.saveError() === 'recovery') {
-        Mopapa.pet.say(
+      } else if (Gregoir.store.saveError() === 'recovery') {
+        Gregoir.pet.say(
           "I haven't saved this because some original data could not be preserved. Download the original data, keep it safe, then restore a valid backup. Your text is still in the box."
         );
-      } else if (Mopapa.store.saveError() === 'quota') {
-        Mopapa.pet.say(
+      } else if (Gregoir.store.saveError() === 'quota') {
+        Gregoir.pet.say(
           "Your browser storage may be full. I couldn't save this memory. Your text is still in the box. Copy it somewhere safe before freeing storage space and trying again."
         );
       } else {
-        Mopapa.pet.say(
+        Gregoir.pet.say(
           "I couldn't save this on your device. Your text is still in the box. Copy it somewhere safe before trying again."
         );
       }
 
-      Mopapa.room.renderRooms();
-      Mopapa.refreshPanels();
+      Gregoir.room.renderRooms();
+      Gregoir.refreshPanels();
       return;
     }
 
     input.value = '';
     input.focus();
     var line = 'Filed under ' + room.name.toLowerCase() + '.';
-    if (withDate) line += ' ' + Mopapa.rules.describe(ctx.parse.date, ctx.parse.hasTime) + '.';
+    if (withDate) line += ' ' + Gregoir.rules.describe(ctx.parse.date, ctx.parse.hasTime) + '.';
     if (ctx.money) line += ' ' + ctx.money + ' noted.';
-    Mopapa.pet.say(line);
-    Mopapa.pet.bounce();
-    Mopapa.room.renderRooms();
-    Mopapa.refreshPanels();
+    Gregoir.pet.say(line);
+    Gregoir.pet.bounce();
+    Gregoir.room.renderRooms();
+    Gregoir.refreshPanels();
   }
 
   return { init: init };

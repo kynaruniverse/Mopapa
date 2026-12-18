@@ -1,8 +1,8 @@
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.store = (function () {
-  var storage = Mopapa.storeStorage.create(window);
-  var KEY = 'mopapa.v1';
+Gregoir.store = (function () {
+  var storage = Gregoir.storeStorage.create(window);
+  var KEY = 'gregoir.v1';
   var SCHEMA_VERSION = 3;
   
   var MAX_PROTECTED_RECOVERY_COPIES = 10;
@@ -178,8 +178,8 @@ Mopapa.store = (function () {
   // Ask learning and deterministic serialisation are provided by
   // the independent store utilities module.
 
-  var cleanAsk = Mopapa.storeUtilities.cleanAsk;
-  var stableJSON = Mopapa.storeUtilities.stableJSON;
+  var cleanAsk = Gregoir.storeUtilities.cleanAsk;
+  var stableJSON = Gregoir.storeUtilities.stableJSON;
 
 function normaliseLegacyAmounts(list) {
   if (!Array.isArray(list)) return list;
@@ -886,25 +886,25 @@ function preserveRecoveryCopy(rawData) {
 }
 
 var validMemoryCollections =
-  Mopapa.archiveValidation.validMemoryCollections;
+  Gregoir.archiveValidation.validMemoryCollections;
 
 var validArchiveTimestamp =
-  Mopapa.archiveValidation.validArchiveTimestamp;
+  Gregoir.archiveValidation.validArchiveTimestamp;
 
 var validDatasetId =
-  Mopapa.archiveValidation.validDatasetId;
+  Gregoir.archiveValidation.validDatasetId;
 
 var validArchiveNullableString =
-  Mopapa.archiveValidation.validArchiveNullableString;
+  Gregoir.archiveValidation.validArchiveNullableString;
 
 var validArchiveOrigin =
-  Mopapa.archiveValidation.validArchiveOrigin;
+  Gregoir.archiveValidation.validArchiveOrigin;
   
 var createDatasetId =
-  Mopapa.archiveValidation.createDatasetId;
+  Gregoir.archiveValidation.createDatasetId;
 
 var validSchemaV3ArchiveCollections =
-  Mopapa.archiveValidation.validSchemaV3ArchiveCollections;
+  Gregoir.archiveValidation.validSchemaV3ArchiveCollections;
   
 function copyUnknownSchemaV3Fields(source, target) {
   var known = Object.create(null);
@@ -1960,7 +1960,7 @@ function migrate() {
     }
 
     if (
-      !Mopapa.archiveValidation.validDatasetId(
+      !Gregoir.archiveValidation.validDatasetId(
         parsed.datasetId
       )
     ) {
@@ -2069,7 +2069,7 @@ function migrate() {
       };
     }
 
-    var integrity = Mopapa.archiveIntegrity;
+    var integrity = Gregoir.archiveIntegrity;
 
     if (
       !integrity ||
@@ -2113,20 +2113,20 @@ function migrate() {
     saveError = null;
     if (migrationPending && !migrate()) {
       throw new Error(
-        'Mopapa could not safely complete its data migration. No backup was created.'
+        'Gregoir could not safely complete its data migration. No backup was created.'
       );
     }
 
     if (migrationBlocked) {
       saveError = saveError || 'migration';
       throw new Error(
-        'Mopapa could not safely complete its data migration. Resolve the migration problem before creating a backup.'
+        'Gregoir could not safely complete its data migration. Resolve the migration problem before creating a backup.'
       );
     }
     
     if (data.storageUnavailable) {
       saveError = 'storage';
-      throw new Error('Storage is unavailable. Reload Mopapa before creating a backup.');
+      throw new Error('Storage is unavailable. Reload Gregoir before creating a backup.');
     }
 
     if (data.corrupt) {
@@ -2138,12 +2138,12 @@ function migrate() {
       currentRaw = storage.getItem(KEY);
     } catch (e) {
       saveError = 'storage';
-      throw new Error('Mopapa could not check the saved data. No backup was created.');
+      throw new Error('Gregoir could not check the saved data. No backup was created.');
     }
 
     if (currentRaw !== lastKnownRaw) {
       saveError = 'conflict';
-      throw new Error('Saved data changed in another tab. Reload Mopapa before creating a backup.');
+      throw new Error('Saved data changed in another tab. Reload Gregoir before creating a backup.');
     }
 
     if (data.schemaVersion === 3) {
@@ -2153,7 +2153,7 @@ function migrate() {
         saveError = identityResult.reason;
 
         throw new Error(
-          'Mopapa could not safely establish the archive dataset identity. ' +
+          'Gregoir could not safely establish the archive dataset identity. ' +
           'No backup was created (' + identityResult.reason + ').'
         );
       }
@@ -2164,7 +2164,7 @@ function migrate() {
     var a = document.createElement('a');
 
     a.href = url;
-    a.download = 'mopapa-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+    a.download = 'gregoir-backup-' + new Date().toISOString().slice(0, 10) + '.json';
 
     document.body.appendChild(a);
     a.click();
@@ -2207,7 +2207,7 @@ function migrate() {
       var a = document.createElement('a');
 
       a.href = url;
-      a.download = 'mopapa-original-unrecovered-' +
+      a.download = 'gregoir-original-unrecovered-' +
         new Date().toISOString().slice(0, 10) + '.json';
 
       document.body.appendChild(a);
@@ -2404,7 +2404,7 @@ function migrate() {
       a = document.createElement('a');
 
       a.href = url;
-      a.download = 'mopapa-' +
+      a.download = 'gregoir-' +
         (isCorrupt ? 'corrupt' : 'recovery') +
         '-copy-' + filenameSuffix + '.json';
 
@@ -2667,7 +2667,7 @@ function migrate() {
     if (
       !record.origin ||
       (
-        record.origin.type !== 'mopapa_native' &&
+        record.origin.type !== 'gregoir_native' &&
         record.origin.type !== 'user_supplied'
       )
     ) {
@@ -2787,7 +2787,7 @@ function migrate() {
     if (
       !record.origin ||
       (
-        record.origin.type !== 'mopapa_native' &&
+        record.origin.type !== 'gregoir_native' &&
         record.origin.type !== 'user_supplied'
       )
     ) {

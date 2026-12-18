@@ -1,7 +1,7 @@
 
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.sorter = (function () {
+Gregoir.sorter = (function () {
   function norm(t) {
     return ' ' + String(t).toLowerCase()
       .replace(/['’`]/g, '')
@@ -97,7 +97,7 @@ Mopapa.sorter = (function () {
     }
 
     var n = norm(text);
-    var scored = Mopapa.rooms.map(function (r, i) {
+    var scored = Gregoir.rooms.map(function (r, i) {
       var s = 0;
 
       r.words.forEach(function (p) {

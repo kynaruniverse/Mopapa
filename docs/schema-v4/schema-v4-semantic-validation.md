@@ -1,7 +1,7 @@
-# Historical Mopapa Schema v4 Semantic Validation Contract
+# Historical Gregoir Schema v4 Semantic Validation Contract
 
 **Status:** Historical schema-v4 validation proposal
-**Original context:** Predecessor Mopapa application
+**Original context:** Predecessor Gregoir application
 **Scope:** Proposed cross-field, cross-record and identity-registry validation
 **Related historical documents:** `schema-v4-migration-contract.md`, `schema-v4-metadata.schema.json` and `schema-v4-migration-test-matrix.md`
 **Authority:** Historical technical reference only. This document does not define current GREGOIR validation requirements, establish implementation status, authorise production changes or create a delivery commitment.
@@ -229,7 +229,7 @@ Every negative test must assert that invalid data is rejected without silently c
 
 ## 13. Historical approval boundary
 
-This document and its companion JSON Schema preserve a proposed validation contract developed for the predecessor Mopapa application.
+This document and its companion JSON Schema preserve a proposed validation contract developed for the predecessor Gregoir application.
 
 They do not authorise production changes to `store.js`, migration, backup, restore, deletion, import or export behaviour.
 

@@ -1,11 +1,11 @@
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.askParts = Mopapa.askParts || {};
+Gregoir.askParts = Gregoir.askParts || {};
 
-Mopapa.askParts.matchContext = (function () {
+Gregoir.askParts.matchContext = (function () {
   function create(helpers) {
     function entryStems(entry) {
-      return Mopapa.askParts.match.entryStems(
+      return Gregoir.askParts.match.entryStems(
         entry,
         helpers.norm,
         helpers.stem
@@ -13,7 +13,7 @@ Mopapa.askParts.matchContext = (function () {
     }
 
     function includesAllTerms(entry, terms) {
-      return Mopapa.askParts.match.includesAllTerms(
+      return Gregoir.askParts.match.includesAllTerms(
         entry,
         terms,
         entryStems,
@@ -22,7 +22,7 @@ Mopapa.askParts.matchContext = (function () {
     }
 
     function rankedMatches(entries, terms, room, signature) {
-      return Mopapa.askParts.ranking.rankedMatches(
+      return Gregoir.askParts.ranking.rankedMatches(
         entries,
         terms,
         room,

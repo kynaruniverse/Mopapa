@@ -1,8 +1,8 @@
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.askParts = Mopapa.askParts || {};
+Gregoir.askParts = Gregoir.askParts || {};
 
-Mopapa.askParts.answerFlow = (function () {
+Gregoir.askParts.answerFlow = (function () {
   var ANSWER_ORDER = [
     'structured',
     'nextAppointment',

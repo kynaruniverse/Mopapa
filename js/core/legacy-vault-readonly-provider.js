@@ -1,9 +1,9 @@
 
 'use strict';
 
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.legacyVaultRepositoryProvider = (function () {
+Gregoir.legacyVaultRepositoryProvider = (function () {
   function create(store) {
     if (
       !store ||
@@ -62,7 +62,7 @@ Mopapa.legacyVaultRepositoryProvider = (function () {
       }
     };
 
-    return Mopapa.vaultRepositoryContract.create(provider);
+    return Gregoir.vaultRepositoryContract.create(provider);
   }
 
   return {

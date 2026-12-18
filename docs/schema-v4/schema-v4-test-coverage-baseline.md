@@ -1,4 +1,4 @@
-# Historical Mopapa Schema v4 Test Coverage Baseline
+# Historical Gregoir Schema v4 Test Coverage Baseline
 
 **Status:** Historical test-coverage baseline
 **Original date:** 1 December 2026
@@ -17,7 +17,7 @@ The current product authority is `PRODUCT.md`. Current architecture and technica
 
 ## 1. Historical purpose and scope
 
-This document records a test-coverage baseline for the predecessor Mopapa application's proposed schema-v4 implementation, as observed at the stated baseline commit.
+This document records a test-coverage baseline for the predecessor Gregoir application's proposed schema-v4 implementation, as observed at the stated baseline commit.
 
 It preserves distinctions between:
 
@@ -36,7 +36,7 @@ The classifications in this document must be interpreted against the original ba
 The following statements describe the repository at the recorded baseline commit, not the current implementation:
 
 - The production store uses `SCHEMA_VERSION = 3`.
-- The existing primary storage key remains `mopapa.v1`.
+- The existing primary storage key remains `gregoir.v1`.
 - There is no production schema-v4 dataset identity.
 - There is no production imported-record identity registry.
 - There is no schema-v4 migration or loader.
@@ -361,7 +361,7 @@ Passing existing regression tests alone does not satisfy these criteria.
 
 ## 9. Historical approval boundary
 
-This document preserves test-coverage evidence and implementation planning from the predecessor Mopapa schema-v4 proposal.
+This document preserves test-coverage evidence and implementation planning from the predecessor Gregoir schema-v4 proposal.
 
 It does not authorise:
 

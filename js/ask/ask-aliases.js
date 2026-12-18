@@ -1,11 +1,11 @@
 
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.askParts = Mopapa.askParts || {};
+Gregoir.askParts = Gregoir.askParts || {};
 
-Mopapa.askParts.aliases = (function () {
-  var norm = Mopapa.askParts.text.norm;
-  var stem = Mopapa.askParts.text.stem;
+Gregoir.askParts.aliases = (function () {
+  var norm = Gregoir.askParts.text.norm;
+  var stem = Gregoir.askParts.text.stem;
 
   var BUILT_IN_GROUPS = [
     ['gp', 'doctor', 'surgery'],

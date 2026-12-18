@@ -55,7 +55,7 @@ module.exports = function registerVaultRecordModelTests(test, boot) {
 
   test('record model exposes the canonical collections and version', function () {
     const w = boot({});
-    const model = w.Mopapa.vaultRecordModel;
+    const model = w.Gregoir.vaultRecordModel;
 
     assertVaultRecordModel.strictEqual(
       model.modelVersion(),
@@ -86,7 +86,11 @@ module.exports = function registerVaultRecordModelTests(test, boot) {
 
   test('record model accepts a valid original source record', function () {
     const w = boot({});
-    const result = w.Mopapa.vaultRecordModel.validateRecord(
+    const result = w.Gregoir.vaultRecordModel.validateRecord(
+    assertVaultRecordModel.strictEqual(
+      w.Gregoir,
+      undefined
+    );  
       'sources',
       sourceRecord('source-1')
     );
@@ -98,7 +102,7 @@ module.exports = function registerVaultRecordModelTests(test, boot) {
 
   test('record model rejects invalid source records and envelopes', function () {
     const w = boot({});
-    const validate = w.Mopapa.vaultRecordModel.validateRecord;
+    const validate = w.Gregoir.vaultRecordModel.validateRecord;
 
     assertVaultRecordModel.strictEqual(
       validate('sources', null).reason,
@@ -152,7 +156,7 @@ module.exports = function registerVaultRecordModelTests(test, boot) {
   test('record model accepts structured original source content', function () {
     const w = boot({});
 
-    const result = w.Mopapa.vaultRecordModel.validateRecord(
+    const result = w.Gregoir.vaultRecordModel.validateRecord(
       'sources',
       sourceRecord('source-document', {
         sourceType: 'document',
@@ -169,7 +173,7 @@ module.exports = function registerVaultRecordModelTests(test, boot) {
 
   test('record model validates knowledge status and evidence identities', function () {
     const w = boot({});
-    const validate = w.Mopapa.vaultRecordModel.validateRecord;
+    const validate = w.Gregoir.vaultRecordModel.validateRecord;
 
     assertVaultRecordModel.strictEqual(
       validate('knowledge', knowledgeRecord('knowledge-1')).ok,
@@ -215,7 +219,7 @@ module.exports = function registerVaultRecordModelTests(test, boot) {
 
   test('record model validates evidence relationship references', function () {
     const w = boot({});
-    const validate = w.Mopapa.vaultRecordModel.validateRecord;
+    const validate = w.Gregoir.vaultRecordModel.validateRecord;
 
     assertVaultRecordModel.strictEqual(
       validate('evidence', evidenceRecord('evidence-1')).ok,
@@ -252,7 +256,7 @@ module.exports = function registerVaultRecordModelTests(test, boot) {
 
   test('record model accepts governance records without mixing them with knowledge', function () {
     const w = boot({});
-    const model = w.Mopapa.vaultRecordModel;
+    const model = w.Gregoir.vaultRecordModel;
 
     const record = envelope(
       'contract-1',
@@ -297,7 +301,7 @@ module.exports = function registerVaultRecordModelTests(test, boot) {
     };
 
     assertVaultRecordModel.strictEqual(
-      w.Mopapa.vaultRecordModel.validateRecord(
+      w.Gregoir.vaultRecordModel.validateRecord(
         'system',
         manifest
       ).ok,
@@ -307,7 +311,7 @@ module.exports = function registerVaultRecordModelTests(test, boot) {
     manifest.format = 'unsupported';
 
     assertVaultRecordModel.strictEqual(
-      w.Mopapa.vaultRecordModel.validateRecord(
+      w.Gregoir.vaultRecordModel.validateRecord(
         'system',
         manifest
       ).reason,
@@ -317,7 +321,7 @@ module.exports = function registerVaultRecordModelTests(test, boot) {
 
   test('record model rejects unknown collections and unsupported record kinds', function () {
     const w = boot({});
-    const validate = w.Mopapa.vaultRecordModel.validateRecord;
+    const validate = w.Gregoir.vaultRecordModel.validateRecord;
 
     assertVaultRecordModel.strictEqual(
       validate('unknown', sourceRecord('source-1')).reason,
@@ -336,7 +340,7 @@ module.exports = function registerVaultRecordModelTests(test, boot) {
 
   test('record model index policy excludes personal content and provenance', function () {
     const w = boot({});
-    const model = w.Mopapa.vaultRecordModel;
+    const model = w.Gregoir.vaultRecordModel;
 
     const sources = model.indexFields('sources');
     const knowledge = model.indexFields('knowledge');

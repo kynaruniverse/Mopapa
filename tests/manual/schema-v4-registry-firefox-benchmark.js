@@ -100,7 +100,7 @@ async function main() {
 
     assert.strictEqual(
       report.reportType,
-      'Mopapa disposable device storage benchmark'
+      'Gregoir disposable device storage benchmark'
     );
 
     assert.strictEqual(report.stoppedByUser, false);
@@ -123,7 +123,7 @@ async function main() {
 
         if (
           key &&
-          key.indexOf('mopapa.device-benchmark.v1.') === 0
+          key.indexOf('gregoir.device-benchmark.v1.') === 0
         ) {
           keys.push(key);
         }

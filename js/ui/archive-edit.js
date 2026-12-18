@@ -1,7 +1,7 @@
 
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.archiveEditUI = (function () {
+Gregoir.archiveEditUI = (function () {
   function create(options) {
     options = options || {};
 
@@ -87,9 +87,9 @@ Mopapa.archiveEditUI = (function () {
         id: makeId('con_', records),
         title: title,
         origin: {
-          type: 'mopapa_native',
+          type: 'gregoir_native',
           sourceId: null,
-          label: 'Created in Mopapa'
+          label: 'Created in Gregoir'
         },
         status: 'active',
         participants: [],
@@ -291,7 +291,7 @@ Mopapa.archiveEditUI = (function () {
         timestampStatus: timestampStatus,
         receivedAt: nowISO(),
         origin: {
-          type: 'mopapa_native',
+          type: 'gregoir_native',
           sourceConversationId: null,
           sourceMessageId: null
         },

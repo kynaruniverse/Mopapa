@@ -1,10 +1,10 @@
 
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.askParts = Mopapa.askParts || {};
+Gregoir.askParts = Gregoir.askParts || {};
 
-Mopapa.askParts.people = (function () {
-  var norm = Mopapa.askParts.text.norm;
+Gregoir.askParts.people = (function () {
+  var norm = Gregoir.askParts.text.norm;
 
   var NAME_QUESTION_PATTERNS = [
     /\bwhat(?: is| was|s)\s+the\b.{1,80}\b(?:called|name)\b/,

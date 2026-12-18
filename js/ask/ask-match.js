@@ -1,9 +1,9 @@
 
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.askParts = Mopapa.askParts || {};
+Gregoir.askParts = Gregoir.askParts || {};
 
-Mopapa.askParts.match = (function () {
+Gregoir.askParts.match = (function () {
   function editDistance(a, b, max) {
     if (Math.abs(a.length - b.length) > max) return max + 1;
 

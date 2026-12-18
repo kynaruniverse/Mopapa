@@ -17,7 +17,7 @@
 - Keep partial work unchecked. Record concise supporting evidence when an item is completed. Include exact commits and workflow runs for significant implementation milestones where they provide useful verification evidence.
 - Do not delete or weaken existing tests to make progress appear faster.
 - Group related edits into coherent batches. The developer applies edits and pushes; the exact commit and relevant Actions run are verified during active development. Routine pushes do not require checklist updates.
-- Keep the existing `window.Mopapa` namespace, `mopapa.v1` storage key and Mopapa-prefixed IndexedDB identifiers until a separate compatibility and migration plan authorises changing them.
+- Keep the existing `window.Gregoir` namespace, `gregoir.v1` storage key and Gregoir-prefixed IndexedDB identifiers until a separate compatibility and migration plan authorises changing them.
 - No paid API, subscription, metered service, mandatory hosted inference or mandatory cloud service may become a core dependency.
 - Optional Stage 10 extensions are not required for core product completion.
 
@@ -148,7 +148,7 @@ All items below are verified complete against the project history and the corres
 - [x] Archive service returns detached snapshots and preserves existing write/recovery protections.
 - [x] Live archive UI migration to the asynchronous service fully verified through the browser suite.
 - [ ] The live application archive UI is not yet connected to this IndexedDB repository.
-- [ ] Existing schema-v3 archive data has not been migrated from `mopapa.v1`.
+- [ ] Existing schema-v3 archive data has not been migrated from `gregoir.v1`.
 - [ ] The application startup and save lifecycle have not been converted to asynchronous persistence.
 - [ ] The live backup and restore workflow has not yet been reconciled with a separate IndexedDB archive.
 - [ ] No dual-write strategy has been approved or implemented.

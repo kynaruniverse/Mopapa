@@ -1,8 +1,8 @@
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.askParts = Mopapa.askParts || {};
+Gregoir.askParts = Gregoir.askParts || {};
 
-Mopapa.askParts.dateAnswer = (function () {
+Gregoir.askParts.dateAnswer = (function () {
   function answerWhen(q, matches, sig, helpers) {
     if (!helpers.isWhenQuestion(q) || !matches.length) return null;
 
@@ -13,22 +13,22 @@ Mopapa.askParts.dateAnswer = (function () {
     ) {
       var savedEntries = matches.filter(function (entry) {
         return entry.created &&
-          !isNaN(Mopapa.rules.dateForEntry(entry.created, false).getTime());
+          !isNaN(Gregoir.rules.dateForEntry(entry.created, false).getTime());
       }).sort(function (a, b) {
-        return Mopapa.rules.dateForEntry(b.created, false).getTime() -
-          Mopapa.rules.dateForEntry(a.created, false).getTime();
+        return Gregoir.rules.dateForEntry(b.created, false).getTime() -
+          Gregoir.rules.dateForEntry(a.created, false).getTime();
       });
 
       if (savedEntries.length) {
         var savedEntry = savedEntries[0];
-        var savedDate = Mopapa.rules.dateForEntry(
+        var savedDate = Gregoir.rules.dateForEntry(
           savedEntry.created,
           false
         );
 
         return {
           answer: 'You last saved that note on ' +
-            Mopapa.rules.describe(savedDate, false) + '.',
+            Gregoir.rules.describe(savedDate, false) + '.',
           sources: [savedEntry]
         };
       }
@@ -51,17 +51,17 @@ Mopapa.askParts.dateAnswer = (function () {
       var historicalDated = matches.filter(function (e) {
         if (
           !e.when ||
-          isNaN(Mopapa.rules.dateForEntry(e.when, e.hasTime).getTime())
+          isNaN(Gregoir.rules.dateForEntry(e.when, e.hasTime).getTime())
         ) {
           return false;
         }
 
         if (!asksPastDate) return true;
 
-        return e.done || Mopapa.rules.isPast(e.when, e.hasTime);
+        return e.done || Gregoir.rules.isPast(e.when, e.hasTime);
       }).sort(function (a, b) {
-        return Mopapa.rules.dateForEntry(b.created, false).getTime() -
-          Mopapa.rules.dateForEntry(a.created, false).getTime();
+        return Gregoir.rules.dateForEntry(b.created, false).getTime() -
+          Gregoir.rules.dateForEntry(a.created, false).getTime();
       });
 
       if (!historicalDated.length && asksPastDate) {
@@ -96,7 +96,7 @@ Mopapa.askParts.dateAnswer = (function () {
           var distinctHistoricalDates = [];
 
           historicalDated.forEach(function (entry) {
-            var key = Mopapa.rules.dateForEntry(
+            var key = Gregoir.rules.dateForEntry(
               entry.when,
               entry.hasTime
             ).getTime();
@@ -138,8 +138,8 @@ Mopapa.askParts.dateAnswer = (function () {
         }
 
         var originalEntry = historicalDated[historicalIndex];
-        var originalLabel = Mopapa.rules.describe(
-          Mopapa.rules.dateForEntry(
+        var originalLabel = Gregoir.rules.describe(
+          Gregoir.rules.dateForEntry(
             originalEntry.when,
             originalEntry.hasTime
           ),
@@ -156,15 +156,15 @@ Mopapa.askParts.dateAnswer = (function () {
     var dated = matches.filter(function (e) {
       return !e.done &&
         e.when &&
-        !isNaN(Mopapa.rules.dateForEntry(e.when, e.hasTime).getTime()) &&
-        !Mopapa.rules.isPast(e.when, e.hasTime);
+        !isNaN(Gregoir.rules.dateForEntry(e.when, e.hasTime).getTime()) &&
+        !Gregoir.rules.isPast(e.when, e.hasTime);
     }).sort(helpers.sortByWhen);
 
     if (dated.length) {
       var distinctWhen = [];
 
       dated.forEach(function (entry) {
-        var key = Mopapa.rules.dateForEntry(entry.when, entry.hasTime).getTime();
+        var key = Gregoir.rules.dateForEntry(entry.when, entry.hasTime).getTime();
 
         if (distinctWhen.indexOf(key) === -1) {
           distinctWhen.push(key);
@@ -188,7 +188,7 @@ Mopapa.askParts.dateAnswer = (function () {
         var earliestWhen = distinctWhen[0];
 
         dated = dated.filter(function (entry) {
-          return Mopapa.rules.dateForEntry(
+          return Gregoir.rules.dateForEntry(
             entry.when,
             entry.hasTime
           ).getTime() === earliestWhen;
@@ -216,7 +216,7 @@ Mopapa.askParts.dateAnswer = (function () {
           dated = [tappedWhen];
 
           distinctWhen = [
-            Mopapa.rules.dateForEntry(
+            Gregoir.rules.dateForEntry(
               tappedWhen.when,
               tappedWhen.hasTime
             ).getTime()
@@ -240,8 +240,8 @@ Mopapa.askParts.dateAnswer = (function () {
 
       if (distinctSubjects.length > 1) {
         if (/\b(anything|planned|tasks?|todo|to do)\b/i.test(q)) {
-          var listDate = Mopapa.rules.describe(
-            Mopapa.rules.dateForEntry(
+          var listDate = Gregoir.rules.describe(
+            Gregoir.rules.dateForEntry(
               dated[0].when,
               dated[0].hasTime
             ),
@@ -265,8 +265,8 @@ Mopapa.askParts.dateAnswer = (function () {
       }
 
       var first = dated[0];
-      var label = Mopapa.rules.describe(
-        Mopapa.rules.dateForEntry(first.when, first.hasTime),
+      var label = Gregoir.rules.describe(
+        Gregoir.rules.dateForEntry(first.when, first.hasTime),
         first.hasTime
       );
 
@@ -286,8 +286,8 @@ Mopapa.askParts.dateAnswer = (function () {
     var pastDated = matches.filter(function (e) {
       return !e.done &&
         e.when &&
-        !isNaN(Mopapa.rules.dateForEntry(e.when, e.hasTime).getTime()) &&
-        Mopapa.rules.isPast(e.when, e.hasTime);
+        !isNaN(Gregoir.rules.dateForEntry(e.when, e.hasTime).getTime()) &&
+        Gregoir.rules.isPast(e.when, e.hasTime);
     }).sort(helpers.sortByWhen);
 
     if (pastDated.length) {

@@ -1,9 +1,9 @@
 
 'use strict';
 
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.archiveService = (function () {
+Gregoir.archiveService = (function () {
   function clone(value) {
     return JSON.parse(JSON.stringify(value));
   }

@@ -158,7 +158,7 @@ module.exports = function (register, boot) {
         type: 'application/zip'
       });
 
-      const inspected = await win.Mopapa.chatgptZip.inspect(file);
+      const inspected = await win.Gregoir.chatgptZip.inspect(file);
 
       assertReal(inspected.ok, inspected.reason);
 
@@ -197,7 +197,7 @@ module.exports = function (register, boot) {
         }
       );
 
-      const inspected = await win.Mopapa.chatgptZip.inspect(
+      const inspected = await win.Gregoir.chatgptZip.inspect(
         new Blob([bytes])
       );
 
@@ -227,7 +227,7 @@ module.exports = function (register, boot) {
         text: '[]'
       }]);
 
-      const inspected = await win.Mopapa.chatgptZip.inspect(
+      const inspected = await win.Gregoir.chatgptZip.inspect(
         new Blob([bytes])
       );
 
@@ -256,7 +256,7 @@ module.exports = function (register, boot) {
         text: '{}'
       }]);
 
-      const result = await win.Mopapa.chatgptZip.inspect(
+      const result = await win.Gregoir.chatgptZip.inspect(
         new Blob([bytes])
       );
 
@@ -280,7 +280,7 @@ module.exports = function (register, boot) {
         }
       ]);
 
-      const result = await win.Mopapa.chatgptZip.inspect(
+      const result = await win.Gregoir.chatgptZip.inspect(
         new Blob([bytes])
       );
 

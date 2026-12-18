@@ -146,9 +146,9 @@ function makeConversation(index) {
     id: 'source_conversation_' + suffix,
     title: 'Registry benchmark conversation ' + suffix,
     origin: {
-      type: 'mopapa_native',
+      type: 'gregoir_native',
       sourceId: null,
-      label: 'Created in Mopapa'
+      label: 'Created in Gregoir'
     },
     status: 'active',
     participants: [
@@ -204,7 +204,7 @@ function makeMessage(index, conversationIndex, sequence) {
     timestampStatus: 'unknown',
     receivedAt: RECEIVED_AT,
     origin: {
-      type: 'mopapa_native',
+      type: 'gregoir_native',
       sourceConversationId: null,
       sourceMessageId: null
     },

@@ -108,7 +108,7 @@ async function openPage(viewport) {
 async function savedData(page) {
   return page.evaluate(function () {
     return JSON.parse(
-      localStorage.getItem('mopapa.v1') || '{}'
+      localStorage.getItem('gregoir.v1') || '{}'
     );
   });
 }
@@ -149,7 +149,7 @@ function resurfaceEntry(id, text, room, created, done) {
 
 async function seedResurfaceEntries(page, entries) {
   await page.evaluate(function (savedEntries) {
-    localStorage.setItem('mopapa.v1', JSON.stringify({
+    localStorage.setItem('gregoir.v1', JSON.stringify({
       schemaVersion: 1,
       entries: savedEntries,
       learned: {},
@@ -178,7 +178,7 @@ async function check(name, test) {
         conversations,
         messages
       ) {
-        var integrity = window.Mopapa.archiveIntegrity;
+        var integrity = window.Gregoir.archiveIntegrity;
 
         var sourcePayload = {
           datasetId: datasetId,
@@ -233,7 +233,7 @@ async function runStorageBenchmark() {
   try {
     var report = await opened.page.evaluate(function () {
       var sizes = [250, 1000, 3000, 5000];
-      var store = window.Mopapa.store;
+      var store = window.Gregoir.store;
       var rows = [];
 
       function medianTime(fn) {
@@ -293,7 +293,7 @@ async function runStorageBenchmark() {
           return;
         }
 
-        var raw = localStorage.getItem('mopapa.v1');
+        var raw = localStorage.getItem('gregoir.v1');
         var parseMs = medianTime(function () { JSON.parse(raw); });
         var loadMs = medianTime(function () { store.load(); });
 
@@ -368,7 +368,7 @@ async function runStorageBenchmark() {
         };
 
         if (saved) {
-          var raw = localStorage.getItem('mopapa.v1');
+          var raw = localStorage.getItem('gregoir.v1');
 
           row.storedJsonCharacters = raw.length;
 
@@ -395,12 +395,12 @@ async function runStorageBenchmark() {
         var key = localStorage.key(i);
         if (!key) continue;
         if (
-          key.indexOf('mopapa.v1.recovery.') !== 0 &&
-          key.indexOf('mopapa.v1.corrupt.') !== 0
+          key.indexOf('gregoir.v1.recovery.') !== 0 &&
+          key.indexOf('gregoir.v1.corrupt.') !== 0
         ) continue;
 
         var value = localStorage.getItem(key) || '';
-        if (key.indexOf('mopapa.v1.recovery.') === 0) {
+        if (key.indexOf('gregoir.v1.recovery.') === 0) {
           recoveryCount++;
           recoveryCharacters += key.length + value.length;
         } else {
@@ -473,7 +473,7 @@ async function runArchiveBenchmark() {
 
     try {
       var result = await opened.page.evaluate(function (target) {
-        var store = window.Mopapa.store;
+        var store = window.Gregoir.store;
         var data = store.data();
         var conversations = [];
         var messages = [];
@@ -533,9 +533,9 @@ async function runArchiveBenchmark() {
             id: conversationId,
             title: 'Benchmark conversation ' + pad(c, 4),
             origin: {
-              type: 'mopapa_native',
+              type: 'gregoir_native',
               sourceId: null,
-              label: 'Created in Mopapa'
+              label: 'Created in Gregoir'
             },
             status: 'active',
             participants: [
@@ -600,7 +600,7 @@ async function runArchiveBenchmark() {
             timestampStatus: 'unknown',
             receivedAt: receivedAt,
             origin: {
-              type: 'mopapa_native',
+              type: 'gregoir_native',
               sourceConversationId: null,
               sourceMessageId: null
             },
@@ -671,7 +671,7 @@ async function runArchiveBenchmark() {
             (backupBytes / (1024 * 1024)).toFixed(2)
           ),
           approximateStoredUtf16Bytes: saved
-            ? localStorage.getItem('mopapa.v1').length * 2
+            ? localStorage.getItem('gregoir.v1').length * 2
             : null,
           backupJson: backupJson,
           expectedFirstText: messages[0].text,
@@ -680,7 +680,7 @@ async function runArchiveBenchmark() {
       }, size);
 
       var restore = await opened.page.evaluate(async function (payload) {
-        var store = window.Mopapa.store;
+        var store = window.Gregoir.store;
         var result = {
           attempted: false,
           restored: false,
@@ -696,7 +696,7 @@ async function runArchiveBenchmark() {
           return result;
         }
 
-        localStorage.removeItem('mopapa.v1');
+        localStorage.removeItem('gregoir.v1');
         store.load();
 
         var file = new Blob(
@@ -835,7 +835,7 @@ async function run() {
 
   await check('production startup keeps LocalStorage active behind the archive persistence boundary', async function (page) {
     var result = await page.evaluate(function () {
-      var boundary = window.Mopapa.archivePersistence;
+      var boundary = window.Gregoir.archivePersistence;
 
       if (!boundary) {
         return {
@@ -847,13 +847,13 @@ async function run() {
         available: true,
         activeProvider: boundary.getActiveProvider(),
         legacyStoreMatches:
-          boundary.getLegacyStore() === window.Mopapa.store,
+          boundary.getLegacyStore() === window.Gregoir.store,
         indexedDBCandidateAvailable:
           boundary.getIndexedDBRepository() !== null,
         status: boundary.status(),
         activation: boundary.activationPreflight(),
         lifecycleStatus:
-          window.Mopapa.applicationLifecycleInstance.status(),
+          window.Gregoir.applicationLifecycleInstance.status(),
         appInert:
           document.getElementById('app').hasAttribute('inert'),
         startupStatusHidden:
@@ -903,7 +903,7 @@ async function run() {
 
   await check('archive service exposes asynchronous detached snapshots without activating IndexedDB', async function (page) {
     var result = await page.evaluate(async function () {
-      var service = window.Mopapa.archiveService;
+      var service = window.Gregoir.archiveService;
 
       if (
         !service ||
@@ -960,7 +960,7 @@ async function run() {
         writeMode: second.state.writeMode,
         snapshotVerified: second.state.snapshotVerified,
         indexedDBActive:
-          window.Mopapa.archivePersistence.status()
+          window.Gregoir.archivePersistence.status()
             .indexedDBActive
       };
     });
@@ -992,7 +992,7 @@ async function run() {
   await check('application starts and displays its title', async function (page) {
     assert.strictEqual(
       await page.title(),
-      'Mopapa'
+      'Gregoir'
     );
 
     assert.strictEqual(
@@ -1004,13 +1004,13 @@ async function run() {
   await check('archive snapshot import is atomic and never overwrites an existing destination', async function (page) {
     var result = await page.evaluate(async function () {
       var databaseName =
-        'mopapa-archive-import-test-' +
+        'gregoir-archive-import-test-' +
         Date.now() +
         '-' +
         Math.floor(Math.random() * 1000000);
 
       var repository =
-        window.Mopapa.archiveRepository.create(
+        window.Gregoir.archiveRepository.create(
           window,
           {
             databaseName: databaseName,
@@ -1023,9 +1023,9 @@ async function run() {
         id: 'import-test-conversation',
         title: 'Imported conversation',
         origin: {
-          type: 'mopapa_native',
+          type: 'gregoir_native',
           sourceId: null,
-          label: 'Created in Mopapa'
+          label: 'Created in Gregoir'
         },
         status: 'active',
         participants: [],
@@ -1061,7 +1061,7 @@ async function run() {
       var occupiedDatabaseName = databaseName + '-occupied';
 
       var occupiedRepository =
-        window.Mopapa.archiveRepository.create(
+        window.Gregoir.archiveRepository.create(
           window,
           {
             databaseName: occupiedDatabaseName,
@@ -1173,13 +1173,13 @@ async function run() {
   await check('archive repository shares changes across instances and handles database version upgrades safely', async function (page) {
     var result = await page.evaluate(async function () {
       var databaseName =
-        'mopapa-archive-lifecycle-test-' +
+        'gregoir-archive-lifecycle-test-' +
         Date.now() +
         '-' +
         Math.floor(Math.random() * 1000000);
 
       var firstRepository =
-        window.Mopapa.archiveRepository.create(
+        window.Gregoir.archiveRepository.create(
           window,
           {
             databaseName: databaseName,
@@ -1188,7 +1188,7 @@ async function run() {
         );
 
       var secondRepository =
-        window.Mopapa.archiveRepository.create(
+        window.Gregoir.archiveRepository.create(
           window,
           {
             databaseName: databaseName,
@@ -1250,7 +1250,7 @@ async function run() {
         await firstRepository.loadAll();
 
       var upgradedRepository =
-        window.Mopapa.archiveRepository.create(
+        window.Gregoir.archiveRepository.create(
           window,
           {
             databaseName: databaseName,
@@ -1272,7 +1272,7 @@ async function run() {
       }
 
       var currentVersionRepository =
-        window.Mopapa.archiveRepository.create(
+        window.Gregoir.archiveRepository.create(
           window,
           {
             databaseName: databaseName,
@@ -1394,11 +1394,11 @@ async function run() {
   await check('archive repository keeps runtime metadata separate from migration metadata', async function (page) {
     var result = await page.evaluate(async function () {
       var repository =
-        window.Mopapa.archiveRepository.create(
+        window.Gregoir.archiveRepository.create(
           window,
           {
             databaseName:
-              'mopapa-archive-metadata-test-' +
+              'gregoir-archive-metadata-test-' +
               Date.now() +
               '-' +
               Math.floor(Math.random() * 1000000)
@@ -1503,11 +1503,11 @@ async function run() {
   await check('archive snapshot import refuses a destination containing only runtime metadata', async function (page) {
     var result = await page.evaluate(async function () {
       var repository =
-        window.Mopapa.archiveRepository.create(
+        window.Gregoir.archiveRepository.create(
           window,
           {
             databaseName:
-              'mopapa-archive-metadata-occupied-test-' +
+              'gregoir-archive-metadata-occupied-test-' +
               Date.now() +
               '-' +
               Math.floor(Math.random() * 1000000)
@@ -1565,11 +1565,11 @@ async function run() {
   await check('archive migration refuses a destination containing only runtime metadata', async function (page) {
     var result = await page.evaluate(async function () {
       var repository =
-        window.Mopapa.archiveRepository.create(
+        window.Gregoir.archiveRepository.create(
           window,
           {
             databaseName:
-              'mopapa-archive-migration-runtime-test-' +
+              'gregoir-archive-migration-runtime-test-' +
               Date.now() +
               '-' +
               Math.floor(Math.random() * 1000000)
@@ -1595,14 +1595,14 @@ async function run() {
       };
 
       snapshot.sourceCanonicalJSON =
-        window.Mopapa.archiveIntegrity.canonicalize({
+        window.Gregoir.archiveIntegrity.canonicalize({
           datasetId: snapshot.datasetId,
           conversations: snapshot.conversations,
           messages: snapshot.messages
         });
 
       var migration =
-        window.Mopapa.archiveMigration.create({
+        window.Gregoir.archiveMigration.create({
           getSnapshot: function () {
             return snapshot;
           },
@@ -1645,11 +1645,11 @@ async function run() {
   await check('archive replacement clears stale runtime metadata', async function (page) {
     var result = await page.evaluate(async function () {
       var repository =
-        window.Mopapa.archiveRepository.create(
+        window.Gregoir.archiveRepository.create(
           window,
           {
             databaseName:
-              'mopapa-archive-replacement-metadata-test-' +
+              'gregoir-archive-replacement-metadata-test-' +
               Date.now() +
               '-' +
               Math.floor(Math.random() * 1000000)
@@ -1693,18 +1693,18 @@ async function run() {
   await check('archive runtime commits atomically and enforce revision conflicts', async function (page) {
     var result = await page.evaluate(async function () {
       var repository =
-        window.Mopapa.archiveRepository.create(
+        window.Gregoir.archiveRepository.create(
           window,
           {
             databaseName:
-              'mopapa-runtime-commit-test-' +
+              'gregoir-runtime-commit-test-' +
               Date.now() +
               '-' +
               Math.floor(Math.random() * 1000000)
           }
         );
 
-      var integrity = window.Mopapa.archiveIntegrity;
+      var integrity = window.Gregoir.archiveIntegrity;
 
       var conversations = [{
         id: 'runtime-conversation',
@@ -1906,20 +1906,20 @@ async function run() {
   await check('archive runtime commits roll back aborted writes and serialize competing revisions', async function (page) {
     var result = await page.evaluate(async function () {
       var databaseName =
-        'mopapa-runtime-atomicity-test-' +
+        'gregoir-runtime-atomicity-test-' +
         Date.now() +
         '-' +
         Math.floor(Math.random() * 1000000);
 
       var repository =
-        window.Mopapa.archiveRepository.create(
+        window.Gregoir.archiveRepository.create(
           window,
           {
             databaseName: databaseName
           }
         );
 
-      var integrity = window.Mopapa.archiveIntegrity;
+      var integrity = window.Gregoir.archiveIntegrity;
       var datasetId = '123e4567-e89b-42d3-a456-426614174000';
 
       var conversations = [{
@@ -2157,18 +2157,18 @@ async function run() {
   await check('archive runtime activation blocks every legacy mutation route without changing committed state', async function (page) {
     var result = await page.evaluate(async function () {
       var repository =
-        window.Mopapa.archiveRepository.create(
+        window.Gregoir.archiveRepository.create(
           window,
           {
             databaseName:
-              'mopapa-runtime-write-lock-test-' +
+              'gregoir-runtime-write-lock-test-' +
               Date.now() +
               '-' +
               Math.floor(Math.random() * 1000000)
           }
         );
 
-      var integrity = window.Mopapa.archiveIntegrity;
+      var integrity = window.Gregoir.archiveIntegrity;
       var datasetId = '123e4567-e89b-42d3-a456-426614174000';
 
       var conversations = [{
@@ -2347,11 +2347,11 @@ async function run() {
   await check('archive runtime commit rejects invalid integrity metadata without changing data', async function (page) {
     var result = await page.evaluate(async function () {
       var repository =
-        window.Mopapa.archiveRepository.create(
+        window.Gregoir.archiveRepository.create(
           window,
           {
             databaseName:
-              'mopapa-runtime-invalid-test-' +
+              'gregoir-runtime-invalid-test-' +
               Date.now() +
               '-' +
               Math.floor(Math.random() * 1000000)
@@ -2434,20 +2434,20 @@ async function run() {
   await check('archive runtime reader rejects data changed after its digest was committed', async function (page) {
     var result = await page.evaluate(async function () {
       var databaseName =
-        'mopapa-runtime-reader-corruption-test-' +
+        'gregoir-runtime-reader-corruption-test-' +
         Date.now() +
         '-' +
         Math.floor(Math.random() * 1000000);
 
       var repository =
-        window.Mopapa.archiveRepository.create(
+        window.Gregoir.archiveRepository.create(
           window,
           {
             databaseName: databaseName
           }
         );
 
-      var integrity = window.Mopapa.archiveIntegrity;
+      var integrity = window.Gregoir.archiveIntegrity;
 
       var conversations = [{
         id: 'reader-conversation',
@@ -2573,18 +2573,18 @@ async function run() {
   await check('archive runtime activation rejects a migration proof whose source digest is false', async function (page) {
     var result = await page.evaluate(async function () {
       var repository =
-        window.Mopapa.archiveRepository.create(
+        window.Gregoir.archiveRepository.create(
           window,
           {
             databaseName:
-              'mopapa-runtime-source-proof-test-' +
+              'gregoir-runtime-source-proof-test-' +
               Date.now() +
               '-' +
               Math.floor(Math.random() * 1000000)
           }
         );
 
-      var integrity = window.Mopapa.archiveIntegrity;
+      var integrity = window.Gregoir.archiveIntegrity;
       var datasetId = '123e4567-e89b-42d3-a456-426614174000';
 
       var conversations = [{
@@ -2681,20 +2681,20 @@ async function run() {
   await check('archive runtime activation rejects source changes between digest verification and commit', async function (page) {
     var result = await page.evaluate(async function () {
       var databaseName =
-        'mopapa-runtime-source-race-test-' +
+        'gregoir-runtime-source-race-test-' +
         Date.now() +
         '-' +
         Math.floor(Math.random() * 1000000);
 
       var repository =
-        window.Mopapa.archiveRepository.create(
+        window.Gregoir.archiveRepository.create(
           window,
           {
             databaseName: databaseName
           }
         );
 
-      var integrity = window.Mopapa.archiveIntegrity;
+      var integrity = window.Gregoir.archiveIntegrity;
       var datasetId = '123e4567-e89b-42d3-a456-426614174000';
 
       var conversations = [{
@@ -2876,13 +2876,13 @@ async function run() {
   await check('schema-v3 archive import snapshots caller data before asynchronous storage', async function (page) {
     var result = await page.evaluate(async function () {
       var databaseName =
-        'mopapa-import-snapshot-boundary-' +
+        'gregoir-import-snapshot-boundary-' +
         Date.now() +
         '-' +
         Math.floor(Math.random() * 1000000);
 
       var repository =
-        window.Mopapa.archiveRepository.create(
+        window.Gregoir.archiveRepository.create(
           window,
           {
             databaseName: databaseName,
@@ -2896,9 +2896,9 @@ async function run() {
         id: 'snapshot-conversation',
         title: 'Original conversation title',
         origin: {
-          type: 'mopapa_native',
+          type: 'gregoir_native',
           sourceId: null,
-          label: 'Created in Mopapa'
+          label: 'Created in Gregoir'
         },
         status: 'active',
         participants: [{
@@ -2934,7 +2934,7 @@ async function run() {
         timestampStatus: 'unknown',
         receivedAt: receivedAt,
         origin: {
-          type: 'mopapa_native',
+          type: 'gregoir_native',
           sourceConversationId: null,
           sourceMessageId: null
         },
@@ -3001,13 +3001,13 @@ async function run() {
   await check('schema-v3 replaceAll snapshots caller data before asynchronous storage', async function (page) {
     var result = await page.evaluate(async function () {
       var databaseName =
-        'mopapa-replace-all-snapshot-boundary-' +
+        'gregoir-replace-all-snapshot-boundary-' +
         Date.now() +
         '-' +
         Math.floor(Math.random() * 1000000);
 
       var repository =
-        window.Mopapa.archiveRepository.create(
+        window.Gregoir.archiveRepository.create(
           window,
           {
             databaseName: databaseName,
@@ -3022,9 +3022,9 @@ async function run() {
         status: 'active',
         participants: [],
         origin: {
-          type: 'mopapa_native',
+          type: 'gregoir_native',
           sourceId: null,
-          label: 'Created in Mopapa'
+          label: 'Created in Gregoir'
         },
         createdAt: null,
         updatedAt: null,
@@ -3045,7 +3045,7 @@ async function run() {
         timestampStatus: 'unknown',
         receivedAt: '2026-12-09T12:00:00.000Z',
         origin: {
-          type: 'mopapa_native',
+          type: 'gregoir_native',
           sourceConversationId: null,
           sourceMessageId: null
         },
@@ -3127,7 +3127,7 @@ async function run() {
 
   await check('archive migration proof validator rejects malformed manifests and metadata', async function (page) {
     var result = await page.evaluate(async function () {
-      var validation = window.Mopapa.archiveValidation;
+      var validation = window.Gregoir.archiveValidation;
 
       var conversations = [
         { id: 'proof-conversation-a' },
@@ -3241,20 +3241,20 @@ async function run() {
 
       async function createCommittedRepository(label) {
         var databaseName =
-          'mopapa-runtime-manifest-test-' +
+          'gregoir-runtime-manifest-test-' +
           label + '-' +
           Date.now() + '-' +
           Math.floor(Math.random() * 1000000);
 
         var repository =
-          window.Mopapa.archiveRepository.create(
+          window.Gregoir.archiveRepository.create(
             window,
             {
               databaseName: databaseName
             }
           );
 
-        var integrity = window.Mopapa.archiveIntegrity;
+        var integrity = window.Gregoir.archiveIntegrity;
 
         var migrationMetadata =
           await window.__makeArchiveMigrationProof(
@@ -3560,11 +3560,11 @@ async function run() {
 
   await check('archive repository prevents orphan messages and preserves committed data after failed replacement', async function (page) {
     var result = await page.evaluate(async function () {
-      var repository = window.Mopapa.archiveRepository.create(
+      var repository = window.Gregoir.archiveRepository.create(
         window,
         {
           databaseName:
-            'mopapa-archive-integrity-test-' +
+            'gregoir-archive-integrity-test-' +
             Date.now() +
             '-' +
             Math.floor(Math.random() * 1000000)
@@ -3724,11 +3724,11 @@ async function run() {
 
   await check('putMessage prevents cross-conversation reassignment while allowing legitimate updates', async function (page) {
     var result = await page.evaluate(async function () {
-      var repository = window.Mopapa.archiveRepository.create(
+      var repository = window.Gregoir.archiveRepository.create(
         window,
         {
           databaseName:
-            'mopapa-archive-message-ownership-test-' +
+            'gregoir-archive-message-ownership-test-' +
             Date.now() +
             '-' +
             Math.floor(Math.random() * 1000000)
@@ -3863,11 +3863,11 @@ async function run() {
   
   await check('archive replacement rolls back all stores when the final metadata write fails', async function (page) {
     var result = await page.evaluate(async function () {
-      var repository = window.Mopapa.archiveRepository.create(
+      var repository = window.Gregoir.archiveRepository.create(
         window,
         {
           databaseName:
-            'mopapa-archive-final-write-atomicity-test-' +
+            'gregoir-archive-final-write-atomicity-test-' +
             Date.now() +
             '-' +
             Math.floor(Math.random() * 1000000)
@@ -3977,19 +3977,19 @@ async function run() {
   await check('archive replacement remains consistent across concurrent repository instances', async function (page) {
     var result = await page.evaluate(async function () {
       var databaseName =
-        'mopapa-archive-concurrent-replacement-test-' +
+        'gregoir-archive-concurrent-replacement-test-' +
         Date.now() +
         '-' +
         Math.floor(Math.random() * 1000000);
 
       var firstRepository =
-        window.Mopapa.archiveRepository.create(
+        window.Gregoir.archiveRepository.create(
           window,
           { databaseName: databaseName }
         );
 
       var secondRepository =
-        window.Mopapa.archiveRepository.create(
+        window.Gregoir.archiveRepository.create(
           window,
           { databaseName: databaseName }
         );
@@ -4150,19 +4150,19 @@ async function run() {
   await check('concurrent archive deletion and replacement preserve transaction consistency', async function (page) {
     var result = await page.evaluate(async function () {
       var databaseName =
-        'mopapa-archive-delete-replace-test-' +
+        'gregoir-archive-delete-replace-test-' +
         Date.now() +
         '-' +
         Math.floor(Math.random() * 1000000);
 
       var firstRepository =
-        window.Mopapa.archiveRepository.create(
+        window.Gregoir.archiveRepository.create(
           window,
           { databaseName: databaseName }
         );
 
       var secondRepository =
-        window.Mopapa.archiveRepository.create(
+        window.Gregoir.archiveRepository.create(
           window,
           { databaseName: databaseName }
         );
@@ -4339,11 +4339,11 @@ async function run() {
   await check('conversation replacement atomically updates one conversation and preserves unrelated archive records', async function (page) {
     var result = await page.evaluate(async function () {
       var databaseName =
-        'mopapa-archive-conversation-replace-test-' +
+        'gregoir-archive-conversation-replace-test-' +
         Date.now() + '-' + Math.floor(Math.random() * 1000000);
 
       var repository =
-        window.Mopapa.archiveRepository.create(
+        window.Gregoir.archiveRepository.create(
           window,
           { databaseName: databaseName }
         );
@@ -4463,11 +4463,11 @@ async function run() {
   await check('conversation replacement rejects message IDs owned by another conversation without changing records', async function (page) {
     var result = await page.evaluate(async function () {
       var databaseName =
-        'mopapa-archive-replace-conflict-test-' +
+        'gregoir-archive-replace-conflict-test-' +
         Date.now() + '-' + Math.floor(Math.random() * 1000000);
 
       var repository =
-        window.Mopapa.archiveRepository.create(
+        window.Gregoir.archiveRepository.create(
           window,
           { databaseName: databaseName }
         );
@@ -4574,11 +4574,11 @@ async function run() {
   await check('conversation replacement rolls back conversation and messages when a replacement record cannot be cloned', async function (page) {
     var result = await page.evaluate(async function () {
       var databaseName =
-        'mopapa-archive-replace-rollback-test-' +
+        'gregoir-archive-replace-rollback-test-' +
         Date.now() + '-' + Math.floor(Math.random() * 1000000);
 
       var repository =
-        window.Mopapa.archiveRepository.create(
+        window.Gregoir.archiveRepository.create(
           window,
           { databaseName: databaseName }
         );
@@ -4670,17 +4670,17 @@ async function run() {
   await check('concurrent conversation replacements remain isolated and leave one complete final message set', async function (page) {
     var result = await page.evaluate(async function () {
       var databaseName =
-        'mopapa-archive-replace-concurrent-test-' +
+        'gregoir-archive-replace-concurrent-test-' +
         Date.now() + '-' + Math.floor(Math.random() * 1000000);
 
       var firstRepository =
-        window.Mopapa.archiveRepository.create(
+        window.Gregoir.archiveRepository.create(
           window,
           { databaseName: databaseName }
         );
 
       var secondRepository =
-        window.Mopapa.archiveRepository.create(
+        window.Gregoir.archiveRepository.create(
           window,
           { databaseName: databaseName }
         );
@@ -4787,19 +4787,19 @@ async function run() {
   await check('concurrent deletion from separate archive instances deletes a conversation only once', async function (page) {
     var result = await page.evaluate(async function () {
       var databaseName =
-        'mopapa-archive-double-delete-test-' +
+        'gregoir-archive-double-delete-test-' +
         Date.now() +
         '-' +
         Math.floor(Math.random() * 1000000);
 
       var firstRepository =
-        window.Mopapa.archiveRepository.create(
+        window.Gregoir.archiveRepository.create(
           window,
           { databaseName: databaseName }
         );
 
       var secondRepository =
-        window.Mopapa.archiveRepository.create(
+        window.Gregoir.archiveRepository.create(
           window,
           { databaseName: databaseName }
         );
@@ -4904,13 +4904,13 @@ async function run() {
   await check('archive deletion serialises message writes and permits deliberate conversation recreation', async function (page) {
     var result = await page.evaluate(async function () {
       var databaseName =
-        'mopapa-archive-delete-write-order-test-' +
+        'gregoir-archive-delete-write-order-test-' +
         Date.now() +
         '-' +
         Math.floor(Math.random() * 1000000);
 
       var repository =
-        window.Mopapa.archiveRepository.create(
+        window.Gregoir.archiveRepository.create(
           window,
           { databaseName: databaseName }
         );
@@ -5025,13 +5025,13 @@ async function run() {
   await check('archive deletion cleans up orphan messages without claiming a conversation was deleted', async function (page) {
     var result = await page.evaluate(async function () {
       var databaseName =
-        'mopapa-archive-orphan-cleanup-test-' +
+        'gregoir-archive-orphan-cleanup-test-' +
         Date.now() +
         '-' +
         Math.floor(Math.random() * 1000000);
 
       var repository =
-        window.Mopapa.archiveRepository.create(
+        window.Gregoir.archiveRepository.create(
           window,
           { databaseName: databaseName }
         );
@@ -5148,19 +5148,19 @@ async function run() {
   await check('concurrent conversation deletion and replacement preserve complete transaction outcomes', async function (page) {
     var result = await page.evaluate(async function () {
       var databaseName =
-        'mopapa-archive-delete-replace-race-test-' +
+        'gregoir-archive-delete-replace-race-test-' +
         Date.now() +
         '-' +
         Math.floor(Math.random() * 1000000);
 
       var firstRepository =
-        window.Mopapa.archiveRepository.create(
+        window.Gregoir.archiveRepository.create(
           window,
           { databaseName: databaseName }
         );
 
       var secondRepository =
-        window.Mopapa.archiveRepository.create(
+        window.Gregoir.archiveRepository.create(
           window,
           { databaseName: databaseName }
         );
@@ -5352,13 +5352,13 @@ async function run() {
   await check('independent archive migration coordinators safely race for the same IndexedDB destination', async function (page) {
     var result = await page.evaluate(async function () {
       var databaseName =
-        'mopapa-archive-migration-race-test-' +
+        'gregoir-archive-migration-race-test-' +
         Date.now() +
         '-' +
         Math.floor(Math.random() * 1000000);
 
       var firstRepository =
-        window.Mopapa.archiveRepository.create(
+        window.Gregoir.archiveRepository.create(
           window,
           {
             databaseName: databaseName
@@ -5366,7 +5366,7 @@ async function run() {
         );
 
       var secondRepository =
-        window.Mopapa.archiveRepository.create(
+        window.Gregoir.archiveRepository.create(
           window,
           {
             databaseName: databaseName
@@ -5396,14 +5396,14 @@ async function run() {
       };
 
       snapshot.sourceCanonicalJSON =
-        window.Mopapa.archiveIntegrity.canonicalize({
+        window.Gregoir.archiveIntegrity.canonicalize({
           datasetId: snapshot.datasetId,
           conversations: snapshot.conversations,
           messages: snapshot.messages
         });
 
       var firstMigration =
-        window.Mopapa.archiveMigration.create({
+        window.Gregoir.archiveMigration.create({
           getSnapshot: function () {
             return snapshot;
           },
@@ -5411,7 +5411,7 @@ async function run() {
         });
 
       var secondMigration =
-        window.Mopapa.archiveMigration.create({
+        window.Gregoir.archiveMigration.create({
           getSnapshot: function () {
             return snapshot;
           },
@@ -5504,7 +5504,7 @@ async function run() {
 
   await check('archive migration rejects deleted and unexpected destination records', async function (page) {
     var result = await page.evaluate(async function () {
-      var integrity = window.Mopapa.archiveIntegrity;
+      var integrity = window.Gregoir.archiveIntegrity;
 
       var sourceConversations = [
         {
@@ -5550,19 +5550,19 @@ async function run() {
 
       async function runScenario(name) {
         var databaseName =
-          'mopapa-archive-integrity-' +
+          'gregoir-archive-integrity-' +
           name + '-' +
           Date.now() + '-' +
           Math.floor(Math.random() * 1000000);
 
         var repository =
-          window.Mopapa.archiveRepository.create(
+          window.Gregoir.archiveRepository.create(
             window,
             { databaseName: databaseName }
           );
 
         var migration =
-          window.Mopapa.archiveMigration.create({
+          window.Gregoir.archiveMigration.create({
             getSnapshot: function () {
               return snapshot;
             },
@@ -5776,7 +5776,7 @@ async function run() {
 
   await check('archive migration detects modified conversation and message records', async function (page) {
     var result = await page.evaluate(async function () {
-      var integrity = window.Mopapa.archiveIntegrity;
+      var integrity = window.Gregoir.archiveIntegrity;
 
       var conversations = [
         {
@@ -5814,13 +5814,13 @@ async function run() {
 
       async function runCase(name, changedRecord) {
         var databaseName =
-          'mopapa-archive-content-' +
+          'gregoir-archive-content-' +
           name + '-' +
           Date.now() + '-' +
           Math.floor(Math.random() * 1000000);
 
         var repository =
-          window.Mopapa.archiveRepository.create(
+          window.Gregoir.archiveRepository.create(
             window,
             {
               databaseName: databaseName
@@ -5828,7 +5828,7 @@ async function run() {
           );
 
         var migration =
-          window.Mopapa.archiveMigration.create({
+          window.Gregoir.archiveMigration.create({
             getSnapshot: function () {
               return snapshot;
             },
@@ -5952,7 +5952,7 @@ async function run() {
 
   await check('archive migration refuses destinations with altered or missing integrity metadata', async function (page) {
     var result = await page.evaluate(async function () {
-      var integrity = window.Mopapa.archiveIntegrity;
+      var integrity = window.Gregoir.archiveIntegrity;
 
       var conversations = [
         {
@@ -5990,13 +5990,13 @@ async function run() {
 
       async function runCase(name, metadataMode) {
         var databaseName =
-          'mopapa-archive-integrity-' +
+          'gregoir-archive-integrity-' +
           name + '-' +
           Date.now() + '-' +
           Math.floor(Math.random() * 1000000);
 
         var repository =
-          window.Mopapa.archiveRepository.create(
+          window.Gregoir.archiveRepository.create(
             window,
             {
               databaseName: databaseName
@@ -6004,7 +6004,7 @@ async function run() {
           );
 
         var migration =
-          window.Mopapa.archiveMigration.create({
+          window.Gregoir.archiveMigration.create({
             getSnapshot: function () {
               return snapshot;
             },
@@ -6150,13 +6150,13 @@ async function run() {
   await check('archive import rolls back a partial IndexedDB transaction and permits retry', async function (page) {
     var result = await page.evaluate(async function () {
       var databaseName =
-        'mopapa-archive-import-rollback-test-' +
+        'gregoir-archive-import-rollback-test-' +
         Date.now() +
         '-' +
         Math.floor(Math.random() * 1000000);
 
       var repository =
-        window.Mopapa.archiveRepository.create(
+        window.Gregoir.archiveRepository.create(
           window,
           {
             databaseName: databaseName
@@ -6303,7 +6303,7 @@ async function run() {
 
   await check('archive migration rejects internally coherent metadata for a different source identity or order', async function (page) {
     var result = await page.evaluate(async function () {
-      var integrity = window.Mopapa.archiveIntegrity;
+      var integrity = window.Gregoir.archiveIntegrity;
 
       var conversations = [
         {
@@ -6351,13 +6351,13 @@ async function run() {
 
       async function runCase(name, mode) {
         var databaseName =
-          'mopapa-archive-provenance-' +
+          'gregoir-archive-provenance-' +
           name + '-' +
           Date.now() + '-' +
           Math.floor(Math.random() * 1000000);
 
         var repository =
-          window.Mopapa.archiveRepository.create(
+          window.Gregoir.archiveRepository.create(
             window,
             {
               databaseName: databaseName
@@ -6365,7 +6365,7 @@ async function run() {
           );
 
         var migration =
-          window.Mopapa.archiveMigration.create({
+          window.Gregoir.archiveMigration.create({
             getSnapshot: function () {
               return snapshot;
             },
@@ -6542,13 +6542,13 @@ async function run() {
   await check('archive migration refuses to overwrite an occupied real IndexedDB destination', async function (page) {
     var result = await page.evaluate(async function () {
       var databaseName =
-        'mopapa-archive-migration-occupied-test-' +
+        'gregoir-archive-migration-occupied-test-' +
         Date.now() +
         '-' +
         Math.floor(Math.random() * 1000000);
 
       var repository =
-        window.Mopapa.archiveRepository.create(
+        window.Gregoir.archiveRepository.create(
           window,
           {
             databaseName: databaseName
@@ -6601,7 +6601,7 @@ async function run() {
       var datasetId =
         '123e4567-e89b-42d3-a456-426614174000';
 
-      var integrity = window.Mopapa.archiveIntegrity;
+      var integrity = window.Gregoir.archiveIntegrity;
 
       var sourcePayload = {
         datasetId: datasetId,
@@ -6622,7 +6622,7 @@ async function run() {
       };
 
       var migration =
-        window.Mopapa.archiveMigration.create({
+        window.Gregoir.archiveMigration.create({
           getSnapshot: function () {
             return snapshot;
           },
@@ -6697,7 +6697,7 @@ async function run() {
   await check('archive migration preserves source order through the real IndexedDB repository', async function (page) {
     var result = await page.evaluate(async function () {
       var databaseName =
-        'mopapa-archive-migration-order-test-' +
+        'gregoir-archive-migration-order-test-' +
         Date.now() +
         '-' +
         Math.floor(Math.random() * 1000000);
@@ -6731,7 +6731,7 @@ async function run() {
       var datasetId =
         '123e4567-e89b-42d3-a456-426614174000';
 
-      var integrity = window.Mopapa.archiveIntegrity;
+      var integrity = window.Gregoir.archiveIntegrity;
 
       var sourcePayload = {
         datasetId: datasetId,
@@ -6752,7 +6752,7 @@ async function run() {
       };
 
       var repository =
-        window.Mopapa.archiveRepository.create(
+        window.Gregoir.archiveRepository.create(
           window,
           {
             databaseName: databaseName
@@ -6760,7 +6760,7 @@ async function run() {
         );
 
       var migration =
-        window.Mopapa.archiveMigration.create({
+        window.Gregoir.archiveMigration.create({
           getSnapshot: function () {
             return snapshot;
           },
@@ -6870,11 +6870,11 @@ async function run() {
   
   await check('archive repository validates identifiers consistently and preserves records after failed individual writes', async function (page) {
     var result = await page.evaluate(async function () {
-      var repository = window.Mopapa.archiveRepository.create(
+      var repository = window.Gregoir.archiveRepository.create(
         window,
         {
           databaseName:
-            'mopapa-archive-write-validation-test-' +
+            'gregoir-archive-write-validation-test-' +
             Date.now() +
             '-' +
             Math.floor(Math.random() * 1000000)
@@ -7042,11 +7042,11 @@ async function run() {
   
   await check('archive repository loads one conversation with correctly ordered messages', async function (page) {
     var result = await page.evaluate(async function () {
-      var repository = window.Mopapa.archiveRepository.create(
+      var repository = window.Gregoir.archiveRepository.create(
         window,
         {
           databaseName:
-            'mopapa-archive-conversation-read-test-' +
+            'gregoir-archive-conversation-read-test-' +
             Date.now() +
             '-' +
             Math.floor(Math.random() * 1000000)
@@ -7154,11 +7154,11 @@ async function run() {
 
   await check('archive repository reports transactional conversation deletion and supports safe repetition', async function (page) {
     var result = await page.evaluate(async function () {
-      var repository = window.Mopapa.archiveRepository.create(
+      var repository = window.Gregoir.archiveRepository.create(
         window,
         {
           databaseName:
-            'mopapa-archive-delete-contract-test-' +
+            'gregoir-archive-delete-contract-test-' +
             Date.now() +
             '-' +
             Math.floor(Math.random() * 1000000)
@@ -7281,11 +7281,11 @@ async function run() {
   
   await check('archive repository atomically replaces, reloads and deletes archive records', async function (page) {
     var result = await page.evaluate(async function () {
-      var repository = window.Mopapa.archiveRepository.create(
+      var repository = window.Gregoir.archiveRepository.create(
         window,
         {
           databaseName:
-            'mopapa-archive-repository-test-' +
+            'gregoir-archive-repository-test-' +
             Date.now() +
             '-' +
             Math.floor(Math.random() * 1000000)
@@ -7429,13 +7429,13 @@ async function run() {
   await check('schema-v3 archive repository validates every complete candidate state transactionally', async function (page) {
     var result = await page.evaluate(async function () {
       var databaseName =
-        'mopapa-schema-v3-repository-test-' +
+        'gregoir-schema-v3-repository-test-' +
         Date.now() +
         '-' +
         Math.floor(Math.random() * 1000000);
 
       var repository =
-        window.Mopapa.archiveRepository.create(
+        window.Gregoir.archiveRepository.create(
           window,
           {
             databaseName: databaseName,
@@ -7460,7 +7460,7 @@ async function run() {
             }
           ],
           origin: {
-            type: 'mopapa_native',
+            type: 'gregoir_native',
             sourceId: 'source-conversation-one',
             label: 'Imported conversation'
           },
@@ -7485,7 +7485,7 @@ async function run() {
           timestampStatus: 'unknown',
           receivedAt: '2026-12-07T00:00:00.000Z',
           origin: {
-            type: 'mopapa_native',
+            type: 'gregoir_native',
             sourceConversationId: 'source-conversation-one',
             sourceMessageId: null
           },
@@ -7836,13 +7836,13 @@ async function run() {
   await check('schema-v3 archive record writes snapshot caller data before asynchronous storage', async function (page) {
     var result = await page.evaluate(async function () {
       var databaseName =
-        'mopapa-record-write-snapshot-boundary-' +
+        'gregoir-record-write-snapshot-boundary-' +
         Date.now() +
         '-' +
         Math.floor(Math.random() * 1000000);
 
       var repository =
-        window.Mopapa.archiveRepository.create(
+        window.Gregoir.archiveRepository.create(
           window,
           {
             databaseName: databaseName,
@@ -7865,7 +7865,7 @@ async function run() {
             identityHistory: []
           }],
           origin: {
-            type: 'mopapa_native',
+            type: 'gregoir_native',
             sourceId: 'record-snapshot-source',
             label: 'Imported conversation'
           },
@@ -7890,7 +7890,7 @@ async function run() {
           timestampStatus: 'unknown',
           receivedAt: '2026-12-09T12:00:00.000Z',
           origin: {
-            type: 'mopapa_native',
+            type: 'gregoir_native',
             sourceConversationId: 'record-snapshot-source',
             sourceMessageId: null
           },
@@ -8025,11 +8025,11 @@ async function run() {
   await check('schema-v3 metadata writes snapshot nested caller data before asynchronous storage', async function (page) {
     var result = await page.evaluate(async function () {
       var repository =
-        window.Mopapa.archiveRepository.create(
+        window.Gregoir.archiveRepository.create(
           window,
           {
             databaseName:
-              'mopapa-metadata-snapshot-' +
+              'gregoir-metadata-snapshot-' +
               Date.now() +
               '-' +
               Math.floor(Math.random() * 1000000),
@@ -8091,7 +8091,7 @@ async function run() {
       state: 'hidden'
     });    
     var result = await page.evaluate(function () {
-      var validation = window.Mopapa.archiveValidation;
+      var validation = window.Gregoir.archiveValidation;
       var valid = validation.validArchiveTimestamp;
 
       return {
@@ -8200,10 +8200,10 @@ async function run() {
   
   await check('IndexedDB backend commits, reads, enumerates and removes records safely', async function (page) {
     var result = await page.evaluate(async function () {
-      var storage = window.Mopapa.indexedDBStorage.create(
+      var storage = window.Gregoir.indexedDBStorage.create(
         window,
         {
-          databaseName: 'mopapa-indexeddb-backend-smoke-v1',
+          databaseName: 'gregoir-indexeddb-backend-smoke-v1',
           storeName: 'records',
           version: 1
         }
@@ -8447,7 +8447,7 @@ async function run() {
 
       try {
         var provider =
-          window.Mopapa.indexedDBDomainRepository.create(
+          window.Gregoir.indexedDBDomainRepository.create(
             window,
             {
               databaseName: databaseName
@@ -8455,7 +8455,7 @@ async function run() {
           );
 
         repository =
-          window.Mopapa.vaultDomainRepository.create(provider);
+          window.Gregoir.vaultDomainRepository.create(provider);
 
         var opened = await repository.open();
         var longIndexValue = new Array(6002).join('x');
@@ -8754,8 +8754,8 @@ async function run() {
         repository = null;
 
         reopenedRepository =
-          window.Mopapa.vaultDomainRepository.create(
-            window.Mopapa.indexedDBDomainRepository.create(
+          window.Gregoir.vaultDomainRepository.create(
+            window.Gregoir.indexedDBDomainRepository.create(
               window,
               {
                 databaseName: databaseName
@@ -9001,7 +9001,7 @@ async function run() {
       });
 
       var rawProvider =
-        window.Mopapa.indexedDBDomainRepository.create(
+        window.Gregoir.indexedDBDomainRepository.create(
           window,
           {
             databaseName: databaseName
@@ -9034,7 +9034,7 @@ async function run() {
       };
 
       var repository =
-        window.Mopapa.vaultDomainRepository.create(
+        window.Gregoir.vaultDomainRepository.create(
           wrappedProvider
         );
 
@@ -9161,7 +9161,7 @@ async function run() {
         Math.floor(Math.random() * 1000000);
 
       var firstProvider =
-        window.Mopapa.indexedDBDomainRepository.create(
+        window.Gregoir.indexedDBDomainRepository.create(
           window,
           {
             databaseName: databaseName
@@ -9169,7 +9169,7 @@ async function run() {
         );
 
       var secondProvider =
-        window.Mopapa.indexedDBDomainRepository.create(
+        window.Gregoir.indexedDBDomainRepository.create(
           window,
           {
             databaseName: databaseName
@@ -9177,12 +9177,12 @@ async function run() {
         );
 
       var firstRepository =
-        window.Mopapa.vaultDomainRepository.create(
+        window.Gregoir.vaultDomainRepository.create(
           firstProvider
         );
 
       var secondRepository =
-        window.Mopapa.vaultDomainRepository.create(
+        window.Gregoir.vaultDomainRepository.create(
           secondProvider
         );
 
@@ -9363,7 +9363,7 @@ async function run() {
   await check('IndexedDB backend recovers after a blocked upgrade and shares records across instances', async function (page) {
     var result = await page.evaluate(async function () {
       var databaseName =
-        'mopapa-indexeddb-upgrade-' +
+        'gregoir-indexeddb-upgrade-' +
         Date.now() +
         '-' +
         Math.floor(Math.random() * 1000000);
@@ -9408,7 +9408,7 @@ async function run() {
         };
       });
 
-      var firstStorage = window.Mopapa.indexedDBStorage.create(
+      var firstStorage = window.Gregoir.indexedDBStorage.create(
         window,
         {
           databaseName: databaseName,
@@ -9430,7 +9430,7 @@ async function run() {
 
       var recoveredValue = await firstStorage.getItem('seed');
 
-      var secondStorage = window.Mopapa.indexedDBStorage.create(
+      var secondStorage = window.Gregoir.indexedDBStorage.create(
         window,
         {
           databaseName: databaseName,
@@ -9526,7 +9526,7 @@ async function run() {
     await page.locator('#archive-participant-submit').click();
 
     await page.waitForFunction(function() {
-      var data = JSON.parse(localStorage.getItem('mopapa.v1'));
+      var data = JSON.parse(localStorage.getItem('gregoir.v1'));
       var select = document.getElementById('archive-author');
       
       return data &&
@@ -9545,7 +9545,7 @@ async function run() {
     );
 
     var participantId = await page.evaluate(function () {
-      var data = JSON.parse(localStorage.getItem('mopapa.v1'));
+      var data = JSON.parse(localStorage.getItem('gregoir.v1'));
       return data.conversations[0].participants[0].id;
     });
 
@@ -9561,7 +9561,7 @@ async function run() {
     await page.locator('#archive-message-submit').click();
 
     await page.waitForFunction(function () {
-      var data = JSON.parse(localStorage.getItem('mopapa.v1'));
+      var data = JSON.parse(localStorage.getItem('gregoir.v1'));
 
       return data &&
         data.messages &&
@@ -9646,7 +9646,7 @@ async function run() {
     await page.locator('#archive-message-submit').click();
 
     await page.waitForFunction(function () {
-      var data = JSON.parse(localStorage.getItem('mopapa.v1'));
+      var data = JSON.parse(localStorage.getItem('gregoir.v1'));
 
       return data &&
         data.messages &&
@@ -9768,7 +9768,7 @@ async function run() {
     await page.locator('#archive-import-confirm').click();
 
     await page.waitForFunction(function () {
-      var data = JSON.parse(localStorage.getItem('mopapa.v1'));
+      var data = JSON.parse(localStorage.getItem('gregoir.v1'));
 
       return data &&
         data.conversations &&
@@ -9932,7 +9932,7 @@ async function run() {
     await page.evaluate(function () {
       window.__pendingArchiveInspectionResolve = null;
 
-      var archiveService = window.Mopapa.archiveService;
+      var archiveService = window.Gregoir.archiveService;
 
       archiveService.inspectConversationImport = function () {
         return new Promise(function (resolve) {
@@ -10149,7 +10149,7 @@ async function run() {
     });
 
     await page.evaluate(function () {
-      window.Mopapa.archiveService.inspectConversationImport =
+      window.Gregoir.archiveService.inspectConversationImport =
         function () {
           throw new Error('Simulated synchronous inspection failure');
         };
@@ -10235,7 +10235,7 @@ async function run() {
     await saveText(page, 'Existing data must survive invalid archive');
 
     var before = await page.evaluate(function () {
-      return localStorage.getItem('mopapa.v1');
+      return localStorage.getItem('gregoir.v1');
     });
 
     var invalidArchive = {
@@ -10253,7 +10253,7 @@ async function run() {
           id: 'con_invalid_test',
           title: null,
           origin: {
-            type: 'mopapa_native',
+            type: 'gregoir_native',
             sourceId: null,
             label: null
           },
@@ -10284,7 +10284,7 @@ async function run() {
           timestampStatus: 'unknown',
           receivedAt: '2026-11-28T12:00:00.000Z',
           origin: {
-            type: 'mopapa_native',
+            type: 'gregoir_native',
             sourceConversationId: null,
             sourceMessageId: null
           },
@@ -10305,10 +10305,10 @@ async function run() {
           { type: 'application/json' }
         );
 
-        window.Mopapa.store.importJSON(file, function (ok) {
+        window.Gregoir.store.importJSON(file, function (ok) {
           resolve({
             ok: ok,
-            raw: localStorage.getItem('mopapa.v1')
+            raw: localStorage.getItem('gregoir.v1')
           });
         });
       });
@@ -10367,7 +10367,7 @@ async function run() {
     var originalRaw = JSON.stringify(original);
 
     await page.evaluate(function (raw) {
-      localStorage.setItem('mopapa.v1', raw);
+      localStorage.setItem('gregoir.v1', raw);
     }, originalRaw);
 
     await page.reload({ waitUntil: 'load' });
@@ -10404,7 +10404,7 @@ async function run() {
     await page.locator('.app-dialog-ok').click();
 
     await page.waitForFunction(function () {
-      var data = JSON.parse(localStorage.getItem('mopapa.v1') || '{}');
+      var data = JSON.parse(localStorage.getItem('gregoir.v1') || '{}');
 
       return data.entries &&
         data.entries.length === 1 &&
@@ -10440,7 +10440,7 @@ async function run() {
     await page.locator('.app-dialog-ok').click();
 
     await page.waitForFunction(function () {
-      var data = JSON.parse(localStorage.getItem('mopapa.v1') || '{}');
+      var data = JSON.parse(localStorage.getItem('gregoir.v1') || '{}');
 
       return data.entries &&
         data.entries.length === 1 &&
@@ -10467,7 +10467,7 @@ async function run() {
 
   await check('malformed JSON browser restore preserves every existing data domain', async function (page) {
     await page.evaluate(function () {
-      localStorage.setItem('mopapa.v1', JSON.stringify({
+      localStorage.setItem('gregoir.v1', JSON.stringify({
         schemaVersion: 1,
         entries: [
           {
@@ -10506,7 +10506,7 @@ async function run() {
     await page.reload({ waitUntil: 'load' });
 
     var beforeRaw = await page.evaluate(function () {
-      return localStorage.getItem('mopapa.v1');
+      return localStorage.getItem('gregoir.v1');
     });
 
     var beforeData = await savedData(page);
@@ -10539,7 +10539,7 @@ async function run() {
 
     assert.strictEqual(
       await page.evaluate(function () {
-        return localStorage.getItem('mopapa.v1');
+        return localStorage.getItem('gregoir.v1');
       }),
       beforeRaw,
       'Malformed JSON must not change the original persisted record'
@@ -10555,7 +10555,7 @@ async function run() {
 
     var inMemoryData = await page.evaluate(function () {
       return JSON.parse(
-        JSON.stringify(window.Mopapa.store.data())
+        JSON.stringify(window.Gregoir.store.data())
       );
     });
 
@@ -10572,7 +10572,7 @@ async function run() {
     await saveText(page, 'Existing memory must survive');
 
     var before = await page.evaluate(function () {
-      return localStorage.getItem('mopapa.v1');
+      return localStorage.getItem('gregoir.v1');
     });
 
     var backup = {
@@ -10596,7 +10596,7 @@ async function run() {
 
     assert.strictEqual(
       await page.evaluate(function () {
-        return localStorage.getItem('mopapa.v1');
+        return localStorage.getItem('gregoir.v1');
       }),
       before
     );
@@ -10614,7 +10614,7 @@ async function run() {
     await saveText(page, 'Schema protection memory');
 
     var before = await page.evaluate(function () {
-      return localStorage.getItem('mopapa.v1');
+      return localStorage.getItem('gregoir.v1');
     });
 
     var backup = {
@@ -10638,7 +10638,7 @@ async function run() {
 
     assert.strictEqual(
       await page.evaluate(function () {
-        return localStorage.getItem('mopapa.v1');
+        return localStorage.getItem('gregoir.v1');
       }),
       before
     );
@@ -10656,7 +10656,7 @@ async function run() {
     await saveText(page, 'Memory must remain after cancellation');
 
     var before = await page.evaluate(function () {
-      return localStorage.getItem('mopapa.v1');
+      return localStorage.getItem('gregoir.v1');
     });
 
     await page.locator('#file-import').setInputFiles({
@@ -10673,7 +10673,7 @@ async function run() {
 
     assert.strictEqual(
       await page.evaluate(function () {
-        return localStorage.getItem('mopapa.v1');
+        return localStorage.getItem('gregoir.v1');
       }),
       before
     );
@@ -10703,7 +10703,7 @@ async function run() {
     });
 
     await page.evaluate(function (raw) {
-      localStorage.setItem('mopapa.v1', raw);
+      localStorage.setItem('gregoir.v1', raw);
     }, externalData);
 
     await page.locator('.app-dialog-ok').click();
@@ -10714,7 +10714,7 @@ async function run() {
 
     assert.strictEqual(
       await page.evaluate(function () {
-        return localStorage.getItem('mopapa.v1');
+        return localStorage.getItem('gregoir.v1');
       }),
       externalData
     );
@@ -10729,7 +10729,7 @@ async function run() {
     await saveText(page, 'Oversized import protection memory');
 
     var before = await page.evaluate(function () {
-      return localStorage.getItem('mopapa.v1');
+      return localStorage.getItem('gregoir.v1');
     });
 
     await page.locator('#file-import').setInputFiles({
@@ -10745,7 +10745,7 @@ async function run() {
 
     assert.strictEqual(
       await page.evaluate(function () {
-        return localStorage.getItem('mopapa.v1');
+        return localStorage.getItem('gregoir.v1');
       }),
       before
     );
@@ -10760,7 +10760,7 @@ async function run() {
     var originalRaw = '{"entries": [this is deliberately corrupt';
 
     await page.evaluate(function (raw) {
-      localStorage.setItem('mopapa.v1', raw);
+      localStorage.setItem('gregoir.v1', raw);
     }, originalRaw);
 
     await page.reload({ waitUntil: 'load' });
@@ -10779,7 +10779,7 @@ async function run() {
 
     assert.strictEqual(
       await page.evaluate(function () {
-        return localStorage.getItem('mopapa.v1');
+        return localStorage.getItem('gregoir.v1');
       }),
       originalRaw
     );
@@ -10805,7 +10805,7 @@ async function run() {
 
     assert.strictEqual(
       await page.evaluate(function () {
-        return localStorage.getItem('mopapa.v1');
+        return localStorage.getItem('gregoir.v1');
       }),
       originalRaw
     );
@@ -10815,17 +10815,17 @@ async function run() {
     var originalRaw = '{"entries": [this is deliberately corrupt';
 
     await page.evaluate(function (raw) {
-      localStorage.setItem('mopapa.v1', raw);
+      localStorage.setItem('gregoir.v1', raw);
 
       for (var i = 1; i <= 9; i++) {
         localStorage.setItem(
-          'mopapa.v1.corrupt.' + (1000 + i),
+          'gregoir.v1.corrupt.' + (1000 + i),
           'existing-corrupt-' + i
         );
       }
 
       localStorage.setItem(
-        'mopapa.v1.recovery.legacy',
+        'gregoir.v1.recovery.legacy',
         'legacy-protected-copy'
       );
     }, originalRaw);
@@ -10857,7 +10857,7 @@ async function run() {
 
     assert.strictEqual(
       await page.evaluate(function () {
-        return localStorage.getItem('mopapa.v1');
+        return localStorage.getItem('gregoir.v1');
       }),
       originalRaw
     );
@@ -10878,7 +10878,7 @@ async function run() {
 
     assert.strictEqual(
       await page.evaluate(function () {
-        return localStorage.getItem('mopapa.v1');
+        return localStorage.getItem('gregoir.v1');
       }),
       originalRaw
     );
@@ -10897,7 +10897,7 @@ async function run() {
     });
 
     await page.evaluate(function (raw) {
-      localStorage.setItem('mopapa.v1', raw);
+      localStorage.setItem('gregoir.v1', raw);
     }, originalRaw);
 
     await page.reload({ waitUntil: 'load' });
@@ -10914,7 +10914,7 @@ async function run() {
     await page.locator('.app-dialog-ok').click();
     
     var data = await page.evaluate(function () {
-      return window.Mopapa.store.data();
+      return window.Gregoir.store.data();
     });
 
     assert.strictEqual(data.entries.length, 2);
@@ -10943,13 +10943,13 @@ async function run() {
 
   await check('storage access failure blocks saving and restoring without attempting writes', async function (page) {
     await page.addInitScript(function () {
-      window.__mopapaWriteAttempts = 0;
+      window.__gregoirWriteAttempts = 0;
 
       var originalGet = Storage.prototype.getItem;
       var originalSet = Storage.prototype.setItem;
 
       Storage.prototype.getItem = function (key) {
-        if (key === 'mopapa.v1') {
+        if (key === 'gregoir.v1') {
           throw new Error('simulated storage access failure');
         }
 
@@ -10957,8 +10957,8 @@ async function run() {
       };
 
       Storage.prototype.setItem = function (key, value) {
-        if (key === 'mopapa.v1') {
-          window.__mopapaWriteAttempts++;
+        if (key === 'gregoir.v1') {
+          window.__gregoirWriteAttempts++;
         }
 
         return originalSet.call(this, key, value);
@@ -10969,7 +10969,7 @@ async function run() {
 
     assert.strictEqual(
       await page.evaluate(function () {
-        return window.Mopapa.store.data().storageUnavailable;
+        return window.Gregoir.store.data().storageUnavailable;
       }),
       true
     );
@@ -10989,14 +10989,14 @@ async function run() {
 
     assert.strictEqual(
       await page.evaluate(function () {
-        return window.Mopapa.store.data().storageUnavailable;
+        return window.Gregoir.store.data().storageUnavailable;
       }),
       true
     );
 
     assert.strictEqual(
       await page.evaluate(function () {
-        return window.__mopapaWriteAttempts;
+        return window.__gregoirWriteAttempts;
       }),
       0
     );
@@ -11019,14 +11019,14 @@ async function run() {
 
     assert.strictEqual(
       await page.evaluate(function () {
-        return window.__mopapaWriteAttempts;
+        return window.__gregoirWriteAttempts;
       }),
       0
     );
 
     assert.strictEqual(
       await page.evaluate(function () {
-        return window.Mopapa.store.data().entries.length;
+        return window.Gregoir.store.data().entries.length;
       }),
       0
     );
@@ -11036,14 +11036,14 @@ async function run() {
     await saveText(page, 'Original saved memory');
 
     var before = await page.evaluate(function () {
-      return localStorage.getItem('mopapa.v1');
+      return localStorage.getItem('gregoir.v1');
     });
 
     await page.evaluate(function () {
       var originalSetItem = Storage.prototype.setItem;
 
       Storage.prototype.setItem = function (key, value) {
-        if (key === 'mopapa.v1') {
+        if (key === 'gregoir.v1') {
           throw new DOMException(
             'Simulated storage quota exceeded',
             'QuotaExceededError'
@@ -11060,7 +11060,7 @@ async function run() {
 
     assert.strictEqual(
       await page.evaluate(function () {
-        return localStorage.getItem('mopapa.v1');
+        return localStorage.getItem('gregoir.v1');
       }),
       before
     );
@@ -11095,14 +11095,14 @@ async function run() {
     await saveText(page, 'Original saved memory');
 
     var before = await page.evaluate(function () {
-      return localStorage.getItem('mopapa.v1');
+      return localStorage.getItem('gregoir.v1');
     });
 
     await page.evaluate(function () {
       var originalSetItem = Storage.prototype.setItem;
 
       Storage.prototype.setItem = function (key, value) {
-        if (key === 'mopapa.v1') {
+        if (key === 'gregoir.v1') {
           throw new DOMException(
             'Simulated storage quota exceeded',
             'QuotaExceededError'
@@ -11112,13 +11112,13 @@ async function run() {
         return originalSetItem.call(this, key, value);
       };
 
-      window.Mopapa.room.open('notes');
+      window.Gregoir.room.open('notes');
     });
 
     await page.locator('.edit-entry').click();
 
     await page.locator('#edit-text-' + await page.locator('#room-list li').first().getAttribute('id').then(function (id) {
-      return id.replace('mopapa-entry-', '');
+      return id.replace('gregoir-entry-', '');
     })).fill('This edit must not be saved');
 
     await page.locator('.edit-save').click();
@@ -11137,7 +11137,7 @@ async function run() {
 
     assert.strictEqual(
       await page.evaluate(function () {
-        return localStorage.getItem('mopapa.v1');
+        return localStorage.getItem('gregoir.v1');
       }),
       before
     );
@@ -11149,7 +11149,7 @@ async function run() {
 
     assert.strictEqual(
       await page.locator('#edit-text-' + await page.locator('#room-list li').first().getAttribute('id').then(function (id) {
-        return id.replace('mopapa-entry-', '');
+        return id.replace('gregoir-entry-', '');
       })).inputValue(),
       'This edit must not be saved'
     );
@@ -11168,10 +11168,10 @@ async function run() {
     ]);
 
     await page.evaluate(function () {
-      window.Mopapa.room.open('notes', 'ui-tag-entry');
+      window.Gregoir.room.open('notes', 'ui-tag-entry');
     });
 
-    await page.locator('#mopapa-entry-ui-tag-entry .tag-entry').click();
+    await page.locator('#gregoir-entry-ui-tag-entry .tag-entry').click();
     await page.locator('.app-dialog-field').fill('household, important');
     await page.locator('.app-dialog-ok').click();
 
@@ -11185,7 +11185,7 @@ async function run() {
       ['household', 'important']
     );
 
-    await page.locator('#mopapa-entry-ui-tag-entry .tag-entry').click();
+    await page.locator('#gregoir-entry-ui-tag-entry .tag-entry').click();
     await page.locator('.app-dialog-field').fill('');
     await page.locator('.app-dialog-ok').click();
 
@@ -11209,10 +11209,10 @@ async function run() {
     ]);
 
     await page.evaluate(function () {
-      window.Mopapa.room.open('notes', 'ui-pin-entry');
+      window.Gregoir.room.open('notes', 'ui-pin-entry');
     });
 
-    var pin = page.locator('#mopapa-entry-ui-pin-entry .pin-entry');
+    var pin = page.locator('#gregoir-entry-ui-pin-entry .pin-entry');
 
     await pin.click();
 
@@ -11260,11 +11260,11 @@ async function run() {
     ]);
 
     await page.evaluate(function () {
-      window.Mopapa.room.open('appointments', 'ui-done-entry');
+      window.Gregoir.room.open('appointments', 'ui-done-entry');
     });
 
     var done = page.locator(
-      '#mopapa-entry-ui-done-entry input[aria-label="Done"]'
+      '#gregoir-entry-ui-done-entry input[aria-label="Done"]'
     );
 
     await done.check();
@@ -11283,14 +11283,14 @@ async function run() {
     await saveText(page, 'Original memory before restore');
 
     var before = await page.evaluate(function () {
-      return localStorage.getItem('mopapa.v1');
+      return localStorage.getItem('gregoir.v1');
     });
 
     await page.evaluate(function () {
       var originalSetItem = Storage.prototype.setItem;
 
       Storage.prototype.setItem = function (key, value) {
-        if (key === 'mopapa.v1') {
+        if (key === 'gregoir.v1') {
           throw new DOMException(
             'Simulated storage quota exceeded',
             'QuotaExceededError'
@@ -11341,7 +11341,7 @@ async function run() {
 
     assert.strictEqual(
       await page.evaluate(function () {
-        return localStorage.getItem('mopapa.v1');
+        return localStorage.getItem('gregoir.v1');
       }),
       before
     );
@@ -11355,7 +11355,7 @@ async function run() {
     );
 
     var inMemory = await page.evaluate(function () {
-      return window.Mopapa.store.data().entries;
+      return window.Gregoir.store.data().entries;
     });
 
     assert.strictEqual(inMemory.length, 1);
@@ -11409,7 +11409,7 @@ async function run() {
     var originalRaw = '{"entries": broken';
 
     await page.evaluate(function (raw) {
-      localStorage.setItem('mopapa.v1', raw);
+      localStorage.setItem('gregoir.v1', raw);
     }, originalRaw);
 
     await page.reload({ waitUntil: 'load' });
@@ -11442,7 +11442,7 @@ async function run() {
     await page.waitForFunction(function () {
       try {
         var data = JSON.parse(
-          localStorage.getItem('mopapa.v1') || '{}'
+          localStorage.getItem('gregoir.v1') || '{}'
         );
 
         return data.entries &&
@@ -11460,11 +11460,11 @@ async function run() {
 
     assert.strictEqual(
       await page.evaluate(function () {
-        return localStorage.getItem('mopapa.v1.corrupt.' + 
+        return localStorage.getItem('gregoir.v1.corrupt.' + 
           Object.keys(localStorage)
             .filter(function (key) {
-              return key.indexOf('mopapa.v1.corrupt.') === 0;
-            })[0].slice('mopapa.v1.corrupt.'.length)
+              return key.indexOf('gregoir.v1.corrupt.') === 0;
+            })[0].slice('gregoir.v1.corrupt.'.length)
         );
       }),
       originalRaw
@@ -11708,7 +11708,7 @@ async function run() {
       false
     );
 
-    var target = page.locator('#mopapa-entry-' + expectedId);
+    var target = page.locator('#gregoir-entry-' + expectedId);
 
     assert.strictEqual(await target.count(), 1);
     assert.strictEqual(await target.isVisible(), true);
@@ -11743,7 +11743,7 @@ async function run() {
     var selectedText = await page.locator('#memory-shelf-text').textContent();
 
     await page.evaluate(function () {
-      window.Mopapa.resurfaceUI.refresh();
+      window.Gregoir.resurfaceUI.refresh();
     });
 
     assert.strictEqual(
@@ -11775,11 +11775,11 @@ async function run() {
     var selected = await page.locator('#memory-shelf-text').textContent();
 
     await page.evaluate(function (selectedText) {
-      var entries = window.Mopapa.store.data().entries;
-      window.Mopapa.store.data().entries = entries.filter(function (entry) {
+      var entries = window.Gregoir.store.data().entries;
+      window.Gregoir.store.data().entries = entries.filter(function (entry) {
         return entry.text !== selectedText;
       });
-      window.Mopapa.resurfaceUI.refresh();
+      window.Gregoir.resurfaceUI.refresh();
     }, selected);
 
     assert.strictEqual(
@@ -11805,8 +11805,8 @@ async function run() {
     ]);
 
     await page.evaluate(function () {
-      window.Mopapa.store.data().entries[0].done = true;
-      window.Mopapa.resurfaceUI.refresh();
+      window.Gregoir.store.data().entries[0].done = true;
+      window.Gregoir.resurfaceUI.refresh();
     });
 
     assert.strictEqual(
@@ -11827,8 +11827,8 @@ async function run() {
     ]);
 
     await page.evaluate(function () {
-      window.Mopapa.store.data().entries = [];
-      window.Mopapa.resurfaceUI.refresh();
+      window.Gregoir.store.data().entries = [];
+      window.Gregoir.resurfaceUI.refresh();
     });
 
     assert.strictEqual(
@@ -11841,8 +11841,8 @@ async function run() {
     await seedResurfaceEntries(page, []);
 
     await page.evaluate(function (entry) {
-      window.Mopapa.store.data().entries.push(entry);
-      window.Mopapa.resurfaceUI.refresh();
+      window.Gregoir.store.data().entries.push(entry);
+      window.Gregoir.resurfaceUI.refresh();
     }, resurfaceEntry(
       'lifecycle-new',
       'A newly added eligible memory',
@@ -11892,7 +11892,7 @@ async function run() {
     );
 
     assert.strictEqual(
-      await page.locator('#mopapa-entry-keyboard-open').count(),
+      await page.locator('#gregoir-entry-keyboard-open').count(),
       1
     );
   });
@@ -12013,16 +12013,16 @@ async function run() {
     ]);
 
     await page.evaluate(function () {
-      window.Mopapa.room.open('notes', 'integration-edit');
+      window.Gregoir.room.open('notes', 'integration-edit');
     });
 
-    await page.locator('#mopapa-entry-integration-edit .edit-entry').click();
+    await page.locator('#gregoir-entry-integration-edit .edit-entry').click();
 
     await page.locator('#edit-text-integration-edit').fill(
       'Updated resurfaced text'
     );
 
-    await page.locator('#mopapa-entry-integration-edit .edit-save').click();
+    await page.locator('#gregoir-entry-integration-edit .edit-save').click();
 
     assert.strictEqual(
       await page.locator('#memory-shelf-text').textContent(),
@@ -12050,10 +12050,10 @@ async function run() {
     ]);
 
     await page.evaluate(function () {
-      window.Mopapa.room.open('notes', 'integration-delete');
+      window.Gregoir.room.open('notes', 'integration-delete');
     });
 
-    await page.locator('#mopapa-entry-integration-delete .del').click();
+    await page.locator('#gregoir-entry-integration-delete .del').click();
 
     assert.strictEqual(
       await page.locator('.app-dialog').isVisible(),
@@ -12092,11 +12092,11 @@ async function run() {
     ]);
 
     await page.evaluate(function () {
-      window.Mopapa.room.open('notes', 'integration-move');
+      window.Gregoir.room.open('notes', 'integration-move');
     });
 
     await page.locator(
-      '#mopapa-entry-integration-move select[aria-label="Move to another room"]'
+      '#gregoir-entry-integration-move select[aria-label="Move to another room"]'
     ).selectOption('feelings');
 
     await page.locator('#back').click();
@@ -12129,11 +12129,11 @@ async function run() {
     ]);
 
     await page.evaluate(function () {
-      window.Mopapa.room.open('notes', 'integration-eligible-move');
+      window.Gregoir.room.open('notes', 'integration-eligible-move');
     });
 
     await page.locator(
-      '#mopapa-entry-integration-eligible-move select[aria-label="Move to another room"]'
+      '#gregoir-entry-integration-eligible-move select[aria-label="Move to another room"]'
     ).selectOption('ideas');
 
     await page.locator('#back').click();
@@ -12232,7 +12232,7 @@ async function run() {
   
   await check('search ranks an exact phrase above separated word matches', async function (page) {
     await page.evaluate(function () {
-      localStorage.setItem('mopapa.v1', JSON.stringify({
+      localStorage.setItem('gregoir.v1', JSON.stringify({
         schemaVersion: 1,
         entries: [
           {
@@ -12286,7 +12286,7 @@ async function run() {
     }
 
     await page.evaluate(function (savedEntries) {
-      localStorage.setItem('mopapa.v1', JSON.stringify({
+      localStorage.setItem('gregoir.v1', JSON.stringify({
         schemaVersion: 1,
         entries: savedEntries,
         learned: {},
@@ -12382,7 +12382,7 @@ async function run() {
 
   await check('opening a search result navigates to the correct saved entry', async function (page) {
     await page.evaluate(function () {
-      localStorage.setItem('mopapa.v1', JSON.stringify({
+      localStorage.setItem('gregoir.v1', JSON.stringify({
         schemaVersion: 1,
         entries: [
           {
@@ -12424,7 +12424,7 @@ async function run() {
       false
     );
 
-    var target = page.locator('#mopapa-entry-correct-search-target');
+    var target = page.locator('#gregoir-entry-correct-search-target');
 
     assert.strictEqual(await target.count(), 1);
     assert.strictEqual(await target.isVisible(), true);
@@ -12438,7 +12438,7 @@ async function run() {
 
   await check('opening a tag explorer result navigates to and focuses the correct saved entry', async function (page) {
     await page.evaluate(function () {
-      localStorage.setItem('mopapa.v1', JSON.stringify({
+      localStorage.setItem('gregoir.v1', JSON.stringify({
         schemaVersion: 1,
         entries: [
           {
@@ -12490,7 +12490,7 @@ async function run() {
       false
     );
 
-    var target = page.locator('#mopapa-entry-tag-explorer-target');
+    var target = page.locator('#gregoir-entry-tag-explorer-target');
 
     assert.strictEqual(await target.count(), 1);
     assert.strictEqual(await target.isVisible(), true);
@@ -12505,7 +12505,7 @@ async function run() {
       await page.evaluate(function () {
         return document.activeElement.id;
       }),
-      'mopapa-entry-tag-explorer-target'
+      'gregoir-entry-tag-explorer-target'
     );
   });
   
@@ -12515,7 +12515,7 @@ async function run() {
     var longText = 'Needle ' + new Array(994).join('x');
 
     await page.evaluate(function (text) {
-      localStorage.setItem('mopapa.v1', JSON.stringify({
+      localStorage.setItem('gregoir.v1', JSON.stringify({
         schemaVersion: 1,
         entries: [{
           id: 'long-search-entry',
@@ -12842,8 +12842,8 @@ async function run() {
       }
 
       function createRepository() {
-        return window.Mopapa.vaultDomainRepository.create(
-          window.Mopapa.indexedDBDomainRepository.create(
+        return window.Gregoir.vaultDomainRepository.create(
+          window.Gregoir.indexedDBDomainRepository.create(
             window,
             {
               databaseName: databaseName
@@ -12862,12 +12862,12 @@ async function run() {
         ]);
 
         var firstBootstrap =
-          window.Mopapa.vaultDatasetBootstrap.create(
+          window.Gregoir.vaultDatasetBootstrap.create(
             firstRepository
           );
 
         var secondBootstrap =
-          window.Mopapa.vaultDatasetBootstrap.create(
+          window.Gregoir.vaultDatasetBootstrap.create(
             secondRepository
           );
 
@@ -12934,7 +12934,7 @@ async function run() {
         await reopenedRepository.open();
 
         var reopenedBootstrap =
-          window.Mopapa.vaultDatasetBootstrap.create(
+          window.Gregoir.vaultDatasetBootstrap.create(
             reopenedRepository
           );
 
@@ -13093,8 +13093,8 @@ async function run() {
 
       try {
         repository =
-          window.Mopapa.vaultDomainRepository.create(
-            window.Mopapa.indexedDBDomainRepository.create(
+          window.Gregoir.vaultDomainRepository.create(
+            window.Gregoir.indexedDBDomainRepository.create(
               window,
               {
                 databaseName: databaseName
@@ -13103,7 +13103,7 @@ async function run() {
           );
 
         service =
-          window.Mopapa.vaultInitialization.create(
+          window.Gregoir.vaultInitialization.create(
             repository,
             window
           );

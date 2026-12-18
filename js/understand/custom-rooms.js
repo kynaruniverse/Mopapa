@@ -1,6 +1,6 @@
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.customRooms = (function () {
+Gregoir.customRooms = (function () {
   var MAX_CUSTOM_ROOMS = 10;
   var ICONS = ['book', 'sprout', 'palette', 'paw', 'music', 'plane', 'home', 'briefcase', 'telescope', 'star'];
   // Rooms saved by earlier versions stored an emoji; map them to the new icon keys.
@@ -13,7 +13,7 @@ Mopapa.customRooms = (function () {
 
   function findDuplicate(name) {
     var target = cleanName(name).toLowerCase();
-    return Mopapa.rooms.some(function (room) {
+    return Gregoir.rooms.some(function (room) {
       return room.name.toLowerCase() === target;
     });
   }
@@ -36,15 +36,15 @@ Mopapa.customRooms = (function () {
   }
 
   function reload() {
-    if (Mopapa.store.data().storageUnavailable) {
+    if (Gregoir.store.data().storageUnavailable) {
       return;
     }
 
-    Mopapa.rooms = Mopapa.rooms.filter(function (room) {
+    Gregoir.rooms = Gregoir.rooms.filter(function (room) {
       return room.id.indexOf('custom_') !== 0;
     });
 
-    var saved = Mopapa.store.data().customRooms || [];
+    var saved = Gregoir.store.data().customRooms || [];
     var ids = Object.create(null);
     var accepted = 0;
 
@@ -63,7 +63,7 @@ Mopapa.customRooms = (function () {
 
       ids[room.id] = true;
 
-      Mopapa.rooms.push({
+      Gregoir.rooms.push({
         id: room.id,
         name: name,
         icon: normIcon(room.icon),
@@ -75,31 +75,31 @@ Mopapa.customRooms = (function () {
     });
 
     var repaired = false;
-    var entries = Mopapa.store.data().entries;
+    var entries = Gregoir.store.data().entries;
     var previousEntryRooms = entries.map(function (entry) {
       return entry.room;
     });
 
     var needsRepair = entries.some(function (entry) {
-      return !Mopapa.rooms.some(function (room) {
+      return !Gregoir.rooms.some(function (room) {
         return room.id === entry.room;
       });
     });
 
-    var isReadonly = Mopapa.store.writeMode &&
-      Mopapa.store.writeMode() === 'readonly';
+    var isReadonly = Gregoir.store.writeMode &&
+      Gregoir.store.writeMode() === 'readonly';
 
     if (
       needsRepair &&
       !isReadonly &&
-      !Mopapa.store.preserveCurrentRecoveryCopy()
+      !Gregoir.store.preserveCurrentRecoveryCopy()
     ) {
-      Mopapa.store.data().roomRepairSaveFailed = true;
+      Gregoir.store.data().roomRepairSaveFailed = true;
       return;
     }
 
     entries.forEach(function (entry) {
-      var known = Mopapa.rooms.some(function (room) {
+      var known = Gregoir.rooms.some(function (room) {
         return room.id === entry.room;
       });
 
@@ -109,26 +109,26 @@ Mopapa.customRooms = (function () {
       }
     });
 
-    Mopapa.store.data().roomRepairSaveFailed = false;
+    Gregoir.store.data().roomRepairSaveFailed = false;
 
     if (
-      Mopapa.store.writeMode &&
-      Mopapa.store.writeMode() === 'readonly'
+      Gregoir.store.writeMode &&
+      Gregoir.store.writeMode() === 'readonly'
     ) {
       entries.forEach(function (entry, index) {
         entry.room = previousEntryRooms[index];
       });
 
-      Mopapa.store.data().roomRepairPending = repaired;
+      Gregoir.store.data().roomRepairPending = repaired;
       return;
     }
 
-    if (repaired && !Mopapa.store.save()) {
+    if (repaired && !Gregoir.store.save()) {
       entries.forEach(function (entry, index) {
         entry.room = previousEntryRooms[index];
       });
 
-      Mopapa.store.data().roomRepairSaveFailed = true;
+      Gregoir.store.data().roomRepairSaveFailed = true;
     }
   }
 
@@ -138,14 +138,14 @@ Mopapa.customRooms = (function () {
     }
 
     name = cleanName(name);
-    var current = Mopapa.store.data().customRooms || [];
+    var current = Gregoir.store.data().customRooms || [];
     if (name.length < 2 || name.length > 20) {
       return { ok: false, message: 'Use a room name between 2 and 20 characters.' };
     }
     if (findDuplicate(name)) {
       return { ok: false, message: 'A room with that name already exists.' };
     }
-    var activeCustomRoomCount = Mopapa.rooms.filter(function (room) {
+    var activeCustomRoomCount = Gregoir.rooms.filter(function (room) {
       return room.id.indexOf('custom_') === 0;
     }).length;
 
@@ -160,18 +160,18 @@ Mopapa.customRooms = (function () {
       icon: icon
     };
     current.push(room);
-    Mopapa.store.data().customRooms = current;
-    if (!Mopapa.store.save()) {
+    Gregoir.store.data().customRooms = current;
+    if (!Gregoir.store.save()) {
       current.pop();
       return { ok: false, message: 'I could not save that room on this device. Check available storage and try again.' };
     }
 
-    Mopapa.rooms.push({ id: room.id, name: room.name, icon: room.icon, dated: false, words: [room.name] });
+    Gregoir.rooms.push({ id: room.id, name: room.name, icon: room.icon, dated: false, words: [room.name] });
     return { ok: true, room: room };
   }
 
   function findSavedRoom(id) {
-    var rooms = Mopapa.store.data().customRooms || [];
+    var rooms = Gregoir.store.data().customRooms || [];
 
     for (var i = 0; i < rooms.length; i++) {
       if (rooms[i] && rooms[i].id === id) return rooms[i];
@@ -181,15 +181,15 @@ Mopapa.customRooms = (function () {
   }
 
   function saveFailureMessage(action, fallback) {
-    var error = Mopapa.store.saveError();
+    var error = Gregoir.store.saveError();
 
     if (error === 'conflict') {
-      return 'Saved data changed in another tab. Reload Mopapa before ' +
+      return 'Saved data changed in another tab. Reload Gregoir before ' +
         action + '. Your change was not applied.';
     }
 
     if (error === 'readonly') {
-      return 'This tab is read-only. Close the other Mopapa tab and reload before ' +
+      return 'This tab is read-only. Close the other Gregoir tab and reload before ' +
         action + '.';
     }
 
@@ -221,7 +221,7 @@ Mopapa.customRooms = (function () {
       return { ok: false, message: 'Use a room name between 2 and 20 characters.' };
     }
 
-    var duplicate = Mopapa.rooms.some(function (item) {
+    var duplicate = Gregoir.rooms.some(function (item) {
       return item.id !== id && item.name.toLowerCase() === name.toLowerCase();
     });
 
@@ -232,7 +232,7 @@ Mopapa.customRooms = (function () {
     var previous = room.name;
     room.name = name;
 
-    if (!Mopapa.store.save()) {
+    if (!Gregoir.store.save()) {
       room.name = previous;
 
       return {
@@ -244,7 +244,7 @@ Mopapa.customRooms = (function () {
       };
     }
 
-    var active = Mopapa.rooms.filter(function (item) {
+    var active = Gregoir.rooms.filter(function (item) {
       return item.id === id;
     })[0];
 
@@ -267,7 +267,7 @@ Mopapa.customRooms = (function () {
       return { ok: false, message: 'That custom room could not be found.' };
     }
 
-    if (!Mopapa.store.preserveCurrentRecoveryCopy()) {
+    if (!Gregoir.store.preserveCurrentRecoveryCopy()) {
       return {
         ok: false,
         message: saveFailureMessage(
@@ -277,7 +277,7 @@ Mopapa.customRooms = (function () {
       };
     }
 
-    var data = Mopapa.store.data();
+    var data = Gregoir.store.data();
     var previousEntries = data.entries.map(function (entry) {
       return entry.room;
     });
@@ -296,7 +296,7 @@ Mopapa.customRooms = (function () {
       return !item || item.id !== id;
     });
 
-    if (!Mopapa.store.save()) {
+    if (!Gregoir.store.save()) {
       data.entries.forEach(function (entry, index) {
         entry.room = previousEntries[index];
       });
@@ -312,7 +312,7 @@ Mopapa.customRooms = (function () {
       };
     }
 
-    Mopapa.rooms = Mopapa.rooms.filter(function (item) {
+    Gregoir.rooms = Gregoir.rooms.filter(function (item) {
       return item.id !== id;
     });
 

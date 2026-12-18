@@ -110,9 +110,9 @@ The project currently uses:
 - Browser localStorage
 - GitHub Actions for automated validation
 
-The existing application retains its historical "window.Mopapa" namespace and "mopapa.v1" storage key. These are implementation identifiers, not the current product name.
+The existing application retains its historical "window.Gregoir" namespace and "gregoir.v1" storage key. These are implementation identifiers, not the current product name.
 
-The visible application interface still contains predecessor Mopapa branding. The GREGOIR user-visible rebrand remains outstanding. Internal compatibility identifiers must not be bulk-renamed.
+The visible application interface still contains predecessor Gregoir branding. The GREGOIR user-visible rebrand remains outstanding. Internal compatibility identifiers must not be bulk-renamed.
 
 ## Main code locations
 
@@ -168,4 +168,4 @@ The implementation and its tests determine what is actually working. A documente
 
 Source code and development history:
 
-https://github.com/kynaruniverse/Mopapa
+https://github.com/kynaruniverse/Gregoir

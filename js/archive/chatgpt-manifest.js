@@ -1,8 +1,8 @@
 'use strict';
 
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.chatgptManifest = (function () {
+Gregoir.chatgptManifest = (function () {
   function fail(reason, detail) {
     return {
       ok: false,

@@ -1,7 +1,7 @@
 
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.roomEntriesUI = (function () {
+Gregoir.roomEntriesUI = (function () {
   function create(options) {
     options = options || {};
 
@@ -34,16 +34,16 @@ Mopapa.roomEntriesUI = (function () {
     function renderList() {
       var ul = $('room-list');
       ul.innerHTML = '';
-      var items = Mopapa.entries.byRoom(options.currentRoom());
+      var items = Gregoir.entries.byRoom(options.currentRoom());
 
       if (!items.length) {
-        ul.appendChild(el('li', 'empty', 'Nothing in here yet. Tell Mopapa something and it will land here.'));
+        ul.appendChild(el('li', 'empty', 'Nothing in here yet. Tell Gregoir something and it will land here.'));
         return;
       }
 
       items.forEach(function (e) {
         var li = document.createElement('li');
-        li.id = 'mopapa-entry-' + e.id;
+        li.id = 'gregoir-entry-' + e.id;
         li.tabIndex = -1;
 
         if (editingId === e.id) {
@@ -101,21 +101,21 @@ Mopapa.roomEntriesUI = (function () {
               return;
             }
 
-            if (!Mopapa.entries.updateText(e.id, newText)) {
+            if (!Gregoir.entries.updateText(e.id, newText)) {
               status.textContent = entrySaveFailure(
                 'editing this entry',
-                'Mopapa could not save that change on this device. Your original entry is unchanged.'
+                'Gregoir could not save that change on this device. Your original entry is unchanged.'
               );
               return;
             }
 
             editingId = null;
             renderList();
-            Mopapa.refreshPanels();
-            Mopapa.pet.say('Saved your correction.');
+            Gregoir.refreshPanels();
+            Gregoir.pet.say('Saved your correction.');
 
-            if (Mopapa.pet.react) {
-              Mopapa.pet.react('helpful');
+            if (Gregoir.pet.react) {
+              Gregoir.pet.react('helpful');
             }
           });
 
@@ -158,11 +158,11 @@ Mopapa.roomEntriesUI = (function () {
         if (e.when) {
           var w = el(
             'span',
-            Mopapa.rules.isPast(e.when, e.hasTime) && !e.done
+            Gregoir.rules.isPast(e.when, e.hasTime) && !e.done
               ? 'overdue'
               : '',
-            Mopapa.rules.describe(
-              Mopapa.rules.dateForEntry(e.when, e.hasTime),
+            Gregoir.rules.describe(
+              Gregoir.rules.dateForEntry(e.when, e.hasTime),
               e.hasTime
             )
           );
@@ -179,7 +179,7 @@ Mopapa.roomEntriesUI = (function () {
             'span',
             '',
             typeof e.amount === 'number'
-              ? Mopapa.askParts.moneyFormat.formatMoney(e.amount)
+              ? Gregoir.askParts.moneyFormat.formatMoney(e.amount)
               : e.amount
           ));
         }
@@ -190,15 +190,15 @@ Mopapa.roomEntriesUI = (function () {
 
         var actions = el('div', 'entry-actions');
 
-        if (Mopapa.roomById(options.currentRoom()).dated) {
+        if (Gregoir.roomById(options.currentRoom()).dated) {
           var cb = document.createElement('input');
           cb.type = 'checkbox';
           cb.checked = e.done;
           cb.setAttribute('aria-label', 'Done');
 
           cb.addEventListener('change', function () {
-            if (!Mopapa.entries.toggleDone(e.id)) {
-              Mopapa.pet.say(entrySaveFailure(
+            if (!Gregoir.entries.toggleDone(e.id)) {
+              Gregoir.pet.say(entrySaveFailure(
                 'marking this to-do done',
                 'I could not save that change on this device. Your to-do is still open.'
               ));
@@ -207,7 +207,7 @@ Mopapa.roomEntriesUI = (function () {
               return;
             }
 
-            Mopapa.refreshPanels();
+            Gregoir.refreshPanels();
             renderList();
           });
 
@@ -220,7 +220,7 @@ Mopapa.roomEntriesUI = (function () {
         var sel = document.createElement('select');
         sel.setAttribute('aria-label', 'Move to another room');
 
-        Mopapa.rooms.forEach(function (r) {
+        Gregoir.rooms.forEach(function (r) {
           var o = document.createElement('option');
           o.value = r.id;
           o.textContent = r.name;
@@ -233,8 +233,8 @@ Mopapa.roomEntriesUI = (function () {
         });
 
         sel.addEventListener('change', function () {
-          if (!Mopapa.entries.move(e.id, sel.value)) {
-            Mopapa.pet.say(entrySaveFailure(
+          if (!Gregoir.entries.move(e.id, sel.value)) {
+            Gregoir.pet.say(entrySaveFailure(
               'moving this entry',
               'I could not save that move on this device. The entry stayed in its room.'
             ));
@@ -243,7 +243,7 @@ Mopapa.roomEntriesUI = (function () {
             return;
           }
 
-          Mopapa.refreshPanels();
+          Gregoir.refreshPanels();
           renderList();
         });
 
@@ -263,17 +263,17 @@ Mopapa.roomEntriesUI = (function () {
         );
 
         pin.addEventListener('click', function () {
-          var result = Mopapa.entries.togglePinned(e.id);
+          var result = Gregoir.entries.togglePinned(e.id);
 
           if (result === null) {
-            Mopapa.pet.say(entrySaveFailure(
+            Gregoir.pet.say(entrySaveFailure(
               'changing this memory pin',
               'I could not save that change on this device.'
             ));
             return;
           }
 
-          Mopapa.refreshPanels();
+          Gregoir.refreshPanels();
           renderList();
         });
 
@@ -299,13 +299,13 @@ Mopapa.roomEntriesUI = (function () {
             ? e.tags.join(', ')
             : '';
 
-          Mopapa.dialog.prompt(
+          Gregoir.dialog.prompt(
             'Tags, separated by commas. Up to 8 tags, 24 characters each. Clear the field to remove all tags.',
             currentTags,
             'Save tags',
             function (entered) {
-              if (!Mopapa.entries.setTags(e.id, entered)) {
-                Mopapa.pet.say(entrySaveFailure(
+              if (!Gregoir.entries.setTags(e.id, entered)) {
+                Gregoir.pet.say(entrySaveFailure(
                   'saving these tags',
                   'I could not save those tags on this device. Your original tags are unchanged.'
                 ));
@@ -313,8 +313,8 @@ Mopapa.roomEntriesUI = (function () {
               }
 
               renderList();
-              Mopapa.refreshPanels();
-              Mopapa.pet.say(e.tags.length ? 'Tags saved.' : 'Tags cleared.');
+              Gregoir.refreshPanels();
+              Gregoir.pet.say(e.tags.length ? 'Tags saved.' : 'Tags cleared.');
             }
           );
         });
@@ -325,19 +325,19 @@ Mopapa.roomEntriesUI = (function () {
         del.type = 'button';
 
         del.addEventListener('click', function () {
-          Mopapa.dialog.confirm(
+          Gregoir.dialog.confirm(
             'Delete this entry? This cannot be undone.',
             'Delete',
             function () {
-              if (!Mopapa.entries.remove(e.id)) {
-                Mopapa.pet.say(entrySaveFailure(
+              if (!Gregoir.entries.remove(e.id)) {
+                Gregoir.pet.say(entrySaveFailure(
                   'deleting this entry',
                   'I could not delete that entry on this device. It is still saved.'
                 ));
                 return;
               }
 
-              Mopapa.refreshPanels();
+              Gregoir.refreshPanels();
               renderList();
             },
             true

@@ -37,7 +37,7 @@ jobs:
 
           archive = Path(
               "tests/fixtures/portable-archive/"
-              "mopapa-portable-archive-spec-0.2.zip"
+              "gregoir-portable-archive-spec-0.2.zip"
           )
 
           if not archive.is_file():
@@ -76,7 +76,7 @@ jobs:
 
               package.extractall(destination)
 
-          root = destination / "mopapa-portable-archive-spec-0.2"
+          root = destination / "gregoir-portable-archive-spec-0.2"
 
           required = [
               "README.md",
@@ -87,7 +87,7 @@ jobs:
               "schemas/record-envelope.schema.json",
               "schemas/integrity-index.schema.json",
               "schemas/verification-report.schema.json",
-              "fixtures/minimal-bag/mopapa-archive.json",
+              "fixtures/minimal-bag/gregoir-archive.json",
           ]
 
           for relative in required:
@@ -290,7 +290,7 @@ jobs:
               print(path.name + ": both engines compiled schema")
 
           descriptor = json.loads(
-              (fixture / "mopapa-archive.json").read_text()
+              (fixture / "gregoir-archive.json").read_text()
           )
           integrity = json.loads(
               (fixture / "data/integrity/records.json").read_text()
@@ -395,7 +395,7 @@ jobs:
 
           const descriptor = JSON.parse(
             fs.readFileSync(
-              path.join(fixture, 'mopapa-archive.json'),
+              path.join(fixture, 'gregoir-archive.json'),
               'utf8'
             )
           );

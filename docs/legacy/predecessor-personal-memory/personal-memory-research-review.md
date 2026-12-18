@@ -1,10 +1,10 @@
 # Legacy Personal Memory Research Review
 
-**Status:** Historical research review from the predecessor Mopapa Personal Memory Companion project.
+**Status:** Historical research review from the predecessor Gregoir Personal Memory Companion project.
 
 **Original review date:** 19 November 2026.
 
-**Repository of origin:** https://github.com/kynaruniverse/Mopapa
+**Repository of origin:** https://github.com/kynaruniverse/Gregoir
 
 **Current relevance:** Retained research concerning long-term conversational memory, evidence preservation, retrieval, provenance, temporal reasoning, memory governance and evaluation. Findings may inform GREGOIR where they support the current product direction.
 
@@ -18,7 +18,7 @@
 
 This document preserves research into long-term conversational memory, personal information management, evidence preservation, provenance, retrieval, temporal reasoning, memory governance, local execution and evaluation.
 
-It originates from the predecessor Mopapa Personal Memory Companion project.
+It originates from the predecessor Gregoir Personal Memory Companion project.
 
 Its purpose within GREGOIR is to preserve useful research findings, identify relevant technical principles, record limitations and provide traceable sources for future engineering decisions.
 
@@ -767,7 +767,7 @@ Before deciding, measure:
 
 Do not maintain two competing authoritative stores.
 
-If migration is approved, there must be one clearly defined source of truth and a verified migration path from the existing "mopapa.v1" data.
+If migration is approved, there must be one clearly defined source of truth and a verified migration path from the existing "gregoir.v1" data.
 
 9.4 Local model research
 

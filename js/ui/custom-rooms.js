@@ -1,6 +1,6 @@
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.customRoomsUI = (function () {
+Gregoir.customRoomsUI = (function () {
   function init() {
     var openButton = document.getElementById('custom-room-open');
     var panel = document.getElementById('custom-room-panel');
@@ -27,7 +27,7 @@ Mopapa.customRoomsUI = (function () {
 
     form.addEventListener('submit', function (event) {
       event.preventDefault();
-      var result = Mopapa.customRooms.add(nameInput.value, iconInput.value);
+      var result = Gregoir.customRooms.add(nameInput.value, iconInput.value);
       if (!result.ok) {
         status.textContent = result.message;
         nameInput.focus();
@@ -38,9 +38,9 @@ Mopapa.customRoomsUI = (function () {
       panel.hidden = true;
       openButton.setAttribute('aria-expanded', 'false');
       status.textContent = 'Created ' + result.room.name + '. It is ready in the den.';
-      Mopapa.room.renderRooms();
-      Mopapa.pet.say(result.room.name + ' is ready. What would you like to keep there?');
-      if (Mopapa.pet.react) Mopapa.pet.react('helpful');
+      Gregoir.room.renderRooms();
+      Gregoir.pet.say(result.room.name + ' is ready. What would you like to keep there?');
+      if (Gregoir.pet.react) Gregoir.pet.react('helpful');
     });
   }
 

@@ -1,6 +1,6 @@
 # Historical Schema v4 Identity Registry Benchmark Report
 
-**Status:** Historical benchmark evidence from the predecessor Mopapa project  
+**Status:** Historical benchmark evidence from the predecessor Gregoir project  
 **Report date:** 30 November 2026  
 **Evidence recorded:** CI Chromium, CI Firefox and physical Android benchmark results  
 **Implementation authority:** None  
@@ -41,7 +41,7 @@ This is a CI browser storage observation. It is not a measured schema-v4 registr
 
 | Item | Evidence |
 |---|---|
-| Repository | `kynaruniverse/Mopapa` |
+| Repository | `kynaruniverse/Gregoir` |
 | Branch | `main` |
 | Benchmark harness commit | `377fdc99ea940cc5eaa8311cccf295bc5f3d176e` |
 | GitHub Actions workflow run | `46492520568` |
@@ -70,10 +70,10 @@ This is a CI browser storage observation. It is not a measured schema-v4 registr
 | Reported device memory | 4 GB |
 | Browser storage estimate before test | 10,737,418,240 bytes quota; 0 bytes usage |
 | Browser storage estimate after test | 10,737,418,240 bytes quota; 0 bytes usage |
-| Benchmark origin | `https://mopapa-b1xcakqq7-pongowarrior-5715s-projects.vercel.app` |
+| Benchmark origin | `https://gregoir-b1xcakqq7-pongowarrior-5715s-projects.vercel.app` |
 | Warm-up runs requested | 3 |
 | Measured runs requested | 30 |
-| Report file | `mopapa-device-benchmark-2026-11-30T20-18-20-591Z.json` |
+| Report file | `gregoir-device-benchmark-2026-11-30T20-18-20-591Z.json` |
 | Report result | `stoppedByUser: false` |
 
 The benchmark harness and workload generator are test-only files:
@@ -178,7 +178,7 @@ The 10,000-entry result is not a failed JSON benchmark. Parsing and serializatio
 
 ## 6. Storage quota observation
 
-At 10,000 workload identity entries, the initial fixture write to `mopapa.v1` returned:
+At 10,000 workload identity entries, the initial fixture write to `gregoir.v1` returned:
 
 `QuotaExceededError`
 
@@ -291,7 +291,7 @@ The page generated synthetic schema-v4-sized datasets and measured:
 
 The benchmark requested 3 warm-up runs and 30 measured repetitions per workload size.
 
-It used disposable keys under the `mopapa.device-benchmark.v1.` prefix. It did not access the production `mopapa.v1` key.
+It used disposable keys under the `gregoir.device-benchmark.v1.` prefix. It did not access the production `gregoir.v1` key.
 
 ### 12.2 Workload outcomes
 
@@ -373,7 +373,7 @@ No universal quota or production registry limit can be inferred.
 
 The standalone disposable benchmark page was served by a local HTTP server and executed in headless Firefox through Playwright.
 
-The runner used an isolated localhost origin and did not access the production `mopapa.v1` storage key.
+The runner used an isolated localhost origin and did not access the production `gregoir.v1` storage key.
 
 The workload requested 3 warm-up runs and 30 measured repetitions per size.
 
@@ -440,7 +440,7 @@ The storage estimate nevertheless remained at 4,803,953 bytes after the benchmar
 
 The direct key inspection establishes that no benchmark-prefixed localStorage keys remained. It does not explain the Storage API usage estimate. That discrepancy remains unresolved and must not be interpreted as proof of retained benchmark keys or as a reliable measurement of localStorage contents.
 
-The Firefox runner uses a disposable browser context that is closed when it finishes. No production Mopapa storage was accessed.
+The Firefox runner uses a disposable browser context that is closed when it finishes. No production Gregoir storage was accessed.
 
 A subsequent cleanup-probe run verified actual key removal. The benchmark deliberately inserted one temporary probe key, the cleanup routine targeted one key, and zero benchmark-prefixed keys remained. The Firefox runner independently enumerated localStorage and confirmed that no benchmark-prefixed keys remained. GitHub Actions run 563 passed these checks.
 

@@ -1,9 +1,9 @@
 
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.askParts = Mopapa.askParts || {};
+Gregoir.askParts = Gregoir.askParts || {};
 
-Mopapa.askParts.text = (function () {
+Gregoir.askParts.text = (function () {
   function norm(s) {
     return String(s || '').toLowerCase()
       .replace(/[’']/g, '')

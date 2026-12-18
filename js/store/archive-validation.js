@@ -1,7 +1,7 @@
 
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.archiveValidation = (function () {
+Gregoir.archiveValidation = (function () {
   function validMemoryCollections(value, requireAll) {
     var names = [
       'conversations',
@@ -186,7 +186,7 @@ Mopapa.archiveValidation = (function () {
       typeof value !== 'object' ||
       Array.isArray(value) ||
       (
-        value.type !== 'mopapa_native' &&
+        value.type !== 'gregoir_native' &&
         value.type !== 'user_supplied'
       )
     ) {

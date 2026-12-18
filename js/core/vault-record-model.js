@@ -1,9 +1,9 @@
 
 'use strict';
 
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.vaultRecordModel = (function () {
+Gregoir.vaultRecordModel = (function () {
   var MODEL_VERSION = 1;
 
   var COLLECTIONS = {

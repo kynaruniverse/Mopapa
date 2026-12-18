@@ -1,7 +1,7 @@
 
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.storeStorage = (function () {
+Gregoir.storeStorage = (function () {
   function create(host) {
     if (
       !host ||

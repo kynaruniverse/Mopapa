@@ -1,9 +1,9 @@
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.askParts = Mopapa.askParts || {};
+Gregoir.askParts = Gregoir.askParts || {};
 
-Mopapa.askParts.personAnswer = (function () {
-  var people = Mopapa.askParts.people;
+Gregoir.askParts.personAnswer = (function () {
+  var people = Gregoir.askParts.people;
 
   function answerWhoSomethingIsFor(q, matches) {
     if (!people.asksWhoSomethingIsFor(q)) return null;

@@ -1,8 +1,8 @@
 'use strict';
 
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.vaultDomainRepository = (function () {
+Gregoir.vaultDomainRepository = (function () {
   var CAPABILITIES = [
     'atomicBatches',
     'recordRevisions',

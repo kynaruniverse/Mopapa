@@ -1,6 +1,6 @@
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.keepsakesUI = (function () {
+Gregoir.keepsakesUI = (function () {
   var root, list, status;
   var MAX_SHOWN = 30;
 
@@ -15,7 +15,7 @@ Mopapa.keepsakesUI = (function () {
   function render() {
     if (!root || !list || !status) return;
     list.textContent = '';
-    var entries = Mopapa.entries.pinned();
+    var entries = Gregoir.entries.pinned();
     if (!entries.length) {
       root.hidden = true;
       return;
@@ -28,7 +28,7 @@ Mopapa.keepsakesUI = (function () {
       : entries.length + ' pinned entries.';
 
     shown.forEach(function (entry) {
-      var room = Mopapa.roomById(entry.room);
+      var room = Gregoir.roomById(entry.room);
       var item = document.createElement('li');
       item.className = 'keepsake-item';
 
@@ -44,7 +44,7 @@ Mopapa.keepsakesUI = (function () {
       var parts = [room ? room.name : 'Saved entry'];
       var created = new Date(entry.created);
       if (!isNaN(created.getTime())) parts.push('saved ' + created.toLocaleDateString());
-      if (entry.when) parts.push(Mopapa.rules.describe(Mopapa.rules.dateForEntry(entry.when, entry.hasTime), entry.hasTime));
+      if (entry.when) parts.push(Gregoir.rules.describe(Gregoir.rules.dateForEntry(entry.when, entry.hasTime), entry.hasTime));
       meta.textContent = parts.join(', ');
       body.appendChild(meta);
       item.appendChild(body);
@@ -56,8 +56,8 @@ Mopapa.keepsakesUI = (function () {
       openButton.className = 'keepsake-button';
       openButton.textContent = 'Open';
       openButton.addEventListener('click', function () {
-        if (Mopapa.room && Mopapa.room.open) {
-          Mopapa.room.open(entry.room, entry.id);
+        if (Gregoir.room && Gregoir.room.open) {
+          Gregoir.room.open(entry.room, entry.id);
         }
       });
       actions.appendChild(openButton);
@@ -68,20 +68,20 @@ Mopapa.keepsakesUI = (function () {
       unpinButton.textContent = 'Unpin';
       unpinButton.setAttribute('aria-label', 'Unpin saved memory');
       unpinButton.addEventListener('click', function () {
-        var result = Mopapa.entries.togglePinned(entry.id);
+        var result = Gregoir.entries.togglePinned(entry.id);
         if (result === null) {
-          var message = Mopapa.room && Mopapa.room.entrySaveFailure
-            ? Mopapa.room.entrySaveFailure(
+          var message = Gregoir.room && Gregoir.room.entrySaveFailure
+            ? Gregoir.room.entrySaveFailure(
                 'unpinning this memory',
                 'I could not save that change on this device.'
               )
             : 'I could not save that change on this device.';
 
-          if (Mopapa.pet && Mopapa.pet.say) Mopapa.pet.say(message);
+          if (Gregoir.pet && Gregoir.pet.say) Gregoir.pet.say(message);
           return;
         }
         render();
-        if (Mopapa.room && Mopapa.room.renderRooms) Mopapa.room.renderRooms();
+        if (Gregoir.room && Gregoir.room.renderRooms) Gregoir.room.renderRooms();
       });
       actions.appendChild(unpinButton);
       item.appendChild(actions);

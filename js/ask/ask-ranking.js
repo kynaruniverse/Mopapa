@@ -1,9 +1,9 @@
 
-var Mopapa = window.Mopapa = window.Mopapa || {};
+var Gregoir = window.Gregoir = window.Gregoir || {};
 
-Mopapa.askParts = Mopapa.askParts || {};
+Gregoir.askParts = Gregoir.askParts || {};
 
-Mopapa.askParts.ranking = (function () {
+Gregoir.askParts.ranking = (function () {
   function termStrength(term, have, helpers) {
     if (have.indexOf(term) !== -1) return 1;
 
