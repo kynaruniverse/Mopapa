@@ -5,7 +5,7 @@ var Gregoir = window.Gregoir = window.Gregoir || {};
 
 Gregoir.indexedDBDomainRepository = (function () {
   var DEFAULT_DATABASE = 'gregoir-domain-vault';
-  var DEFAULT_VERSION = 2;
+  var DEFAULT_VERSION = 3;
 
   function isObject(value) {
     return !!value &&
@@ -47,6 +47,14 @@ Gregoir.indexedDBDomainRepository = (function () {
       throw new TypeError('A compatible IndexedDB host is required');
     }
 
+    if (typeof options.indexFields !== 'function') {
+      throw new TypeError(
+        'An explicit per-collection index policy is required'
+      );
+    }
+
+    var indexFields = options.indexFields;
+
     var databaseName = options.databaseName === undefined
       ? DEFAULT_DATABASE
       : options.databaseName;
@@ -63,7 +71,7 @@ Gregoir.indexedDBDomainRepository = (function () {
       typeof version !== 'number' ||
       !isFinite(version) ||
       Math.floor(version) !== version ||
-      version < 1
+      version < DEFAULT_VERSION
     ) {
       throw new TypeError('Database version must be a positive integer');
     }
@@ -126,43 +134,39 @@ Gregoir.indexedDBDomainRepository = (function () {
             });
           }
 
-          if (
-            event.oldVersion < 2 &&
-            db.objectStoreNames.contains('indexEntries')
-          ) {
-            var legacyIndexes =
-              request.transaction.objectStore('indexEntries');
+          records = request.transaction.objectStore('records');
 
-            var legacyCursorRequest =
-              legacyIndexes.openCursor();
+          if (event.oldVersion < 3) {
+            indexes.clear();
 
-            legacyCursorRequest.onerror = function () {
+            var cursorRequest = records.openCursor();
+
+            cursorRequest.onerror = function () {
               request.transaction.abort();
             };
 
-            legacyCursorRequest.onsuccess = function () {
-              var cursor = legacyCursorRequest.result;
+            cursorRequest.onsuccess = function () {
+              var cursor = cursorRequest.result;
 
               if (!cursor) return;
 
-              var entry = cursor.value;
+              try {
+                var stored = cursor.value;
 
-              if (
-                Object.prototype.hasOwnProperty.call(
-                  entry,
-                  'record'
-                )
-              ) {
-                delete entry.record;
-                cursor.update(entry);
+                recordIndexEntries(
+                  stored.collection,
+                  stored.record,
+                  stored.revision
+                ).forEach(function (entry) {
+                  indexes.put(entry);
+                });
+
+                cursor.continue();
+              } catch (error) {
+                request.transaction.abort();
               }
-
-              cursor.continue();
             };
           }
-
-          records = request.transaction.objectStore('records');
-          void records;
         };
 
         request.onerror = function () {
@@ -284,20 +288,67 @@ Gregoir.indexedDBDomainRepository = (function () {
       });
     }
 
-    function valueKey(value) {
-      var encoded = JSON.stringify(value);
+    function isIndexValue(value) {
+      return (
+        (typeof value === 'string' && value.length > 0) ||
+        (typeof value === 'number' && isFinite(value)) ||
+        typeof value === 'boolean'
+      );
+    }
 
-      if (typeof encoded !== 'string') {
-        throw new TypeError('Index values must be JSON serializable');
+    function valueKey(value) {
+      if (!isIndexValue(value)) {
+        throw new TypeError(
+          'Index values must be non-empty scalar values'
+        );
       }
 
-      return encoded;
+      return JSON.stringify(value);
+    }
+
+    function approvedIndexFields(collection) {
+      var fields = indexFields(collection);
+
+      if (!Array.isArray(fields)) {
+        throw new TypeError(
+          'Index policy must return an array of field names'
+        );
+      }
+
+      var seen = Object.create(null);
+
+      fields.forEach(function (field) {
+        if (!validName(field) || seen[field]) {
+          throw new TypeError(
+            'Index policy contains an invalid or duplicate field'
+          );
+        }
+
+        seen[field] = true;
+      });
+
+      return fields.slice();
     }
 
     function recordIndexEntries(collection, record, revision) {
       var entries = [];
+      var fields = approvedIndexFields(collection);
 
-      Object.keys(record).forEach(function (field) {
+      fields.forEach(function (field) {
+        if (
+          !Object.prototype.hasOwnProperty.call(record, field) ||
+          record[field] === null ||
+          record[field] === undefined
+        ) {
+          return;
+        }
+
+        if (!isIndexValue(record[field])) {
+          throw new TypeError(
+            'Approved index fields must contain scalar values'
+          );
+        }
+
         entries.push({
           collection: collection,
           index: field,
@@ -416,6 +467,14 @@ Gregoir.indexedDBDomainRepository = (function () {
       var encodedValue;
 
       try {
+        if (
+          approvedIndexFields(collection).indexOf(options.index) === -1
+        ) {
+          throw new TypeError(
+            'Query index is not permitted by the collection index policy'
+          );
+        }
+
         encodedValue = valueKey(options.equals);
       } catch (error) {
         return Promise.reject(error);

@@ -8279,6 +8279,24 @@ async function run() {
         '-' +
         Math.floor(Math.random() * 1000000);
 
+      function testIndexFields(collection) {
+        var policies = {
+          legacy: ['label'],
+          entries: ['id', 'category'],
+          profiles: ['status'],
+          ordering: ['category'],
+          'long-index': ['marker']
+        };
+
+        if (collection === 'sources') {
+          return window.Gregoir.vaultRecordModel.indexFields(
+            collection
+          );
+        }
+
+        return policies[collection] || [];
+      }
+
       var repository = null;
       var reopenedRepository = null;
 
@@ -8360,13 +8378,36 @@ async function run() {
               revision: 'legacy-revision'
             });
 
-            indexes.put({
-              collection: 'legacy',
-              index: 'id',
-              valueKey: JSON.stringify('legacy-a'),
-              id: 'legacy-a',
-              revision: 'legacy-revision',
-              record: record
+            var sourceRecord = {
+              id: 'source-a',
+              kind: 'source-record',
+              schemaVersion: 1,
+              createdAt: '2026-12-18T10:00:00.000Z',
+              updatedAt: '2026-12-18T10:00:00.000Z',
+              provenance: {
+                origin: 'user',
+                capturedAt: '2026-12-18T10:00:00.000Z'
+              },
+              sourceType: 'note',
+              content: 'Private legacy source content'
+            };
+
+            records.put({
+              collection: 'sources',
+              id: 'source-a',
+              record: sourceRecord,
+              revision: 'source-revision'
+            });
+
+            Object.keys(sourceRecord).forEach(function (field) {
+              indexes.put({
+                collection: 'sources',
+                index: field,
+                valueKey: JSON.stringify(sourceRecord[field]),
+                id: 'source-a',
+                revision: 'source-revision',
+                record: sourceRecord
+              });
             });
 
             indexes.put({
@@ -8421,11 +8462,34 @@ async function run() {
 
               resolve({
                 count: entries.length,
+
                 containsRecordPayload: entries.some(
                   function (entry) {
                     return Object.prototype.hasOwnProperty.call(
                       entry,
                       'record'
+                    );
+                  }
+                ),
+
+                sourceIndexFields: entries.filter(
+                  function (entry) {
+                    return entry.collection === 'sources';
+                  }
+                ).map(function (entry) {
+                  return entry.index;
+                }).sort(),
+
+                sourceSensitiveFieldsIndexed: entries.some(
+                  function (entry) {
+                    return (
+                      entry.collection === 'sources' &&
+                      [
+                        'id',
+                        'schemaVersion',
+                        'provenance',
+                        'content'
+                      ].indexOf(entry.index) !== -1
                     );
                   }
                 )
@@ -8450,7 +8514,8 @@ async function run() {
           window.Gregoir.indexedDBDomainRepository.create(
             window,
             {
-              databaseName: databaseName
+              databaseName: databaseName,
+              indexFields: testIndexFields
             }
           );
 
@@ -8469,6 +8534,32 @@ async function run() {
             limit: 10
           }
         );
+
+        var migratedSourceQuery = await repository.query(
+          'sources',
+          {
+            index: 'sourceType',
+            equals: 'note',
+            direction: 'next',
+            limit: 10
+          }
+        );
+
+        var disallowedSourceQueryRejected = false;
+
+        try {
+          await repository.query(
+            'sources',
+            {
+              index: 'content',
+              equals: 'Private legacy source content',
+              direction: 'next',
+              limit: 10
+            }
+          );
+        } catch (error) {
+          disallowedSourceQueryRejected = true;
+        }
         
         var created = await repository.commitBatch({
           operations: [
@@ -8758,7 +8849,8 @@ async function run() {
             window.Gregoir.indexedDBDomainRepository.create(
               window,
               {
-                databaseName: databaseName
+                databaseName: databaseName,
+                indexFields: testIndexFields
               }
             )
           );
@@ -8784,6 +8876,18 @@ async function run() {
           legacyRecordLabel:
             legacyQuery.records[0].record.label,
           legacyQueryCount: legacyQuery.records.length,
+
+          migratedSourceCount: migratedSourceQuery.records.length,
+          migratedSourceContent:
+            migratedSourceQuery.records[0].record.content,
+          disallowedSourceQueryRejected:
+            disallowedSourceQueryRejected,
+
+          sourceIndexFields:
+            indexInspection.sourceIndexFields,
+          sourceSensitiveFieldsIndexed:
+            indexInspection.sourceSensitiveFieldsIndexed,
+
           indexEntryCount: indexInspection.count,
           indexEntriesContainRecord:
             indexInspection.containsRecordPayload,
@@ -8865,9 +8969,34 @@ async function run() {
       'Legacy record'
     );
 
+    assert.strictEqual(result.migratedSourceCount, 1);
+
+    assert.strictEqual(
+      result.migratedSourceContent,
+      'Private legacy source content',
+      'Rebuilding indexes must preserve the original record content'
+    );
+
+    assert.strictEqual(
+      result.disallowedSourceQueryRejected,
+      true,
+      'The provider must reject queries against unapproved fields'
+    );
+
+    assert.deepStrictEqual(
+      result.sourceIndexFields,
+      ['createdAt', 'kind', 'sourceType', 'updatedAt']
+    );
+
+    assert.strictEqual(
+      result.sourceSensitiveFieldsIndexed,
+      false,
+      'Sensitive and unnecessary source fields must not be indexed'
+    );
+    
     assert.strictEqual(
       result.indexEntryCount,
-      26
+      19
     );
 
     assert.strictEqual(
@@ -9004,7 +9133,10 @@ async function run() {
         window.Gregoir.indexedDBDomainRepository.create(
           window,
           {
-            databaseName: databaseName
+            databaseName: databaseName,
+            indexFields: function () {
+              return [];
+            }
           }
         );
 
@@ -9164,7 +9296,10 @@ async function run() {
         window.Gregoir.indexedDBDomainRepository.create(
           window,
           {
-            databaseName: databaseName
+            databaseName: databaseName,
+            indexFields: function () {
+              return [];
+            }
           }
         );
 
@@ -9172,7 +9307,10 @@ async function run() {
         window.Gregoir.indexedDBDomainRepository.create(
           window,
           {
-            databaseName: databaseName
+            databaseName: databaseName,
+            indexFields: function () {
+              return [];
+            }
           }
         );
 
@@ -12846,7 +12984,8 @@ async function run() {
           window.Gregoir.indexedDBDomainRepository.create(
             window,
             {
-              databaseName: databaseName
+              databaseName: databaseName,
+              indexFields: window.Gregoir.vaultRecordModel.indexFields
             }
           )
         );
@@ -13097,7 +13236,8 @@ async function run() {
             window.Gregoir.indexedDBDomainRepository.create(
               window,
               {
-                databaseName: databaseName
+                databaseName: databaseName,
+                indexFields: window.Gregoir.vaultRecordModel.indexFields
               }
             )
           );
