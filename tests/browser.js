@@ -9110,6 +9110,331 @@ async function run() {
     );
   });
 
+
+  await check('GREGOIR domain service enforces validation and index privacy against real IndexedDB', async function (page) {
+    var result = await page.evaluate(async function () {
+      var databaseName =
+        'gregoir-domain-service-integration-' +
+        Date.now() +
+        '-' +
+        Math.floor(Math.random() * 1000000);
+
+      var model = window.Gregoir.vaultRecordModel;
+      var provider = null;
+      var repository = null;
+      var service = null;
+
+      var timestamp = '2026-12-18T10:00:00.000Z';
+
+      function sourceRecord(id, extra) {
+        return Object.assign({
+          id: id,
+          kind: 'source-record',
+          schemaVersion: model.modelVersion(),
+          createdAt: timestamp,
+          updatedAt: timestamp,
+          provenance: {
+            origin: 'user',
+            capturedAt: timestamp
+          },
+          sourceType: 'note',
+          content: 'Private original source content'
+        }, extra || {});
+      }
+
+      async function deleteDatabase() {
+        await new Promise(function (resolve, reject) {
+          var request = window.indexedDB.deleteDatabase(
+            databaseName
+          );
+
+          request.onsuccess = resolve;
+
+          request.onerror = function () {
+            reject(
+              request.error ||
+              new Error('Integration test database deletion failed')
+            );
+          };
+
+          request.onblocked = function () {
+            reject(
+              new Error('Integration test database deletion was blocked')
+            );
+          };
+        });
+      }
+
+      async function inspectIndexes() {
+        return new Promise(function (resolve, reject) {
+          var request = window.indexedDB.open(databaseName);
+
+          request.onerror = function () {
+            reject(request.error);
+          };
+
+          request.onsuccess = function () {
+            var db = request.result;
+            var tx = db.transaction(
+              ['indexEntries'],
+              'readonly'
+            );
+
+            var read = tx.objectStore('indexEntries').getAll();
+
+            read.onerror = function () {
+              reject(read.error);
+            };
+
+            read.onsuccess = function () {
+              var entries = read.result.filter(function (entry) {
+                return (
+                  entry.collection === 'sources' &&
+                  entry.id === 'source-integration-1'
+                );
+              });
+
+              tx.oncomplete = function () {
+                db.close();
+
+                resolve({
+                  fields: entries.map(function (entry) {
+                    return entry.index;
+                  }).sort(),
+
+                  containsRecordPayload: entries.some(
+                    function (entry) {
+                      return Object.prototype.hasOwnProperty.call(
+                        entry,
+                        'record'
+                      );
+                    }
+                  )
+                });
+              };
+            };
+
+            tx.onabort = function () {
+              db.close();
+              reject(
+                tx.error ||
+                new Error('Index inspection transaction aborted')
+              );
+            };
+          };
+        });
+      }
+
+      try {
+        provider =
+          window.Gregoir.indexedDBDomainRepository.create(
+            window,
+            {
+              databaseName: databaseName,
+              indexFields: model.indexFields
+            }
+          );
+
+        repository =
+          window.Gregoir.vaultDomainRepository.create(provider);
+
+        service =
+          window.Gregoir.vaultDomainService.create(
+            repository,
+            model
+          );
+
+        await service.open();
+
+        var created = await service.commitBatch({
+          operations: [{
+            type: 'create',
+            collection: 'sources',
+            id: 'source-integration-1',
+            expectedRevision: null,
+            record: sourceRecord('source-integration-1')
+          }]
+        });
+
+        if (!created.ok) {
+          throw new Error('Valid source creation failed');
+        }
+
+        var firstRead = await service.get(
+          'sources',
+          'source-integration-1'
+        );
+
+        if (!firstRead.record) {
+          throw new Error('Created source could not be read');
+        }
+
+        var initialQuery = await service.query(
+          'sources',
+          {
+            index: 'sourceType',
+            equals: 'note',
+            direction: 'next',
+            limit: 10
+          }
+        );
+
+        var invalidWriteRejected = false;
+
+        try {
+          await service.commitBatch({
+            operations: [{
+              type: 'create',
+              collection: 'sources',
+              id: 'source-invalid',
+              expectedRevision: null,
+              record: sourceRecord('source-invalid', {
+                content: '   '
+              })
+            }]
+          });
+        } catch (error) {
+          invalidWriteRejected = true;
+        }
+
+        var invalidRecord = await service.get(
+          'sources',
+          'source-invalid'
+        );
+
+        var updatedRecord = Object.assign(
+          {},
+          firstRead.record,
+          {
+            sourceType: 'event',
+            content: 'Private updated source content',
+            updatedAt: '2026-12-18T11:00:00.000Z'
+          }
+        );
+
+        var updated = await service.commitBatch({
+          operations: [{
+            type: 'update',
+            collection: 'sources',
+            id: 'source-integration-1',
+            expectedRevision: firstRead.revision,
+            record: updatedRecord
+          }]
+        });
+
+        if (!updated.ok) {
+          throw new Error('Valid source update failed');
+        }
+
+        var oldTypeQuery = await service.query(
+          'sources',
+          {
+            index: 'sourceType',
+            equals: 'note',
+            direction: 'next',
+            limit: 10
+          }
+        );
+
+        var newTypeQuery = await service.query(
+          'sources',
+          {
+            index: 'sourceType',
+            equals: 'event',
+            direction: 'next',
+            limit: 10
+          }
+        );
+
+        var privateContentQueryRejected = false;
+
+        try {
+          await service.query(
+            'sources',
+            {
+              index: 'content',
+              equals: 'Private updated source content',
+              direction: 'next',
+              limit: 10
+            }
+          );
+        } catch (error) {
+          privateContentQueryRejected = true;
+        }
+
+        var indexes = await inspectIndexes();
+
+        var finalRead = await service.get(
+          'sources',
+          'source-integration-1'
+        );
+
+        return {
+          created: created.ok,
+          initialRead: firstRead.record.content,
+          initialQueryCount: initialQuery.records.length,
+          invalidWriteRejected: invalidWriteRejected,
+          invalidRecordAbsent: invalidRecord.record === null,
+          updated: updated.ok,
+          oldTypeQueryCount: oldTypeQuery.records.length,
+          newTypeQueryCount: newTypeQuery.records.length,
+          privateContentQueryRejected:
+            privateContentQueryRejected,
+          finalContent: finalRead.record.content,
+          finalSourceType: finalRead.record.sourceType,
+          indexFields: indexes.fields,
+          indexContainsRecordPayload:
+            indexes.containsRecordPayload
+        };
+      } finally {
+        if (service) {
+          await service.close();
+        } else if (repository) {
+          await repository.close();
+        }
+
+        await deleteDatabase();
+      }
+    });
+
+    assert.strictEqual(result.created, true);
+
+    assert.strictEqual(
+      result.initialRead,
+      'Private original source content'
+    );
+
+    assert.strictEqual(result.initialQueryCount, 1);
+    assert.strictEqual(result.invalidWriteRejected, true);
+    assert.strictEqual(result.invalidRecordAbsent, true);
+    assert.strictEqual(result.updated, true);
+
+    assert.strictEqual(result.oldTypeQueryCount, 0);
+    assert.strictEqual(result.newTypeQueryCount, 1);
+
+    assert.strictEqual(
+      result.privateContentQueryRejected,
+      true
+    );
+
+    assert.strictEqual(
+      result.finalContent,
+      'Private updated source content'
+    );
+
+    assert.strictEqual(result.finalSourceType, 'event');
+
+    assert.deepStrictEqual(
+      result.indexFields,
+      ['createdAt', 'kind', 'sourceType', 'updatedAt']
+    );
+
+    assert.strictEqual(
+      result.indexContainsRecordPayload,
+      false
+    );
+  });
+
   await check('IndexedDB domain repository coalesces concurrent opens and drains active reads before close', async function (page) {
     var result = await page.evaluate(async function () {
       var databaseName =
