@@ -16,7 +16,8 @@ const chatgptZipFixture =
   require('./chatgpt-zip');
 const registerChatgptZipRealTests =
   require('./chatgpt-zip-real');
-
+const registerVaultRecordModelTests =
+  require('./vault-record-model');
 const ASK_EVALUATION_NOW = Date.UTC(2026, 10, 17, 12, 0, 0, 0);
 let activeTestNow = null;
 let activeAskEvaluationTest = null;
@@ -81,6 +82,7 @@ function boot(storage, storageApi) {
     'understand/rooms',
     'core/vault-repository-contract',
     'core/vault-domain-repository-contract',
+    'core/vault-record-model',
     'core/vault-dataset-bootstrap',
     'core/vault-initialization',
     'app/application-lifecycle',
@@ -28582,7 +28584,7 @@ function printAskEvaluationSummary() {
 }
 
 registerChatgptZipRealTests(test, boot);
-
+registerVaultRecordModelTests(test, boot);
 (async function () {
   let failed = 0;
 

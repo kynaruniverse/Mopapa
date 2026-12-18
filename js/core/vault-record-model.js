@@ -1,0 +1,381 @@
+
+'use strict';
+
+var Mopapa = window.Mopapa = window.Mopapa || {};
+
+Mopapa.vaultRecordModel = (function () {
+  var MODEL_VERSION = 1;
+
+  var COLLECTIONS = {
+    sources: {
+      kinds: ['source-record'],
+      indexFields: [
+        'kind',
+        'sourceType',
+        'createdAt',
+        'updatedAt'
+      ]
+    },
+
+    knowledge: {
+      kinds: ['knowledge-record'],
+      indexFields: [
+        'kind',
+        'status',
+        'createdAt',
+        'updatedAt'
+      ]
+    },
+
+    evidence: {
+      kinds: ['evidence-link'],
+      indexFields: [
+        'kind',
+        'relationship',
+        'createdAt'
+      ]
+    },
+
+    governance: {
+      kinds: [
+        'context-contract',
+        'disclosure-record',
+        'action-contract',
+        'approval-request',
+        'execution-record',
+        'audit-event'
+      ],
+      indexFields: [
+        'kind',
+        'createdAt',
+        'updatedAt'
+      ]
+    },
+
+    system: {
+      kinds: ['dataset-manifest'],
+      indexFields: [
+        'kind',
+        'format',
+        'createdAt'
+      ]
+    }
+  };
+
+  var SOURCE_TYPES = [
+    'conversation',
+    'message',
+    'document',
+    'attachment',
+    'note',
+    'event',
+    'other'
+  ];
+
+  var KNOWLEDGE_STATUSES = [
+    'candidate',
+    'approved',
+    'rejected',
+    'corrected',
+    'disputed',
+    'superseded'
+  ];
+
+  var EVIDENCE_RELATIONSHIPS = [
+    'supports',
+    'contradicts',
+    'derived-from'
+  ];
+
+  var PROVENANCE_ORIGINS = [
+    'user',
+    'import',
+    'application',
+    'ai',
+    'external'
+  ];
+
+  function isObject(value) {
+    return !!value &&
+      typeof value === 'object' &&
+      !Array.isArray(value);
+  }
+
+  function validId(value) {
+    return typeof value === 'string' &&
+      value.length > 0 &&
+      value.length <= 256 &&
+      value.trim() === value;
+  }
+
+  function validTimestamp(value) {
+    return typeof value === 'string' &&
+      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value) &&
+      isFinite(Date.parse(value));
+  }
+
+  function includes(list, value) {
+    return list.indexOf(value) !== -1;
+  }
+
+  function validProvenance(value) {
+    if (
+      !isObject(value) ||
+      !includes(PROVENANCE_ORIGINS, value.origin) ||
+      !validTimestamp(value.capturedAt)
+    ) {
+      return false;
+    }
+
+    if (
+      Object.prototype.hasOwnProperty.call(value, 'sourceId') &&
+      value.sourceId !== null &&
+      !validId(value.sourceId)
+    ) {
+      return false;
+    }
+
+    if (
+      Object.prototype.hasOwnProperty.call(value, 'actorId') &&
+      value.actorId !== null &&
+      !validId(value.actorId)
+    ) {
+      return false;
+    }
+
+    return true;
+  }
+
+  function validEnvelope(record) {
+    return (
+      isObject(record) &&
+      validId(record.id) &&
+      typeof record.kind === 'string' &&
+      typeof record.schemaVersion === 'number' &&
+      record.schemaVersion === MODEL_VERSION &&
+      validTimestamp(record.createdAt) &&
+      validTimestamp(record.updatedAt) &&
+      validProvenance(record.provenance)
+    );
+  }
+
+  function validSourceRecord(record) {
+    return (
+      includes(SOURCE_TYPES, record.sourceType) &&
+      (
+        (
+          typeof record.content === 'string' &&
+          record.content.trim().length > 0
+        ) ||
+        isObject(record.content)
+      )
+    );
+  }
+
+  function validKnowledgeRecord(record) {
+    if (
+      typeof record.statement !== 'string' ||
+      !record.statement.trim() ||
+      !includes(KNOWLEDGE_STATUSES, record.status) ||
+      !Array.isArray(record.evidenceIds)
+    ) {
+      return false;
+    }
+
+    var seen = Object.create(null);
+
+    for (var i = 0; i < record.evidenceIds.length; i++) {
+      var id = record.evidenceIds[i];
+
+      if (!validId(id) || seen[id]) {
+        return false;
+      }
+
+      seen[id] = true;
+    }
+
+    if (
+      Object.prototype.hasOwnProperty.call(record, 'supersedesId') &&
+      record.supersedesId !== null &&
+      !validId(record.supersedesId)
+    ) {
+      return false;
+    }
+
+    if (
+      Object.prototype.hasOwnProperty.call(record, 'validFrom') &&
+      record.validFrom !== null &&
+      !validTimestamp(record.validFrom)
+    ) {
+      return false;
+    }
+
+    if (
+      Object.prototype.hasOwnProperty.call(record, 'validTo') &&
+      record.validTo !== null &&
+      !validTimestamp(record.validTo)
+    ) {
+      return false;
+    }
+
+    return true;
+  }
+
+  function validEvidenceReference(value) {
+    return (
+      isObject(value) &&
+      (
+        value.collection === 'sources' ||
+        value.collection === 'knowledge'
+      ) &&
+      validId(value.id)
+    );
+  }
+
+  function validEvidenceLink(record) {
+    return (
+      includes(
+        EVIDENCE_RELATIONSHIPS,
+        record.relationship
+      ) &&
+      validEvidenceReference(record.left) &&
+      validEvidenceReference(record.right) &&
+      !(
+        record.left.collection === record.right.collection &&
+        record.left.id === record.right.id
+      )
+    );
+  }
+
+  function validGovernanceRecord(record) {
+    if (!isObject(record.details)) {
+      return false;
+    }
+
+    if (
+      Object.prototype.hasOwnProperty.call(record, 'status') &&
+      (
+        typeof record.status !== 'string' ||
+        !record.status.trim() ||
+        record.status.length > 64
+      )
+    ) {
+      return false;
+    }
+
+    return true;
+  }
+
+  function validSystemRecord(record) {
+    return (
+      record.kind === 'dataset-manifest' &&
+      record.id === 'dataset-manifest' &&
+      record.format === 'gregoir-domain-vault' &&
+      validId(record.datasetId) &&
+      typeof record.dataModelVersion === 'number' &&
+      isFinite(record.dataModelVersion) &&
+      Math.floor(record.dataModelVersion) === record.dataModelVersion &&
+      record.dataModelVersion >= 1 &&
+      validTimestamp(record.createdAt)
+    );
+  }
+
+  function validateRecord(collection, record) {
+    var definition = COLLECTIONS[collection];
+
+    if (!definition) {
+      return {
+        ok: false,
+        reason: 'unknown-collection'
+      };
+    }
+
+    if (!isObject(record)) {
+      return {
+        ok: false,
+        reason: 'invalid-record'
+      };
+    }
+
+    if (!includes(definition.kinds, record.kind)) {
+      return {
+        ok: false,
+        reason: 'unsupported-record-kind'
+      };
+    }
+
+    if (collection === 'system') {
+      return validSystemRecord(record)
+        ? { ok: true, collection: collection, kind: record.kind }
+        : { ok: false, reason: 'invalid-system-record' };
+    }
+
+    if (!validEnvelope(record)) {
+      return {
+        ok: false,
+        reason: 'invalid-record-envelope'
+      };
+    }
+
+    var valid = false;
+
+    if (collection === 'sources') {
+      valid = validSourceRecord(record);
+    } else if (collection === 'knowledge') {
+      valid = validKnowledgeRecord(record);
+    } else if (collection === 'evidence') {
+      valid = validEvidenceLink(record);
+    } else if (collection === 'governance') {
+      valid = validGovernanceRecord(record);
+    }
+
+    return valid
+      ? {
+          ok: true,
+          collection: collection,
+          kind: record.kind
+        }
+      : {
+          ok: false,
+          reason: 'invalid-record-content'
+        };
+  }
+
+  function indexFields(collection) {
+    var definition = COLLECTIONS[collection];
+
+    if (!definition) {
+      return [];
+    }
+
+    return definition.indexFields.slice();
+  }
+
+  function collectionNames() {
+    return Object.keys(COLLECTIONS);
+  }
+
+  function definition(collection) {
+    var item = COLLECTIONS[collection];
+
+    if (!item) {
+      return null;
+    }
+
+    return {
+      kinds: item.kinds.slice(),
+      indexFields: item.indexFields.slice()
+    };
+  }
+
+  return {
+    modelVersion: function () {
+      return MODEL_VERSION;
+    },
+
+    collectionNames: collectionNames,
+    definition: definition,
+    indexFields: indexFields,
+    validateRecord: validateRecord
+  };
+})();
