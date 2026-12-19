@@ -9322,6 +9322,114 @@ async function run() {
           }]
         });
 
+        var conversationPayload = {
+          id: 'conversation-integration-1',
+          status: 'active',
+          receivedAt: timestamp,
+          title: 'Private conversation title',
+          participants: [],
+          origin: { type: 'user_supplied' },
+          governance: {}
+        };
+
+        var messagePayload = {
+          id: 'message-integration-1',
+          conversationId: 'conversation-integration-1',
+          sequence: 0,
+          receivedAt: timestamp,
+          text: 'Private message content',
+          governance: {}
+        };
+
+        var archiveRecords = await service.commitBatch({
+          operations: [
+            {
+              type: 'create',
+              collection: 'conversations',
+              id: conversationPayload.id,
+              expectedRevision: null,
+              record: {
+                id: conversationPayload.id,
+                kind: 'conversation-record',
+                schemaVersion: model.modelVersion(),
+                createdAt: timestamp,
+                updatedAt: timestamp,
+                status: conversationPayload.status,
+                receivedAt: timestamp,
+                payload: conversationPayload
+              }
+            },
+            {
+              type: 'create',
+              collection: 'messages',
+              id: messagePayload.id,
+              expectedRevision: null,
+              record: {
+                id: messagePayload.id,
+                kind: 'message-record',
+                schemaVersion: model.modelVersion(),
+                createdAt: timestamp,
+                updatedAt: timestamp,
+                conversationId: messagePayload.conversationId,
+                sequence: messagePayload.sequence,
+                receivedAt: timestamp,
+                payload: messagePayload
+              }
+            }
+          ]
+        });
+
+        if (!archiveRecords.ok) {
+          throw new Error(
+            'Conversation and message domain records could not be persisted'
+          );
+        }
+
+        var conversationQuery = await service.query(
+          'conversations',
+          {
+            index: 'status',
+            equals: 'active',
+            direction: 'next',
+            limit: 10
+          }
+        );
+
+        var messageQuery = await service.query(
+          'messages',
+          {
+            index: 'conversationId',
+            equals: 'conversation-integration-1',
+            direction: 'next',
+            limit: 10
+          }
+        );
+
+        var conversationContentQueryRejected = false;
+        var messageTextQueryRejected = false;
+
+        try {
+          await service.query('conversations', {
+            index: 'title',
+            equals: 'Private conversation title',
+            direction: 'next',
+            limit: 10
+          });
+        } catch (error) {
+          conversationContentQueryRejected = true;
+        }
+
+        try {
+          await service.query('messages', {
+            index: 'text',
+            equals: 'Private message content',
+            direction: 'next',
+            limit: 10
+          });
+        } catch (error) {
+          messageTextQueryRejected = true;
+        }
+        
         if (!created.ok) {
           throw new Error('Valid source creation failed');
         }
@@ -9437,6 +9545,13 @@ async function run() {
 
         return {
           created: created.ok,
+          archiveRecordsCreated: archiveRecords.ok,
+          conversationQueryCount: conversationQuery.records.length,
+          messageQueryCount: messageQuery.records.length,
+          conversationContentQueryRejected:
+            conversationContentQueryRejected,
+          messageTextQueryRejected:
+            messageTextQueryRejected,
           initialRead: firstRead.record.content,
           initialQueryCount: initialQuery.records.length,
           invalidWriteRejected: invalidWriteRejected,
@@ -9466,7 +9581,20 @@ async function run() {
     });
 
     assert.strictEqual(result.created, true);
+    assert.strictEqual(result.archiveRecordsCreated, true);
+    assert.strictEqual(result.conversationQueryCount, 1);
+    assert.strictEqual(result.messageQueryCount, 1);
 
+    assert.strictEqual(
+      result.conversationContentQueryRejected,
+      true
+    );
+
+    assert.strictEqual(
+      result.messageTextQueryRejected,
+      true
+    );
+    
     assert.strictEqual(
       result.initialRead,
       'Private original source content'
