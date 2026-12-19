@@ -9354,6 +9354,10 @@ async function run() {
                 schemaVersion: model.modelVersion(),
                 createdAt: timestamp,
                 updatedAt: timestamp,
+                provenance: {
+                  origin: 'user',
+                  capturedAt: timestamp
+                },  
                 status: conversationPayload.status,
                 receivedAt: timestamp,
                 payload: conversationPayload
@@ -9370,6 +9374,10 @@ async function run() {
                 schemaVersion: model.modelVersion(),
                 createdAt: timestamp,
                 updatedAt: timestamp,
+                provenance: {
+                  origin: 'user',
+                  capturedAt: timestamp
+                },                
                 conversationId: messagePayload.conversationId,
                 sequence: messagePayload.sequence,
                 receivedAt: timestamp,
