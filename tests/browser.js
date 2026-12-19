@@ -14721,6 +14721,14 @@ async function run() {
           }
         },
 
+        notStrictEqual: function (actual, expected) {
+          if (actual === expected) {
+            throw new Error(
+              'Expected values to be different'
+            );
+          }
+        },
+
         deepStrictEqual: function (actual, expected) {
           if (
             JSON.stringify(actual) !==
