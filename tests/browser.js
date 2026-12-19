@@ -9559,6 +9559,56 @@ async function run() {
           'source-invalid'
         );
 
+        var atomicConflict = await service.commitBatch({
+          operations: [
+            {
+              type: 'update',
+              collection: 'sources',
+              id: 'source-integration-1',
+              expectedRevision: firstRead.revision,
+              record: Object.assign(
+                {},
+                firstRead.record,
+                {
+                  content: 'This partial update must not commit',
+                  updatedAt: '2026-12-18T11:00:00.000Z'
+                }
+              )
+            },
+            {
+              type: 'update',
+              collection: 'sources',
+              id: 'source-missing-integration',
+              expectedRevision: 'deliberately-stale-revision',
+              record: sourceRecord(
+                'source-missing-integration'
+              )
+            }
+          ]
+        });
+
+        var atomicExistingRead = await service.get(
+          'sources',
+          'source-integration-1'
+        );
+
+        var atomicMissingRead = await service.get(
+          'sources',
+          'source-missing-integration'
+        );
+
+        var atomicConflictRejected =
+          atomicConflict.ok === false &&
+          atomicConflict.reason === 'revision-conflict';
+
+        var atomicExistingRecordUnchanged =
+          atomicExistingRead.record.content ===
+            'Private original source content' &&
+          atomicExistingRead.revision === firstRead.revision;
+
+        var atomicMissingRecordAbsent =
+          atomicMissingRead.record === null;
+          
         var updatedRecord = Object.assign(
           {},
           firstRead.record,
@@ -9644,6 +9694,10 @@ async function run() {
           initialQueryCount: initialQuery.records.length,
           invalidWriteRejected: invalidWriteRejected,
           invalidRecordAbsent: invalidRecord.record === null,
+          atomicConflictRejected: atomicConflictRejected,
+          atomicExistingRecordUnchanged:
+            atomicExistingRecordUnchanged,
+          atomicMissingRecordAbsent: atomicMissingRecordAbsent,
           updated: updated.ok,
           oldTypeQueryCount: oldTypeQuery.records.length,
           newTypeQueryCount: newTypeQuery.records.length,
@@ -9694,6 +9748,17 @@ async function run() {
     assert.strictEqual(result.initialQueryCount, 1);
     assert.strictEqual(result.invalidWriteRejected, true);
     assert.strictEqual(result.invalidRecordAbsent, true);
+
+    assert.strictEqual(result.atomicConflictRejected, true);
+    assert.strictEqual(
+      result.atomicExistingRecordUnchanged,
+      true
+    );
+    assert.strictEqual(
+      result.atomicMissingRecordAbsent,
+      true
+    );
+
     assert.strictEqual(result.updated, true);
 
     assert.strictEqual(result.oldTypeQueryCount, 0);
