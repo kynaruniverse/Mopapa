@@ -17,7 +17,7 @@ module.exports = function registerVaultRecordModelTests(test, boot) {
     return Object.assign({
       id: id,
       kind: kind,
-      schemaVersion: 1,
+      schemaVersion: 2,
       createdAt: timestamp,
       updatedAt: timestamp,
       provenance: provenance()
@@ -34,22 +34,17 @@ module.exports = function registerVaultRecordModelTests(test, boot) {
   function knowledgeRecord(id, extra) {
     return envelope(id, 'knowledge-record', Object.assign({
       statement: 'The user prefers a particular approach.',
-      status: 'candidate',
-      evidenceIds: ['evidence-1']
+      status: 'candidate'
     }, extra || {}));
   }
 
   function evidenceRecord(id, extra) {
     return envelope(id, 'evidence-link', Object.assign({
       relationship: 'supports',
-      left: {
-        collection: 'sources',
-        id: 'source-1'
-      },
-      right: {
-        collection: 'knowledge',
-        id: 'knowledge-1'
-      }
+      leftCollection: 'sources',
+      leftId: 'source-1',
+      rightCollection: 'knowledge',
+      rightId: 'knowledge-1'
     }, extra || {}));
   }
 
@@ -251,84 +246,93 @@ module.exports = function registerVaultRecordModelTests(test, boot) {
     assertVaultRecordModel.strictEqual(result.ok, true);
   });
 
-  test('record model validates knowledge status and evidence identities', function () {
+  test('record model validates knowledge status and supersession identity', function () {
     const w = boot({});
     const validate = w.Gregoir.vaultRecordModel.validateRecord;
-
+  
     assertVaultRecordModel.strictEqual(
       validate('knowledge', knowledgeRecord('knowledge-1')).ok,
       true
     );
-
+  
     assertVaultRecordModel.strictEqual(
       validate('knowledge', knowledgeRecord('knowledge-2', {
         status: 'unverified'
       })).reason,
       'invalid-record-content'
     );
-
+  
     assertVaultRecordModel.strictEqual(
       validate('knowledge', knowledgeRecord('knowledge-3', {
-        evidenceIds: ['evidence-1', 'evidence-1']
+        supersedesId: ''
       })).reason,
       'invalid-record-content'
     );
-
+  
     assertVaultRecordModel.strictEqual(
       validate('knowledge', knowledgeRecord('knowledge-4', {
-        evidenceIds: ['']
+        supersedesId: 'knowledge-4'
       })).reason,
       'invalid-record-content'
     );
-
+  
     assertVaultRecordModel.strictEqual(
       validate('knowledge', knowledgeRecord('knowledge-5', {
         statement: '   '
       })).reason,
       'invalid-record-content'
     );
-
+  
     assertVaultRecordModel.strictEqual(
       validate('knowledge', knowledgeRecord('knowledge-6', {
         status: 'approved',
-        evidenceIds: []
+        supersedesId: 'knowledge-1'
       })).ok,
       true
     );
+  
+    assertVaultRecordModel.strictEqual(
+      validate('knowledge', knowledgeRecord('knowledge-7', {
+        evidenceIds: ['evidence-1']
+      })).reason,
+      'invalid-record-content'
+    );
   });
 
-  test('record model validates evidence relationship references', function () {
+  test('record model validates explicit evidence relationship endpoints', function () {
     const w = boot({});
     const validate = w.Gregoir.vaultRecordModel.validateRecord;
-
+  
     assertVaultRecordModel.strictEqual(
       validate('evidence', evidenceRecord('evidence-1')).ok,
       true
     );
-
+  
     assertVaultRecordModel.strictEqual(
       validate('evidence', evidenceRecord('evidence-2', {
         relationship: 'unsupported'
       })).reason,
       'invalid-record-content'
     );
-
+  
     assertVaultRecordModel.strictEqual(
       validate('evidence', evidenceRecord('evidence-3', {
-        right: {
-          collection: 'unknown',
-          id: 'knowledge-1'
-        }
+        leftCollection: 'unknown'
       })).reason,
       'invalid-record-content'
     );
-
+  
     assertVaultRecordModel.strictEqual(
       validate('evidence', evidenceRecord('evidence-4', {
-        right: {
-          collection: 'sources',
-          id: 'source-1'
-        }
+        rightId: ''
+      })).reason,
+      'invalid-record-content'
+    );
+  
+    assertVaultRecordModel.strictEqual(
+      validate('evidence', evidenceRecord('evidence-5', {
+        rightCollection: 'sources',
+        rightId: 'source-1'
       })).reason,
       'invalid-record-content'
     );
@@ -380,7 +384,7 @@ module.exports = function registerVaultRecordModelTests(test, boot) {
       kind: 'dataset-manifest',
       format: 'gregoir-domain-vault',
       datasetId: 'dataset-1',
-      dataModelVersion: 1,
+      dataModelVersion: 2,
       createdAt: timestamp
     };
 
@@ -416,7 +420,6 @@ module.exports = function registerVaultRecordModelTests(test, boot) {
       validate('sources', envelope('wrong-kind', 'knowledge-record', {
         statement: 'A statement',
         status: 'candidate',
-        evidenceIds: []
       })).reason,
       'unsupported-record-kind'
     );
@@ -440,12 +443,26 @@ module.exports = function registerVaultRecordModelTests(test, boot) {
 
     assertVaultRecordModel.deepStrictEqual(
       Array.from(knowledge),
-      ['kind', 'status', 'createdAt', 'updatedAt']
+      [
+        'kind',
+        'status',
+        'supersedesId',
+        'createdAt',
+        'updatedAt'
+      ]
     );
 
     assertVaultRecordModel.deepStrictEqual(
       Array.from(evidence),
-      ['kind', 'relationship', 'createdAt']
+      [
+        'kind',
+        'relationship',
+        'leftCollection',
+        'leftId',
+        'rightCollection',
+        'rightId',
+        'createdAt'
+      ]
     );
 
     assertVaultRecordModel.deepStrictEqual(

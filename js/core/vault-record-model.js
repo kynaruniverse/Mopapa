@@ -4,7 +4,7 @@
 var Gregoir = window.Gregoir = window.Gregoir || {};
 
 Gregoir.vaultRecordModel = (function () {
-  var MODEL_VERSION = 1;
+  var MODEL_VERSION = 2;
 
   var COLLECTIONS = {
     sources: {
@@ -22,6 +22,7 @@ Gregoir.vaultRecordModel = (function () {
       indexFields: [
         'kind',
         'status',
+        'supersedesId',
         'createdAt',
         'updatedAt'
       ]
@@ -32,6 +33,10 @@ Gregoir.vaultRecordModel = (function () {
       indexFields: [
         'kind',
         'relationship',
+        'leftCollection',
+        'leftId',
+        'rightCollection',
+        'rightId',
         'createdAt'
       ]
     },
@@ -197,31 +202,22 @@ Gregoir.vaultRecordModel = (function () {
       typeof record.statement !== 'string' ||
       !record.statement.trim() ||
       !includes(KNOWLEDGE_STATUSES, record.status) ||
-      !Array.isArray(record.evidenceIds)
+      Object.prototype.hasOwnProperty.call(record, 'evidenceIds')
     ) {
       return false;
     }
-
-    var seen = Object.create(null);
-
-    for (var i = 0; i < record.evidenceIds.length; i++) {
-      var id = record.evidenceIds[i];
-
-      if (!validId(id) || seen[id]) {
-        return false;
-      }
-
-      seen[id] = true;
-    }
-
+  
     if (
       Object.prototype.hasOwnProperty.call(record, 'supersedesId') &&
       record.supersedesId !== null &&
-      !validId(record.supersedesId)
+      (
+        !validId(record.supersedesId) ||
+        record.supersedesId === record.id
+      )
     ) {
       return false;
     }
-
+  
     if (
       Object.prototype.hasOwnProperty.call(record, 'validFrom') &&
       record.validFrom !== null &&
@@ -229,7 +225,7 @@ Gregoir.vaultRecordModel = (function () {
     ) {
       return false;
     }
-
+  
     if (
       Object.prototype.hasOwnProperty.call(record, 'validTo') &&
       record.validTo !== null &&
@@ -237,7 +233,7 @@ Gregoir.vaultRecordModel = (function () {
     ) {
       return false;
     }
-
+  
     return true;
   }
 
@@ -258,11 +254,19 @@ Gregoir.vaultRecordModel = (function () {
         EVIDENCE_RELATIONSHIPS,
         record.relationship
       ) &&
-      validEvidenceReference(record.left) &&
-      validEvidenceReference(record.right) &&
+      (
+        record.leftCollection === 'sources' ||
+        record.leftCollection === 'knowledge'
+      ) &&
+      validId(record.leftId) &&
+      (
+        record.rightCollection === 'sources' ||
+        record.rightCollection === 'knowledge'
+      ) &&
+      validId(record.rightId) &&
       !(
-        record.left.collection === record.right.collection &&
-        record.left.id === record.right.id
+        record.leftCollection === record.rightCollection &&
+        record.leftId === record.rightId
       )
     );
   }

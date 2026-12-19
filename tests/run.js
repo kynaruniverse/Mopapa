@@ -27463,14 +27463,14 @@ test('dataset bootstrap creates one secure dataset manifest and is idempotent', 
 
   assert.strictEqual(first.ok, true);
   assert.strictEqual(first.created, true);
-  assert.strictEqual(first.dataModelVersion, 1);
+  assert.strictEqual(first.dataModelVersion, 2);
   assert.strictEqual(typeof first.datasetId, 'string');
   assert.strictEqual(first.datasetId.length, 36);
 
   assert.strictEqual(stored.record.id, 'dataset-manifest');
   assert.strictEqual(stored.record.kind, 'dataset-manifest');
   assert.strictEqual(stored.record.format, 'gregoir-domain-vault');
-  assert.strictEqual(stored.record.dataModelVersion, 1);
+  assert.strictEqual(stored.record.dataModelVersion, 2);
   assert.strictEqual(stored.record.datasetId, first.datasetId);
   assert.strictEqual(stored.commits, 1);
 
@@ -27490,7 +27490,7 @@ test('dataset bootstrap refuses a newer application data-model version', async f
     kind: 'dataset-manifest',
     format: 'gregoir-domain-vault',
     datasetId: 'existing-dataset',
-    dataModelVersion: 2,
+    dataModelVersion: 3,
     createdAt: '2026-12-17T00:00:00.000Z'
   });
 
@@ -27517,7 +27517,7 @@ test('dataset bootstrap refuses malformed existing manifests', async function ()
     kind: 'dataset-manifest',
     format: 'gregoir-domain-vault',
     datasetId: 'existing-dataset',
-    dataModelVersion: 1,
+    dataModelVersion: 2,
     createdAt: '2026-12-17T00:00:00.000Z'
   });
 
@@ -27587,7 +27587,7 @@ test('vault initialisation closes the repository when the dataset manifest is un
         kind: 'dataset-manifest',
         format: 'gregoir-domain-vault',
         datasetId: 'existing-dataset',
-        dataModelVersion: 2,
+        dataModelVersion: 3,
         createdAt: '2026-12-17T00:00:00.000Z'
       }
     });

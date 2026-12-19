@@ -10,7 +10,7 @@ module.exports = function registerVaultDomainServiceTests(test, boot) {
     return Object.assign({
       id: id,
       kind: 'source-record',
-      schemaVersion: 1,
+      schemaVersion: 2,
       createdAt: timestamp,
       updatedAt: timestamp,
       provenance: {

@@ -5,7 +5,7 @@ var Gregoir = window.Gregoir = window.Gregoir || {};
 
 Gregoir.indexedDBDomainRepository = (function () {
   var DEFAULT_DATABASE = 'gregoir-domain-vault';
-  var DEFAULT_VERSION = 3;
+  var DEFAULT_VERSION = 4;
 
   function isObject(value) {
     return !!value &&
@@ -136,7 +136,7 @@ Gregoir.indexedDBDomainRepository = (function () {
 
           records = request.transaction.objectStore('records');
 
-          if (event.oldVersion < 3) {
+          if (event.oldVersion < 4) {
             indexes.clear();
 
             var cursorRequest = records.openCursor();
@@ -648,29 +648,413 @@ Gregoir.indexedDBDomainRepository = (function () {
           var operations = batch.operations;
           var existing = [];
           var remainingReads = operations.length;
-
+          var operationMap = Object.create(null);
+    
+          function operationKey(collection, id) {
+            return collection + '\u0000' + id;
+          }
+    
           function rejectBatch(reason) {
             setResult({
               ok: false,
               reason: reason
             });
           }
+    
+          function finalRecord(collection, id, done) {
+            var staged = operationMap[
+              operationKey(collection, id)
+            ];
+    
+            if (staged) {
+              done(
+                staged.type === 'delete'
+                  ? null
+                  : staged.record
+              );
+              return;
+            }
+    
+            var request = records.get([
+              collection,
+              id
+            ]);
+    
+            request.onerror = function () {
+              fail(request.error);
+            };
+    
+            request.onsuccess = function () {
+              done(
+                request.result
+                  ? request.result.record
+                  : null
+              );
+            };
+          }
+    
+          function checkReference(collection, id, done) {
+            if (
+              (
+                collection !== 'sources' &&
+                collection !== 'knowledge' &&
+                collection !== 'conversations'
+              ) ||
+              typeof id !== 'string' ||
+              !id.length ||
+              id.trim() !== id
+            ) {
+              rejectBatch('referential-integrity-violation');
+              return;
+            }
+    
+            finalRecord(collection, id, function (record) {
+              if (!record) {
+                rejectBatch('referential-integrity-violation');
+                return;
+              }
+    
+              done();
+            });
+          }
+    
+          function validateOutgoingReferences(operation, done) {
+            var record = operation.record;
+            var collection = operation.collection;
+    
+            if (collection === 'evidence') {
+              if (
+                (
+                  record.leftCollection !== 'sources' &&
+                  record.leftCollection !== 'knowledge'
+                ) ||
+                (
+                  record.rightCollection !== 'sources' &&
+                  record.rightCollection !== 'knowledge'
+                )
+              ) {
+                rejectBatch('referential-integrity-violation');
+                return;
+              }
+    
+              checkReference(
+                record.leftCollection,
+                record.leftId,
+                function () {
+                  checkReference(
+                    record.rightCollection,
+                    record.rightId,
+                    done
+                  );
+                }
+              );
+    
+              return;
+            }
+    
+            if (
+              collection === 'knowledge' &&
+              record.supersedesId !== undefined &&
+              record.supersedesId !== null
+            ) {
+              if (
+                record.supersedesId === operation.id
+              ) {
+                rejectBatch('referential-integrity-violation');
+                return;
+              }
+    
+              checkReference(
+                'knowledge',
+                record.supersedesId,
+                done
+              );
+    
+              return;
+            }
+    
+            if (collection === 'messages') {
+              checkReference(
+                'conversations',
+                record.conversationId,
+                done
+              );
+    
+              return;
+            }
+    
+            done();
+          }
+    
+          function referencesTarget(
+            collection,
+            record,
+            targetCollection,
+            targetId
+          ) {
+            if (collection === 'evidence') {
+              return (
+                (
+                  record.leftCollection === targetCollection &&
+                  record.leftId === targetId
+                ) ||
+                (
+                  record.rightCollection === targetCollection &&
+                  record.rightId === targetId
+                )
+              );
+            }
+    
+            if (
+              collection === 'knowledge' &&
+              targetCollection === 'knowledge'
+            ) {
+              return record.supersedesId === targetId;
+            }
+    
+            if (
+              collection === 'messages' &&
+              targetCollection === 'conversations'
+            ) {
+              return record.conversationId === targetId;
+            }
+    
+            return false;
+          }
+    
+          function scanDependents(
+            dependentCollection,
+            field,
+            value,
+            targetCollection,
+            targetId,
+            done
+          ) {
+            if (
+              approvedIndexFields(dependentCollection)
+                .indexOf(field) === -1
+            ) {
+              fail(
+                new Error(
+                  'Required referential-integrity index is unavailable: ' +
+                  dependentCollection + '.' + field
+                )
+              );
+              return;
+            }
+    
+            var encoded;
+    
+            try {
+              encoded = valueKey(value);
+            } catch (error) {
+              fail(error);
+              return;
+            }
+    
+            var lower = [
+              dependentCollection,
+              field,
+              encoded,
+              ''
+            ];
+    
+            var upper = [
+              dependentCollection,
+              field,
+              encoded,
+              []
+            ];
+    
+            var request = indexes.openCursor(
+              host.IDBKeyRange.bound(lower, upper)
+            );
+    
+            request.onerror = function () {
+              fail(request.error);
+            };
+    
+            request.onsuccess = function () {
+              var cursor = request.result;
+    
+              if (!cursor) {
+                done();
+                return;
+              }
+    
+              var dependentId = cursor.value.id;
+              var stagedDependent = operationMap[
+                operationKey(dependentCollection, dependentId)
+              ];
 
+              if (
+                stagedDependent &&
+                stagedDependent.type === 'delete'
+              ) {
+                cursor.continue();
+                return;
+              }
+
+              finalRecord(
+                dependentCollection,
+                dependentId,
+                function (record) {
+                  if (!record) {
+                    fail(
+                      new Error(
+                        'A referential-integrity index entry has no record'
+                      )
+                    );
+                    return;
+                  }
+    
+                  if (
+                    referencesTarget(
+                      dependentCollection,
+                      record,
+                      targetCollection,
+                      targetId
+                    )
+                  ) {
+                    rejectBatch(
+                      'referential-integrity-violation'
+                    );
+                    return;
+                  }
+    
+                  cursor.continue();
+                }
+              );
+            };
+          }
+    
+          function validateDeleteDependencies(operation, done) {
+            var collection = operation.collection;
+            var id = operation.id;
+            var tasks = [];
+    
+            if (
+              collection === 'sources' ||
+              collection === 'knowledge'
+            ) {
+              tasks.push(function (next) {
+                scanDependents(
+                  'evidence',
+                  'leftId',
+                  id,
+                  collection,
+                  id,
+                  next
+                );
+              });
+    
+              tasks.push(function (next) {
+                scanDependents(
+                  'evidence',
+                  'rightId',
+                  id,
+                  collection,
+                  id,
+                  next
+                );
+              });
+            }
+    
+            if (collection === 'knowledge') {
+              tasks.push(function (next) {
+                scanDependents(
+                  'knowledge',
+                  'supersedesId',
+                  id,
+                  collection,
+                  id,
+                  next
+                );
+              });
+            }
+    
+            if (collection === 'conversations') {
+              tasks.push(function (next) {
+                scanDependents(
+                  'messages',
+                  'conversationId',
+                  id,
+                  collection,
+                  id,
+                  next
+                );
+              });
+            }
+    
+            function runTask(index) {
+              if (index >= tasks.length) {
+                done();
+                return;
+              }
+    
+              tasks[index](function () {
+                runTask(index + 1);
+              });
+            }
+    
+            runTask(0);
+          }
+    
+          function validateFinalState(done) {
+            var writes = operations.filter(function (operation) {
+              return operation.type !== 'delete';
+            });
+    
+            var deletions = operations.filter(function (operation) {
+              return operation.type === 'delete';
+            });
+    
+            function validateWrites(index) {
+              if (index >= writes.length) {
+                validateDeletes(0);
+                return;
+              }
+    
+              validateOutgoingReferences(
+                writes[index],
+                function () {
+                  validateWrites(index + 1);
+                }
+              );
+            }
+    
+            function validateDeletes(index) {
+              if (index >= deletions.length) {
+                done();
+                return;
+              }
+    
+              validateDeleteDependencies(
+                deletions[index],
+                function () {
+                  validateDeletes(index + 1);
+                }
+              );
+            }
+    
+            validateWrites(0);
+          }
+    
           function prepareWrites() {
             var sequenceRequest = metadata.get('revision-sequence');
-
+    
             sequenceRequest.onerror = function () {
               fail(sequenceRequest.error);
             };
-
+    
             sequenceRequest.onsuccess = function () {
               var sequence = sequenceRequest.result
                 ? sequenceRequest.result.value
                 : 0;
-
-              var prepared = operations.map(function (operation, index) {
+    
+              var prepared = operations.map(function (operation) {
                 sequence++;
-
+    
                 return {
                   operation: operation,
                   revision: operation.type === 'delete'
@@ -681,16 +1065,16 @@ Gregoir.indexedDBDomainRepository = (function () {
                     : clone(operation.record)
                 };
               });
-
+    
               var pendingDeletes = prepared.filter(function (item) {
                 return item.operation.type !== 'create';
               }).length;
-
+    
               function writePrepared() {
                 try {
                   prepared.forEach(function (item) {
                     var operation = item.operation;
-
+    
                     if (operation.type === 'delete') {
                       records.delete([
                         operation.collection,
@@ -698,14 +1082,14 @@ Gregoir.indexedDBDomainRepository = (function () {
                       ]);
                       return;
                     }
-
+    
                     records.put({
                       collection: operation.collection,
                       id: operation.id,
                       record: item.record,
                       revision: item.revision
                     });
-
+    
                     recordIndexEntries(
                       operation.collection,
                       item.record,
@@ -714,14 +1098,14 @@ Gregoir.indexedDBDomainRepository = (function () {
                       indexes.put(entry);
                     });
                   });
-
+    
                   sequence++;
-
+    
                   metadata.put({
                     key: 'revision-sequence',
                     value: sequence
                   });
-
+    
                   setResult({
                     ok: true,
                     commitRevision: 'idb-commit-' + sequence,
@@ -737,22 +1121,22 @@ Gregoir.indexedDBDomainRepository = (function () {
                   fail(error);
                 }
               }
-
+    
               if (!pendingDeletes) {
                 writePrepared();
                 return;
               }
-
+    
               prepared.forEach(function (item) {
                 if (item.operation.type === 'create') return;
-
+    
                 deleteRecordIndexes(
                   tx,
                   item.operation.collection,
                   item.operation.id,
                   function () {
                     pendingDeletes--;
-
+    
                     if (pendingDeletes === 0) {
                       writePrepared();
                     }
@@ -762,27 +1146,27 @@ Gregoir.indexedDBDomainRepository = (function () {
               });
             };
           }
-
+    
           operations.forEach(function (operation, index) {
             var request = records.get([
               operation.collection,
               operation.id
             ]);
-
+    
             request.onerror = function () {
               fail(request.error);
             };
-
+    
             request.onsuccess = function () {
               existing[index] = request.result || null;
               remainingReads--;
-
+    
               if (remainingReads !== 0) return;
-
+    
               for (var i = 0; i < operations.length; i++) {
                 var current = operations[i];
                 var stored = existing[i];
-
+    
                 if (
                   current.type === 'create' &&
                   stored
@@ -790,7 +1174,7 @@ Gregoir.indexedDBDomainRepository = (function () {
                   rejectBatch('record-exists');
                   return;
                 }
-
+    
                 if (
                   current.type !== 'create' &&
                   (
@@ -801,9 +1185,16 @@ Gregoir.indexedDBDomainRepository = (function () {
                   rejectBatch('revision-conflict');
                   return;
                 }
+    
+                operationMap[
+                  operationKey(
+                    current.collection,
+                    current.id
+                  )
+                ] = current;
               }
-
-              prepareWrites();
+    
+              validateFinalState(prepareWrites);
             };
           });
         }

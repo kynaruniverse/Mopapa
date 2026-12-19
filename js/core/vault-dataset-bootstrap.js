@@ -6,7 +6,7 @@ var Gregoir = window.Gregoir = window.Gregoir || {};
 Gregoir.vaultDatasetBootstrap = (function () {
   var MANIFEST_COLLECTION = 'system';
   var MANIFEST_ID = 'dataset-manifest';
-  var DATA_MODEL_VERSION = 1;
+  var DATA_MODEL_VERSION = 2;
   var FORMAT = 'gregoir-domain-vault';
 
   function isObject(value) {

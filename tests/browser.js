@@ -8381,7 +8381,7 @@ async function run() {
             var sourceRecord = {
               id: 'source-a',
               kind: 'source-record',
-              schemaVersion: 1,
+              schemaVersion: 2,
               createdAt: '2026-12-18T10:00:00.000Z',
               updatedAt: '2026-12-18T10:00:00.000Z',
               provenance: {
@@ -13619,6 +13619,606 @@ async function run() {
     await lockTest.context.close();
   }
 
+  await check('GREGOIR IndexedDB enforces final-state references and explicit dependency deletion', async function (page) {
+    var result = await page.evaluate(async function () {
+      var databaseName =
+        'gregoir-reference-integrity-test-' +
+        Date.now() +
+        '-' +
+        Math.floor(Math.random() * 1000000);
+  
+      var timestamp = '2026-12-18T10:00:00.000Z';
+      var repository = null;
+      var service = null;
+  
+      function envelope(id, kind, extra) {
+        return Object.assign({
+          id: id,
+          kind: kind,
+          schemaVersion: 2,
+          createdAt: timestamp,
+          updatedAt: timestamp,
+          provenance: {
+            origin: 'user',
+            capturedAt: timestamp
+          }
+        }, extra || {});
+      }
+  
+      function source(id) {
+        return envelope(id, 'source-record', {
+          sourceType: 'note',
+          content: 'Original source content'
+        });
+      }
+  
+      function knowledge(id, extra) {
+        return envelope(
+          id,
+          'knowledge-record',
+          Object.assign({
+            statement: 'A test knowledge statement',
+            status: 'candidate'
+          }, extra || {})
+        );
+      }
+  
+      function evidence(id) {
+        return envelope(id, 'evidence-link', {
+          relationship: 'supports',
+          leftCollection: 'sources',
+          leftId: 'source-1',
+          rightCollection: 'knowledge',
+          rightId: 'knowledge-1'
+        });
+      }
+  
+      function conversation(id) {
+        var payload = {
+          id: id,
+          status: 'active',
+          receivedAt: timestamp,
+          title: 'Test conversation',
+          participants: [],
+          governance: {}
+        };
+  
+        return envelope(id, 'conversation-record', {
+          status: payload.status,
+          receivedAt: payload.receivedAt,
+          payload: payload
+        });
+      }
+  
+      function message(id, conversationId) {
+        var payload = {
+          id: id,
+          conversationId: conversationId,
+          sequence: 0,
+          receivedAt: timestamp,
+          text: 'Test message',
+          governance: {}
+        };
+  
+        return envelope(id, 'message-record', {
+          conversationId: conversationId,
+          sequence: 0,
+          receivedAt: timestamp,
+          payload: payload
+        });
+      }
+  
+      function operation(type, collection, id, revision, record) {
+        var item = {
+          type: type,
+          collection: collection,
+          id: id,
+          expectedRevision: revision
+        };
+  
+        if (type !== 'delete') {
+          item.record = record;
+        }
+  
+        return item;
+      }
+  
+      async function deleteDatabase() {
+        await new Promise(function (resolve, reject) {
+          var request = window.indexedDB.deleteDatabase(
+            databaseName
+          );
+  
+          request.onsuccess = resolve;
+  
+          request.onerror = function () {
+            reject(
+              request.error ||
+              new Error('Test database deletion failed')
+            );
+          };
+  
+          request.onblocked = function () {
+            reject(new Error('Test database deletion was blocked'));
+          };
+        });
+      }
+  
+      try {
+        repository = window.Gregoir.vaultDomainRepository.create(
+          window.Gregoir.indexedDBDomainRepository.create(
+            window,
+            {
+              databaseName: databaseName,
+              indexFields: window.Gregoir.vaultRecordModel.indexFields
+            }
+          )
+        );
+  
+        service = window.Gregoir.vaultDomainService.create(
+          repository,
+          window.Gregoir.vaultRecordModel
+        );
+  
+        await repository.open();
+  
+        var initial = await service.commitBatch({
+          operations: [
+            operation('create', 'sources', 'source-1', null, source('source-1')),
+  
+            operation(
+              'create',
+              'knowledge',
+              'knowledge-1',
+              null,
+              knowledge('knowledge-1')
+            ),
+  
+            operation(
+              'create',
+              'knowledge',
+              'knowledge-2',
+              null,
+              knowledge('knowledge-2', {
+                supersedesId: 'knowledge-1'
+              })
+            ),
+  
+            operation(
+              'create',
+              'evidence',
+              'evidence-1',
+              null,
+              evidence('evidence-1')
+            ),
+  
+            operation(
+              'create',
+              'conversations',
+              'conversation-1',
+              null,
+              conversation('conversation-1')
+            ),
+  
+            operation(
+              'create',
+              'messages',
+              'message-1',
+              null,
+              message('message-1', 'conversation-1')
+            )
+          ]
+        });
+  
+        if (!initial.ok) {
+          throw new Error(
+            'A valid parent-and-dependent creation batch failed: ' +
+            initial.reason
+          );
+        }
+  
+        var evidenceQuery = await repository.query(
+          'evidence',
+          {
+            index: 'leftId',
+            equals: 'source-1',
+            direction: 'next',
+            limit: 10
+          }
+        );
+  
+        var supersessionQuery = await repository.query(
+          'knowledge',
+          {
+            index: 'supersedesId',
+            equals: 'knowledge-1',
+            direction: 'next',
+            limit: 10
+          }
+        );
+  
+        var messageQuery = await repository.query(
+          'messages',
+          {
+            index: 'conversationId',
+            equals: 'conversation-1',
+            direction: 'next',
+            limit: 10
+          }
+        );
+  
+        var sourceStored = await repository.get(
+          'sources',
+          'source-1'
+        );
+  
+        var evidenceStored = await repository.get(
+          'evidence',
+          'evidence-1'
+        );
+  
+        var parentStored = await repository.get(
+          'knowledge',
+          'knowledge-1'
+        );
+  
+        var childStored = await repository.get(
+          'knowledge',
+          'knowledge-2'
+        );
+  
+        var conversationStored = await repository.get(
+          'conversations',
+          'conversation-1'
+        );
+  
+        var messageStored = await repository.get(
+          'messages',
+          'message-1'
+        );
+  
+        var sourceDelete = await service.commitBatch({
+          operations: [
+            operation(
+              'delete',
+              'sources',
+              'source-1',
+              sourceStored.revision
+            )
+          ]
+        });
+  
+        var knowledgeDelete = await service.commitBatch({
+          operations: [
+            operation(
+              'delete',
+              'knowledge',
+              'knowledge-1',
+              parentStored.revision
+            )
+          ]
+        });
+  
+        var conversationDelete = await service.commitBatch({
+          operations: [
+            operation(
+              'delete',
+              'conversations',
+              'conversation-1',
+              conversationStored.revision
+            )
+          ]
+        });
+  
+        var orphanEvidence = await service.commitBatch({
+          operations: [
+            operation(
+              'create',
+              'evidence',
+              'orphan-evidence',
+              null,
+              envelope('orphan-evidence', 'evidence-link', {
+                relationship: 'supports',
+                leftCollection: 'sources',
+                leftId: 'missing-source',
+                rightCollection: 'knowledge',
+                rightId: 'knowledge-1'
+              })
+            )
+          ]
+        });
+  
+        var orphanMessage = await service.commitBatch({
+          operations: [
+            operation(
+              'create',
+              'messages',
+              'orphan-message',
+              null,
+              message('orphan-message', 'missing-conversation')
+            )
+          ]
+        });
+  
+        var sourceAndEvidenceDelete = await service.commitBatch({
+          operations: [
+            operation(
+              'delete',
+              'sources',
+              'source-1',
+              sourceStored.revision
+            ),
+            operation(
+              'delete',
+              'evidence',
+              'evidence-1',
+              evidenceStored.revision
+            )
+          ]
+        });
+  
+        var knowledgePairDelete = await service.commitBatch({
+          operations: [
+            operation(
+              'delete',
+              'knowledge',
+              'knowledge-1',
+              parentStored.revision
+            ),
+            operation(
+              'delete',
+              'knowledge',
+              'knowledge-2',
+              childStored.revision
+            )
+          ]
+        });
+  
+        var conversationPairDelete = await service.commitBatch({
+          operations: [
+            operation(
+              'delete',
+              'conversations',
+              'conversation-1',
+              conversationStored.revision
+            ),
+            operation(
+              'delete',
+              'messages',
+              'message-1',
+              messageStored.revision
+            )
+          ]
+        });
+  
+        return {
+          initialBatchSucceeded: initial.ok === true,
+          evidenceIndexFound: evidenceQuery.records.length === 1,
+          supersessionIndexFound: supersessionQuery.records.length === 1,
+          messageIndexFound: messageQuery.records.length === 1,
+  
+          sourceDeletionBlocked:
+            sourceDelete.ok === false &&
+            sourceDelete.reason === 'referential-integrity-violation',
+  
+          knowledgeDeletionBlocked:
+            knowledgeDelete.ok === false &&
+            knowledgeDelete.reason === 'referential-integrity-violation',
+  
+          conversationDeletionBlocked:
+            conversationDelete.ok === false &&
+            conversationDelete.reason === 'referential-integrity-violation',
+  
+          missingEvidenceEndpointRejected:
+            orphanEvidence.ok === false &&
+            orphanEvidence.reason === 'referential-integrity-violation',
+  
+          missingConversationRejected:
+            orphanMessage.ok === false &&
+            orphanMessage.reason === 'referential-integrity-violation',
+  
+          sourceAndEvidenceDeletedTogether:
+            sourceAndEvidenceDelete.ok === true,
+  
+          knowledgeDependencyDeletedTogether:
+            knowledgePairDelete.ok === true,
+  
+          conversationAndMessageDeletedTogether:
+            conversationPairDelete.ok === true
+        };
+      } finally {
+        if (repository) {
+          await repository.close();
+        }
+  
+        await deleteDatabase();
+      }
+    });
+  
+    Object.keys(result).forEach(function (key) {
+      assert.strictEqual(
+        result[key],
+        true,
+        'Referential-integrity check failed: ' + key
+      );
+    });
+  });
+
+  await check('IndexedDB domain repository rebuilds relationship indexes when upgrading version 3 databases', async function (page) {
+    var result = await page.evaluate(async function () {
+      var databaseName =
+        'gregoir-index-upgrade-test-' +
+        Date.now() +
+        '-' +
+        Math.floor(Math.random() * 1000000);
+  
+      var database = null;
+      var repository = null;
+  
+      async function deleteDatabase() {
+        await new Promise(function (resolve, reject) {
+          var request = window.indexedDB.deleteDatabase(
+            databaseName
+          );
+  
+          request.onsuccess = resolve;
+  
+          request.onerror = function () {
+            reject(
+              request.error ||
+              new Error('Test database deletion failed')
+            );
+          };
+  
+          request.onblocked = function () {
+            reject(new Error('Test database deletion was blocked'));
+          };
+        });
+      }
+  
+      try {
+        await new Promise(function (resolve, reject) {
+          var request = window.indexedDB.open(
+            databaseName,
+            3
+          );
+  
+          request.onupgradeneeded = function () {
+            var db = request.result;
+  
+            db.createObjectStore('records', {
+              keyPath: ['collection', 'id']
+            });
+  
+            var indexes = db.createObjectStore('indexEntries', {
+              keyPath: ['collection', 'index', 'valueKey', 'id']
+            });
+  
+            indexes.createIndex(
+              'byRecord',
+              ['collection', 'id'],
+              { unique: false }
+            );
+  
+            db.createObjectStore('metadata', {
+              keyPath: 'key'
+            });
+          };
+  
+          request.onerror = function () {
+            reject(request.error);
+          };
+  
+          request.onsuccess = function () {
+            database = request.result;
+  
+            var tx = database.transaction(
+              ['records', 'indexEntries'],
+              'readwrite'
+            );
+  
+            var records = tx.objectStore('records');
+            var indexes = tx.objectStore('indexEntries');
+  
+            var record = {
+              id: 'knowledge-child',
+              kind: 'knowledge-record',
+              schemaVersion: 2,
+              createdAt: '2026-12-18T10:00:00.000Z',
+              updatedAt: '2026-12-18T10:00:00.000Z',
+              provenance: {
+                origin: 'user',
+                capturedAt: '2026-12-18T10:00:00.000Z'
+              },
+              statement: 'A child knowledge record',
+              status: 'candidate',
+              supersedesId: 'knowledge-parent'
+            };
+  
+            records.put({
+              collection: 'knowledge',
+              id: record.id,
+              record: record,
+              revision: 'version-3-revision'
+            });
+  
+            indexes.put({
+              collection: 'knowledge',
+              index: 'kind',
+              valueKey: JSON.stringify('knowledge-record'),
+              id: record.id,
+              revision: 'version-3-revision'
+            });
+  
+            indexes.put({
+              collection: 'knowledge',
+              index: 'status',
+              valueKey: JSON.stringify('candidate'),
+              id: record.id,
+              revision: 'version-3-revision'
+            });
+  
+            tx.oncomplete = function () {
+              database.close();
+              database = null;
+              resolve();
+            };
+  
+            tx.onerror = function () {
+              reject(tx.error);
+            };
+  
+            tx.onabort = function () {
+              reject(tx.error);
+            };
+          };
+        });
+  
+        repository = window.Gregoir.vaultDomainRepository.create(
+          window.Gregoir.indexedDBDomainRepository.create(
+            window,
+            {
+              databaseName: databaseName,
+              indexFields: window.Gregoir.vaultRecordModel.indexFields
+            }
+          )
+        );
+  
+        await repository.open();
+  
+        var query = await repository.query(
+          'knowledge',
+          {
+            index: 'supersedesId',
+            equals: 'knowledge-parent',
+            direction: 'next',
+            limit: 10
+          }
+        );
+  
+        return {
+          rebuiltIndexFoundRecord:
+            query.records.length === 1 &&
+            query.records[0].record.id === 'knowledge-child'
+        };
+      } finally {
+        if (database) {
+          database.close();
+        }
+  
+        if (repository) {
+          await repository.close();
+        }
+  
+        await deleteDatabase();
+      }
+    });
+  
+    assert.strictEqual(
+      result.rebuiltIndexFoundRecord,
+      true
+    );
+  });
 
   await check('GREGOIR dataset bootstrap persists across reopening and resolves concurrent initialisation', async function (page) {
     var result = await page.evaluate(async function () {
@@ -13776,7 +14376,7 @@ async function run() {
           {},
           currentManifest.record,
           {
-            dataModelVersion: 2
+            dataModelVersion: 3
           }
         );
 
@@ -14004,7 +14604,7 @@ async function run() {
           {},
           manifest.record,
           {
-            dataModelVersion: 2
+            dataModelVersion: 3
           }
         );
 
