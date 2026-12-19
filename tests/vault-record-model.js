@@ -53,6 +53,42 @@ module.exports = function registerVaultRecordModelTests(test, boot) {
     }, extra || {}));
   }
 
+  function conversationRecord(id, extra) {
+    const payload = Object.assign({
+      id: id,
+      status: 'active',
+      receivedAt: timestamp,
+      title: 'Imported conversation',
+      participants: [],
+      origin: { type: 'user_supplied' },
+      governance: {}
+    }, extra || {});
+
+    return envelope(id, 'conversation-record', {
+      status: payload.status,
+      receivedAt: payload.receivedAt,
+      payload: payload
+    });
+  }
+
+  function messageRecord(id, extra) {
+    const payload = Object.assign({
+      id: id,
+      conversationId: 'conversation-1',
+      sequence: 0,
+      receivedAt: timestamp,
+      text: 'Imported message',
+      governance: {}
+    }, extra || {});
+
+    return envelope(id, 'message-record', {
+      conversationId: payload.conversationId,
+      sequence: payload.sequence,
+      receivedAt: payload.receivedAt,
+      payload: payload
+    });
+  }
+  
   test('record model exposes the canonical collections and version', function () {
     const w = boot({});
     const model = w.Gregoir.vaultRecordModel;
@@ -69,7 +105,9 @@ module.exports = function registerVaultRecordModelTests(test, boot) {
         'knowledge',
         'evidence',
         'governance',
-        'system'
+        'system',
+        'conversations',
+        'messages'
       ]
     );
 
@@ -84,6 +122,52 @@ module.exports = function registerVaultRecordModelTests(test, boot) {
     );
   });
 
+  test('record model accepts archived conversation and message payloads', function () {
+    const w = boot({});
+    const model = w.Gregoir.vaultRecordModel;
+
+    const conversation = conversationRecord('conversation-1');
+    const message = messageRecord('message-1');
+
+    assertVaultRecordModel.strictEqual(
+      model.validateRecord('conversations', conversation).ok,
+      true
+    );
+
+    assertVaultRecordModel.strictEqual(
+      model.validateRecord('messages', message).ok,
+      true
+    );
+  });
+
+  test('record model rejects mismatched archive identity and invalid sequence metadata', function () {
+    const w = boot({});
+    const model = w.Gregoir.vaultRecordModel;
+
+    const mismatchedConversation = conversationRecord('conversation-1');
+    mismatchedConversation.payload.id = 'different-id';
+
+    assertVaultRecordModel.strictEqual(
+      model.validateRecord('conversations', mismatchedConversation).reason,
+      'invalid-record-content'
+    );
+
+    const mismatchedMessage = messageRecord('message-1');
+    mismatchedMessage.payload.conversationId = 'different-conversation';
+
+    assertVaultRecordModel.strictEqual(
+      model.validateRecord('messages', mismatchedMessage).reason,
+      'invalid-record-content'
+    );
+
+    assertVaultRecordModel.strictEqual(
+      model.validateRecord('messages', messageRecord('message-2', {
+        sequence: -1
+      })).reason,
+      'invalid-record-content'
+    );
+  });
+  
   test('record model accepts a valid original source record', function () {
     const w = boot({});
     const result = w.Gregoir.vaultRecordModel.validateRecord(
@@ -346,7 +430,9 @@ module.exports = function registerVaultRecordModelTests(test, boot) {
     const knowledge = model.indexFields('knowledge');
     const evidence = model.indexFields('evidence');
     const governance = model.indexFields('governance');
-
+    const conversations = model.indexFields('conversations');
+    const messages = model.indexFields('messages');
+    
     assertVaultRecordModel.deepStrictEqual(
       Array.from(sources),
       ['kind', 'sourceType', 'createdAt', 'updatedAt']
@@ -367,6 +453,16 @@ module.exports = function registerVaultRecordModelTests(test, boot) {
       ['kind', 'createdAt', 'updatedAt']
     );
 
+    assertVaultRecordModel.deepStrictEqual(
+      Array.from(conversations),
+      ['kind', 'status', 'receivedAt', 'updatedAt']
+    );
+
+    assertVaultRecordModel.deepStrictEqual(
+      Array.from(messages),
+      ['kind', 'conversationId', 'sequence', 'receivedAt']
+    );
+    
     [
       'content',
       'statement',
@@ -386,6 +482,15 @@ module.exports = function registerVaultRecordModelTests(test, boot) {
         governance.indexOf(field),
         -1
       );
+      assertVaultRecordModel.strictEqual(
+        conversations.indexOf(field),
+        -1
+      );
+
+      assertVaultRecordModel.strictEqual(
+        messages.indexOf(field),
+        -1
+      );      
     });
 
     sources.push('content');

@@ -59,6 +59,26 @@ Gregoir.vaultRecordModel = (function () {
         'format',
         'createdAt'
       ]
+    },
+
+    conversations: {
+      kinds: ['conversation-record'],
+      indexFields: [
+        'kind',
+        'status',
+        'receivedAt',
+        'updatedAt'
+      ]
+    },
+
+    messages: {
+      kinds: ['message-record'],
+      indexFields: [
+        'kind',
+        'conversationId',
+        'sequence',
+        'receivedAt'
+      ]
     }
   };
 
@@ -266,6 +286,33 @@ Gregoir.vaultRecordModel = (function () {
     return true;
   }
 
+  function validConversationRecord(record) {
+    return (
+      (record.status === 'active' || record.status === 'archived') &&
+      validTimestamp(record.receivedAt) &&
+      isObject(record.payload) &&
+      record.payload.id === record.id &&
+      record.payload.status === record.status &&
+      record.payload.receivedAt === record.receivedAt
+    );
+  }
+
+  function validMessageRecord(record) {
+    return (
+      validId(record.conversationId) &&
+      typeof record.sequence === 'number' &&
+      isFinite(record.sequence) &&
+      record.sequence >= 0 &&
+      Math.floor(record.sequence) === record.sequence &&
+      validTimestamp(record.receivedAt) &&
+      isObject(record.payload) &&
+      record.payload.id === record.id &&
+      record.payload.conversationId === record.conversationId &&
+      record.payload.sequence === record.sequence &&
+      record.payload.receivedAt === record.receivedAt
+    );
+  }
+  
   function validSystemRecord(record) {
     return (
       record.kind === 'dataset-manifest' &&
@@ -327,6 +374,10 @@ Gregoir.vaultRecordModel = (function () {
       valid = validEvidenceLink(record);
     } else if (collection === 'governance') {
       valid = validGovernanceRecord(record);
+    } else if (collection === 'conversations') {
+      valid = validConversationRecord(record);
+    } else if (collection === 'messages') {
+      valid = validMessageRecord(record);
     }
 
     return valid
