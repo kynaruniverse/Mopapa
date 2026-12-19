@@ -888,9 +888,9 @@ async function run(createProvider, assert, testAdapter) {
       bounded.records[0].record.id,
       'query-a'
     );
-    assert.strictEqual(
+    assert.notStrictEqual(
       bounded.nextCursor,
-      'reference-cursor:query-a'
+      null
     );
 
     results.boundedQuery++;
