@@ -10174,6 +10174,253 @@ async function run() {
       'The surviving record must match the successful write'
     );
   });
+
+  await check('IndexedDB domain repository enforces revision conflicts across separate browser tabs', async function (page) {
+    var secondPage = null;
+    var secondPageErrors = [];
+
+    var databaseName =
+      'gregoir-domain-cross-tab-' +
+      Date.now() +
+      '-' +
+      Math.floor(Math.random() * 1000000);
+
+    async function closeRepository(targetPage) {
+      await targetPage.evaluate(async function () {
+        if (window.__gregoirCrossTabRepository) {
+          await window.__gregoirCrossTabRepository.close();
+          window.__gregoirCrossTabRepository = null;
+        }
+      });
+    }
+
+    async function deleteDatabase() {
+      await page.evaluate(async function (name) {
+        await new Promise(function (resolve, reject) {
+          var request = window.indexedDB.deleteDatabase(name);
+
+          request.onsuccess = resolve;
+
+          request.onerror = function () {
+            reject(request.error);
+          };
+
+          request.onblocked = function () {
+            reject(new Error(
+              'Cross-tab test database deletion was blocked'
+            ));
+          };
+        });
+      }, databaseName);
+    }
+
+    try {
+      secondPage = await page.context().newPage();
+
+      secondPage.on('pageerror', function (error) {
+        secondPageErrors.push(error.message);
+      });
+
+      await secondPage.goto(baseUrl, {
+        waitUntil: 'load'
+      });
+
+      async function openRepository(targetPage) {
+        await targetPage.evaluate(async function (name) {
+          var provider =
+            window.Gregoir.indexedDBDomainRepository.create(
+              window,
+              {
+                databaseName: name,
+                indexFields: function () {
+                  return ['kind'];
+                }
+              }
+            );
+
+          var repository =
+            window.Gregoir.vaultDomainRepository.create(provider);
+
+          await repository.open();
+
+          window.__gregoirCrossTabRepository = repository;
+        }, databaseName);
+      }
+
+      await Promise.all([
+        openRepository(page),
+        openRepository(secondPage)
+      ]);
+
+      var created = await page.evaluate(async function () {
+        return window.__gregoirCrossTabRepository.commitBatch({
+          operations: [{
+            type: 'create',
+            collection: 'cross-tab',
+            id: 'shared-record',
+            expectedRevision: null,
+            record: {
+              id: 'shared-record',
+              kind: 'test-record',
+              value: 'Original value'
+            }
+          }]
+        });
+      });
+
+      if (!created.ok) {
+        throw new Error('Initial cross-tab record creation failed');
+      }
+
+      var initialReads = await Promise.all([
+        page.evaluate(async function () {
+          return window.__gregoirCrossTabRepository.get(
+            'cross-tab',
+            'shared-record'
+          );
+        }),
+
+        secondPage.evaluate(async function () {
+          return window.__gregoirCrossTabRepository.get(
+            'cross-tab',
+            'shared-record'
+          );
+        })
+      ]);
+
+      var originalRevision = initialReads[0].revision;
+
+      if (
+        initialReads[1].revision !== originalRevision ||
+        initialReads[0].record.value !== 'Original value' ||
+        initialReads[1].record.value !== 'Original value'
+      ) {
+        throw new Error(
+          'Both tabs did not read the same initial record revision'
+        );
+      }
+
+      var competingWrites = await Promise.all([
+        page.evaluate(async function (revision) {
+          return window.__gregoirCrossTabRepository.commitBatch({
+            operations: [{
+              type: 'update',
+              collection: 'cross-tab',
+              id: 'shared-record',
+              expectedRevision: revision,
+              record: {
+                id: 'shared-record',
+                kind: 'test-record',
+                value: 'Written by tab one'
+              }
+            }]
+          });
+        }, originalRevision),
+
+        secondPage.evaluate(async function (revision) {
+          return window.__gregoirCrossTabRepository.commitBatch({
+            operations: [{
+              type: 'update',
+              collection: 'cross-tab',
+              id: 'shared-record',
+              expectedRevision: revision,
+              record: {
+                id: 'shared-record',
+                kind: 'test-record',
+                value: 'Written by tab two'
+              }
+            }]
+          });
+        }, originalRevision)
+      ]);
+
+      var successful = competingWrites.filter(function (result) {
+        return result.ok === true;
+      });
+
+      var rejected = competingWrites.filter(function (result) {
+        return result.ok === false;
+      });
+
+      var finalReads = await Promise.all([
+        page.evaluate(async function () {
+          return window.__gregoirCrossTabRepository.get(
+            'cross-tab',
+            'shared-record'
+          );
+        }),
+
+        secondPage.evaluate(async function () {
+          return window.__gregoirCrossTabRepository.get(
+            'cross-tab',
+            'shared-record'
+          );
+        })
+      ]);
+
+
+      var result = {
+        successfulWrites: successful.length,
+        rejectedWrites: rejected.length,
+        rejectionReasons: rejected.map(function (item) {
+          return item.reason;
+        }),
+        winningRevision: successful.length
+          ? successful[0].results[0].revision
+          : null,
+        originalRevision: originalRevision,
+        firstTabValue: finalReads[0].record.value,
+        secondTabValue: finalReads[1].record.value,
+        firstTabRevision: finalReads[0].revision,
+        secondTabRevision: finalReads[1].revision,
+        pageErrors: secondPageErrors
+      };
+
+      assert.strictEqual(result.successfulWrites, 1);
+      assert.strictEqual(result.rejectedWrites, 1);
+
+      assert.deepStrictEqual(
+        result.rejectionReasons,
+        ['revision-conflict']
+      );
+
+      assert.notStrictEqual(
+        result.winningRevision,
+        result.originalRevision
+      );
+
+      assert.strictEqual(
+        result.firstTabValue,
+        result.secondTabValue
+      );
+
+      assert.strictEqual(
+        result.firstTabRevision,
+        result.secondTabRevision
+      );
+
+      assert.ok(
+        result.firstTabValue === 'Written by tab one' ||
+        result.firstTabValue === 'Written by tab two'
+      );
+
+      assert.deepStrictEqual(result.pageErrors, []);
+
+    } finally {
+      if (secondPage) {
+        await closeRepository(secondPage);
+      }
+
+      await closeRepository(page);
+
+      if (secondPage) {
+        await secondPage.close();
+      }
+
+      await deleteDatabase();
+    }
+  });
+
   
   await check('IndexedDB backend recovers after a blocked upgrade and shares records across instances', async function (page) {
     var result = await page.evaluate(async function () {

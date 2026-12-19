@@ -1210,7 +1210,7 @@ Gregoir.indexedDBDomainRepository = (function () {
         indexedQueries: true,
         cursorPagination: true,
         durableCommits: false,
-        crossContextCoordination: false,
+        crossContextCoordination: true,
         stagedImports: false
       },
 

@@ -220,7 +220,7 @@ The service still delegates to the synchronous LocalStorage-backed store. The cu
 
 "js/store/indexeddb-domain-repository.js" provides a separate IndexedDB domain repository. It is distinct from both the conversation archive repository described above and the live application's LocalStorage-backed store.
 
-Its database is "gregoir-domain-vault", version 2. It creates three object stores:
+Its database is "gregoir-domain-vault", version 4. It creates three object stores:
 
 - "records".
 - "indexEntries".
@@ -242,14 +242,14 @@ The repository advertises the following capabilities:
 - "indexedQueries: true".
 - "cursorPagination: true".
 - "durableCommits: false".
-- "crossContextCoordination: false".
+- "crossContextCoordination: true".
 - "stagedImports: false".
 
-The capability flags are important. Atomic batch support and record revisions must not be interpreted as proof of durable commits, cross-context coordination or staged-import support.
+The capability flags are important. Cross-context coordination is supported for revision-checked writes to the same database: IndexedDB read/write transaction ordering ensures that competing writes re-evaluate their revision preconditions against committed records. Browser verification exercises this behaviour across separate tabs. This does not provide a global lock for unrelated operations or establish physical-disk durability. Durable commits and staged imports remain unsupported.
 
 The repository is loaded by "index.html", but it is not the live application's production persistence system. Its existence does not mean that the application has migrated to the domain repository or that production records are being stored in it.
 
-"tests/vault-domain-repository-conformance.js" provides shared conformance coverage. Browser verification exercises the provider contract, atomicity, indexed queries, cursor pagination, concurrent database opens and revision conflicts across repository instances.
+"tests/vault-domain-repository-conformance.js" provides shared conformance coverage. Browser verification exercises the provider contract, atomicity, indexed queries, cursor pagination, concurrent database opens, revision conflicts across repository instances and competing writes across separate browser tabs.
 
 This domain repository is a separate technical foundation. Do not conflate it with "js/store/archive-repository.js", the Promise-based archive service, or the synchronous LocalStorage-backed production store.
 
