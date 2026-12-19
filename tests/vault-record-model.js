@@ -90,7 +90,7 @@ module.exports = function registerVaultRecordModelTests(test, boot) {
 
     assertVaultRecordModel.strictEqual(
       model.modelVersion(),
-      1
+      2
     );
 
     assertVaultRecordModel.deepStrictEqual(
@@ -191,7 +191,7 @@ module.exports = function registerVaultRecordModelTests(test, boot) {
 
     assertVaultRecordModel.strictEqual(
       validate('sources', sourceRecord('source-1', {
-        schemaVersion: 2
+        schemaVersion: 1
       })).reason,
       'invalid-record-envelope'
     );

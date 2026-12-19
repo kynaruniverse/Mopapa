@@ -27505,7 +27505,7 @@ test('dataset bootstrap refuses a newer application data-model version', async f
     result.reason,
     'unsupported-data-model-version'
   );
-  assert.strictEqual(result.dataModelVersion, 2);
+  assert.strictEqual(result.dataModelVersion, 3);
   assert.strictEqual(repository.inspect().commits, 0);
 });
 

@@ -237,17 +237,6 @@ Gregoir.vaultRecordModel = (function () {
     return true;
   }
 
-  function validEvidenceReference(value) {
-    return (
-      isObject(value) &&
-      (
-        value.collection === 'sources' ||
-        value.collection === 'knowledge'
-      ) &&
-      validId(value.id)
-    );
-  }
-
   function validEvidenceLink(record) {
     return (
       includes(
