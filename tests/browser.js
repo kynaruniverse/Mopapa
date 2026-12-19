@@ -14683,6 +14683,206 @@ async function run() {
     assert.strictEqual(result.failureClosedRepository, true);
   });
 
+  await check('IndexedDB domain provider passes the shared repository conformance suite', async function (page) {
+    var conformanceSource = fs.readFileSync(
+      path.join(
+        __dirname,
+        'vault-domain-repository-conformance.js'
+      ),
+      'utf8'
+    );
+
+    await page.addScriptTag({
+      content:
+        '(function () {' +
+        'var module = { exports: {} };' +
+        conformanceSource +
+        'window.__gregoirDomainRepositoryConformance = module.exports;' +
+        '})();'
+    });
+
+    var result = await page.evaluate(async function () {
+      var databaseName =
+        'gregoir-provider-conformance-' +
+        Date.now() +
+        '-' +
+        Math.floor(Math.random() * 1000000);
+
+      var rawProvider = null;
+      var repository = null;
+
+      var assertion = {
+        strictEqual: function (actual, expected) {
+          if (actual !== expected) {
+            throw new Error(
+              'Strict equality assertion failed: ' +
+              String(actual) + ' !== ' + String(expected)
+            );
+          }
+        },
+
+        deepStrictEqual: function (actual, expected) {
+          if (
+            JSON.stringify(actual) !==
+            JSON.stringify(expected)
+          ) {
+            throw new Error(
+              'Deep equality assertion failed: ' +
+              JSON.stringify(actual) + ' !== ' +
+              JSON.stringify(expected)
+            );
+          }
+        },
+
+        rejects: async function (promise, pattern) {
+          try {
+            await promise;
+          } catch (error) {
+            if (
+              pattern &&
+              !pattern.test(error.message)
+            ) {
+              throw new Error(
+                'Rejected with an unexpected error: ' +
+                error.message
+              );
+            }
+
+            return;
+          }
+
+          throw new Error(
+            'Expected the operation to reject'
+          );
+        }
+      };
+
+      function createProvider() {
+        rawProvider =
+          window.Gregoir.indexedDBDomainRepository.create(
+            window,
+            {
+              databaseName: databaseName,
+
+              indexFields: function (collection) {
+                if (collection === 'entries') {
+                  return ['room', 'id'];
+                }
+
+                if (collection === 'ordering') {
+                  return ['category'];
+                }
+
+                return [];
+              }
+            }
+          );
+
+        repository =
+          window.Gregoir.vaultDomainRepository.create(
+            rawProvider
+          );
+
+        return {
+          id: repository.id(),
+
+          capabilities: repository.capabilities(),
+
+          open: function () {
+            return repository.open();
+          },
+
+          close: function () {
+            return repository.close();
+          },
+
+          getRecord: function (collection, id) {
+            return repository.get(collection, id)
+              .then(function (result) {
+                return {
+                  ok: true,
+                  record: result.record,
+                  revision: result.revision
+                };
+              });
+          },
+
+          queryRecords: function (collection, options) {
+            return repository.query(collection, options)
+              .then(function (result) {
+                return {
+                  ok: true,
+                  records: result.records,
+                  nextCursor: result.nextCursor
+                };
+              });
+          },
+
+          commitBatch: function (batch) {
+            return repository.commitBatch(batch);
+          }
+        };
+      }
+
+      async function deleteDatabase() {
+        await new Promise(function (resolve, reject) {
+          var request = window.indexedDB.deleteDatabase(
+            databaseName
+          );
+
+          request.onsuccess = resolve;
+
+          request.onerror = function () {
+            reject(
+              request.error ||
+              new Error('Test database deletion failed')
+            );
+          };
+
+          request.onblocked = function () {
+            reject(
+              new Error('Test database deletion was blocked')
+            );
+          };
+        });
+      }
+
+      try {
+        return await window
+          .__gregoirDomainRepositoryConformance
+          .run(
+            createProvider,
+            assertion
+          );
+      } finally {
+        if (repository) {
+          await repository.close();
+        } else if (rawProvider) {
+          await rawProvider.close();
+        }
+
+        await deleteDatabase();
+      }
+    });
+
+    assert.strictEqual(result.lifecycle, 1);
+    assert.strictEqual(result.closedLifecycle, 1);
+    assert.strictEqual(result.missingRecord, 1);
+    assert.strictEqual(result.createAndRead, 1);
+    assert.strictEqual(result.detachedRecords, 1);
+    assert.strictEqual(result.duplicateCreate, 1);
+    assert.strictEqual(result.revisionConflict, 1);
+    assert.strictEqual(result.atomicRevisionConflict, 1);
+    assert.strictEqual(result.crossCollectionBatch, 1);
+    assert.strictEqual(result.updateAndDelete, 1);
+    assert.strictEqual(result.exactQuery, 1);
+    assert.strictEqual(result.idQuery, 1);
+    assert.strictEqual(result.caseSensitiveOrdering, 1);
+    assert.strictEqual(result.queryDirection, 1);
+    assert.strictEqual(result.boundedQuery, 1);
+    assert.strictEqual(result.cursorPagination, 1);
+  });
+
   try {
     await runStorageBenchmark();
     await runArchiveBenchmark();

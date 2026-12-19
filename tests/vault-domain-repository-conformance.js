@@ -313,6 +313,7 @@ async function run(createProvider, assert, testAdapter) {
     exactQuery: 0,
     idQuery: 0,
     queryDirection: 0,
+    caseSensitiveOrdering: 0,
     boundedQuery: 0,
     cursorPagination: 0
   };
