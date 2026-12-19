@@ -169,6 +169,123 @@ module.exports = function registerVaultDomainServiceTests(test, boot) {
     );
   });
 
+  test('domain service rejects invalid operation IDs before repository writes', async function () {
+    const w = boot({});
+    const setup = createRepository();
+    const service = w.Gregoir.vaultDomainService.create(
+      setup.repository,
+      w.Gregoir.vaultRecordModel
+    );
+
+    const invalidIds = [
+      '',
+      ' ',
+      ' source-1',
+      'source-1 ',
+      'x'.repeat(257)
+    ];
+
+    for (const id of invalidIds) {
+      await assertVaultDomainService.rejects(
+        service.commitBatch({
+          operations: [{
+            type: 'delete',
+            collection: 'sources',
+            id: id,
+            expectedRevision: null
+          }]
+        }),
+        /invalid domain record ID/i
+      );
+    }
+
+    await assertVaultDomainService.rejects(
+      service.commitBatch({
+        operations: [{
+          type: 'delete',
+          collection: 'sources',
+          expectedRevision: null
+        }]
+      }),
+      /invalid domain record ID/i
+    );
+
+    assertVaultDomainService.strictEqual(
+      setup.calls.commitBatch,
+      0
+    );
+  });
+
+  test('domain service rejects duplicate record targets before repository writes', async function () {
+    const w = boot({});
+    const setup = createRepository();
+    const service = w.Gregoir.vaultDomainService.create(
+      setup.repository,
+      w.Gregoir.vaultRecordModel
+    );
+
+    await assertVaultDomainService.rejects(
+      service.commitBatch({
+        operations: [
+          {
+            type: 'create',
+            collection: 'sources',
+            id: 'source-1',
+            expectedRevision: null,
+            record: sourceRecord('source-1')
+          },
+          {
+            type: 'update',
+            collection: 'sources',
+            id: 'source-1',
+            expectedRevision: 'revision-1',
+            record: sourceRecord('source-1')
+          }
+        ]
+      }),
+      /duplicate domain record targets/i
+    );
+
+    assertVaultDomainService.strictEqual(
+      setup.calls.commitBatch,
+      0
+    );
+  });
+
+  test('domain service permits batches targeting different records', async function () {
+    const w = boot({});
+    const setup = createRepository();
+    const service = w.Gregoir.vaultDomainService.create(
+      setup.repository,
+      w.Gregoir.vaultRecordModel
+    );
+
+    const result = await service.commitBatch({
+      operations: [
+        {
+          type: 'create',
+          collection: 'sources',
+          id: 'source-1',
+          expectedRevision: null,
+          record: sourceRecord('source-1')
+        },
+        {
+          type: 'create',
+          collection: 'sources',
+          id: 'source-2',
+          expectedRevision: null,
+          record: sourceRecord('source-2')
+        }
+      ]
+    });
+
+    assertVaultDomainService.strictEqual(result.ok, true);
+    assertVaultDomainService.strictEqual(
+      setup.calls.commitBatch,
+      1
+    );
+  });
+  
   test('domain service delegates valid domain records to the repository', async function () {
     const w = boot({});
     const setup = createRepository();

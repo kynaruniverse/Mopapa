@@ -163,6 +163,27 @@ Gregoir.vaultDomainService = (function () {
           );
         }
 
+        if (!validId(operation.id)) {
+          return Promise.reject(
+            new TypeError('Batch contains an invalid domain record ID')
+          );
+        }
+
+        for (var j = 0; j < i; j++) {
+          var previous = batch.operations[j];
+
+          if (
+            previous.collection === operation.collection &&
+            previous.id === operation.id
+          ) {
+            return Promise.reject(
+              new TypeError(
+                'Batch contains duplicate domain record targets'
+              )
+            );
+          }
+        }
+
         if (
           operation.type !== 'create' &&
           operation.type !== 'update' &&
@@ -176,6 +197,7 @@ Gregoir.vaultDomainService = (function () {
         if (operation.type !== 'delete') {
           if (
             !isObject(operation.record) ||
+            !validId(operation.record.id) ||
             operation.record.id !== operation.id
           ) {
             return Promise.reject(
