@@ -21,7 +21,9 @@ const registerVaultRecordModelTests =
 const registerVaultDomainServiceTests =
   require('./vault-domain-service');
 const registerVaultRuntimeTests =
-  require('./vault-runtime');  
+  require('./vault-runtime');
+const registerVaultInitializationTests =
+  require('./vault-initialization');  
 const ASK_EVALUATION_NOW = Date.UTC(2026, 10, 17, 12, 0, 0, 0);
 let activeTestNow = null;
 let activeAskEvaluationTest = null;
@@ -27810,6 +27812,7 @@ registerChatgptZipRealTests(test, boot);
 registerVaultRecordModelTests(test, boot);
 registerVaultDomainServiceTests(test, boot);
 registerVaultRuntimeTests(test, boot);
+registerVaultInitializationTests(test, boot);
 registerLegacyVaultSnapshotTests(test, boot, assert);
 (async function () {
   let failed = 0;
