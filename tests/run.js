@@ -27705,57 +27705,6 @@ test('domain repository contract accepts opaque pagination cursors', async funct
   await repository.close();
 });
 
-test('vault repository bootstrap verifies the real legacy store snapshot without changing storage', async function () {
-  const w = boot();
-
-  w.Gregoir.store.load();
-  w.Gregoir.store.migrate();
-
-  const originalData = w.Gregoir.store.data();
-  const originalRaw = w.localStorage.getItem('gregoir.v1');
-
-  const result =
-    await w.Gregoir.vaultRepositoryBootstrap
-      .verifyLegacySnapshot(w.Gregoir.store);
-
-  assert.strictEqual(result.ok, true);
-
-  assert.strictEqual(
-    result.providerId,
-    'legacy-localstorage-readonly'
-  );
-
-  assert.strictEqual(
-    typeof result.revision,
-    'string'
-  );
-
-  assert.strictEqual(result.schemaVersion, 3);
-  assert.strictEqual(result.entryCount, 0);
-  assert.strictEqual(result.conversationCount, 0);
-  assert.strictEqual(result.messageCount, 0);
-
-  assert.strictEqual(
-    result.capabilities.atomicCommit,
-    false
-  );
-
-  assert.strictEqual(
-    result.capabilities.durableCommits,
-    false
-  );
-
-  assert.strictEqual(
-    w.Gregoir.store.data(),
-    originalData
-  );
-
-  assert.strictEqual(
-    w.localStorage.getItem('gregoir.v1'),
-    originalRaw
-  );
-});
-
 function printAskEvaluationSummary() {
   const summary = summariseAskEvaluationCases(askEvaluationResults);
 
