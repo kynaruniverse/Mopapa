@@ -247,7 +247,11 @@ The repository advertises the following capabilities:
 
 The capability flags are important. Cross-context coordination is supported for revision-checked writes to the same database: IndexedDB read/write transaction ordering ensures that competing writes re-evaluate their revision preconditions against committed records. Browser verification exercises this behaviour across separate tabs. This does not provide a global lock for unrelated operations or establish physical-disk durability. Durable commits and staged imports remain unsupported.
 
-The repository is loaded by "index.html", but it is not the live application's production persistence system. Its existence does not mean that the application has migrated to the domain repository or that production records are being stored in it.
+The repository is loaded by "index.html", but it is not the live application's production persistence system.
+
+"js/core/vault-runtime.js" provides the application-facing composition of the IndexedDB provider, canonical domain repository, domain service and dataset initialisation lifecycle. It is verified against the real IndexedDB provider in browser tests.
+
+The runtime is not yet connected to the live application startup or feature interfaces. Its existence does not mean that production records are being stored in the domain repository.
 
 "tests/vault-domain-repository-conformance.js" provides shared conformance coverage. Browser verification exercises the provider contract, atomicity, indexed queries, cursor pagination, concurrent database opens, revision conflicts across repository instances and competing writes across separate browser tabs.
 

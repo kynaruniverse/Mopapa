@@ -20,6 +20,8 @@ const registerVaultRecordModelTests =
   require('./vault-record-model');
 const registerVaultDomainServiceTests =
   require('./vault-domain-service');
+const registerVaultRuntimeTests =
+  require('./vault-runtime');  
 const ASK_EVALUATION_NOW = Date.UTC(2026, 10, 17, 12, 0, 0, 0);
 let activeTestNow = null;
 let activeAskEvaluationTest = null;
@@ -88,6 +90,8 @@ function boot(storage, storageApi) {
     'core/vault-domain-service',
     'core/vault-dataset-bootstrap',
     'core/vault-initialization',
+    'store/indexeddb-domain-repository',
+    'core/vault-runtime',
     'app/application-lifecycle',
     'store/utilities',
     'store/archive-validation',
@@ -27805,6 +27809,7 @@ function printAskEvaluationSummary() {
 registerChatgptZipRealTests(test, boot);
 registerVaultRecordModelTests(test, boot);
 registerVaultDomainServiceTests(test, boot);
+registerVaultRuntimeTests(test, boot);
 registerLegacyVaultSnapshotTests(test, boot, assert);
 (async function () {
   let failed = 0;

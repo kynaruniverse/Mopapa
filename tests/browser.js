@@ -14719,6 +14719,131 @@ async function run() {
     );
   });
 
+
+  await check('GREGOIR vault runtime initialises and reopens its real IndexedDB dataset', async function (page) {
+    var databaseName =
+      'gregoir-vault-runtime-test-' +
+      Date.now() +
+      '-' +
+      Math.floor(Math.random() * 1000000);
+
+    var runtime = null;
+
+    async function deleteDatabase() {
+      await new Promise(function (resolve, reject) {
+        var request = window.indexedDB.deleteDatabase(
+          databaseName
+        );
+
+        request.onsuccess = resolve;
+
+        request.onerror = function () {
+          reject(
+            request.error ||
+            new Error('Runtime test database deletion failed')
+          );
+        };
+
+        request.onblocked = function () {
+          reject(
+            new Error('Runtime test database deletion was blocked')
+          );
+        };
+      });
+    }
+
+    try {
+      runtime = window.Gregoir.vaultRuntime.create(
+        window,
+        {
+          databaseName: databaseName
+        }
+      );
+
+      var first = await runtime.initialise();
+
+      if (
+        !first ||
+        first.ok !== true ||
+        !first.dataset ||
+        first.dataset.ok !== true ||
+        first.dataset.created !== true
+      ) {
+        throw new Error(
+          'The application runtime did not initialise a new dataset'
+        );
+      }
+
+      var manifest = await runtime.service.get(
+        'system',
+        'dataset-manifest'
+      );
+
+      if (
+        !manifest.record ||
+        manifest.record.datasetId !== first.dataset.datasetId
+      ) {
+        throw new Error(
+          'The runtime service could not read its persisted dataset'
+        );
+      }
+
+      var originalDatasetId = first.dataset.datasetId;
+
+      var repeated = await runtime.initialise();
+
+      if (repeated !== first) {
+        throw new Error(
+          'Repeated initialisation did not reuse the ready runtime'
+        );
+      }
+
+      await runtime.close();
+
+      var reopened = await runtime.initialise();
+
+      if (
+        !reopened ||
+        reopened.ok !== true ||
+        reopened.dataset.created !== false ||
+        reopened.dataset.datasetId !== originalDatasetId
+      ) {
+        throw new Error(
+          'The runtime did not reopen its existing dataset'
+        );
+      }
+
+      var finalManifest = await runtime.service.get(
+        'system',
+        'dataset-manifest'
+      );
+
+      if (
+        !finalManifest.record ||
+        finalManifest.record.datasetId !== originalDatasetId
+      ) {
+        throw new Error(
+          'The reopened runtime did not retain its dataset identity'
+        );
+      }
+
+      return {
+        initialCreation: true,
+        repeatedInitialisation: true,
+        cleanClose: true,
+        successfulReopen: true,
+        stableDatasetIdentity: true
+      };
+    } finally {
+      if (runtime) {
+        await runtime.close();
+      }
+
+      await deleteDatabase();
+    }
+  });
+
+
   await check('GREGOIR vault initialisation manages a real IndexedDB repository lifecycle', async function (page) {
     var result = await page.evaluate(async function () {
       var databaseName =
