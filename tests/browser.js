@@ -9324,11 +9324,36 @@ async function run() {
 
         var conversationPayload = {
           id: 'conversation-integration-1',
-          status: 'active',
-          receivedAt: timestamp,
           title: 'Private conversation title',
-          participants: [],
-          origin: { type: 'user_supplied' },
+          origin: {
+            type: 'user_supplied',
+            sourceId: null,
+            label: null
+          },
+          status: 'active',
+          participants: [
+            {
+              id: 'participant-user',
+              sourceParticipantId: null,
+              kind: 'user',
+              displayName: 'User',
+              identityStatus: 'unresolved',
+              identityKey: null,
+              identityHistory: []
+            },
+            {
+              id: 'participant-assistant',
+              sourceParticipantId: null,
+              kind: 'assistant',
+              displayName: 'Assistant',
+              identityStatus: 'unresolved',
+              identityKey: null,
+              identityHistory: []
+            }
+          ],
+          createdAt: null,
+          updatedAt: null,
+          receivedAt: timestamp,
           governance: {}
         };
 
@@ -9336,11 +9361,41 @@ async function run() {
           id: 'message-integration-1',
           conversationId: 'conversation-integration-1',
           sequence: 0,
-          receivedAt: timestamp,
+          role: null,
+          author: {
+            kind: 'participant',
+            participantId: 'participant-user',
+            attribution: 'user'
+          },
           text: 'Private message content',
+          originalTimestamp: null,
+          timestamp: null,
+          timestampPrecision: 'unknown',
+          sourceTimezone: null,
+          timestampStatus: 'unknown',
+          receivedAt: timestamp,
+          origin: {
+            type: 'user_supplied',
+            sourceConversationId: null,
+            sourceMessageId: null
+          },
+          quotedSpeakers: [],
           governance: {}
         };
 
+        var originalArchiveValid =
+          window.Gregoir.archiveValidation
+            .validSchemaV3ArchiveRepositoryCollections(
+              [conversationPayload],
+              [messagePayload]
+            );
+
+        if (!originalArchiveValid) {
+          throw new Error(
+            'Integration fixtures do not satisfy the original archive schema'
+          );
+        }
+        
         var archiveRecords = await service.commitBatch({
           operations: [
             {
@@ -9393,6 +9448,26 @@ async function run() {
           );
         }
 
+        var conversationRead = await service.get(
+          'conversations',
+          'conversation-integration-1'
+        );
+
+        var messageRead = await service.get(
+          'messages',
+          'message-integration-1'
+        );
+
+        var conversationPayloadPreserved =
+          !!conversationRead.record &&
+          JSON.stringify(conversationRead.record.payload) ===
+            JSON.stringify(conversationPayload);
+
+        var messagePayloadPreserved =
+          !!messageRead.record &&
+          JSON.stringify(messageRead.record.payload) ===
+            JSON.stringify(messagePayload);
+            
         var conversationQuery = await service.query(
           'conversations',
           {
@@ -9554,6 +9629,11 @@ async function run() {
         return {
           created: created.ok,
           archiveRecordsCreated: archiveRecords.ok,
+          originalArchiveValid: originalArchiveValid,
+          conversationPayloadPreserved:
+            conversationPayloadPreserved,
+          messagePayloadPreserved:
+            messagePayloadPreserved,         
           conversationQueryCount: conversationQuery.records.length,
           messageQueryCount: messageQuery.records.length,
           conversationContentQueryRejected:
@@ -9590,6 +9670,9 @@ async function run() {
 
     assert.strictEqual(result.created, true);
     assert.strictEqual(result.archiveRecordsCreated, true);
+    assert.strictEqual(result.originalArchiveValid, true);
+    assert.strictEqual(result.conversationPayloadPreserved, true);
+    assert.strictEqual(result.messagePayloadPreserved, true);    
     assert.strictEqual(result.conversationQueryCount, 1);
     assert.strictEqual(result.messageQueryCount, 1);
 
