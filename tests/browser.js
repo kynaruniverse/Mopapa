@@ -15426,6 +15426,458 @@ async function run() {
     assert.strictEqual(result.deletedRecordAbsentFromQuery, true);
   });
 
+  await check('Approved knowledge requires evidence in the final atomic state', async function (page) {
+    var result = await page.evaluate(async function () {
+      var databaseName =
+        'gregoir-evidence-integrity-' +
+        Date.now() +
+        '-' +
+        Math.floor(Math.random() * 1000000);
+
+      var runtime = null;
+
+      function envelope(id, kind, timestamp, extra) {
+        return Object.assign({
+          id: id,
+          kind: kind,
+          schemaVersion: 2,
+          createdAt: timestamp,
+          updatedAt: timestamp,
+          provenance: {
+            origin: 'user',
+            capturedAt: timestamp
+          }
+        }, extra || {});
+      }
+
+      function sourceRecord(id, timestamp) {
+        return envelope(id, 'source-record', timestamp, {
+          sourceType: 'note',
+          content: 'Evidence source content'
+        });
+      }
+
+      function knowledgeRecord(id, timestamp, status) {
+        return envelope(id, 'knowledge-record', timestamp, {
+          statement: 'A supported knowledge statement.',
+          status: status
+        });
+      }
+
+      function evidenceRecord(id, timestamp, knowledgeId, sourceId) {
+        return envelope(id, 'evidence-link', timestamp, {
+          relationship: 'supports',
+          leftCollection: 'sources',
+          leftId: sourceId,
+          rightCollection: 'knowledge',
+          rightId: knowledgeId
+        });
+      }
+
+      try {
+        runtime = window.Gregoir.vaultRuntime.create(
+          window,
+          { databaseName: databaseName }
+        );
+
+        var initialised = await runtime.initialise();
+
+        if (!initialised || initialised.ok !== true) {
+          throw new Error('Evidence test vault failed to initialise');
+        }
+
+        var timestamp = new Date().toISOString();
+
+        var source = sourceRecord(
+          'evidence-test-source',
+          timestamp
+        );
+
+        var candidate = knowledgeRecord(
+          'evidence-test-knowledge',
+          timestamp,
+          'candidate'
+        );
+
+        var created = await runtime.service.commitBatch({
+          operations: [
+            {
+              type: 'create',
+              collection: 'sources',
+              id: source.id,
+              expectedRevision: null,
+              record: source
+            },
+            {
+              type: 'create',
+              collection: 'knowledge',
+              id: candidate.id,
+              expectedRevision: null,
+              record: candidate
+            }
+          ]
+        });
+
+        if (!created || created.ok !== true) {
+          throw new Error('Could not create candidate knowledge');
+        }
+
+        var knowledgeRevision = created.results.filter(
+          function (item) {
+            return item.collection === 'knowledge';
+          }
+        )[0].revision;
+
+        var approved = knowledgeRecord(
+          candidate.id,
+          new Date(Date.now() + 1000).toISOString(),
+          'approved'
+        );
+
+        var evidence = evidenceRecord(
+          'evidence-test-link',
+          new Date(Date.now() + 1000).toISOString(),
+          candidate.id,
+          source.id
+        );
+
+        var approval = await runtime.service.commitBatch({
+          operations: [
+            {
+              type: 'update',
+              collection: 'knowledge',
+              id: candidate.id,
+              expectedRevision: knowledgeRevision,
+              record: approved
+            },
+            {
+              type: 'create',
+              collection: 'evidence',
+              id: evidence.id,
+              expectedRevision: null,
+              record: evidence
+            }
+          ]
+        });
+
+        if (!approval || approval.ok !== true) {
+          throw new Error(
+            'Approval with evidence in the same batch failed: ' +
+            (approval && approval.reason)
+          );
+        }
+
+        var evidenceRevision = approval.results.filter(
+          function (item) {
+            return item.collection === 'evidence';
+          }
+        )[0].revision;
+
+        var evidenceRemoval = await runtime.service.commitBatch({
+          operations: [{
+            type: 'delete',
+            collection: 'evidence',
+            id: evidence.id,
+            expectedRevision: evidenceRevision
+          }]
+        });
+
+        if (
+          evidenceRemoval.ok !== false ||
+          evidenceRemoval.reason !==
+            'approved-knowledge-requires-evidence'
+        ) {
+          throw new Error(
+            'Removing the only evidence from approved knowledge was not rejected'
+          );
+        }
+
+        var evidenceAfter = await runtime.service.get(
+          'evidence',
+          evidence.id
+        );
+
+        if (!evidenceAfter.record) {
+          throw new Error(
+            'Rejected evidence removal changed stored data'
+          );
+        }
+
+        var unsupported = knowledgeRecord(
+          'evidence-test-unsupported',
+          new Date(Date.now() + 2000).toISOString(),
+          'approved'
+        );
+
+        var unsupportedCreate = await runtime.service.commitBatch({
+          operations: [{
+            type: 'create',
+            collection: 'knowledge',
+            id: unsupported.id,
+            expectedRevision: null,
+            record: unsupported
+          }]
+        });
+
+        if (
+          unsupportedCreate.ok !== false ||
+          unsupportedCreate.reason !==
+            'approved-knowledge-requires-evidence'
+        ) {
+          throw new Error(
+            'Approved knowledge without evidence was not rejected'
+          );
+        }
+
+        var unsupportedAfter = await runtime.service.get(
+          'knowledge',
+          unsupported.id
+        );
+
+        if (unsupportedAfter.record !== null) {
+          throw new Error(
+            'Rejected unsupported knowledge was persisted'
+          );
+        }
+
+        return {
+          approvalWithSameBatchEvidence: true,
+          unsupportedApprovalRejected: true,
+          evidenceRemovalRejected: true,
+          rejectedChangesNotPersisted: true
+        };
+      } finally {
+        if (runtime) {
+          await runtime.close();
+        }
+
+        await new Promise(function (resolve, reject) {
+          var request = window.indexedDB.deleteDatabase(
+            databaseName
+          );
+
+          request.onsuccess = resolve;
+
+          request.onerror = function () {
+            reject(request.error);
+          };
+
+          request.onblocked = function () {
+            reject(new Error('Evidence test database deletion blocked'));
+          };
+        });
+      }
+    });
+
+    assert.strictEqual(result.approvalWithSameBatchEvidence, true);
+    assert.strictEqual(result.unsupportedApprovalRejected, true);
+    assert.strictEqual(result.evidenceRemovalRejected, true);
+    assert.strictEqual(result.rejectedChangesNotPersisted, true);
+  });
+
+  await check('Independent IndexedDB repositories reject competing stale updates', async function (page) {
+    var result = await page.evaluate(async function () {
+      var databaseName =
+        'gregoir-cross-context-conflict-' +
+        Date.now() +
+        '-' +
+        Math.floor(Math.random() * 1000000);
+
+      var firstRuntime = null;
+      var secondRuntime = null;
+
+      function sourceRecord(id, content, timestamp) {
+        return {
+          id: id,
+          kind: 'source-record',
+          schemaVersion: 2,
+          createdAt: timestamp,
+          updatedAt: timestamp,
+          provenance: {
+            origin: 'user',
+            capturedAt: timestamp
+          },
+          sourceType: 'note',
+          content: content
+        };
+      }
+
+      try {
+        firstRuntime = window.Gregoir.vaultRuntime.create(
+          window,
+          { databaseName: databaseName }
+        );
+
+        secondRuntime = window.Gregoir.vaultRuntime.create(
+          window,
+          { databaseName: databaseName }
+        );
+
+        var firstInitialisation = await firstRuntime.initialise();
+        var secondInitialisation = await secondRuntime.initialise();
+
+        if (
+          !firstInitialisation ||
+          firstInitialisation.ok !== true ||
+          !secondInitialisation ||
+          secondInitialisation.ok !== true
+        ) {
+          throw new Error(
+            'Independent runtimes could not open the shared vault'
+          );
+        }
+
+        var timestamp = new Date().toISOString();
+
+        var original = sourceRecord(
+          'cross-context-source',
+          'Original content',
+          timestamp
+        );
+
+        var created = await firstRuntime.service.commitBatch({
+          operations: [{
+            type: 'create',
+            collection: 'sources',
+            id: original.id,
+            expectedRevision: null,
+            record: original
+          }]
+        });
+
+        if (!created || created.ok !== true) {
+          throw new Error('Could not create concurrency test record');
+        }
+
+        var firstRead = await firstRuntime.service.get(
+          'sources',
+          original.id
+        );
+
+        var secondRead = await secondRuntime.service.get(
+          'sources',
+          original.id
+        );
+
+        if (
+          firstRead.revision !== secondRead.revision ||
+          !firstRead.revision
+        ) {
+          throw new Error(
+            'Independent connections did not observe the same initial revision'
+          );
+        }
+
+        var updateA = sourceRecord(
+          original.id,
+          'Update from connection A',
+          new Date(Date.now() + 1000).toISOString()
+        );
+
+        var updateB = sourceRecord(
+          original.id,
+          'Update from connection B',
+          new Date(Date.now() + 2000).toISOString()
+        );
+
+        var outcomes = await Promise.all([
+          firstRuntime.service.commitBatch({
+            operations: [{
+              type: 'update',
+              collection: 'sources',
+              id: original.id,
+              expectedRevision: firstRead.revision,
+              record: updateA
+            }]
+          }),
+
+          secondRuntime.service.commitBatch({
+            operations: [{
+              type: 'update',
+              collection: 'sources',
+              id: original.id,
+              expectedRevision: secondRead.revision,
+              record: updateB
+            }]
+          })
+        ]);
+
+        var successes = outcomes.filter(function (item) {
+          return item.ok === true;
+        });
+
+        var conflicts = outcomes.filter(function (item) {
+          return (
+            item.ok === false &&
+            item.reason === 'revision-conflict'
+          );
+        });
+
+        if (successes.length !== 1 || conflicts.length !== 1) {
+          throw new Error(
+            'Expected exactly one successful update and one revision conflict'
+          );
+        }
+
+        var finalRecord = await firstRuntime.service.get(
+          'sources',
+          original.id
+        );
+
+        if (
+          !finalRecord.record ||
+          (
+            finalRecord.record.content !== 'Update from connection A' &&
+            finalRecord.record.content !== 'Update from connection B'
+          ) ||
+          finalRecord.revision === firstRead.revision
+        ) {
+          throw new Error(
+            'Final record does not reflect exactly one successful update'
+          );
+        }
+
+        return {
+          independentConnections: true,
+          sharedInitialRevision: true,
+          exactlyOneSuccessfulUpdate: true,
+          exactlyOneRevisionConflict: true,
+          finalRevisionAdvanced: true
+        };
+      } finally {
+        if (firstRuntime) {
+          await firstRuntime.close();
+        }
+
+        if (secondRuntime) {
+          await secondRuntime.close();
+        }
+
+        await new Promise(function (resolve, reject) {
+          var request = window.indexedDB.deleteDatabase(
+            databaseName
+          );
+
+          request.onsuccess = resolve;
+
+          request.onerror = function () {
+            reject(request.error);
+          };
+
+          request.onblocked = function () {
+            reject(new Error('Concurrency test database deletion blocked'));
+          };
+        });
+      }
+    });
+
+    assert.strictEqual(result.independentConnections, true);
+    assert.strictEqual(result.sharedInitialRevision, true);
+    assert.strictEqual(result.exactlyOneSuccessfulUpdate, true);
+    assert.strictEqual(result.exactlyOneRevisionConflict, true);
+    assert.strictEqual(result.finalRevisionAdvanced, true);
+  });
+  
   await check('IndexedDB domain provider passes the shared repository conformance suite', async function (page) {
     var conformanceSource = fs.readFileSync(
       path.join(

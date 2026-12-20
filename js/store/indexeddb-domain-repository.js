@@ -999,22 +999,174 @@ Gregoir.indexedDBDomainRepository = (function () {
     
             runTask(0);
           }
-    
+
+          function validateApprovedKnowledgeEvidence(done) {
+            var candidates = Object.create(null);
+
+            function addCandidate(collection, id) {
+              if (
+                collection === 'knowledge' &&
+                typeof id === 'string' &&
+                id.length > 0
+              ) {
+                candidates[id] = true;
+              }
+            }
+
+            function addEvidenceCandidates(record) {
+              if (!record) return;
+
+              addCandidate(
+                record.leftCollection,
+                record.leftId
+              );
+
+              addCandidate(
+                record.rightCollection,
+                record.rightId
+              );
+            }
+
+            operations.forEach(function (operation, index) {
+              if (operation.collection === 'knowledge') {
+                addCandidate('knowledge', operation.id);
+              }
+
+              if (operation.collection === 'evidence') {
+                addEvidenceCandidates(
+                  existing[index]
+                    ? existing[index].record
+                    : null
+                );
+
+                if (operation.type !== 'delete') {
+                  addEvidenceCandidates(operation.record);
+                }
+              }
+            });
+
+            var ids = Object.keys(candidates);
+
+            function hasEvidence(knowledgeId, next) {
+              var request = records.openCursor(
+                host.IDBKeyRange.bound(
+                  ['evidence', ''],
+                  ['evidence', []]
+                )
+              );
+
+              request.onerror = function () {
+                fail(request.error);
+              };
+
+              request.onsuccess = function () {
+                var cursor = request.result;
+
+                if (!cursor) {
+                  for (
+                    var i = 0;
+                    i < operations.length;
+                    i++
+                  ) {
+                    var operation = operations[i];
+
+                    if (
+                      operation.collection === 'evidence' &&
+                      operation.type === 'create' &&
+                      referencesTarget(
+                        'evidence',
+                        operation.record,
+                        'knowledge',
+                        knowledgeId
+                      )
+                    ) {
+                      next(true);
+                      return;
+                    }
+                  }
+
+                  next(false);
+                  return;
+                }
+
+                var stored = cursor.value;
+                var staged = operationMap[
+                  operationKey('evidence', stored.id)
+                ];
+
+                if (
+                  staged &&
+                  staged.type === 'delete'
+                ) {
+                  cursor.continue();
+                  return;
+                }
+
+                var record = staged
+                  ? staged.record
+                  : stored.record;
+
+                if (
+                  referencesTarget(
+                    'evidence',
+                    record,
+                    'knowledge',
+                    knowledgeId
+                  )
+                ) {
+                  next(true);
+                  return;
+                }
+
+                cursor.continue();
+              };
+            }
+
+            function validateCandidate(index) {
+              if (index >= ids.length) {
+                done();
+                return;
+              }
+
+              var id = ids[index];
+
+              finalRecord('knowledge', id, function (record) {
+                if (!record || record.status !== 'approved') {
+                  validateCandidate(index + 1);
+                  return;
+                }
+
+                hasEvidence(id, function (found) {
+                  if (!found) {
+                    rejectBatch(
+                      'approved-knowledge-requires-evidence'
+                    );
+                    return;
+                  }
+
+                  validateCandidate(index + 1);
+                });
+              });
+            }
+
+            validateCandidate(0);
+          }
+          
           function validateFinalState(done) {
             var writes = operations.filter(function (operation) {
               return operation.type !== 'delete';
             });
-    
+
             var deletions = operations.filter(function (operation) {
               return operation.type === 'delete';
             });
-    
+
             function validateWrites(index) {
               if (index >= writes.length) {
                 validateDeletes(0);
                 return;
               }
-    
+
               validateOutgoingReferences(
                 writes[index],
                 function () {
@@ -1022,13 +1174,13 @@ Gregoir.indexedDBDomainRepository = (function () {
                 }
               );
             }
-    
+
             function validateDeletes(index) {
               if (index >= deletions.length) {
-                done();
+                validateApprovedKnowledgeEvidence(done);
                 return;
               }
-    
+
               validateDeleteDependencies(
                 deletions[index],
                 function () {
@@ -1036,9 +1188,10 @@ Gregoir.indexedDBDomainRepository = (function () {
                 }
               );
             }
-    
+
             validateWrites(0);
           }
+          
     
           function prepareWrites() {
             var sequenceRequest = metadata.get('revision-sequence');
