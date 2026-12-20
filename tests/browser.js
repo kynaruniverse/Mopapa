@@ -15063,6 +15063,369 @@ async function run() {
     assert.strictEqual(result.failureClosedRepository, true);
   });
 
+  await check('GREGOIR domain service enforces real IndexedDB persistence and revision behaviour', async function (page) {
+    var result = await page.evaluate(async function () {
+      var databaseName =
+        'gregoir-domain-service-integration-' +
+        Date.now() +
+        '-' +
+        Math.floor(Math.random() * 1000000);
+
+      var runtime = null;
+
+      async function deleteDatabase() {
+        await new Promise(function (resolve, reject) {
+          var request = window.indexedDB.deleteDatabase(
+            databaseName
+          );
+
+          request.onsuccess = resolve;
+
+          request.onerror = function () {
+            reject(
+              request.error ||
+              new Error('Domain service test database deletion failed')
+            );
+          };
+
+          request.onblocked = function () {
+            reject(
+              new Error('Domain service test database deletion was blocked')
+            );
+          };
+        });
+      }
+
+      function sourceRecord(id, content, timestamp) {
+        return {
+          id: id,
+          kind: 'source-record',
+          schemaVersion: 2,
+          createdAt: timestamp,
+          updatedAt: timestamp,
+          provenance: {
+            origin: 'user',
+            capturedAt: timestamp
+          },
+          sourceType: 'note',
+          content: content
+        };
+      }
+
+      function operation(type, id, expectedRevision, record) {
+        var item = {
+          type: type,
+          collection: 'sources',
+          id: id,
+          expectedRevision: expectedRevision
+        };
+
+        if (record !== undefined) {
+          item.record = record;
+        }
+
+        return item;
+      }
+
+      try {
+        runtime = window.Gregoir.vaultRuntime.create(
+          window,
+          {
+            databaseName: databaseName
+          }
+        );
+
+        var initialised = await runtime.initialise();
+
+        if (
+          !initialised ||
+          initialised.ok !== true ||
+          !initialised.dataset ||
+          initialised.dataset.ok !== true
+        ) {
+          throw new Error(
+            'Domain service integration could not initialise the vault'
+          );
+        }
+
+        var timestamp = new Date().toISOString();
+
+        var original = sourceRecord(
+          'integration-source-1',
+          'Original source content',
+          timestamp
+        );
+
+        var created = await runtime.service.commitBatch({
+          operations: [
+            operation(
+              'create',
+              original.id,
+              null,
+              original
+            )
+          ]
+        });
+
+        if (
+          !created ||
+          created.ok !== true ||
+          !created.results ||
+          created.results.length !== 1 ||
+          typeof created.results[0].revision !== 'string'
+        ) {
+          throw new Error(
+            'Domain service could not create a source record'
+          );
+        }
+
+        var firstRevision = created.results[0].revision;
+
+        var read = await runtime.service.get(
+          'sources',
+          original.id
+        );
+
+        if (
+          !read.record ||
+          read.record.content !== 'Original source content' ||
+          read.revision !== firstRevision
+        ) {
+          throw new Error(
+            'Domain service could not read the committed source and revision'
+          );
+        }
+
+        var pageResult = await runtime.service.query(
+          'sources',
+          {
+            index: 'sourceType',
+            equals: 'note',
+            direction: 'next',
+            limit: 10,
+            cursor: null
+          }
+        );
+
+        if (
+          pageResult.records.length !== 1 ||
+          pageResult.records[0].record.id !== original.id
+        ) {
+          throw new Error(
+            'Domain service indexed query returned an unexpected result'
+          );
+        }
+
+        var staleRecord = sourceRecord(
+          original.id,
+          'This stale update must not be saved',
+          new Date(Date.now() + 1000).toISOString()
+        );
+
+        var staleUpdate = await runtime.service.commitBatch({
+          operations: [
+            operation(
+              'update',
+              original.id,
+              'stale-revision',
+              staleRecord
+            )
+          ]
+        });
+
+        if (
+          staleUpdate.ok !== false ||
+          staleUpdate.reason !== 'revision-conflict'
+        ) {
+          throw new Error(
+            'Domain service did not reject a stale revision'
+          );
+        }
+
+        var afterConflict = await runtime.service.get(
+          'sources',
+          original.id
+        );
+
+        if (
+          afterConflict.record.content !== 'Original source content' ||
+          afterConflict.revision !== firstRevision
+        ) {
+          throw new Error(
+            'A rejected stale update changed the stored source'
+          );
+        }
+
+        var second = sourceRecord(
+          'integration-source-2',
+          'This record must not be partially committed',
+          timestamp
+        );
+
+        var atomicFailure = await runtime.service.commitBatch({
+          operations: [
+            operation(
+              'create',
+              second.id,
+              null,
+              second
+            ),
+            operation(
+              'create',
+              original.id,
+              null,
+              original
+            )
+          ]
+        });
+
+        if (
+          atomicFailure.ok !== false ||
+          atomicFailure.reason !== 'record-exists'
+        ) {
+          throw new Error(
+            'Domain service did not report the expected atomic batch failure'
+          );
+        }
+
+        var partialRecord = await runtime.service.get(
+          'sources',
+          second.id
+        );
+
+        if (
+          partialRecord.record !== null ||
+          partialRecord.revision !== null
+        ) {
+          throw new Error(
+            'A failed batch partially committed its first operation'
+          );
+        }
+
+        var updatedRecord = sourceRecord(
+          original.id,
+          'Updated source content',
+          new Date(Date.now() + 2000).toISOString()
+        );
+
+        var updated = await runtime.service.commitBatch({
+          operations: [
+            operation(
+              'update',
+              original.id,
+              firstRevision,
+              updatedRecord
+            )
+          ]
+        });
+
+        if (
+          updated.ok !== true ||
+          typeof updated.results[0].revision !== 'string' ||
+          updated.results[0].revision === firstRevision
+        ) {
+          throw new Error(
+            'Domain service could not commit a valid revision update'
+          );
+        }
+
+        var afterUpdate = await runtime.service.get(
+          'sources',
+          original.id
+        );
+
+        if (
+          afterUpdate.record.content !== 'Updated source content' ||
+          afterUpdate.revision !== updated.results[0].revision
+        ) {
+          throw new Error(
+            'Updated source content or revision was not persisted'
+          );
+        }
+
+        var deleted = await runtime.service.commitBatch({
+          operations: [
+            operation(
+              'delete',
+              original.id,
+              afterUpdate.revision
+            )
+          ]
+        });
+
+        if (
+          deleted.ok !== true ||
+          deleted.results[0].revision !== null
+        ) {
+          throw new Error(
+            'Domain service could not delete the source using its current revision'
+          );
+        }
+
+        var afterDelete = await runtime.service.get(
+          'sources',
+          original.id
+        );
+
+        if (
+          afterDelete.record !== null ||
+          afterDelete.revision !== null
+        ) {
+          throw new Error(
+            'Deleted source remained available through the domain service'
+          );
+        }
+
+        var finalQuery = await runtime.service.query(
+          'sources',
+          {
+            index: 'sourceType',
+            equals: 'note',
+            direction: 'next',
+            limit: 10,
+            cursor: null
+          }
+        );
+
+        if (finalQuery.records.length !== 0) {
+          throw new Error(
+            'Deleted source remained in the indexed query results'
+          );
+        }
+
+        return {
+          initialisation: true,
+          createAndRead: true,
+          indexedQuery: true,
+          staleRevisionRejected: true,
+          staleWritePreservedOriginal: true,
+          atomicBatchFailure: true,
+          noPartialCommit: true,
+          revisionUpdate: true,
+          delete: true,
+          deletedRecordAbsentFromQuery: true
+        };
+      } finally {
+        if (runtime) {
+          await runtime.close();
+        }
+
+        await deleteDatabase();
+      }
+    });
+
+    assert.strictEqual(result.initialisation, true);
+    assert.strictEqual(result.createAndRead, true);
+    assert.strictEqual(result.indexedQuery, true);
+    assert.strictEqual(result.staleRevisionRejected, true);
+    assert.strictEqual(result.staleWritePreservedOriginal, true);
+    assert.strictEqual(result.atomicBatchFailure, true);
+    assert.strictEqual(result.noPartialCommit, true);
+    assert.strictEqual(result.revisionUpdate, true);
+    assert.strictEqual(result.delete, true);
+    assert.strictEqual(result.deletedRecordAbsentFromQuery, true);
+  });
+
   await check('IndexedDB domain provider passes the shared repository conformance suite', async function (page) {
     var conformanceSource = fs.readFileSync(
       path.join(
