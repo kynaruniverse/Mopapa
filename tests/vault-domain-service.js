@@ -285,6 +285,56 @@ module.exports = function registerVaultDomainServiceTests(test, boot) {
       1
     );
   });
+
+  test('domain service permits the same ID in different collections', async function () {
+    const w = boot({});
+    const setup = createRepository();
+    const service = w.Gregoir.vaultDomainService.create(
+      setup.repository,
+      w.Gregoir.vaultRecordModel
+    );
+
+    const result = await service.commitBatch({
+      operations: [
+        {
+          type: 'create',
+          collection: 'sources',
+          id: 'shared-id',
+          expectedRevision: null,
+          record: sourceRecord('shared-id')
+        },
+        {
+          type: 'create',
+          collection: 'knowledge',
+          id: 'shared-id',
+          expectedRevision: null,
+          record: {
+            id: 'shared-id',
+            kind: 'knowledge-record',
+            schemaVersion: 2,
+            createdAt: timestamp,
+            updatedAt: timestamp,
+            provenance: {
+              origin: 'user',
+              capturedAt: timestamp
+            },
+            statement: 'A valid knowledge statement',
+            status: 'candidate'
+          }
+        }
+      ]
+    });
+
+    assertVaultDomainService.strictEqual(result.ok, true);
+    assertVaultDomainService.strictEqual(
+      setup.calls.commitBatch,
+      1
+    );
+    assertVaultDomainService.strictEqual(
+      result.results.length,
+      2
+    );
+  });
   
   test('domain service delegates valid domain records to the repository', async function () {
     const w = boot({});
