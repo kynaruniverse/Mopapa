@@ -228,6 +228,59 @@ module.exports = function registerVaultRecordModelTests(test, boot) {
     );
   });
 
+  test('record model rejects impossible calendar and clock timestamps', function () {
+    const w = boot({});
+    const validate = w.Gregoir.vaultRecordModel.validateRecord;
+
+    [
+      '2026-02-29T10:00:00.000Z',
+      '2026-04-31T10:00:00.000Z',
+      '2026-13-01T10:00:00.000Z',
+      '2026-12-18T24:00:00.000Z',
+      '2026-12-18T10:60:00.000Z',
+      '2026-12-18T10:00:60.000Z',
+      '2026-12-18T10:00:00+25:00',
+      '2026-12-18T10:00:00+01:60'
+    ].forEach(function (invalidTimestamp) {
+      assertVaultRecordModel.strictEqual(
+        validate('sources', sourceRecord('invalid-timestamp', {
+          createdAt: invalidTimestamp
+        })).reason,
+        'invalid-record-envelope',
+        invalidTimestamp
+      );
+    });
+
+    assertVaultRecordModel.strictEqual(
+      validate('sources', sourceRecord('invalid-provenance-time', {
+        provenance: {
+          origin: 'user',
+          capturedAt: '2026-02-29T10:00:00.000Z'
+        }
+      })).reason,
+      'invalid-record-envelope'
+    );
+
+    assertVaultRecordModel.strictEqual(
+      validate('sources', sourceRecord('valid-leap-day', {
+        createdAt: '2024-02-29T10:00:00.000Z',
+        updatedAt: '2024-02-29T10:00:00.000Z',
+        provenance: {
+          origin: 'user',
+          capturedAt: '2024-02-29T10:00:00.000Z'
+        }
+      })).ok,
+      true
+    );
+
+    assertVaultRecordModel.strictEqual(
+      validate('sources', sourceRecord('valid-offset', {
+        createdAt: '2026-12-18T10:00:00+05:30'
+      })).ok,
+      true
+    );
+  });
+  
   test('record model accepts structured original source content', function () {
     const w = boot({});
 
