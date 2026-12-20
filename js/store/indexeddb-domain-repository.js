@@ -1048,6 +1048,18 @@ Gregoir.indexedDBDomainRepository = (function () {
             var ids = Object.keys(candidates);
 
             function hasEvidence(knowledgeId, next) {
+              function supportsKnowledge(record) {
+                return (
+                  record &&
+                  record.relationship === 'supports' &&
+                  referencesTarget(
+                    'evidence',
+                    record,
+                    'knowledge',
+                    knowledgeId
+                  )
+                );
+              }              
               var request = records.openCursor(
                 host.IDBKeyRange.bound(
                   ['evidence', ''],
@@ -1073,12 +1085,7 @@ Gregoir.indexedDBDomainRepository = (function () {
                     if (
                       operation.collection === 'evidence' &&
                       operation.type === 'create' &&
-                      referencesTarget(
-                        'evidence',
-                        operation.record,
-                        'knowledge',
-                        knowledgeId
-                      )
+                      supportsKnowledge(operation.record)
                     ) {
                       next(true);
                       return;
@@ -1106,14 +1113,7 @@ Gregoir.indexedDBDomainRepository = (function () {
                   ? staged.record
                   : stored.record;
 
-                if (
-                  referencesTarget(
-                    'evidence',
-                    record,
-                    'knowledge',
-                    knowledgeId
-                  )
-                ) {
+                if (supportsKnowledge(record)) {
                   next(true);
                   return;
                 }
