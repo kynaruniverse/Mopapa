@@ -15640,9 +15640,109 @@ async function run() {
           );
         }
 
+        var contradictoryCandidate = knowledgeRecord(
+          'evidence-test-contradictory',
+          new Date(Date.now() + 3000).toISOString(),
+          'candidate'
+        );
+
+        var contradictoryCandidateCreate =
+          await runtime.service.commitBatch({
+            operations: [{
+              type: 'create',
+              collection: 'knowledge',
+              id: contradictoryCandidate.id,
+              expectedRevision: null,
+              record: contradictoryCandidate
+            }]
+          });
+
+        if (
+          !contradictoryCandidateCreate ||
+          contradictoryCandidateCreate.ok !== true
+        ) {
+          throw new Error(
+            'Could not create contradictory-evidence test candidate'
+          );
+        }
+
+        var contradictoryRevision =
+          contradictoryCandidateCreate.results.filter(
+            function (item) {
+              return item.collection === 'knowledge';
+            }
+          )[0].revision;
+
+        var contradictoryApproval = knowledgeRecord(
+          contradictoryCandidate.id,
+          new Date(Date.now() + 4000).toISOString(),
+          'approved'
+        );
+
+        var contradictoryEvidence = evidenceRecord(
+          'evidence-test-contradicts',
+          new Date(Date.now() + 4000).toISOString(),
+          contradictoryCandidate.id,
+          source.id
+        );
+
+        contradictoryEvidence.relationship = 'contradicts';
+
+        var contradictoryResult =
+          await runtime.service.commitBatch({
+            operations: [
+              {
+                type: 'update',
+                collection: 'knowledge',
+                id: contradictoryCandidate.id,
+                expectedRevision: contradictoryRevision,
+                record: contradictoryApproval
+              },
+              {
+                type: 'create',
+                collection: 'evidence',
+                id: contradictoryEvidence.id,
+                expectedRevision: null,
+                record: contradictoryEvidence
+              }
+            ]
+          });
+
+        if (
+          contradictoryResult.ok !== false ||
+          contradictoryResult.reason !==
+            'approved-knowledge-requires-evidence'
+        ) {
+          throw new Error(
+            'Contradictory evidence incorrectly satisfied approval requirements'
+          );
+        }
+
+        var contradictoryKnowledgeAfter =
+          await runtime.service.get(
+            'knowledge',
+            contradictoryCandidate.id
+          );
+
+        var contradictoryEvidenceAfter =
+          await runtime.service.get(
+            'evidence',
+            contradictoryEvidence.id
+          );
+
+        if (
+          !contradictoryKnowledgeAfter.record ||
+          contradictoryKnowledgeAfter.record.status !== 'candidate' ||
+          contradictoryEvidenceAfter.record !== null
+        ) {
+          throw new Error(
+            'Rejected contradictory-evidence batch changed stored data'
+          );
+        }
+        
         return {
           approvalWithSameBatchEvidence: true,
-          unsupportedApprovalRejected: true,
+          contradictoryEvidenceRejected: true,          unsupportedApprovalRejected: true,
           evidenceRemovalRejected: true,
           rejectedChangesNotPersisted: true
         };
@@ -15673,6 +15773,7 @@ async function run() {
     assert.strictEqual(result.unsupportedApprovalRejected, true);
     assert.strictEqual(result.evidenceRemovalRejected, true);
     assert.strictEqual(result.rejectedChangesNotPersisted, true);
+    assert.strictEqual(result.contradictoryEvidenceRejected, true);    
   });
 
   await check('Independent IndexedDB repositories reject competing stale updates', async function (page) {
