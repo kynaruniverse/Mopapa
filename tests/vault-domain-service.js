@@ -365,4 +365,200 @@ module.exports = function registerVaultDomainServiceTests(test, boot) {
       /violates the GREGOIR domain model/i
     );
   });
+  
+
+  test('domain service rejects missing-record results with a revision', async function () {
+    const w = boot({});
+    const setup = createRepository();
+
+    setup.repository.get = function () {
+      return Promise.resolve({
+        record: null,
+        revision: 'unexpected-revision'
+      });
+    };
+
+    const service = w.Gregoir.vaultDomainService.create(
+      setup.repository,
+      w.Gregoir.vaultRecordModel
+    );
+
+    await assertVaultDomainService.rejects(
+      service.get('sources', 'source-1'),
+      /must not have a revision/i
+    );
+  });
+
+  test('domain service rejects records without valid revisions', async function () {
+    const w = boot({});
+    const setup = createRepository();
+
+    setup.repository.get = function () {
+      return Promise.resolve({
+        record: sourceRecord('source-1'),
+        revision: null
+      });
+    };
+
+    const service = w.Gregoir.vaultDomainService.create(
+      setup.repository,
+      w.Gregoir.vaultRecordModel
+    );
+
+    await assertVaultDomainService.rejects(
+      service.get('sources', 'source-1'),
+      /invalid domain record metadata/i
+    );
+  });
+
+  test('domain service rejects query results without valid revisions', async function () {
+    const w = boot({});
+    const setup = createRepository();
+
+    setup.repository.query = function () {
+      return Promise.resolve({
+        records: [{
+          record: sourceRecord('source-1'),
+          revision: null
+        }],
+        nextCursor: null
+      });
+    };
+
+    const service = w.Gregoir.vaultDomainService.create(
+      setup.repository,
+      w.Gregoir.vaultRecordModel
+    );
+
+    await assertVaultDomainService.rejects(
+      service.query('sources', {
+        index: 'kind',
+        equals: 'source-record',
+        limit: 10
+      }),
+      /invalid query record/i
+    );
+  });
+
+  test('domain service rejects malformed successful batch results', async function () {
+    const w = boot({});
+    const setup = createRepository();
+
+    setup.repository.commitBatch = function () {
+      return Promise.resolve({
+        ok: true,
+        commitRevision: 'commit-1',
+        results: []
+      });
+    };
+
+    const service = w.Gregoir.vaultDomainService.create(
+      setup.repository,
+      w.Gregoir.vaultRecordModel
+    );
+
+    await assertVaultDomainService.rejects(
+      service.commitBatch({
+        operations: [{
+          type: 'create',
+          collection: 'sources',
+          id: 'source-1',
+          expectedRevision: null,
+          record: sourceRecord('source-1')
+        }]
+      }),
+      /invalid domain batch metadata/i
+    );
+  });
+
+  test('domain service rejects batch results for the wrong record', async function () {
+    const w = boot({});
+    const setup = createRepository();
+
+    setup.repository.commitBatch = function () {
+      return Promise.resolve({
+        ok: true,
+        commitRevision: 'commit-1',
+        results: [{
+          collection: 'sources',
+          id: 'different-record',
+          revision: 'revision-1'
+        }]
+      });
+    };
+
+    const service = w.Gregoir.vaultDomainService.create(
+      setup.repository,
+      w.Gregoir.vaultRecordModel
+    );
+
+    await assertVaultDomainService.rejects(
+      service.commitBatch({
+        operations: [{
+          type: 'create',
+          collection: 'sources',
+          id: 'source-1',
+          expectedRevision: null,
+          record: sourceRecord('source-1')
+        }]
+      }),
+      /invalid domain batch operation result/i
+    );
+  });
+
+  test('domain service rejects malformed repository failure results', async function () {
+    const w = boot({});
+    const setup = createRepository();
+
+    setup.repository.commitBatch = function () {
+      return Promise.resolve({
+        ok: false
+      });
+    };
+
+    const service = w.Gregoir.vaultDomainService.create(
+      setup.repository,
+      w.Gregoir.vaultRecordModel
+    );
+
+    await assertVaultDomainService.rejects(
+      service.commitBatch({
+        operations: [{
+          type: 'create',
+          collection: 'sources',
+          id: 'source-1',
+          expectedRevision: null,
+          record: sourceRecord('source-1')
+        }]
+      }),
+      /invalid domain batch failure/i
+    );
+  });
+
+  test('domain service rejects malformed expected revisions before repository writes', async function () {
+    const w = boot({});
+    const setup = createRepository();
+    const service = w.Gregoir.vaultDomainService.create(
+      setup.repository,
+      w.Gregoir.vaultRecordModel
+    );
+
+    await assertVaultDomainService.rejects(
+      service.commitBatch({
+        operations: [{
+          type: 'update',
+          collection: 'sources',
+          id: 'source-1',
+          expectedRevision: null,
+          record: sourceRecord('source-1')
+        }]
+      }),
+      /invalid expected revision/i
+    );
+
+    assertVaultDomainService.strictEqual(
+      setup.calls.commitBatch,
+      0
+    );
+  });
 };

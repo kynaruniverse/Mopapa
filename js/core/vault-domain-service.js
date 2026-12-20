@@ -17,6 +17,13 @@ Gregoir.vaultDomainService = (function () {
       value.trim() === value;
   }
 
+  function validRevision(value, allowNull) {
+    return (
+      allowNull &&
+      value === null
+    ) || validId(value);
+  }
+
   function create(repository, model) {
     if (
       !isObject(repository) ||
@@ -77,20 +84,28 @@ Gregoir.vaultDomainService = (function () {
       return repository.get(collection, id).then(function (result) {
         if (
           !isObject(result) ||
-          !Object.prototype.hasOwnProperty.call(result, 'record')
+          !Object.prototype.hasOwnProperty.call(result, 'record') ||
+          !Object.prototype.hasOwnProperty.call(result, 'revision')
         ) {
           throw new TypeError('Repository returned an invalid domain record');
         }
 
         if (result.record === null) {
+          if (result.revision !== null) {
+            throw new TypeError(
+              'Missing domain records must not have a revision'
+            );
+          }
+
           return result;
         }
 
         if (
           !isObject(result.record) ||
-          result.record.id !== id
+          result.record.id !== id ||
+          !validRevision(result.revision, false)
         ) {
-          throw new TypeError('Repository returned the wrong domain record');
+          throw new TypeError('Repository returned invalid domain record metadata');
         }
 
         validateStoredRecord(collection, result.record);
@@ -119,7 +134,15 @@ Gregoir.vaultDomainService = (function () {
       return repository.query(collection, options).then(function (result) {
         if (
           !isObject(result) ||
-          !Array.isArray(result.records)
+          !Array.isArray(result.records) ||
+          !(
+            result.nextCursor === null ||
+            (
+              typeof result.nextCursor === 'string' &&
+              result.nextCursor.length > 0 &&
+              result.nextCursor.length <= 4096
+            )
+          )
         ) {
           throw new TypeError('Repository returned an invalid domain query');
         }
@@ -128,7 +151,8 @@ Gregoir.vaultDomainService = (function () {
           if (
             !isObject(item) ||
             !isObject(item.record) ||
-            !validId(item.record.id)
+            !validId(item.record.id) ||
+            !validRevision(item.revision, false)
           ) {
             throw new TypeError('Repository returned an invalid query record');
           }
@@ -138,6 +162,61 @@ Gregoir.vaultDomainService = (function () {
 
         return result;
       });
+    }
+
+    function validateBatchResult(result, batch) {
+      if (!isObject(result) || typeof result.ok !== 'boolean') {
+        throw new TypeError(
+          'Repository returned an invalid domain batch result'
+        );
+      }
+
+      if (!result.ok) {
+        if (
+          typeof result.reason !== 'string' ||
+          !result.reason.trim()
+        ) {
+          throw new TypeError(
+            'Repository returned an invalid domain batch failure'
+          );
+        }
+
+        return result;
+      }
+
+      if (
+        !validRevision(result.commitRevision, false) ||
+        !Array.isArray(result.results) ||
+        result.results.length !== batch.operations.length
+      ) {
+        throw new TypeError(
+          'Repository returned invalid domain batch metadata'
+        );
+      }
+
+      batch.operations.forEach(function (operation, index) {
+        var item = result.results[index];
+
+        if (
+          !isObject(item) ||
+          item.collection !== operation.collection ||
+          item.id !== operation.id ||
+          !validRevision(
+            item.revision,
+            operation.type === 'delete'
+          ) ||
+          (
+            operation.type === 'delete' &&
+            item.revision !== null
+          )
+        ) {
+          throw new TypeError(
+            'Repository returned an invalid domain batch operation result'
+          );
+        }
+      });
+
+      return result;
     }
 
     function commitBatch(batch) {
@@ -194,6 +273,25 @@ Gregoir.vaultDomainService = (function () {
           );
         }
 
+        if (
+          !Object.prototype.hasOwnProperty.call(
+            operation,
+            'expectedRevision'
+          ) ||
+          !validRevision(
+            operation.expectedRevision,
+            operation.type === 'create'
+          ) ||
+          (
+            operation.type === 'create' &&
+            operation.expectedRevision !== null
+          )
+        ) {
+          return Promise.reject(
+            new TypeError('Batch contains an invalid expected revision')
+          );
+        }
+
         if (operation.type !== 'delete') {
           if (
             !isObject(operation.record) ||
@@ -223,7 +321,9 @@ Gregoir.vaultDomainService = (function () {
         }
       }
 
-      return repository.commitBatch(batch);
+      return repository.commitBatch(batch).then(function (result) {
+        return validateBatchResult(result, batch);
+      });
     }
 
     return {
