@@ -315,7 +315,9 @@ async function run(createProvider, assert, testAdapter) {
     queryDirection: 0,
     caseSensitiveOrdering: 0,
     boundedQuery: 0,
-    cursorPagination: 0
+    cursorPagination: 0,
+    reverseCursorPagination: 0,
+    reopenLifecycle: 0
   };
 
   await provider.open();
@@ -915,6 +917,56 @@ async function run(createProvider, assert, testAdapter) {
 
     results.cursorPagination++;
 
+    var reverseFirstPage = await provider.queryRecords(
+      'entries',
+      {
+        index: 'room',
+        equals: 'ideas',
+        direction: 'previous',
+        limit: 1,
+        cursor: null
+      }
+    );
+
+    assert.strictEqual(
+      reverseFirstPage.records.length,
+      1
+    );
+    assert.strictEqual(
+      reverseFirstPage.records[0].record.id,
+      'query-b'
+    );
+    assert.notStrictEqual(
+      reverseFirstPage.nextCursor,
+      null
+    );
+
+    var reverseSecondPage = await provider.queryRecords(
+      'entries',
+      {
+        index: 'room',
+        equals: 'ideas',
+        direction: 'previous',
+        limit: 1,
+        cursor: reverseFirstPage.nextCursor
+      }
+    );
+
+    assert.strictEqual(
+      reverseSecondPage.records.length,
+      1
+    );
+    assert.strictEqual(
+      reverseSecondPage.records[0].record.id,
+      'query-a'
+    );
+    assert.strictEqual(
+      reverseSecondPage.nextCursor,
+      null
+    );
+
+    results.reverseCursorPagination++;
+
     results.lifecycle++;
   } finally {
     await provider.close();
@@ -926,6 +978,28 @@ async function run(createProvider, assert, testAdapter) {
   );
 
   results.closedLifecycle++;
+
+  var reopened = await provider.open();
+
+  assert.strictEqual(reopened.ok, true);
+
+  var recordAfterReopen = await provider.getRecord(
+    'entries',
+    'cross-entry'
+  );
+
+  assert.strictEqual(
+    recordAfterReopen.record.text,
+    'Personal record'
+  );
+  assert.strictEqual(
+    typeof recordAfterReopen.revision,
+    'string'
+  );
+
+  results.reopenLifecycle++;
+
+  await provider.close();
 
   return results;
 }
