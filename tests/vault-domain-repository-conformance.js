@@ -423,38 +423,46 @@ async function run(createProvider, assert, testAdapter) {
 
     results.duplicateCreate++;
 
-    var duplicateTarget = await provider.commitBatch({
-      operations: [
-        {
-          type: 'update',
-          collection: 'entries',
-          id: 'entry-a',
-          expectedRevision: stored.revision,
-          record: {
-            id: 'entry-a',
-            room: 'ideas',
-            text: 'First duplicate operation'
-          }
-        },
-        {
-          type: 'update',
-          collection: 'entries',
-          id: 'entry-a',
-          expectedRevision: stored.revision,
-          record: {
-            id: 'entry-a',
-            room: 'ideas',
-            text: 'Second duplicate operation'
-          }
-        }
-      ]
-    });
+    var duplicateTargetRejected = false;
 
-    assert.strictEqual(duplicateTarget.ok, false);
-    assert.strictEqual(
-      duplicateTarget.reason,
-      'duplicate-target'
-    );
+    try {
+      await provider.commitBatch({
+        operations: [
+          {
+            type: 'update',
+            collection: 'entries',
+            id: 'entry-a',
+            expectedRevision: stored.revision,
+            record: {
+              id: 'entry-a',
+              room: 'ideas',
+              text: 'First duplicate operation'
+            }
+          },
+          {
+            type: 'update',
+            collection: 'entries',
+            id: 'entry-a',
+            expectedRevision: stored.revision,
+            record: {
+              id: 'entry-a',
+              room: 'ideas',
+              text: 'Second duplicate operation'
+            }
+          }
+        ]
+      });
+    } catch (error) {
+      duplicateTargetRejected = true;
+
+      assert.strictEqual(error instanceof TypeError, true);
+      assert.strictEqual(
+        error.message,
+        'A batch cannot operate on the same record more than once'
+      );
+    }
+
+    assert.strictEqual(duplicateTargetRejected, true);
 
     var afterDuplicateTarget = await provider.getRecord(
       'entries',
