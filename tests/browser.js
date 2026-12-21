@@ -8244,71 +8244,67 @@ async function run() {
       ).hidden === false;
     });
 
-    var conflictRuntime = null;
 
-    try {
-      conflictRuntime = window.Gregoir.vaultRuntime.create(
-        window
-      );
+    var competingUpdate = await page.evaluate(async function (id) {
+      var conflictRuntime = null;
 
-      var conflictInitialisation =
-        await conflictRuntime.initialise();
-
-      if (
-        !conflictInitialisation ||
-        conflictInitialisation.ok !== true
-      ) {
-        throw new Error(
-          'A second domain connection could not initialise'
+      try {
+        conflictRuntime = window.Gregoir.vaultRuntime.create(
+          window
         );
-      }
 
-      var current = await conflictRuntime.service.get(
-        'sources',
-        sourceId
-      );
+        var initialisation =
+          await conflictRuntime.initialise();
 
-      if (!current.record || !current.revision) {
-        throw new Error(
-          'The second connection could not read the source record'
-        );
-      }
-
-      var competingRecord = Object.assign(
-        {},
-        current.record,
-        {
-          content: 'Changed by a second connection',
-          updatedAt: new Date(
-            Math.max(
-              Date.now(),
-              Date.parse(current.record.updatedAt) + 1
-            )
-          ).toISOString()
+        if (!initialisation || initialisation.ok !== true) {
+          throw new Error(
+            'A second domain connection could not initialise'
+          );
         }
-      );
 
-      var competingUpdate =
-        await conflictRuntime.service.commitBatch({
+        var current = await conflictRuntime.service.get(
+          'sources',
+          id
+        );
+
+        if (!current.record || !current.revision) {
+          throw new Error(
+            'The second connection could not read the source record'
+          );
+        }
+
+        var competingRecord = Object.assign(
+          {},
+          current.record,
+          {
+            content: 'Changed by a second connection',
+            updatedAt: new Date(
+              Math.max(
+                Date.now(),
+                Date.parse(current.record.updatedAt) + 1
+              )
+            ).toISOString()
+          }
+        );
+
+        return await conflictRuntime.service.commitBatch({
           operations: [{
             type: 'update',
             collection: 'sources',
-            id: sourceId,
+            id: id,
             expectedRevision: current.revision,
             record: competingRecord
           }]
         });
+      } finally {
+        if (conflictRuntime) {
+          await conflictRuntime.close();
+        }
+      }
+    }, sourceId);
 
-      if (!competingUpdate || competingUpdate.ok !== true) {
-        throw new Error(
-          'The competing update could not be committed'
-        );
-      }
-    } finally {
-      if (conflictRuntime) {
-        await conflictRuntime.close();
-      }
-    }
+    assert.strictEqual(competingUpdate.ok, true);
+
 
     await page.locator('#vault-source-content').fill(
       'Stale edit that must not overwrite the competing update'
