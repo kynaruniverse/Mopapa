@@ -114,6 +114,7 @@ Gregoir.vaultDomainService = (function () {
       });
     }
 
+
     function query(collection, options) {
       if (!knownCollection(collection)) {
         return Promise.reject(
@@ -147,6 +148,21 @@ Gregoir.vaultDomainService = (function () {
           throw new TypeError('Repository returned an invalid domain query');
         }
 
+        if (
+          typeof options.limit !== 'number' ||
+          !isFinite(options.limit) ||
+          Math.floor(options.limit) !== options.limit ||
+          options.limit < 1 ||
+          options.limit > 100 ||
+          result.records.length > options.limit
+        ) {
+          throw new TypeError(
+            'Repository returned an invalid domain query page size'
+          );
+        }
+
+        var seenIds = Object.create(null);
+
         result.records.forEach(function (item) {
           if (
             !isObject(item) ||
@@ -155,6 +171,20 @@ Gregoir.vaultDomainService = (function () {
             !validRevision(item.revision, false)
           ) {
             throw new TypeError('Repository returned an invalid query record');
+          }
+
+          if (seenIds[item.record.id]) {
+            throw new TypeError(
+              'Repository returned a duplicate domain query record'
+            );
+          }
+
+          seenIds[item.record.id] = true;
+
+          if (item.record[options.index] !== options.equals) {
+            throw new TypeError(
+              'Repository returned a record outside the requested index query'
+            );
           }
 
           validateStoredRecord(collection, item.record);

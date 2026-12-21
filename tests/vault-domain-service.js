@@ -415,8 +415,84 @@ module.exports = function registerVaultDomainServiceTests(test, boot) {
       /violates the GREGOIR domain model/i
     );
   });
-  
 
+  test('domain service rejects query results that violate query boundaries', async function () {
+    const w = boot({});
+    const model = w.Gregoir.vaultRecordModel;
+
+    const validRecord = sourceRecord('source-1');
+
+    const scenarios = [
+      {
+        name: 'record with a different indexed value',
+        limit: 10,
+        records: [{
+          record: sourceRecord('source-1', {
+            kind: 'different-kind'
+          }),
+          revision: 'revision-1'
+        }],
+        message: /outside the requested index query/i
+      },
+      {
+        name: 'duplicate record IDs',
+        limit: 10,
+        records: [
+          {
+            record: validRecord,
+            revision: 'revision-1'
+          },
+          {
+            record: sourceRecord('source-1'),
+            revision: 'revision-2'
+          }
+        ],
+        message: /duplicate domain query record/i
+      },
+      {
+        name: 'page larger than the requested limit',
+        limit: 1,
+        records: [
+          {
+            record: sourceRecord('source-1'),
+            revision: 'revision-1'
+          },
+          {
+            record: sourceRecord('source-2'),
+            revision: 'revision-2'
+          }
+        ],
+        message: /invalid domain query page size/i
+      }
+    ];
+
+    for (const scenario of scenarios) {
+      const setup = createRepository();
+
+      setup.repository.query = function () {
+        return Promise.resolve({
+          records: scenario.records,
+          nextCursor: null
+        });
+      };
+
+      const service = w.Gregoir.vaultDomainService.create(
+        setup.repository,
+        model
+      );
+
+      await assertVaultDomainService.rejects(
+        service.query('sources', {
+          index: 'kind',
+          equals: 'source-record',
+          limit: scenario.limit
+        }),
+        scenario.message,
+        scenario.name
+      );
+    }
+  });
+  
   test('domain service rejects missing-record results with a revision', async function () {
     const w = boot({});
     const setup = createRepository();
