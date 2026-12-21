@@ -158,10 +158,9 @@ function createReferenceProvider(backend) {
           '\u0000' + targetOperation.id;
 
         if (seenTargets[targetKey]) {
-          return {
-            ok: false,
-            reason: 'duplicate-target'
-          };
+          throw new TypeError(
+            'A batch cannot operate on the same record more than once'
+          );
         }
 
         seenTargets[targetKey] = true;
