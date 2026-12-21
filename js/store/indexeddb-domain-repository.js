@@ -1300,6 +1300,23 @@ Gregoir.indexedDBDomainRepository = (function () {
             };
           }
     
+          var seenTargets = Object.create(null);
+
+          for (var targetIndex = 0; targetIndex < operations.length; targetIndex++) {
+            var targetOperation = operations[targetIndex];
+            var targetKey = operationKey(
+              targetOperation.collection,
+              targetOperation.id
+            );
+
+            if (seenTargets[targetKey]) {
+              rejectBatch('duplicate-target');
+              return;
+            }
+
+            seenTargets[targetKey] = true;
+          }
+
           operations.forEach(function (operation, index) {
             var request = records.get([
               operation.collection,

@@ -150,6 +150,22 @@ function createReferenceProvider(backend) {
 
       var staged = Object.create(null);
       var failure = null;
+      var seenTargets = Object.create(null);
+
+      for (var targetIndex = 0; targetIndex < batch.operations.length; targetIndex++) {
+        var targetOperation = batch.operations[targetIndex];
+        var targetKey = targetOperation.collection +
+          '\u0000' + targetOperation.id;
+
+        if (seenTargets[targetKey]) {
+          return {
+            ok: false,
+            reason: 'duplicate-target'
+          };
+        }
+
+        seenTargets[targetKey] = true;
+      }
 
       batch.operations.forEach(function (operation, index) {
         if (failure) return;
@@ -304,6 +320,7 @@ async function run(createProvider, assert, testAdapter) {
     createAndRead: 0,
     detachedRecords: 0,
     duplicateCreate: 0,
+    duplicateTarget: 0,
     revisionConflict: 0,
     revisionSequenceStability: 0,
     atomicFailure: 0,
@@ -405,6 +422,56 @@ async function run(createProvider, assert, testAdapter) {
     }
 
     results.duplicateCreate++;
+
+    var duplicateTarget = await provider.commitBatch({
+      operations: [
+        {
+          type: 'update',
+          collection: 'entries',
+          id: 'entry-a',
+          expectedRevision: stored.revision,
+          record: {
+            id: 'entry-a',
+            room: 'ideas',
+            text: 'First duplicate operation'
+          }
+        },
+        {
+          type: 'update',
+          collection: 'entries',
+          id: 'entry-a',
+          expectedRevision: stored.revision,
+          record: {
+            id: 'entry-a',
+            room: 'ideas',
+            text: 'Second duplicate operation'
+          }
+        }
+      ]
+    });
+
+    assert.strictEqual(duplicateTarget.ok, false);
+    assert.strictEqual(
+      duplicateTarget.reason,
+      'duplicate-target'
+    );
+
+    var afterDuplicateTarget = await provider.getRecord(
+      'entries',
+      'entry-a'
+    );
+
+    assert.strictEqual(
+      afterDuplicateTarget.record.text,
+      'Original value'
+    );
+
+    assert.strictEqual(
+      afterDuplicateTarget.revision,
+      stored.revision
+    );
+
+    results.duplicateTarget++;
 
     stored.record.text = 'Mutated outside provider';
 
