@@ -736,8 +736,72 @@
 
     renderStartupStatus(lifecycle.status());
 
+    function initialiseDomainRuntime() {
+      if (writeMode !== 'owner') {
+        M.vaultRuntimeStatus = {
+          ok: false,
+          skipped: true,
+          reason: 'read-only-session'
+        };
+
+        return;
+      }
+
+      try {
+        M.vaultRuntimeInstance =
+          M.vaultRuntime.create(window);
+      } catch (error) {
+        M.vaultRuntimeStatus = {
+          ok: false,
+          reason: 'runtime-unavailable'
+        };
+
+        return;
+      }
+
+      M.vaultRuntimeStatus = {
+        ok: false,
+        pending: true,
+        reason: 'initialising'
+      };
+
+      M.vaultRuntimeInstance.initialise()
+        .then(function (result) {
+          if (result && result.ok === true) {
+            M.vaultRuntimeStatus = {
+              ok: true,
+              providerId: 'indexeddb-domain-provider',
+              dataset: result.dataset
+            };
+
+            return;
+          }
+
+          M.vaultRuntimeStatus = {
+            ok: false,
+            reason: result && result.reason
+              ? result.reason
+              : 'initialisation-failed'
+          };
+        })
+        .catch(function () {
+          M.vaultRuntimeStatus = {
+            ok: false,
+            reason: 'initialisation-failed'
+          };
+
+          return M.vaultRuntimeInstance.close()
+            .catch(function () {
+              return null;
+            });
+        });
+    }
+
     return lifecycle.start({
       writeMode: writeMode
+    }).then(function (status) {
+      initialiseDomainRuntime();
+      return status;
     }).catch(function () {
       return null;
     });

@@ -8085,6 +8085,87 @@ async function run() {
       }
     );
   });
+
+  await check('live application startup initialises the separate GREGOIR domain runtime', async function (page) {
+    await page.waitForFunction(function () {
+      return (
+        window.Gregoir &&
+        window.Gregoir.vaultRuntimeStatus &&
+        window.Gregoir.vaultRuntimeStatus.ok === true
+      );
+    }, null, {
+      timeout: 15000
+    });
+
+    var result = await page.evaluate(async function () {
+      var M = window.Gregoir;
+
+      if (!M.vaultRuntimeInstance) {
+        throw new Error(
+          'The live application did not retain its domain runtime'
+        );
+      }
+
+      var manifest = await M.vaultRuntimeInstance.service.get(
+        'system',
+        'dataset-manifest'
+      );
+
+      if (
+        !manifest.record ||
+        manifest.record.kind !== 'dataset-manifest' ||
+        manifest.record.format !== 'gregoir-domain-vault'
+      ) {
+        throw new Error(
+          'The live domain runtime did not expose its persisted dataset manifest'
+        );
+      }
+
+      return {
+        runtimeReady: M.vaultRuntimeStatus.ok,
+        providerId: M.vaultRuntimeStatus.providerId,
+        datasetId: manifest.record.datasetId,
+        domainDatabase: manifest.record.format,
+        existingStoreStillAvailable:
+          !!M.store &&
+          typeof M.store.data === 'function',
+        existingStoreSchemaVersion:
+          M.store.data().schemaVersion
+      };
+    });
+
+    assert.strictEqual(result.runtimeReady, true);
+
+    assert.strictEqual(
+      result.providerId,
+      'indexeddb-domain-provider'
+    );
+
+    assert.strictEqual(
+      typeof result.datasetId,
+      'string'
+    );
+
+    assert.strictEqual(
+      result.datasetId.length,
+      36
+    );
+
+    assert.strictEqual(
+      result.domainDatabase,
+      'gregoir-domain-vault'
+    );
+
+    assert.strictEqual(
+      result.existingStoreStillAvailable,
+      true
+    );
+
+    assert.strictEqual(
+      result.existingStoreSchemaVersion,
+      3
+    );
+  });
   
   await check('archive timestamp validation rejects impossible calendar and clock values', async function (page) {
     await page.locator('#startup-status').waitFor({
