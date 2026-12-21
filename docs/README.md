@@ -86,7 +86,7 @@ Their historical approval statements, stage numbers, roadmap priorities and prod
 
 The portable archive v0.2 package is maintained at:
 
-`tests/fixtures/portable-archive/gregoir-portable-archive-spec-0.2.zip`
+`tests/fixtures/portable-archive/mopapa-portable-archive-spec-0.2.zip`
 
 The package preserves the proposed portable format, schemas, canonicalisation vectors and minimal BagIt fixture.
 

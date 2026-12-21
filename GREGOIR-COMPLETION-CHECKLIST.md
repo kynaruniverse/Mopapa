@@ -1,11 +1,12 @@
 # GREGOIR Completion Checklist
 
-**Version:** 1.0  
+**Version:** 1.1  
 **Created:** 7 December 2026  
+**Updated:** 21 December 2026  
 **Governing product definition:** `PRODUCT.md` v2.0  
-**Governing roadmap:** `ROADMAP.md` v2.1
+**Governing roadmap:** `ROADMAP.md` v2.2  
 **Engineering authority:** `ENGINEERING.md` v2.1  
-**Purpose:** The working, evidence-based checklist for taking the existing application to the completed GREGOIR Personal AI Control Plane.
+**Purpose:** The evidence-based execution tracker for delivering the GREGOIR Personal AI Control Plane.
 
 ---
 
@@ -17,7 +18,7 @@
 - Keep partial work unchecked. Record concise supporting evidence when an item is completed. Include exact commits and workflow runs for significant implementation milestones where they provide useful verification evidence.
 - Do not delete or weaken existing tests to make progress appear faster.
 - Group related edits into coherent batches. The developer applies edits and pushes; the exact commit and relevant Actions run are verified during active development. Routine pushes do not require checklist updates.
-- Keep the existing `window.Gregoir` namespace, `gregoir.v1` storage key and Gregoir-prefixed IndexedDB identifiers until a separate compatibility and migration plan authorises changing them.
+- The user has authorised discarding the existing schema-v3 application data. Do not make legacy-data migration, compatibility or dual writes prerequisites for the new architecture. Retire legacy code only after replacement behaviour and tests are verified.
 - No paid API, subscription, metered service, mandatory hosted inference or mandatory cloud service may become a core dependency.
 - Optional Stage 10 extensions are not required for core product completion.
 
@@ -37,7 +38,8 @@ The current commit, workflow status and test results must be checked directly in
 | Validated portable archive package SHA-256 | `3d887eb79e54a83773716baf6b6fff39a63eddae5f8858b58fac96eabb247fee` |
 | Named Ask evaluation tests | 33/33 passed at the recorded evaluation checkpoint. |
 | Semantic source-support checks | 64/64 returned sources passed at the recorded evaluation checkpoint. |
-| Real ChatGPT export inspection | Not completed; the previously reported 233-file export has not been supplied for verified inspection. |
+| Domain-repository hardening sequence (recent Batches 17–25; separate from Stage 1 Batches 1–31) | Latest commit `a73a83f617fa842f77a81e3c83a60c3235eda01a`; GitHub Actions run #887 passed, including syntax, unit, Chromium and Firefox browser tests and the Firefox disposable-storage benchmark. |
+| ChatGPT export inspection | Previous project discussions record that ZIP-content work was completed. The repository tracker does not contain sufficient evidence to close the inspection item. Reconcile the existing work and its evidence before doing any repeat analysis. |
 
 These records establish the outcomes of the named checkpoints only. They do not claim that the recorded commit or workflow is the latest repository state.
 
@@ -134,9 +136,9 @@ All items below are verified complete against the project history and the corres
 - [x] Isolated IndexedDB backend exists in `js/store/indexeddb-storage-adapter.js`.
 - [x] IndexedDB archive repository exists in `js/store/archive-repository.js`.
 - [x] Separate IndexedDB domain repository exists in `js/store/indexeddb-domain-repository.js`.
-- [x] Domain repository uses database `gregoir-domain-vault`, version 2, with `records`, `indexEntries` and `metadata` object stores.
+- [x] Domain repository uses database `gregoir-domain-vault`, version 4, with `records`, `indexEntries` and `metadata` object stores.
 - [x] Domain repository supports atomic batches, record revisions, indexed queries and cursor pagination.
-- [x] Domain repository capability flags explicitly report that durable commits, cross-context coordination and staged imports are not supported.
+- [x] Domain repository advertises atomic batches, record revisions, indexed queries, cursor pagination and cross-context coordination as supported; durable commits and staged imports remain unsupported. Cross-context coordination is limited to the tested revision-checked write behaviour described in `ENGINEERING.md`.
 - [x] Domain repository conformance coverage exists in `tests/vault-domain-repository-conformance.js`.
 - [x] Domain repository remains separate from the live application persistence system.
 - [x] Archive repository supports `loadAll`, `loadConversation`, `replaceAll`, `putConversation`, `putMessage`, `replaceConversation`, `getMetadata` and `deleteConversation`.
@@ -147,37 +149,37 @@ All items below are verified complete against the project history and the corres
 - [x] Promise-based archive service boundary in `js/store/archive-service.js` implemented and independently verified.
 - [x] Archive service returns detached snapshots and preserves existing write/recovery protections.
 - [x] Live archive UI migration to the asynchronous service fully verified through the browser suite.
-- [ ] The live application archive UI is not yet connected to this IndexedDB repository.
-- [ ] Existing schema-v3 archive data has not been migrated from `gregoir.v1`.
-- [ ] The application startup and save lifecycle have not been converted to asynchronous persistence.
-- [ ] The live backup and restore workflow has not yet been reconciled with a separate IndexedDB archive.
-- [ ] No dual-write strategy has been approved or implemented.
-- [ ] The portable core boundary is not yet established.
+- [ ] The live application does not yet use the canonical domain repository for production reads and writes.
+- [ ] The new vault runtime is not yet connected to application startup and feature interfaces.
+- [ ] The application startup, hydration and save lifecycle have not been converted to the new asynchronous domain services.
+- [ ] The existing LocalStorage-backed store remains the live persistence authority and has not been retired.
+- [ ] The live backup, export and restore workflows have not yet been rebuilt around the canonical domain model.
+- [ ] The portable core boundary is not yet established in the running application.
 - [ ] The local privacy baseline review is not yet complete.
 
 ## Remaining Stage 1 work
 
-- [ ] Define the first safe live integration boundary for the archive repository.
-- [x] Connect the live archive UI to the Promise-based archive service.
-- [x] Verify asynchronous loading, rendering, write completion, stale-state handling and failure recovery through the live UI.
-- [ ] Define the asynchronous startup and hydration lifecycle.
-- [ ] Define how archive UI state handles loading, failure, retry and read-only states.
-- [ ] Define a one-time, idempotent migration from the current schema-v3 archive collections.
-- [ ] Preserve an independently verifiable source snapshot before migration.
-- [ ] Verify record counts, identities, content, ordering, participant references and relationships after migration.
-- [ ] Define interruption, rollback, retry and recovery behaviour.
-- [ ] Reconcile application backup export and restore with IndexedDB archive data.
-- [ ] Ensure a backup cannot silently omit archive records.
-- [ ] Avoid inconsistent dual writes between localStorage and IndexedDB.
-- [ ] Switch live archive reads and writes only after the migration and recovery paths are verified.
-- [ ] Test startup, normal editing, import, backup, restore, failure, concurrency and recovery through the live UI.
-- [ ] Reassess whether the remaining application state should migrate to IndexedDB or another platform-appropriate store.
-- [ ] Establish a portable domain/core boundary without prematurely rewriting the app.
-- [ ] Complete the local privacy review: third-party requests, assets, imported content, storage exposure, sensitive data and error handling.
-- [ ] Decide and implement the GREGOIR user-visible rebrand in the application while preserving internal compatibility identifiers.
-- [ ] Verify all existing Keep, Ask, rooms, tags, task, pin, keepsake, resurfacing and recovery behaviour after the storage transition.
+- [ ] Confirm the canonical domain repository contract and production-provider selection criteria against the current implementation and workload evidence.
+- [x] Complete the initial domain model, repository contract, domain service, dataset initialisation and IndexedDB provider foundations.
+- [x] Verify domain repository atomicity, revisions, indexed queries, pagination, cross-context write conflicts and lifecycle behaviour through unit and real-browser tests.
+- [x] Connect the existing archive UI to its Promise-based service boundary; this is a transitional UI boundary only, not production IndexedDB integration.
+- [ ] Define and implement the application startup, asynchronous initialisation and hydration lifecycle around the new vault runtime.
+- [ ] Define application loading, initialisation failure, retry and read-only states.
+- [ ] Connect one real application feature to the canonical domain services as a complete vertical slice, including create, read, update and delete.
+- [ ] Verify that the vertical slice persists through the selected provider and survives application restart.
+- [ ] Define interruption, transaction failure, conflict and recovery behaviour at the live application boundary.
+- [ ] Rebuild backup, export and restore against the canonical domain model; prove that exports cannot silently omit supported records.
+- [ ] Test startup, normal editing, import, backup, restore, failure, concurrency and recovery through the live application.
+- [ ] Move required application features to the canonical domain services without dual writes or competing sources of truth.
+- [ ] Confirm that no active production caller depends on the legacy store before retiring its code.
+- [ ] Establish a portable domain/core boundary that is exercised by the running application.
+- [ ] Complete the local privacy baseline review: third-party requests, assets, imported content, storage exposure, sensitive data and error handling.
+- [ ] Complete the GREGOIR user-visible rebrand without blind renaming of internal identifiers.
+- [ ] Verify retained Keep, Ask, rooms, tags, task, pin, keepsake and resurfacing behaviour where those capabilities remain part of the product.
 
-**Stage 1 exit:** Safe live archive integration, a verified migration and backup/restore strategy, clear core boundaries, preserved existing functionality and green failure/recovery tests.
+**Legacy-data decision:** Existing schema-v3 data may be discarded. A migration from `gregoir.v1` is not required and must not be introduced as a prerequisite. Do not add dual writes or compatibility layers to preserve data the user has authorised us to discard.
+
+**Stage 1 exit:** The live application starts through the new asynchronous runtime, uses one canonical repository authority for required production records, has a working end-to-end feature slice, has verified failure and recovery behaviour, and no longer relies on the legacy synchronous persistence path for active production functionality.
 
 ---
 
@@ -222,8 +224,8 @@ All items below are verified complete against the project history and the corres
 ## Portable archive and export
 
 - [ ] Reconcile the portable archive specification with the production data model.
-- [ ] Resolve the dataset-ID compatibility distinction between the portable format and proposed schema-v4 UUID requirements.
-- [ ] Resolve and independently verify the known conformance-document digest discrepancy.
+- [ ] Review portable archive dataset identity against the current canonical domain model; do not adopt historical schema-v4 UUID requirements without a demonstrated product or interoperability need.
+- [x] Correct the previously identified vector 001 digest discrepancy and verify that the independent validation workflow checks the `CONFORMANCE.md` digest against the expected-vector file. This confirms only the checks performed by that workflow.
 - [ ] Verify all canonical JSON vectors.
 - [ ] Verify digest inputs and outputs against independent implementations.
 - [ ] Verify BagIt manifests and payload agreement.

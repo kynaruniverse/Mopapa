@@ -1,6 +1,7 @@
 # GREGOIR Roadmap
 
-Version: 2.1
+Version: 2.2
+Updated: 21 December 2026
 Status: Governing execution roadmap
 Governing product definition: "PRODUCT.md"
 Purpose: Defines the transformation required to take the existing application to the completed GREGOIR Personal AI Control Plane.
@@ -516,7 +517,7 @@ Deliverable: A verified starting point for implementation.
 
 Priority: Critical foundation
 
-Status: In progress. Batches 1–31 verified. The live archive UI has migrated to the Promise-based archive service, but the underlying service still delegates to synchronous LocalStorage. The live application has not migrated to IndexedDB.
+Status: In progress. Stage 1 archive batches 1–31 are verified. The separate domain-repository hardening sequence has also completed its recent Batches 17–25, with latest commit `a73a83f617fa842f77a81e3c83a60c3235eda01a` verified by GitHub Actions run #887. These are distinct batch sequences. The new domain model, repository contract, service, dataset initialisation and IndexedDB provider are tested foundations, but the live application still uses the synchronous LocalStorage-backed store. The new vault runtime is not connected to live application startup or feature interfaces. No schema-v3 data migration is required; the user has authorised discarding that data.
 
 ### 6.1 Complete the storage and store transition
 
@@ -597,7 +598,7 @@ Do not perform a blind replacement of localStorage.
 
 The selected approach must have verified failure handling, recovery, conformance and repeatable tests.
 
-A migration from the legacy schema-v3 dataset is not required. The user has authorised discarding that data. Do not introduce dual writes or compatibility layers merely to preserve the old implementation.
+The existing schema-v3 dataset may be discarded. Do not implement a migration, dual writes or compatibility layers merely to preserve the old implementation. The live application still needs to transition to the canonical domain services and selected provider; this is a replacement of the active persistence architecture, not a migration of legacy records.
 
 ### 6.4 Portable core boundary
 
