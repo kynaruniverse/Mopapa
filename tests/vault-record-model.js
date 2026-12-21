@@ -280,6 +280,51 @@ module.exports = function registerVaultRecordModelTests(test, boot) {
       true
     );
   });
+
+  test('record model rejects chronologically inconsistent record timestamps', function () {
+    const w = boot({});
+    const validate = w.Gregoir.vaultRecordModel.validateRecord;
+
+    assertVaultRecordModel.strictEqual(
+      validate('sources', sourceRecord('updated-before-created', {
+        createdAt: '2026-12-18T12:00:00.000Z',
+        updatedAt: '2026-12-18T11:59:59.999Z'
+      })).reason,
+      'invalid-record-envelope'
+    );
+
+    assertVaultRecordModel.strictEqual(
+      validate('sources', sourceRecord('equal-envelope-times', {
+        createdAt: '2026-12-18T12:00:00.000Z',
+        updatedAt: '2026-12-18T12:00:00.000Z'
+      })).ok,
+      true
+    );
+
+    assertVaultRecordModel.strictEqual(
+      validate('knowledge', knowledgeRecord('reversed-validity', {
+        validFrom: '2026-12-19T00:00:00.000Z',
+        validTo: '2026-12-18T00:00:00.000Z'
+      })).reason,
+      'invalid-record-content'
+    );
+
+    assertVaultRecordModel.strictEqual(
+      validate('knowledge', knowledgeRecord('equal-validity', {
+        validFrom: '2026-12-18T10:00:00.000Z',
+        validTo: '2026-12-18T10:00:00.000Z'
+      })).ok,
+      true
+    );
+
+    assertVaultRecordModel.strictEqual(
+      validate('knowledge', knowledgeRecord('offset-validity', {
+        validFrom: '2026-12-18T10:00:00+02:00',
+        validTo: '2026-12-18T09:00:00Z'
+      })).ok,
+      true
+    );
+  });
   
   test('record model accepts structured original source content', function () {
     const w = boot({});

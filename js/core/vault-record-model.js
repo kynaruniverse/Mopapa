@@ -234,6 +234,7 @@ Gregoir.vaultRecordModel = (function () {
     return true;
   }
 
+
   function validEnvelope(record) {
     return (
       isObject(record) &&
@@ -243,6 +244,7 @@ Gregoir.vaultRecordModel = (function () {
       record.schemaVersion === MODEL_VERSION &&
       validTimestamp(record.createdAt) &&
       validTimestamp(record.updatedAt) &&
+      Date.parse(record.updatedAt) >= Date.parse(record.createdAt) &&
       validProvenance(record.provenance)
     );
   }
@@ -260,6 +262,7 @@ Gregoir.vaultRecordModel = (function () {
     );
   }
 
+
   function validKnowledgeRecord(record) {
     if (
       typeof record.statement !== 'string' ||
@@ -269,7 +272,7 @@ Gregoir.vaultRecordModel = (function () {
     ) {
       return false;
     }
-  
+
     if (
       Object.prototype.hasOwnProperty.call(record, 'supersedesId') &&
       record.supersedesId !== null &&
@@ -280,7 +283,7 @@ Gregoir.vaultRecordModel = (function () {
     ) {
       return false;
     }
-  
+
     if (
       Object.prototype.hasOwnProperty.call(record, 'validFrom') &&
       record.validFrom !== null &&
@@ -288,7 +291,7 @@ Gregoir.vaultRecordModel = (function () {
     ) {
       return false;
     }
-  
+
     if (
       Object.prototype.hasOwnProperty.call(record, 'validTo') &&
       record.validTo !== null &&
@@ -296,7 +299,17 @@ Gregoir.vaultRecordModel = (function () {
     ) {
       return false;
     }
-  
+
+    if (
+      record.validFrom !== undefined &&
+      record.validFrom !== null &&
+      record.validTo !== undefined &&
+      record.validTo !== null &&
+      Date.parse(record.validTo) < Date.parse(record.validFrom)
+    ) {
+      return false;
+    }
+
     return true;
   }
 
