@@ -774,6 +774,12 @@
               dataset: result.dataset
             };
 
+            if (M.vaultSourcesUI) {
+              M.vaultSourcesUI.init(
+                M.vaultRuntimeInstance.service
+              );
+            }
+
             return;
           }
 

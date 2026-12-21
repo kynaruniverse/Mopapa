@@ -158,6 +158,30 @@
 
     <div id="rooms" class="den-rooms"></div>
 
+  <section id="vault-sources-panel" class="vault-sources-panel" aria-labelledby="vault-sources-title" hidden>
+    <div class="vault-sources-heading">
+      <h2 id="vault-sources-title">Vault Sources</h2>
+      <p>Notes saved directly to your GREGOIR domain vault.</p>
+    </div>
+
+    <p id="vault-sources-status" class="vault-sources-status" role="status" aria-live="polite"></p>
+
+  <form id="vault-source-form" class="vault-source-form">
+    <label for="vault-source-title">Title</label>
+    <input id="vault-source-title" type="text" maxlength="160" required placeholder="Give this note a title">
+
+    <label for="vault-source-content">Note</label>
+    <textarea id="vault-source-content" rows="5" maxlength="10000" required placeholder="Write the information you want to keep in your vault"></textarea>
+
+    <div class="vault-source-form-actions">
+      <button id="vault-source-save" type="submit" class="memory-button primary">Save note</button>
+      <button id="vault-source-cancel" type="button" class="memory-button" hidden>Cancel editing</button>
+    </div>
+  </form>
+
+  <ul id="vault-source-list" class="vault-source-list" aria-label="Saved vault sources"></ul>
+  <button id="vault-sources-more" type="button" class="memory-button" hidden>Load more notes</button>
+</section>
 
     <div id="tools" class="den-tools">
       <button type="button" id="btn-export" class="link">Back up data</button>
@@ -380,6 +404,7 @@
 <script src="js/memory/resurface.js"></script>
 <script src="js/pet/body.js"></script>
 <script src="js/ui/ask-sources.js"></script>
+<script src="js/ui/vault-sources.js"></script>
 <script src="js/ui/talk.js"></script>
 <script src="js/ui/room-entries.js"></script>
 <script src="js/ui/room.js"></script>

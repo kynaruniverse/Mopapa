@@ -450,3 +450,97 @@ button:disabled{cursor:not-allowed;opacity:.55}
   color:var(--dim);
   font-size:.9rem
 }
+
+
+/* GREGOIR domain vault: first user-facing source feature */
+.vault-sources-panel{
+  margin-top:32px;
+  padding-top:20px;
+  border-top:1px solid var(--line)
+}
+.vault-sources-heading p{
+  margin:5px 0 0;
+  color:var(--dim);
+  font-size:.9rem
+}
+.vault-sources-status{
+  min-height:1.4em;
+  margin:10px 0;
+  color:var(--dim);
+  font-size:.9rem
+}
+.vault-source-form{
+  display:grid;
+  gap:8px;
+  margin:16px 0 20px
+}
+.vault-source-form label{
+  color:var(--dim);
+  font-size:.9rem
+}
+.vault-source-form input,
+.vault-source-form textarea{
+  width:100%;
+  min-width:0;
+  padding:11px 12px;
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--r)
+}
+.vault-source-form input{
+  min-height:44px
+}
+.vault-source-form textarea{
+  min-height:120px;
+  resize:vertical
+}
+.vault-source-form-actions,
+.vault-source-actions{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-top:8px
+}
+.vault-source-list{
+  list-style:none;
+  margin:0;
+  padding:0
+}
+.vault-source-item{
+  padding:16px 0;
+  border-top:1px solid var(--line)
+}
+.vault-source-item h3{
+  margin:0;
+  font-size:1rem;
+  font-weight:600
+}
+.vault-source-content{
+  margin:8px 0;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere
+}
+.vault-source-meta{
+  margin:0;
+  color:var(--dim);
+  font-size:.85rem
+}
+.vault-source-actions button{
+  min-height:40px;
+  padding:6px 12px;
+  border:1px solid var(--line);
+  border-radius:var(--r);
+  background:var(--raised);
+  color:var(--text)
+}
+.vault-source-actions .vault-source-delete{
+  color:var(--bad)
+}
+.vault-sources-empty{
+  padding:16px 0;
+  color:var(--dim);
+  border-top:1px solid var(--line)
+}
+#vault-sources-more{
+  margin-top:12px
+}

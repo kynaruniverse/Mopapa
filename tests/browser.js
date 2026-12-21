@@ -8166,7 +8166,244 @@ async function run() {
       3
     );
   });
-  
+
+  await check('Vault Sources creates, lists, edits, detects conflicts, deletes and persists user notes', async function (page) {
+    await page.waitForFunction(function () {
+      var status = document.getElementById(
+        'vault-sources-status'
+      );
+
+      return (
+        status &&
+        status.textContent.indexOf('Vault Sources is ready') !== -1
+      );
+    }, null, {
+      timeout: 15000
+    });
+
+    await page.locator('#vault-source-title').fill(
+      'Batch 28 test note'
+    );
+
+    await page.locator('#vault-source-content').fill(
+      'Original note content'
+    );
+
+    await page.locator('#vault-source-save').click();
+
+    await page.waitForFunction(function () {
+      var list = document.getElementById('vault-source-list');
+
+      return (
+        list &&
+        list.textContent.indexOf('Batch 28 test note') !== -1 &&
+        list.textContent.indexOf('Original note content') !== -1
+      );
+    });
+
+    var sourceId = await page.locator(
+      '#vault-source-list li.vault-source-item'
+    ).first().getAttribute('data-source-id');
+
+    assert.ok(sourceId);
+
+    await page.reload({ waitUntil: 'load' });
+
+    await page.waitForFunction(function () {
+      var status = document.getElementById(
+        'vault-sources-status'
+      );
+
+      return (
+        status &&
+        status.textContent.indexOf('Vault Sources is ready') !== -1
+      );
+    }, null, {
+      timeout: 15000
+    });
+
+    var persistedAfterReload = await page.locator(
+      '#vault-source-list'
+    ).textContent();
+
+    assert.ok(
+      persistedAfterReload.indexOf('Batch 28 test note') !== -1
+    );
+
+    assert.ok(
+      persistedAfterReload.indexOf('Original note content') !== -1
+    );
+
+    await page.locator(
+      '#vault-source-list li.vault-source-item'
+    ).first().locator('.vault-source-edit').click();
+
+    await page.waitForFunction(function () {
+      return document.getElementById(
+        'vault-source-cancel'
+      ).hidden === false;
+    });
+
+    var conflictRuntime = null;
+
+    try {
+      conflictRuntime = window.Gregoir.vaultRuntime.create(
+        window
+      );
+
+      var conflictInitialisation =
+        await conflictRuntime.initialise();
+
+      if (
+        !conflictInitialisation ||
+        conflictInitialisation.ok !== true
+      ) {
+        throw new Error(
+          'A second domain connection could not initialise'
+        );
+      }
+
+      var current = await conflictRuntime.service.get(
+        'sources',
+        sourceId
+      );
+
+      if (!current.record || !current.revision) {
+        throw new Error(
+          'The second connection could not read the source record'
+        );
+      }
+
+      var competingRecord = Object.assign(
+        {},
+        current.record,
+        {
+          content: 'Changed by a second connection',
+          updatedAt: new Date(
+            Math.max(
+              Date.now(),
+              Date.parse(current.record.updatedAt) + 1
+            )
+          ).toISOString()
+        }
+      );
+
+      var competingUpdate =
+        await conflictRuntime.service.commitBatch({
+          operations: [{
+            type: 'update',
+            collection: 'sources',
+            id: sourceId,
+            expectedRevision: current.revision,
+            record: competingRecord
+          }]
+        });
+
+      if (!competingUpdate || competingUpdate.ok !== true) {
+        throw new Error(
+          'The competing update could not be committed'
+        );
+      }
+    } finally {
+      if (conflictRuntime) {
+        await conflictRuntime.close();
+      }
+    }
+
+    await page.locator('#vault-source-content').fill(
+      'Stale edit that must not overwrite the competing update'
+    );
+
+    await page.locator('#vault-source-save').click();
+
+    await page.waitForFunction(function () {
+      var status = document.getElementById(
+        'vault-sources-status'
+      );
+
+      return (
+        status &&
+        status.textContent.indexOf('Conflict:') !== -1
+      );
+    });
+
+    var afterConflict = await page.locator(
+      '#vault-source-list'
+    ).textContent();
+
+    assert.ok(
+      afterConflict.indexOf('Changed by a second connection') !== -1
+    );
+
+    await page.locator(
+      '#vault-source-list li.vault-source-item'
+    ).first().locator('.vault-source-edit').click();
+
+    await page.waitForFunction(function () {
+      return document.getElementById(
+        'vault-source-cancel'
+      ).hidden === false;
+    });
+
+    await page.locator('#vault-source-content').fill(
+      'Final edited note content'
+    );
+
+    await page.locator('#vault-source-save').click();
+
+    await page.waitForFunction(function () {
+      var list = document.getElementById('vault-source-list');
+
+      return (
+        list &&
+        list.textContent.indexOf('Final edited note content') !== -1
+      );
+    });
+
+    await page.reload({ waitUntil: 'load' });
+
+    await page.waitForFunction(function () {
+      var status = document.getElementById(
+        'vault-sources-status'
+      );
+
+      return (
+        status &&
+        status.textContent.indexOf('Vault Sources is ready') !== -1
+      );
+    }, null, {
+      timeout: 15000
+    });
+
+    var finalPersisted = await page.locator(
+      '#vault-source-list'
+    ).textContent();
+
+    assert.ok(
+      finalPersisted.indexOf('Final edited note content') !== -1
+    );
+
+    await page.locator(
+      '#vault-source-list li.vault-source-item'
+    ).first().locator('.vault-source-delete').click();
+
+    await page.waitForFunction(function () {
+      return document.querySelectorAll(
+        '#vault-source-list li.vault-source-item'
+      ).length === 0;
+    });
+
+    var deletedRecord = await page.evaluate(async function (id) {
+      return window.Gregoir.vaultRuntimeInstance.service.get(
+        'sources',
+        id
+      );
+    }, sourceId);
+
+    assert.strictEqual(deletedRecord.record, null);
+    assert.strictEqual(deletedRecord.revision, null);
+  });
+
   await check('archive timestamp validation rejects impossible calendar and clock values', async function (page) {
     await page.locator('#startup-status').waitFor({
       state: 'hidden'
