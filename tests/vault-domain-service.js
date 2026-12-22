@@ -18,6 +18,7 @@ module.exports = function registerVaultDomainServiceTests(test, boot) {
         capturedAt: timestamp
       },
       sourceType: 'note',
+      title: 'Original source note',
       content: 'Original user-supplied content'
     }, extra || {});
   }
@@ -169,6 +170,46 @@ module.exports = function registerVaultDomainServiceTests(test, boot) {
     );
   });
 
+  test('domain service rejects malformed and oversized notes before repository writes', async function () {
+    const w = boot({});
+    const setup = createRepository();
+    const service = w.Gregoir.vaultDomainService.create(
+      setup.repository,
+      w.Gregoir.vaultRecordModel
+    );
+
+    const invalidNotes = [
+      { title: '' },
+      { title: '   ' },
+      { title: 'T'.repeat(161) },
+      { content: 'C'.repeat(10001) },
+      { content: { text: 'Invalid note content' } }
+    ];
+
+    for (let i = 0; i < invalidNotes.length; i++) {
+      await assertVaultDomainService.rejects(
+        service.commitBatch({
+          operations: [{
+            type: 'create',
+            collection: 'sources',
+            id: 'invalid-note-' + i,
+            expectedRevision: null,
+            record: sourceRecord(
+              'invalid-note-' + i,
+              invalidNotes[i]
+            )
+          }]
+        }),
+        /violates the GREGOIR domain model/i
+      );
+    }
+
+    assertVaultDomainService.strictEqual(
+      setup.calls.commitBatch,
+      0
+    );
+  });
+  
   test('domain service rejects invalid operation IDs before repository writes', async function () {
     const w = boot({});
     const setup = createRepository();

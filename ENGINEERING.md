@@ -247,15 +247,35 @@ The repository advertises the following capabilities:
 
 The capability flags are important. Cross-context coordination is supported for revision-checked writes to the same database: IndexedDB read/write transaction ordering ensures that competing writes re-evaluate their revision preconditions against committed records. Browser verification exercises this behaviour across separate tabs. This does not provide a global lock for unrelated operations or establish physical-disk durability. Durable commits and staged imports remain unsupported.
 
-The repository is loaded by "index.html", but it is not the live application's production persistence system.
+The repository is loaded by "index.html" and is now connected to the live application startup through "js/core/vault-runtime.js".
 
-"js/core/vault-runtime.js" provides the application-facing composition of the IndexedDB provider, canonical domain repository, domain service and dataset initialisation lifecycle. It is verified against the real IndexedDB provider in browser tests.
+After the existing application lifecycle starts, an owner-mode session initialises the domain runtime. Read-only sessions skip domain initialisation.
 
-The runtime is not yet connected to the live application startup or feature interfaces. Its existence does not mean that production records are being stored in the domain repository.
+The first user-facing feature connected to this runtime is Vault Sources, implemented in "js/ui/vault-sources.js". It creates, reads, updates, queries and deletes user-authored note records through the domain service and the canonical "sources" collection.
+
+This is a deliberately limited vertical integration. It does not replace the legacy LocalStorage-backed application store. Keep, Ask, rooms, tasks, existing memory entries, backup and restore continue to depend on the existing application persistence architecture.
+
+Vault Sources does not migrate legacy records, copy legacy data, or dual-write between persistence providers. Its records are stored separately in "gregoir-domain-vault".
+
+The domain repository is therefore live for the Vault Sources feature, but it is not yet the authoritative persistence system for the whole application.
+
+The repository's capability flags remain:
+
+- "atomicBatches: true".
+- "recordRevisions: true".
+- "indexedQueries: true".
+- "cursorPagination: true".
+- "durableCommits: false".
+- "crossContextCoordination: true".
+- "stagedImports: false".
+
+Cross-context coordination is supported for revision-checked writes to the same database. It does not provide a global lock for unrelated operations or establish physical-disk durability.
+
+The current Vault Sources implementation does not apply application-layer encryption to stored notes. Browser and device protections are not a substitute for a GREGOIR data-protection design. Do not treat the new vault as ready for substantial sensitive personal information until the threat model, encryption requirements, key management and recovery strategy have been designed and verified.
 
 "tests/vault-domain-repository-conformance.js" provides shared conformance coverage. Browser verification exercises the provider contract, atomicity, indexed queries, cursor pagination, concurrent database opens, revision conflicts across repository instances and competing writes across separate browser tabs.
 
-This domain repository is a separate technical foundation. Do not conflate it with "js/store/archive-repository.js", the Promise-based archive service, or the synchronous LocalStorage-backed production store.
+Do not conflate this domain repository with "js/store/archive-repository.js", the Promise-based archive service, or the legacy LocalStorage-backed application store.
 
 
 ### 4.5 Required application transition

@@ -27,6 +27,7 @@ module.exports = function registerVaultRecordModelTests(test, boot) {
   function sourceRecord(id, extra) {
     return envelope(id, 'source-record', Object.assign({
       sourceType: 'note',
+      title: 'Original source note',
       content: 'Original user-supplied content'
     }, extra || {}));
   }
@@ -175,6 +176,38 @@ module.exports = function registerVaultRecordModelTests(test, boot) {
     assertVaultRecordModel.strictEqual(result.kind, 'source-record');
   });
 
+  test('record model enforces user note title and content boundaries', function () {
+    const w = boot({});
+    const validate = w.Gregoir.vaultRecordModel.validateRecord;
+
+    const invalidNotes = [
+      { title: '' },
+      { title: '   ' },
+      { title: 'x'.repeat(161) },
+      { content: '   ' },
+      { content: 'x'.repeat(10001) },
+      { content: { text: 'Structured content is not a user note' } }
+    ];
+
+    invalidNotes.forEach(function (changes, index) {
+      assertVaultRecordModel.strictEqual(
+        validate(
+          'sources',
+          sourceRecord('invalid-note-' + index, changes)
+        ).reason,
+        'invalid-record-content'
+      );
+    });
+
+    assertVaultRecordModel.strictEqual(
+      validate('sources', sourceRecord('maximum-note', {
+        title: 'T'.repeat(160),
+        content: 'C'.repeat(10000)
+      })).ok,
+      true
+    );
+  });
+  
   test('record model rejects invalid source records and envelopes', function () {
     const w = boot({});
     const validate = w.Gregoir.vaultRecordModel.validateRecord;

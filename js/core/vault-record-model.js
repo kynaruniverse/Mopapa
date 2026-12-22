@@ -250,15 +250,27 @@ Gregoir.vaultRecordModel = (function () {
   }
 
   function validSourceRecord(record) {
+    if (!includes(SOURCE_TYPES, record.sourceType)) {
+      return false;
+    }
+
+    if (record.sourceType === 'note') {
+      return (
+        typeof record.title === 'string' &&
+        record.title.trim().length > 0 &&
+        record.title.length <= 160 &&
+        typeof record.content === 'string' &&
+        record.content.trim().length > 0 &&
+        record.content.length <= 10000
+      );
+    }
+
     return (
-      includes(SOURCE_TYPES, record.sourceType) &&
       (
-        (
-          typeof record.content === 'string' &&
-          record.content.trim().length > 0
-        ) ||
-        isObject(record.content)
-      )
+        typeof record.content === 'string' &&
+        record.content.trim().length > 0
+      ) ||
+      isObject(record.content)
     );
   }
 

@@ -227,7 +227,7 @@ The Firefox benchmark is synthetic CI evidence. Its 5,000-identity-entry / 4,500
 
 The live application continues to use synchronous browser localStorage through "js/store/storage-adapter.js", with the primary application record stored under "gregoir.v1".
 
-The application data model remains schema version 3. Existing startup, memory-entry, Ask-learning, backup, restore, recovery and archive UI callers still depend on synchronous store operations.
+The legacy application data model remains schema version 3. Existing memory-entry, Ask-learning, backup, restore, recovery and most application feature callers still depend on synchronous store operations. The separate asynchronous domain runtime is now initialised during owner-mode startup and is used by the new Vault Sources feature.
 
 The repository now also contains:
 
@@ -261,9 +261,19 @@ The live archive UI migration to this service is complete and verified. The inte
 
 The service contract does not make LocalStorage asynchronous. IndexedDB remains inactive as the live application persistence provider, and the existing application data has not been migrated out of "gregoir.v1".
 
-A separate IndexedDB domain repository also exists in "js/store/indexeddb-domain-repository.js". It is an isolated domain-storage foundation, not the live application persistence system. Its database, object stores, capability flags and conformance coverage are documented in "ENGINEERING.md".
+A separate IndexedDB domain repository exists in "js/store/indexeddb-domain-repository.js". Its application-facing runtime is now connected to owner-mode startup through "js/core/vault-runtime.js".
 
-The existing LocalStorage provider remains authoritative until a complete migration, backup and recovery strategy has been implemented and independently verified.
+The first live feature using this runtime is Vault Sources. It stores user-authored notes in the canonical "sources" collection through the domain service. The feature has browser verification for creation, listing, persistence across reload, editing, revision conflicts and deletion.
+
+This is a limited feature integration, not a completed application persistence migration. Existing Keep, Ask, rooms, tasks, backup, restore, recovery and archive features continue to depend on the legacy LocalStorage-backed application store.
+
+The domain vault and legacy application store are separate. No migration, copying or dual writes have been introduced.
+
+The domain repository is live for Vault Sources only. It must not yet be described as the authoritative persistence provider for the whole application.
+
+The current source-note feature does not apply application-layer encryption. A documented and tested threat model, data-protection design, encryption-key strategy and recovery process remain prerequisites before the vault is used for substantial sensitive personal information.
+
+The legacy LocalStorage provider remains authoritative for the existing application features until their replacement, backup and recovery strategy has been implemented and independently verified.
 
 ### 3.5 Portable archive and schema status
 
@@ -282,7 +292,7 @@ Do not migrate production data to schema v4 without a separately approved design
 The following capabilities are not established as complete:
 
 - Safe live integration of the IndexedDB archive repository.
-- Asynchronous application startup and persistence lifecycle.
+- Full asynchronous application persistence lifecycle across all production features.
 - Migration of existing archive records with verified rollback and recovery.
 - Backup and restore that include the separate IndexedDB archive.
 - Complete verification of the existing ChatGPT importer against the user's actual export.
@@ -303,6 +313,7 @@ The following capabilities are not established as complete:
 - Emergency suspension and anomaly detection.
 - Completed Android and desktop surfaces.
 - Completed GREGOIR user-visible application rebrand.
+- Production-ready vault data protection, including the threat model, encryption requirements, key management and recovery.
 
 ### 3.7 ChatGPT export status
 
