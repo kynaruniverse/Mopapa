@@ -18,6 +18,8 @@ const registerChatgptZipRealTests =
   require('./chatgpt-zip-real');
 const registerVaultRecordModelTests =
   require('./vault-record-model');
+const registerVaultConversationRecordsTests =
+  require('./vault-conversation-records');
 const registerVaultDomainServiceTests =
   require('./vault-domain-service');
 const registerVaultRuntimeTests =
@@ -89,6 +91,7 @@ function boot(storage, storageApi) {
     'core/vault-repository-contract',
     'core/vault-domain-repository-contract',
     'core/vault-record-model',
+    'core/vault-conversation-records',
     'core/vault-domain-service',
     'core/vault-dataset-bootstrap',
     'core/vault-initialization',
@@ -27810,6 +27813,7 @@ function printAskEvaluationSummary() {
 
 registerChatgptZipRealTests(test, boot);
 registerVaultRecordModelTests(test, boot);
+registerVaultConversationRecordsTests(test, boot);
 registerVaultDomainServiceTests(test, boot);
 registerVaultRuntimeTests(test, boot);
 registerVaultInitializationTests(test, boot);
