@@ -9453,6 +9453,7 @@ async function run() {
             capturedAt: timestamp
           },
           sourceType: 'note',
+          title: 'Private original source note',
           content: 'Private original source content'
         }, extra || {});
       }
@@ -16116,6 +16117,7 @@ async function run() {
             capturedAt: timestamp
           },
           sourceType: 'note',
+          title: 'Cross-context source note',
           content: content
         };
       }
