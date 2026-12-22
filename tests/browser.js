@@ -14209,6 +14209,7 @@ async function run() {
       function source(id) {
         return envelope(id, 'source-record', {
           sourceType: 'note',
+          title: 'Original source note',
           content: 'Original source content'
         });
       }
@@ -15422,6 +15423,7 @@ async function run() {
             capturedAt: timestamp
           },
           sourceType: 'note',
+          title: 'Original source note',
           content: content
         };
       }
@@ -15767,6 +15769,7 @@ async function run() {
       function sourceRecord(id, timestamp) {
         return envelope(id, 'source-record', timestamp, {
           sourceType: 'note',
+          title: 'Evidence source note',
           content: 'Evidence source content'
         });
       }
