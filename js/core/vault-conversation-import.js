@@ -21,6 +21,7 @@ Gregoir.vaultConversationImport = (function () {
     if (
       !isObject(service) ||
       typeof service.get !== 'function' ||
+      typeof service.query !== 'function' ||
       typeof service.commitBatch !== 'function'
     ) {
       throw new TypeError(
@@ -134,6 +135,86 @@ Gregoir.vaultConversationImport = (function () {
       };
     }
 
+    function readConversationMessages(conversationId) {
+      var records = [];
+      var cursor = null;
+    
+      function readPage() {
+        return service.query('messages', {
+          index: 'conversationId',
+          equals: conversationId,
+          limit: 100,
+          direction: 'next',
+          cursor: cursor
+        }).then(function (result) {
+          if (
+            !isObject(result) ||
+            !Array.isArray(result.records) ||
+            !(
+              result.nextCursor === null ||
+              typeof result.nextCursor === 'string'
+            )
+          ) {
+            throw new Error('invalid-existing-message-query');
+          }
+    
+          result.records.forEach(function (entry) {
+            records.push(entry);
+          });
+    
+          cursor = result.nextCursor;
+    
+          return cursor === null ? records : readPage();
+        });
+      }
+    
+      return readPage();
+    }
+
+    function messagesMatch(item, existingMessages) {
+      var expected = item.operations.slice(1);
+    
+      if (existingMessages.length !== expected.length) {
+        return false;
+      }
+    
+      var existingById = Object.create(null);
+    
+      for (var i = 0; i < existingMessages.length; i++) {
+        var entry = existingMessages[i];
+    
+        if (
+          !isObject(entry) ||
+          !isObject(entry.record) ||
+          typeof entry.record.id !== 'string' ||
+          existingById[entry.record.id]
+        ) {
+          return false;
+        }
+    
+        existingById[entry.record.id] = entry.record;
+      }
+    
+      for (var j = 0; j < expected.length; j++) {
+        var proposed = expected[j].record;
+        var current = existingById[proposed.id];
+    
+        if (
+          !current ||
+          current.kind !== 'message-record' ||
+          current.conversationId !== item.conversationId ||
+          current.sequence !== proposed.sequence ||
+          !current.provenance ||
+          current.provenance.origin !== 'import' ||
+          current.provenance.sourceId !== proposed.provenance.sourceId ||
+          !samePayload(current.payload, proposed.payload)
+        ) {
+          return false;
+        }
+      }
+    
+      return true;
+    }    
     function readExisting(plan) {
       var index = 0;
 
@@ -170,18 +251,30 @@ Gregoir.vaultConversationImport = (function () {
           var proposed = item.conversationRecord;
 
           if (
-            current.kind === 'conversation-record' &&
-            current.provenance &&
-            current.provenance.origin === 'import' &&
-            current.provenance.sourceId === item.sourceId &&
-            samePayload(current.payload, proposed.payload)
+            current.kind !== 'conversation-record' ||
+            !current.provenance ||
+            current.provenance.origin !== 'import' ||
+            current.provenance.sourceId !== item.sourceId ||
+            !samePayload(current.payload, proposed.payload)
           ) {
-            item.status = 'already-present';
-          } else {
             item.status = 'conflict';
+            item.reason = 'conversation-record-mismatch';
+          
+            return next();
           }
 
-          return next();
+          return readConversationMessages(item.conversationId).then(
+            function (messages) {
+              if (messagesMatch(item, messages)) {
+                item.status = 'already-present';
+              } else {
+                item.status = 'conflict';
+                item.reason = 'message-records-mismatch';
+              }
+          
+              return next();
+            }
+          );
         });
       }
 

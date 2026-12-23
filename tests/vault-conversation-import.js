@@ -72,7 +72,26 @@ module.exports = function registerVaultConversationImportTests(test, boot) {
           revision: stored ? stored.revision : null
         });
       },
-
+      query: function (collection, options) {
+        var results = [];
+      
+        records.forEach(function (stored, key) {
+          if (
+            key.indexOf(collection + ':') === 0 &&
+            stored.record[options.index] === options.equals
+          ) {
+            results.push({
+              record: stored.record,
+              revision: stored.revision
+            });
+          }
+        });
+      
+        return Promise.resolve({
+          records: results,
+          nextCursor: null
+        });
+      },      
       commitBatch: function (batch) {
         calls.commitBatch++;
 
@@ -393,4 +412,58 @@ module.exports = function registerVaultConversationImportTests(test, boot) {
       0
     );
   });
+  test('conversation import detects altered existing messages', async function () {
+    const w = boot({});
+    const setup = createSetup();
+    const input = parsed([
+      makeConversation('altered-message', 2)
+    ]);
+  
+    await setup.importer.import(input);
+  
+    const messageId =
+      'chatgpt:message:altered-message:message-0';
+  
+    const stored = setup.records.get('messages:' + messageId);
+  
+    stored.record.payload.text = 'Altered stored content';
+  
+    const result = await setup.importer.inspect(input);
+  
+    assertVaultConversationImport.strictEqual(result.ok, true);
+    assertVaultConversationImport.strictEqual(
+      result.stats.conflicts,
+      1
+    );
+    assertVaultConversationImport.strictEqual(
+      result.items[0].reason,
+      'message-records-mismatch'
+    );
+  });
+
+  test('conversation import detects missing existing messages', async function () {
+    const w = boot({});
+    const setup = createSetup();
+    const input = parsed([
+      makeConversation('missing-message', 2)
+    ]);
+  
+    await setup.importer.import(input);
+  
+    setup.records.delete(
+      'messages:chatgpt:message:missing-message:message-1'
+    );
+  
+    const result = await setup.importer.inspect(input);
+  
+    assertVaultConversationImport.strictEqual(result.ok, true);
+    assertVaultConversationImport.strictEqual(
+      result.stats.conflicts,
+      1
+    );
+    assertVaultConversationImport.strictEqual(
+      result.items[0].reason,
+      'message-records-mismatch'
+    );
+  });  
 };

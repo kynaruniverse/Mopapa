@@ -8480,6 +8480,145 @@ async function run() {
     });
   });
 
+  await check('conversation import verifies complete message integrity before recognising repeats', async function (page) {
+    var result = await page.evaluate(async function () {
+      var databaseName =
+        'gregoir-conversation-import-integrity-' +
+        Date.now() + '-' + Math.floor(Math.random() * 1000000);
+  
+      var runtime = window.Gregoir.vaultRuntime.create(
+        window,
+        { databaseName: databaseName }
+      );
+  
+      await runtime.initialise();
+  
+      var service = runtime.service;
+      var importer = window.Gregoir.vaultConversationImport.create(
+        service,
+        window.Gregoir.vaultRecordModel
+      );
+  
+      var timestamp = new Date().toISOString();
+  
+      function makeConversation(id) {
+        return {
+          conversation: {
+            id: id,
+            title: 'Integrity test ' + id,
+            status: 'active',
+            createdAt: timestamp,
+            updatedAt: timestamp,
+            receivedAt: timestamp,
+            origin: {
+              sourceId: 'integrity-source-' + id
+            }
+          },
+          messages: [
+            {
+              id: id + '-message-0',
+              conversationId: id,
+              sequence: 0,
+              receivedAt: timestamp,
+              text: 'Original message zero'
+            },
+            {
+              id: id + '-message-1',
+              conversationId: id,
+              sequence: 1,
+              receivedAt: timestamp,
+              text: 'Original message one'
+            }
+          ]
+        };
+      }
+  
+      var alteredInput = {
+        ok: true,
+        conversations: [
+          makeConversation('integrity-altered')
+        ]
+      };
+  
+      var missingInput = {
+        ok: true,
+        conversations: [
+          makeConversation('integrity-missing')
+        ]
+      };
+  
+      var first = await importer.import(alteredInput);
+      var second = await importer.import(missingInput);
+  
+      var alteredMessage = await service.get(
+        'messages',
+        'integrity-altered-message-0'
+      );
+  
+      var changedRecord = JSON.parse(
+        JSON.stringify(alteredMessage.record)
+      );
+  
+      changedRecord.payload.text = 'Modified stored message';
+  
+      var changed = await service.commitBatch({
+        operations: [{
+          type: 'update',
+          collection: 'messages',
+          id: changedRecord.id,
+          expectedRevision: alteredMessage.revision,
+          record: changedRecord
+        }]
+      });
+  
+      var missingMessage = await service.get(
+        'messages',
+        'integrity-missing-message-1'
+      );
+  
+      var deleted = await service.commitBatch({
+        operations: [{
+          type: 'delete',
+          collection: 'messages',
+          id: 'integrity-missing-message-1',
+          expectedRevision: missingMessage.revision
+        }]
+      });
+  
+      var alteredCheck = await importer.inspect(alteredInput);
+      var missingCheck = await importer.inspect(missingInput);
+  
+      await runtime.close();
+  
+      return {
+        first: first,
+        second: second,
+        changed: changed,
+        deleted: deleted,
+        alteredCheck: alteredCheck,
+        missingCheck: missingCheck
+      };
+    });
+  
+    assert.strictEqual(result.first.ok, true);
+    assert.strictEqual(result.second.ok, true);
+    assert.strictEqual(result.changed.ok, true);
+    assert.strictEqual(result.deleted.ok, true);
+  
+    assert.strictEqual(result.alteredCheck.ok, true);
+    assert.strictEqual(result.alteredCheck.stats.conflicts, 1);
+    assert.strictEqual(
+      result.alteredCheck.items[0].reason,
+      'message-records-mismatch'
+    );
+  
+    assert.strictEqual(result.missingCheck.ok, true);
+    assert.strictEqual(result.missingCheck.stats.conflicts, 1);
+    assert.strictEqual(
+      result.missingCheck.items[0].reason,
+      'message-records-mismatch'
+    );
+  });
   await check('Vault Sources creates, lists, edits, detects conflicts, deletes and persists user notes', async function (page) {
     await page.waitForFunction(function () {
       var status = document.getElementById(
