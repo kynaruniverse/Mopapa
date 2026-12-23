@@ -20,6 +20,8 @@ const registerVaultRecordModelTests =
   require('./vault-record-model');
 const registerVaultConversationRecordsTests =
   require('./vault-conversation-records');
+const registerVaultConversationImportTests =
+  require('./vault-conversation-import');  
 const registerVaultDomainServiceTests =
   require('./vault-domain-service');
 const registerVaultRuntimeTests =
@@ -92,6 +94,7 @@ function boot(storage, storageApi) {
     'core/vault-domain-repository-contract',
     'core/vault-record-model',
     'core/vault-conversation-records',
+    'core/vault-conversation-import',
     'core/vault-domain-service',
     'core/vault-dataset-bootstrap',
     'core/vault-initialization',
@@ -27817,6 +27820,7 @@ registerVaultConversationRecordsTests(test, boot);
 registerVaultDomainServiceTests(test, boot);
 registerVaultRuntimeTests(test, boot);
 registerVaultInitializationTests(test, boot);
+registerVaultConversationImportTests(test, boot);
 registerLegacyVaultSnapshotTests(test, boot, assert);
 (async function () {
   let failed = 0;
