@@ -8167,6 +8167,319 @@ async function run() {
     );
   });
 
+  await check('conversation import commits atomically, survives reopen and rejects duplicate, invalid, stale and failed batches', async function (page) {
+    var result = await page.evaluate(async function () {
+      var databaseName =
+        'gregoir-conversation-atomic-import-' +
+        Date.now() + '-' + Math.floor(Math.random() * 1000000);
+
+      var runtime = window.Gregoir.vaultRuntime.create(
+        window,
+        { databaseName: databaseName }
+      );
+
+      await runtime.initialise();
+
+      var service = runtime.service;
+      var model = window.Gregoir.vaultRecordModel;
+      var preparation = window.Gregoir.vaultConversationRecords;
+
+      function makePrepared(id, messageCount) {
+        var receivedAt = new Date().toISOString();
+        var messages = [];
+
+        for (var i = 0; i < messageCount; i++) {
+          messages.push({
+            id: id + '-message-' + i,
+            conversationId: id,
+            sequence: i,
+            receivedAt: receivedAt,
+            text: 'Imported message ' + i
+          });
+        }
+
+        return preparation.create({
+          conversation: {
+            id: id,
+            status: 'active',
+            createdAt: receivedAt,
+            updatedAt: receivedAt,
+            receivedAt: receivedAt,
+            title: 'Imported conversation ' + id,
+            origin: {
+              sourceId: 'chatgpt-export-' + id
+            }
+          },
+          messages: messages
+        }, model);
+      }
+
+      var prepared = makePrepared('atomic-import-success', 3);
+
+      if (!prepared.ok) {
+        throw new Error(
+          'Valid conversation preparation failed: ' +
+          prepared.reason
+        );
+      }
+
+      var committed = await service.commitBatch({
+        operations: prepared.operations
+      });
+
+      var storedConversation = await service.get(
+        'conversations',
+        'atomic-import-success'
+      );
+
+      var storedMessages = [];
+
+      for (var i = 0; i < 3; i++) {
+        storedMessages.push(
+          await service.get(
+            'messages',
+            'atomic-import-success-message-' + i
+          )
+        );
+      }
+
+      var duplicate = await service.commitBatch({
+        operations: prepared.operations
+      });
+
+      var duplicateAfter = await service.get(
+        'conversations',
+        'atomic-import-success'
+      );
+
+      var invalidPrepared = makePrepared(
+        'atomic-import-invalid',
+        1
+      );
+
+      invalidPrepared.operations[1].record.conversationId =
+        'missing-import-parent';
+
+      invalidPrepared.operations[1].record.payload.conversationId =
+        'missing-import-parent';
+
+      var invalidResult = await service.commitBatch({
+        operations: invalidPrepared.operations
+      });
+
+      var invalidConversationAfter = await service.get(
+        'conversations',
+        'atomic-import-invalid'
+      );
+
+      var invalidMessageAfter = await service.get(
+        'messages',
+        'atomic-import-invalid-message-0'
+      );
+
+      var current = await service.get(
+        'conversations',
+        'atomic-import-success'
+      );
+
+      var competingRecord = JSON.parse(
+        JSON.stringify(current.record)
+      );
+
+      competingRecord.updatedAt = new Date(
+        Date.now() + 2000
+      ).toISOString();
+
+      competingRecord.payload.title =
+        'Updated by competing writer';
+
+      var competingUpdate = await service.commitBatch({
+        operations: [{
+          type: 'update',
+          collection: 'conversations',
+          id: 'atomic-import-success',
+          expectedRevision: current.revision,
+          record: competingRecord
+        }]
+      });
+
+      var stalePrepared = makePrepared(
+        'atomic-import-stale-source',
+        1
+      );
+
+      var staleMessage = JSON.parse(
+        JSON.stringify(stalePrepared.operations[1].record)
+      );
+
+      staleMessage.id = 'atomic-import-stale-message';
+      staleMessage.payload.id = staleMessage.id;
+      staleMessage.conversationId = 'atomic-import-success';
+      staleMessage.payload.conversationId = 'atomic-import-success';
+      staleMessage.sequence = 3;
+      staleMessage.payload.sequence = 3;
+
+      var staleRecord = JSON.parse(
+        JSON.stringify(current.record)
+      );
+
+      staleRecord.updatedAt = new Date(
+        Date.now() + 3000
+      ).toISOString();
+
+      staleRecord.payload.title = 'Stale competing update';
+
+      var staleResult = await service.commitBatch({
+        operations: [
+          {
+            type: 'update',
+            collection: 'conversations',
+            id: 'atomic-import-success',
+            expectedRevision: current.revision,
+            record: staleRecord
+          },
+          {
+            type: 'create',
+            collection: 'messages',
+            id: staleMessage.id,
+            expectedRevision: null,
+            record: staleMessage
+          }
+        ]
+      });
+
+      var staleMessageAfter = await service.get(
+        'messages',
+        'atomic-import-stale-message'
+      );
+
+      var rollbackPrepared = makePrepared(
+        'atomic-import-rollback',
+        2
+      );
+
+      rollbackPrepared.operations[2].record.payload.forcedFailure =
+        BigInt(1);
+
+      var rollbackRejected = false;
+
+      try {
+        await service.commitBatch({
+          operations: rollbackPrepared.operations
+        });
+      } catch (error) {
+        rollbackRejected = true;
+      }
+
+      var rollbackConversationAfter = await service.get(
+        'conversations',
+        'atomic-import-rollback'
+      );
+
+      var rollbackMessageOneAfter = await service.get(
+        'messages',
+        'atomic-import-rollback-message-0'
+      );
+
+      var rollbackMessageTwoAfter = await service.get(
+        'messages',
+        'atomic-import-rollback-message-1'
+      );
+
+      await runtime.close();
+
+      var reopenedRuntime = window.Gregoir.vaultRuntime.create(
+        window,
+        { databaseName: databaseName }
+      );
+
+      await reopenedRuntime.initialise();
+
+      var reopenedConversation = await reopenedRuntime.service.get(
+        'conversations',
+        'atomic-import-success'
+      );
+
+      var reopenedMessages = [];
+
+      for (var j = 0; j < 3; j++) {
+        reopenedMessages.push(
+          await reopenedRuntime.service.get(
+            'messages',
+            'atomic-import-success-message-' + j
+          )
+        );
+      }
+
+      await reopenedRuntime.close();
+
+      return {
+        committed: committed,
+        storedConversation: storedConversation,
+        storedMessages: storedMessages,
+        duplicate: duplicate,
+        duplicateTitle: duplicateAfter.record.payload.title,
+        invalidResult: invalidResult,
+        invalidConversation: invalidConversationAfter,
+        invalidMessage: invalidMessageAfter,
+        competingUpdate: competingUpdate,
+        staleResult: staleResult,
+        staleMessage: staleMessageAfter,
+        rollbackRejected: rollbackRejected,
+        rollbackConversation: rollbackConversationAfter,
+        rollbackMessageOne: rollbackMessageOneAfter,
+        rollbackMessageTwo: rollbackMessageTwoAfter,
+        reopenedConversation: reopenedConversation,
+        reopenedMessages: reopenedMessages
+      };
+    });
+
+    assert.strictEqual(result.committed.ok, true);
+    assert.strictEqual(result.committed.results.length, 4);
+    assert.ok(result.storedConversation.record);
+    assert.ok(result.storedConversation.revision);
+
+    assert.strictEqual(result.storedMessages.length, 3);
+
+    result.storedMessages.forEach(function (item) {
+      assert.ok(item.record);
+      assert.ok(item.revision);
+    });
+
+    assert.strictEqual(result.duplicate.ok, false);
+
+    assert.strictEqual(
+      result.duplicateTitle,
+      'Imported conversation atomic-import-success'
+    );
+
+    assert.strictEqual(result.invalidResult.ok, false);
+    assert.strictEqual(result.invalidConversation.record, null);
+    assert.strictEqual(result.invalidMessage.record, null);
+
+    assert.strictEqual(result.competingUpdate.ok, true);
+    assert.strictEqual(result.staleResult.ok, false);
+    assert.strictEqual(result.staleMessage.record, null);
+
+    assert.strictEqual(result.rollbackRejected, true);
+    assert.strictEqual(result.rollbackConversation.record, null);
+    assert.strictEqual(result.rollbackMessageOne.record, null);
+    assert.strictEqual(result.rollbackMessageTwo.record, null);
+
+    assert.ok(result.reopenedConversation.record);
+    assert.strictEqual(
+      result.reopenedConversation.record.payload.title,
+      'Updated by competing writer'
+    );
+
+    assert.strictEqual(result.reopenedMessages.length, 3);
+
+    result.reopenedMessages.forEach(function (item) {
+      assert.ok(item.record);
+      assert.ok(item.revision);
+    });
+  });
+
   await check('Vault Sources creates, lists, edits, detects conflicts, deletes and persists user notes', async function (page) {
     await page.waitForFunction(function () {
       var status = document.getElementById(
