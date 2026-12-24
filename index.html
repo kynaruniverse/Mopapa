@@ -165,6 +165,25 @@
       <p class="vault-sources-security-notice" role="note">
         Security notice: GREGOIR does not yet apply its own encryption to these notes. Browser and device protections still apply, but access to this browser profile or device session may expose saved information. Avoid storing highly sensitive information here until the vault's data-protection safeguards are complete.
       </p>
+      <section id="vault-conversation-import-panel" class="vault-conversation-import" hidden aria-labelledby="vault-conversation-import-heading">
+        <h3 id="vault-conversation-import-heading">Import ChatGPT conversations</h3>
+        <p>Import conversations.json directly into the GREGOIR domain vault. The file is processed locally and is not uploaded. Existing records are checked for integrity before they are treated as duplicates.</p>
+      
+        <input id="vault-conversation-import-file" type="file" accept=".json,application/json" hidden>
+      
+        <div class="vault-conversation-import-actions">
+          <button id="vault-conversation-import-select" type="button" class="memory-button">Choose conversations.json</button>
+          <button id="vault-conversation-import-cancel" type="button" class="memory-button">Cancel</button>
+        </div>
+      
+        <p id="vault-conversation-import-status" role="status" aria-live="polite"></p>
+      
+        <div id="vault-conversation-import-preview" class="vault-conversation-import-preview" hidden>
+          <pre id="vault-conversation-import-summary"></pre>
+          <p id="vault-conversation-import-warning" role="alert" hidden></p>
+          <button id="vault-conversation-import-confirm" type="button" class="memory-button primary" hidden>Import verified conversations</button>
+        </div>
+      </section>
     </div>
 
     <p id="vault-sources-status" class="vault-sources-status" role="status" aria-live="polite"></p>
@@ -410,6 +429,7 @@
 <script src="js/pet/body.js"></script>
 <script src="js/ui/ask-sources.js"></script>
 <script src="js/ui/vault-sources.js"></script>
+<script src="js/ui/vault-conversation-import.js"></script>
 <script src="js/ui/talk.js"></script>
 <script src="js/ui/room-entries.js"></script>
 <script src="js/ui/room.js"></script>

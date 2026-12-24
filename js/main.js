@@ -780,6 +780,13 @@
               );
             }
 
+            if (M.vaultConversationImportUI) {
+              M.vaultConversationImportUI.init(
+                M.vaultRuntimeInstance.service,
+                M.vaultRecordModel
+              );
+            }
+
             return;
           }
 

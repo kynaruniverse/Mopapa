@@ -10,8 +10,28 @@ Gregoir.vaultConversationImport = (function () {
   }
 
   function samePayload(first, second) {
+    if (!isObject(first) || !isObject(second)) {
+      return false;
+    }
+
+    var firstComparable = {};
+    var secondComparable = {};
+
+    Object.keys(first).forEach(function (key) {
+      if (key !== 'receivedAt') {
+        firstComparable[key] = first[key];
+      }
+    });
+
+    Object.keys(second).forEach(function (key) {
+      if (key !== 'receivedAt') {
+        secondComparable[key] = second[key];
+      }
+    });
+
     try {
-      return JSON.stringify(first) === JSON.stringify(second);
+      return JSON.stringify(firstComparable) ===
+        JSON.stringify(secondComparable);
     } catch (error) {
       return false;
     }

@@ -254,6 +254,67 @@ module.exports = function registerVaultConversationImportTests(test, boot) {
     );
   });
 
+  test('conversation import recognises the same source with a new received timestamp', async function () {
+    const w = boot({});
+    const setup = createSetup(w);
+
+    const original = parsed([
+      makeConversation('repeat-new-received-at', 2)
+    ]);
+
+    const first = await setup.importer.import(original);
+
+    const laterConversation = makeConversation(
+      'repeat-new-received-at',
+      2
+    );
+
+    const laterTimestamp = '2026-12-24T18:00:00.000Z';
+
+    laterConversation.conversation.receivedAt =
+      laterTimestamp;
+
+    laterConversation.messages.forEach(function (message) {
+      message.receivedAt = laterTimestamp;
+    });
+
+    const repeated = parsed([laterConversation]);
+
+    const inspection = await setup.importer.inspect(repeated);
+    const second = await setup.importer.import(repeated);
+
+    assertVaultConversationImport.strictEqual(first.ok, true);
+    assertVaultConversationImport.strictEqual(
+      inspection.ok,
+      true
+    );
+    assertVaultConversationImport.strictEqual(
+      inspection.stats.alreadyPresent,
+      1
+    );
+    assertVaultConversationImport.strictEqual(
+      inspection.stats.conflicts,
+      0
+    );
+    assertVaultConversationImport.strictEqual(second.ok, true);
+    assertVaultConversationImport.strictEqual(
+      second.stats.alreadyPresent,
+      1
+    );
+    assertVaultConversationImport.strictEqual(
+      second.stats.imported,
+      0
+    );
+    assertVaultConversationImport.strictEqual(
+      setup.calls.commitBatch,
+      1
+    );
+    assertVaultConversationImport.strictEqual(
+      setup.records.size,
+      3
+    );
+  });
+  
   test('conversation import refuses changed content under an existing identity', async function () {
     const w = boot({});
     const setup = createSetup(w);

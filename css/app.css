@@ -553,3 +553,53 @@ button:disabled{cursor:not-allowed;opacity:.55}
   color:var(--dim);
   font-size:.85rem
 }
+
+
+/* GREGOIR domain vault: ChatGPT conversation import */
+
+.vault-conversation-import {
+  margin:24px 0;
+  padding:18px 0;
+  border-top:1px solid var(--line);
+}
+
+.vault-conversation-import h3 {
+  margin:0 0 8px;
+  font-size:1.1rem;
+}
+
+.vault-conversation-import p {
+  color:var(--dim);
+  line-height:1.5;
+}
+
+.vault-conversation-import-actions {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+}
+
+#vault-conversation-import-status {
+  min-height:1.4em;
+  font-size:.9rem;
+}
+
+.vault-conversation-import-preview {
+  margin-top:14px;
+  padding:14px;
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--r);
+}
+
+.vault-conversation-import-preview pre {
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  font:inherit;
+  line-height:1.6;
+}
+
+#vault-conversation-import-warning {
+  color:var(--bad);
+  font-size:.9rem;
+}
