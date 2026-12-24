@@ -52,7 +52,8 @@ See "ROADMAP.md" for verified progress and implementation sequencing.
 
 Significant implementation verification milestones are recorded in "GREGOIR-COMPLETION-CHECKLIST.md". For the current repository commit and its latest verification results, consult GitHub Actions. The engineering and roadmap documents distinguish implementation milestones from ongoing repository verification.
 
-The repository contains separate IndexedDB archive and domain-repository foundations, both tested in isolation. The live archive UI uses a Promise-based service boundary, but that service still delegates to synchronous localStorage. The live application has not migrated its archive data or production persistence to IndexedDB.
+The repository contains separate IndexedDB archive and domain-repository foundations, both tested independently. The domain runtime is connected to application startup and currently supports Vault Sources, including user-authored notes and a tested ChatGPT JSON conversation import workflow. The import is performed locally in the browser, with preview and explicit confirmation before conversation and message records are committed. The live legacy archive UI uses a Promise-based service boundary, but that service still delegates to synchronous localStorage. The live application has not migrated its archive data or general production persistence to IndexedDB.
+
 
 ## Product boundaries
 

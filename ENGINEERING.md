@@ -1,6 +1,6 @@
 # GREGOIR Engineering
 
-Version: 2.1
+Version: 2.2
 Status: Authoritative engineering reference
 Purpose: Records the current architecture, technical decisions, constraints, security requirements and implementation boundaries.
 
@@ -255,9 +255,10 @@ The first user-facing feature connected to this runtime is Vault Sources, implem
 
 This is a deliberately limited vertical integration. It does not replace the legacy LocalStorage-backed application store. Keep, Ask, rooms, tasks, existing memory entries, backup and restore continue to depend on the existing application persistence architecture.
 
-Vault Sources does not migrate legacy records, copy legacy data, or dual-write between persistence providers. Its records are stored separately in "gregoir-domain-vault".
+  Vault Sources does not migrate legacy records, copy legacy data, or dual-write between persistence providers. Its records are stored separately in "gregoir-domain-vault".
 
 The domain repository is therefore live for the Vault Sources feature, but it is not yet the authoritative persistence system for the whole application.
+
 
 The repository's capability flags remain:
 
@@ -277,6 +278,35 @@ The current Vault Sources implementation does not apply application-layer encryp
 
 Do not conflate this domain repository with "js/store/archive-repository.js", the Promise-based archive service, or the legacy LocalStorage-backed application store.
 
+
+#### 4.4.5 ChatGPT conversation ingestion
+
+The domain runtime now also supports ChatGPT conversation ingestion through:
+
+- `js/core/vault-conversation-records.js`: prepares canonical conversation and message records, preserving source payload and provenance.
+- `js/core/vault-conversation-import.js`: coordinates preflight inspection, duplicate recognition, conflict detection and persistence.
+- `js/ui/vault-conversation-import.js`: provides the user-facing JSON file selection, preview, confirmation and import workflow.
+
+The import interface is integrated into Vault Sources. It uses the existing ChatGPT JSON parser and accepts a locally selected `conversations.json` file. File reading and parsing occur in the browser. The file is not uploaded to a remote import service.
+
+The workflow is deliberately confirmation-based:
+
+1. The user selects a JSON export.
+2. The existing parser produces conversation and message structures.
+3. The coordinator validates the complete parsed input and inspects existing records without writing.
+4. The interface displays the inspection summary.
+5. The user explicitly confirms the import.
+6. The coordinator rechecks existing records and persists new conversations through the domain service.
+
+Each conversation and its associated messages are committed in one atomic batch. Conversations are processed sequentially, rather than placing an entire potentially large export into one transaction. If processing stops part-way through, the same import can be retried: previously committed conversations are recognised and verified, while remaining conversations can be imported.
+
+An existing conversation is considered already present only when its import provenance and payload match and all associated messages pass integrity checks. The volatile top-level `receivedAt` field is excluded from payload equality because the parser assigns a new receipt timestamp when the same export is read again. Changed payloads, conflicting provenance, missing messages or altered message data are treated as conflicts rather than silently overwritten.
+
+The browser suite verifies actual file selection, preview, absence of writes before confirmation, persistence, reload and repeated-import recognition.
+
+This establishes a working ChatGPT JSON ingestion path into the domain vault. It does not establish full fidelity against the user's actual export, preservation of every attachment or unsupported content type, complete portable archive import/export, or migration of the legacy archive and application store. Those remain separate requirements.
+
+The import interface does not replace the existing legacy archive import, backup or restore workflows. Those remain available until their replacements are implemented and verified.
 
 ### 4.5 Required application transition
 

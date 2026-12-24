@@ -1,11 +1,11 @@
 # GREGOIR Completion Checklist
 
-**Version:** 1.1  
+**Version:** 1.2
 **Created:** 7 December 2026  
-**Updated:** 21 December 2026  
+**Updated:** 24 December 2026  
 **Governing product definition:** `PRODUCT.md` v2.0  
-**Governing roadmap:** `ROADMAP.md` v2.2  
-**Engineering authority:** `ENGINEERING.md` v2.1  
+**Governing roadmap:** `ROADMAP.md` v2.3 
+**Engineering authority:** `ENGINEERING.md` v2.2  
 **Purpose:** The evidence-based execution tracker for delivering the GREGOIR Personal AI Control Plane.
 
 ---
@@ -40,6 +40,8 @@ The current commit, workflow status and test results must be checked directly in
 | Semantic source-support checks | 64/64 returned sources passed at the recorded evaluation checkpoint. |
 | Domain-repository hardening sequence (recent Batches 17–25; separate from Stage 1 Batches 1–31) | Latest commit `a73a83f617fa842f77a81e3c83a60c3235eda01a`; GitHub Actions run #887 passed, including syntax, unit, Chromium and Firefox browser tests and the Firefox disposable-storage benchmark. |
 | ChatGPT export inspection | Previous project discussions record that ZIP-content work was completed. The repository tracker does not contain sufficient evidence to close the inspection item. Reconcile the existing work and its evidence before doing any repeat analysis. |
+| ChatGPT conversation import UI integration (Batch 32A) | Commit `f8b35d95516481e9aeb71fbedec272d3ced8de87`; GitHub Actions run #901 passed, including syntax checks, 893/893 unit tests, 16/16 structured scenarios and 130/130 browser tests. Vercel status successful. Browser regression verifies local file selection, inspection preview, no writes before confirmation, conversation/message persistence, reload and repeated-export recognition. |
+
 
 These records establish the outcomes of the named checkpoints only. They do not claim that the recorded commit or workflow is the latest repository state.
 
@@ -199,19 +201,19 @@ All items below are verified complete against the project history and the corres
 - [ ] Identify which attachment bytes can be retained and which references cannot be resolved.
 - [ ] Preserve original payloads where required for fidelity.
 - [ ] Report unsupported content rather than silently dropping it.
-- [ ] Verify duplicate detection and repeatable import.
-- [ ] Verify malformed, incomplete and adversarial input handling.
+- [x] Verify duplicate detection and repeatable import.
+- [x] Verify malformed, incomplete and adversarial input handling.
 
 ## Import preview and validation
 
-- [ ] Show records to be added, already present, duplicated or conflicting.
+- [x] Show records to be added, already present, duplicated or conflicting.
 - [ ] Show malformed and unsupported records.
 - [ ] Show missing or invalid relationships.
 - [ ] Identify potentially destructive operations.
-- [ ] Require explicit confirmation before committing.
-- [ ] Never delete records merely because they are absent from an incoming archive.
-- [ ] Make import atomic or provide a verified rollback mechanism.
-- [ ] Verify interrupted imports and retries.
+- [x] Require explicit confirmation before committing.
+- [x] Never delete records merely because they are absent from an incoming archive.
+- [x] Make import atomic or provide a verified rollback mechanism.
+- [x] Verify interrupted imports and retries.
 
 ## Additional import formats
 

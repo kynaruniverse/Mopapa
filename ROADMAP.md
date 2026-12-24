@@ -1,7 +1,7 @@
 # GREGOIR Roadmap
 
-Version: 2.2
-Updated: 21 December 2026
+Version: 2.3
+Updated: 24 December 2026
 Status: Governing execution roadmap
 Governing product definition: "PRODUCT.md"
 Purpose: Defines the transformation required to take the existing application to the completed GREGOIR Personal AI Control Plane.
@@ -209,6 +209,10 @@ Batch| Work| Status
 28| Promise-based archive service boundary| Verified
 29–30| Live archive UI migration to the Promise-based service and asynchronous browser verification| Verified
 
+31 | Conversation import orchestration, integrity verification and repeat-import timestamp correction | Verified
+32A | ChatGPT conversation import UI integration, real browser file-selection regression and persistence verification | Verified
+
+
 Recent repository-wide audit remediation has been completed and independently verified. The work includes:
 
 - Correcting the portable backup repeat-export failure.
@@ -271,6 +275,15 @@ The domain vault and legacy application store are separate. No migration, copyin
 
 The domain repository is live for Vault Sources only. It must not yet be described as the authoritative persistence provider for the whole application.
 
+
+The domain vault now also has a user-facing ChatGPT conversation import workflow. The interface is integrated into Vault Sources and uses the existing ChatGPT JSON parser, the canonical conversation/message record preparation layer and the conversation import coordinator.
+
+The user selects a local JSON export, receives an inspection preview and explicitly confirms before persistence. The coordinator validates the input, detects conflicts and verified duplicates, and commits each conversation with its messages in one atomic batch. Repeated imports recognise matching conversations and verify their associated messages rather than duplicating them.
+
+The integration is covered by a real browser test that selects a file, inspects the preview, confirms that no records exist before approval, imports the records, reloads the application and verifies that a repeated export is recognised as already present.
+
+This is a working ingestion feature, not completion of the entire portable vault. The user's actual ChatGPT export has not yet been structurally inspected, and attachment fidelity, unsupported content reporting, portable application export/restore and migration of the legacy archive remain outstanding.
+
 The current source-note feature does not apply application-layer encryption. A documented and tested threat model, data-protection design, encryption-key strategy and recovery process remain prerequisites before the vault is used for substantial sensitive personal information.
 
 The legacy LocalStorage provider remains authoritative for the existing application features until their replacement, backup and recovery strategy has been implemented and independently verified.
@@ -295,7 +308,7 @@ The following capabilities are not established as complete:
 - Full asynchronous application persistence lifecycle across all production features.
 - Migration of existing archive records with verified rollback and recovery.
 - Backup and restore that include the separate IndexedDB archive.
-- Complete verification of the existing ChatGPT importer against the user's actual export.
+- Verification of the integrated ChatGPT importer against the user's actual export, including attachment and non-text content fidelity.
 - Additional AI conversation import formats.
 - Complete portable application import/export and restore.
 - Candidate memory extraction and review.
