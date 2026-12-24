@@ -414,7 +414,7 @@ module.exports = function registerVaultConversationImportTests(test, boot) {
   });
   test('conversation import detects altered existing messages', async function () {
     const w = boot({});
-    const setup = createSetup();
+    const setup = createSetup(w);
     const input = parsed([
       makeConversation('altered-message', 2)
     ]);
@@ -443,7 +443,7 @@ module.exports = function registerVaultConversationImportTests(test, boot) {
 
   test('conversation import detects missing existing messages', async function () {
     const w = boot({});
-    const setup = createSetup();
+    const setup = createSetup(w);
     const input = parsed([
       makeConversation('missing-message', 2)
     ]);
