@@ -16958,6 +16958,223 @@ async function run() {
     assert.strictEqual(result.cursorPagination, 1);
   });
 
+  await check('ChatGPT conversation import UI selects, inspects, persists and recognises repeated exports', async function (page) {
+    var conversationId =
+      'chatgpt:conversation:browser-import-regression';
+
+    var messageId =
+      'chatgpt:message:browser-import-regression:message-one';
+
+    var exportData = [{
+      id: 'browser-import-regression',
+      title: 'GREGOIR browser import regression',
+      create_time: 1700000000,
+      update_time: 1700000000,
+      current_node: 'node-one',
+      mapping: {
+        'node-one': {
+          id: 'node-one',
+          parent: null,
+          children: [],
+          message: {
+            id: 'message-one',
+            author: {
+              role: 'user'
+            },
+            content: {
+              content_type: 'text',
+              parts: [
+                'A real browser file-selection regression test.'
+              ]
+            },
+            create_time: 1700000000
+          }
+        }
+      }
+    }];
+
+    var file = {
+      name: 'conversations.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(exportData))
+    };
+
+    await page.waitForFunction(function () {
+      return window.Gregoir &&
+        window.Gregoir.vaultRuntimeStatus &&
+        window.Gregoir.vaultRuntimeStatus.ok === true &&
+        window.Gregoir.vaultConversationImportUI &&
+        document.getElementById(
+          'vault-conversation-import-panel'
+        ).hidden === false;
+    });
+
+    await page.locator(
+      '#vault-conversation-import-file'
+    ).setInputFiles(file);
+
+    await page.waitForFunction(function () {
+      return document.getElementById(
+        'vault-conversation-import-status'
+      ).textContent.indexOf('Preview ready') !== -1;
+    });
+
+    var preview = await page.locator(
+      '#vault-conversation-import-summary'
+    ).textContent();
+
+    assert.ok(preview.includes('Conversations in export: 1'));
+    assert.ok(preview.includes('New conversations: 1'));
+    assert.ok(preview.includes('Messages to import: 1'));
+
+    var beforeImport = await page.evaluate(async function (ids) {
+      var service =
+        window.Gregoir.vaultRuntimeInstance.service;
+
+      var conversation = await service.get(
+        'conversations',
+        ids.conversationId
+      );
+
+      var message = await service.get(
+        'messages',
+        ids.messageId
+      );
+
+      return {
+        conversation: conversation.record,
+        message: message.record
+      };
+    }, {
+      conversationId: conversationId,
+      messageId: messageId
+    });
+
+    assert.strictEqual(beforeImport.conversation, null);
+    assert.strictEqual(beforeImport.message, null);
+
+    await page.locator(
+      '#vault-conversation-import-confirm'
+    ).click();
+
+    await page.waitForFunction(function () {
+      return document.getElementById(
+        'vault-conversation-import-status'
+      ).textContent.indexOf('Import complete') !== -1;
+    });
+
+    var afterImport = await page.evaluate(async function (ids) {
+      var service =
+        window.Gregoir.vaultRuntimeInstance.service;
+
+      var conversation = await service.get(
+        'conversations',
+        ids.conversationId
+      );
+
+      var message = await service.get(
+        'messages',
+        ids.messageId
+      );
+
+      return {
+        conversation: conversation.record,
+        message: message.record
+      };
+    }, {
+      conversationId: conversationId,
+      messageId: messageId
+    });
+
+    assert.strictEqual(
+      afterImport.conversation.kind,
+      'conversation-record'
+    );
+
+    assert.strictEqual(
+      afterImport.message.kind,
+      'message-record'
+    );
+
+    assert.strictEqual(
+      afterImport.message.conversationId,
+      conversationId
+    );
+
+    await page.reload({ waitUntil: 'load' });
+
+    await page.waitForFunction(function () {
+      return window.Gregoir &&
+        window.Gregoir.vaultRuntimeStatus &&
+        window.Gregoir.vaultRuntimeStatus.ok === true &&
+        document.getElementById(
+          'vault-conversation-import-panel'
+        ).hidden === false;
+    });
+
+    await page.locator(
+      '#vault-conversation-import-file'
+    ).setInputFiles(file);
+
+    await page.waitForFunction(function () {
+      return document.getElementById(
+        'vault-conversation-import-status'
+      ).textContent.indexOf(
+        'All conversations are already present and verified.'
+      ) !== -1;
+    });
+
+    var repeatedPreview = await page.locator(
+      '#vault-conversation-import-summary'
+    ).textContent();
+
+    assert.ok(
+      repeatedPreview.includes(
+        'Already present and verified: 1'
+      )
+    );
+
+    assert.strictEqual(
+      await page.locator(
+        '#vault-conversation-import-confirm'
+      ).isHidden(),
+      true
+    );
+
+    var finalRecords = await page.evaluate(async function (ids) {
+      var service =
+        window.Gregoir.vaultRuntimeInstance.service;
+
+      var conversation = await service.get(
+        'conversations',
+        ids.conversationId
+      );
+
+      var message = await service.get(
+        'messages',
+        ids.messageId
+      );
+
+      return {
+        conversation: conversation.record,
+        message: message.record
+      };
+    }, {
+      conversationId: conversationId,
+      messageId: messageId
+    });
+
+    assert.strictEqual(
+      finalRecords.conversation.kind,
+      'conversation-record'
+    );
+
+    assert.strictEqual(
+      finalRecords.message.kind,
+      'message-record'
+    );
+  });
+  
   try {
     await runStorageBenchmark();
     await runArchiveBenchmark();
