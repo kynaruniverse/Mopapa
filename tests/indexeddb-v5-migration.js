@@ -1,5 +1,5 @@
 'use strict';
-
+var assert = require('node:assert/strict');
 module.exports = async function registerIndexedDBV5MigrationTests(check) {
   await check(
     'IndexedDB v4 to v5 upgrade preserves all existing vault stores and data',
