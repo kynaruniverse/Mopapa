@@ -1,4 +1,49 @@
 (function () {
+  function lockForDatabaseChange(event) {
+    var app = document.getElementById('app');
+    var status = document.getElementById('startup-status');
+    var message = document.getElementById('startup-status-message');
+    var retry = document.getElementById('startup-retry');
+
+    if (!app || !status || !message || !retry) {
+      return;
+    }
+
+    var detail = event && event.detail
+      ? event.detail
+      : {};
+
+    app.setAttribute('inert', '');
+    app.setAttribute('aria-busy', 'true');
+
+    status.hidden = false;
+    message.textContent = detail.message ||
+      'GREGOIR needs to reload before continuing.';
+
+    retry.textContent = 'Reload GREGOIR';
+    retry.hidden = false;
+
+    if (!retry.__gregoirDatabaseReloadHandler) {
+      retry.__gregoirDatabaseReloadHandler = true;
+
+      retry.addEventListener('click', function () {
+        window.location.reload();
+      });
+    }
+  }
+
+  document.addEventListener(
+    'gregoir:database-upgrade-blocked',
+    lockForDatabaseChange
+  );
+
+  document.addEventListener(
+    'gregoir:database-versionchange',
+    lockForDatabaseChange
+  );
+})();
+
+(function () {
   var M = window.Gregoir;
   var started = false;
 

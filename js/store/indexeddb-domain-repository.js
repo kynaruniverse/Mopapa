@@ -5,7 +5,7 @@ var Gregoir = window.Gregoir = window.Gregoir || {};
 
 Gregoir.indexedDBDomainRepository = (function () {
   var DEFAULT_DATABASE = 'gregoir-domain-vault';
-  var DEFAULT_VERSION = 4;
+  var DEFAULT_VERSION = 5;
 
   function isObject(value) {
     return !!value &&
@@ -29,6 +29,22 @@ Gregoir.indexedDBDomainRepository = (function () {
     }
   }
 
+  function notifyDatabaseEvent(host, name, detail) {
+    if (
+      !host ||
+      !host.document ||
+      typeof host.CustomEvent !== 'function'
+    ) {
+      return;
+    }
+
+    host.document.dispatchEvent(
+      new host.CustomEvent(name, {
+        detail: detail
+      })
+    );
+  }
+  
   function validName(value) {
     return typeof value === 'string' &&
       value.length > 0 &&
@@ -73,7 +89,9 @@ Gregoir.indexedDBDomainRepository = (function () {
       Math.floor(version) !== version ||
       version < DEFAULT_VERSION
     ) {
-      throw new TypeError('Database version must be a positive integer');
+      throw new TypeError(
+        'Database version must be an integer of at least 5'
+      );
     }
 
     var database = null;
@@ -134,6 +152,12 @@ Gregoir.indexedDBDomainRepository = (function () {
             });
           }
 
+          if (!db.objectStoreNames.contains('assets')) {
+            db.createObjectStore('assets', {
+              keyPath: 'id'
+            });
+          }
+          
           records = request.transaction.objectStore('records');
 
           if (event.oldVersion < 4) {
@@ -179,9 +203,19 @@ Gregoir.indexedDBDomainRepository = (function () {
         };
 
         request.onblocked = function () {
-          if (settled) return;
-          settled = true;
-          reject(new Error('IndexedDB domain repository opening was blocked'));
+          notifyDatabaseEvent(
+            host,
+            'gregoir:database-upgrade-blocked',
+            {
+              databaseName: databaseName,
+              version: version,
+              message:
+                'GREGOIR needs to upgrade its local vault. Another open GREGOIR tab is preventing the upgrade. Please close or reload the other tab, then try again.'
+            }
+          );
+
+          // Do not reject or settle this request.
+          // It may succeed once the other connection closes.
         };
 
         request.onsuccess = function () {
@@ -195,7 +229,19 @@ Gregoir.indexedDBDomainRepository = (function () {
           settled = true;
           database = db;
 
-          db.onversionchange = function () {
+          db.onversionchange = function (event) {
+            notifyDatabaseEvent(
+              host,
+              'gregoir:database-versionchange',
+              {
+                databaseName: databaseName,
+                oldVersion: event.oldVersion,
+                newVersion: event.newVersion,
+                message:
+                  'GREGOIR has upgraded its local vault in another tab. This tab has closed its old connection. Reload this tab before continuing.'
+              }
+            );
+
             db.close();
             database = null;
             opening = null;
