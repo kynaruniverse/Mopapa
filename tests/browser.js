@@ -9,6 +9,8 @@ var playwright = require('playwright');
 var registryBenchmark = require('./schema-v4-registry-benchmark');
 var registerIndexedDBV5MigrationTests =
   require('./indexeddb-v5-migration');
+var registerIndexedDBAssetTests =
+  require('./indexeddb-assets');  
   
 var ROOT = path.resolve(__dirname, '..');
 var server;
@@ -836,7 +838,7 @@ async function run() {
   });
 
   await registerIndexedDBV5MigrationTests(check);
-  
+  await registerIndexedDBAssetTests(check);  
   await check('production startup keeps LocalStorage active behind the archive persistence boundary', async function (page) {
     var result = await page.evaluate(function () {
       var boundary = window.Gregoir.archivePersistence;

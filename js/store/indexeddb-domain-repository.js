@@ -1417,6 +1417,221 @@ Gregoir.indexedDBDomainRepository = (function () {
       );
     }
 
+    var MAX_ASSET_BYTES = 16 * 1024 * 1024;
+    var MAX_COLLECTION_BYTES = 32 * 1024 * 1024;
+    var MAX_COLLECTION_FILES = 100;
+
+    function validAssetId(value) {
+      return typeof value === 'string' &&
+        value.length > 0 &&
+        value.length <= 256 &&
+        value.trim() === value;
+    }
+
+    function validateAssetCollection(collection, assets) {
+      if (
+        !isObject(collection) ||
+        !validAssetId(collection.id) ||
+        collection.kind !== 'asset-collection' ||
+        typeof collection.createdAt !== 'string' ||
+        !isFinite(Date.parse(collection.createdAt)) ||
+        typeof collection.name !== 'string' ||
+        !collection.name.trim() ||
+        collection.name.length > 160 ||
+        !Array.isArray(collection.assetIds) ||
+        !Array.isArray(assets) ||
+        assets.length < 1 ||
+        assets.length > MAX_COLLECTION_FILES ||
+        collection.fileCount !== assets.length ||
+        collection.assetIds.length !== assets.length ||
+        typeof collection.totalSize !== 'number' ||
+        !isFinite(collection.totalSize) ||
+        Math.floor(collection.totalSize) !== collection.totalSize ||
+        collection.totalSize < 0 ||
+        collection.totalSize > MAX_COLLECTION_BYTES
+      ) {
+        throw new TypeError('Invalid asset collection');
+      }
+
+      var seen = Object.create(null);
+      var totalSize = 0;
+
+      assets.forEach(function (asset, index) {
+        if (
+          !isObject(asset) ||
+          !validAssetId(asset.id) ||
+          asset.id === collection.id ||
+          asset.kind !== 'asset' ||
+          asset.collectionId !== collection.id ||
+          collection.assetIds[index] !== asset.id ||
+          seen[asset.id] ||
+          typeof host.Blob !== 'function' ||
+          !(asset.blob instanceof host.Blob) ||
+          typeof asset.name !== 'string' ||
+          !asset.name.trim() ||
+          asset.name.length > 255 ||
+          typeof asset.mediaType !== 'string' ||
+          asset.mediaType.length > 255 ||
+          typeof asset.size !== 'number' ||
+          !isFinite(asset.size) ||
+          Math.floor(asset.size) !== asset.size ||
+          asset.size < 0 ||
+          asset.size > MAX_ASSET_BYTES ||
+          asset.blob.size !== asset.size ||
+          !(
+            asset.lastModified === null ||
+            (
+              typeof asset.lastModified === 'number' &&
+              isFinite(asset.lastModified) &&
+              asset.lastModified >= 0 &&
+              Math.floor(asset.lastModified) === asset.lastModified
+            )
+          ) ||
+          asset.hashAlgorithm !== 'SHA-512' ||
+          typeof asset.hash !== 'string' ||
+          !/^[0-9a-f]{128}$/.test(asset.hash)
+        ) {
+          throw new TypeError('Invalid asset record');
+        }
+
+        seen[asset.id] = true;
+        totalSize += asset.size;
+      });
+
+      if (
+        totalSize !== collection.totalSize ||
+        totalSize > MAX_COLLECTION_BYTES
+      ) {
+        throw new TypeError('Asset collection size does not match its files');
+      }
+    }
+
+    function saveAssetCollection(collection, assets) {
+      try {
+        validateAssetCollection(collection, assets);
+      } catch (error) {
+        return Promise.reject(error);
+      }
+
+      return transaction(
+        ['assets'],
+        'readwrite',
+        function (tx, setResult, fail) {
+          var store = tx.objectStore('assets');
+
+          assets.forEach(function (asset) {
+            var request = store.add(asset);
+
+            request.onerror = function () {
+              fail(request.error);
+            };
+          });
+
+          var collectionRequest = store.add(collection);
+
+          collectionRequest.onerror = function () {
+            fail(collectionRequest.error);
+          };
+
+          setResult({
+            ok: true,
+            collectionId: collection.id,
+            assetCount: assets.length,
+            totalSize: collection.totalSize
+          });
+        }
+      );
+    }
+
+    function getAssetCollection(collectionId) {
+      if (!validAssetId(collectionId)) {
+        return Promise.reject(
+          new TypeError('Invalid asset collection ID')
+        );
+      }
+
+      return transaction(
+        ['assets'],
+        'readonly',
+        function (tx, setResult, fail) {
+          var store = tx.objectStore('assets');
+          var request = store.get(collectionId);
+
+          request.onerror = function () {
+            fail(request.error);
+          };
+
+          request.onsuccess = function () {
+            var collection = request.result;
+
+            if (!collection) {
+              setResult({
+                ok: true,
+                collection: null,
+                assets: []
+              });
+              return;
+            }
+
+            if (
+              collection.kind !== 'asset-collection' ||
+              !Array.isArray(collection.assetIds)
+            ) {
+              fail(new Error('Stored asset collection is invalid'));
+              return;
+            }
+
+            var results = new Array(collection.assetIds.length);
+            var remaining = collection.assetIds.length;
+
+            if (!remaining) {
+              setResult({
+                ok: true,
+                collection: collection,
+                assets: results
+              });
+              return;
+            }
+
+            collection.assetIds.forEach(function (assetId, index) {
+              var assetRequest = store.get(assetId);
+
+              assetRequest.onerror = function () {
+                fail(assetRequest.error);
+              };
+
+              assetRequest.onsuccess = function () {
+                var asset = assetRequest.result;
+
+                if (
+                  !asset ||
+                  asset.kind !== 'asset' ||
+                  asset.collectionId !== collection.id ||
+                  asset.id !== assetId
+                ) {
+                  fail(new Error(
+                    'Stored asset collection is incomplete'
+                  ));
+                  return;
+                }
+
+                results[index] = asset;
+                remaining--;
+
+                if (remaining === 0) {
+                  setResult({
+                    ok: true,
+                    collection: collection,
+                    assets: results
+                  });
+                }
+              };
+            });
+          };
+        }
+      );
+    }
+    
     var provider = {
       id: 'indexeddb-domain-provider',
 
@@ -1447,7 +1662,9 @@ Gregoir.indexedDBDomainRepository = (function () {
 
       getRecord: getRecord,
       queryRecords: queryRecords,
-      commitBatch: commitBatch
+      commitBatch: commitBatch,
+      saveAssetCollection: saveAssetCollection,
+      getAssetCollection: getAssetCollection
     };
 
     return provider;

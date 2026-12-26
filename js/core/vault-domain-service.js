@@ -356,12 +356,41 @@ Gregoir.vaultDomainService = (function () {
       });
     }
 
+    function saveAssetCollection(collection, assets) {
+      if (
+        typeof repository.saveAssetCollection !== 'function' ||
+        !isObject(collection) ||
+        !Array.isArray(assets)
+      ) {
+        return Promise.reject(
+          new TypeError('Asset collection storage is unavailable or invalid')
+        );
+      }
+
+      return repository.saveAssetCollection(collection, assets);
+    }
+
+    function getAssetCollection(collectionId) {
+      if (
+        !validId(collectionId) ||
+        typeof repository.getAssetCollection !== 'function'
+      ) {
+        return Promise.reject(
+          new TypeError('Invalid or unavailable asset collection')
+        );
+      }
+
+      return repository.getAssetCollection(collectionId);
+    }
+    
     return {
       open: open,
       close: close,
       get: get,
       query: query,
-      commitBatch: commitBatch
+      commitBatch: commitBatch,
+      saveAssetCollection: saveAssetCollection,
+      getAssetCollection: getAssetCollection      
     };
   }
 

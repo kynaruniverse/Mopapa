@@ -1,0 +1,263 @@
+'use strict';
+
+var assert = require('node:assert/strict');
+
+module.exports = async function registerIndexedDBAssetTests(check) {
+  await check(
+    'IndexedDB stores asset Blobs and their collection atomically',
+    async function (page) {
+      var result = await page.evaluate(async function () {
+        var databaseName =
+          'gregoir-assets-test-' +
+          Date.now() + '-' +
+          Math.floor(Math.random() * 1000000);
+
+        var repository = null;
+        var service = null;
+
+        function deleteDatabase() {
+          return new Promise(function (resolve, reject) {
+            var request = window.indexedDB.deleteDatabase(databaseName);
+
+            request.onsuccess = resolve;
+
+            request.onerror = function () {
+              reject(request.error);
+            };
+
+            request.onblocked = function () {
+              reject(new Error('Asset test database deletion was blocked'));
+            };
+          });
+        }
+
+        function makeAsset(id, collectionId, name, content) {
+          var blob = new Blob(
+            [content],
+            { type: 'application/json' }
+          );
+
+          return {
+            id: id,
+            kind: 'asset',
+            collectionId: collectionId,
+            name: name,
+            mediaType: 'application/json',
+            size: blob.size,
+            lastModified: 1,
+            hashAlgorithm: 'SHA-512',
+            hash: new Array(129).join('0'),
+            blob: blob
+          };
+        }
+
+        function makeCollection(id, assets, name) {
+          return {
+            id: id,
+            kind: 'asset-collection',
+            createdAt: new Date().toISOString(),
+            name: name,
+            assetIds: assets.map(function (asset) {
+              return asset.id;
+            }),
+            totalSize: assets.reduce(function (total, asset) {
+              return total + asset.size;
+            }, 0),
+            fileCount: assets.length
+          };
+        }
+
+        function readRawAssets(ids) {
+          return new Promise(function (resolve, reject) {
+            var request = window.indexedDB.open(databaseName);
+
+            request.onerror = function () {
+              reject(request.error);
+            };
+
+            request.onsuccess = function () {
+              var db = request.result;
+              var tx = db.transaction(['assets'], 'readonly');
+              var store = tx.objectStore('assets');
+              var output = {};
+
+              ids.forEach(function (id) {
+                var getRequest = store.get(id);
+
+                getRequest.onsuccess = function () {
+                  output[id] = getRequest.result || null;
+                };
+
+                getRequest.onerror = function () {
+                  tx.abort();
+                };
+              });
+
+              tx.oncomplete = function () {
+                db.close();
+                resolve(output);
+              };
+
+              tx.onerror = function () {
+                db.close();
+                reject(tx.error);
+              };
+
+              tx.onabort = function () {
+                db.close();
+                reject(tx.error || new Error('Asset inspection aborted'));
+              };
+            };
+          });
+        }
+
+        try {
+          var provider =
+            window.Gregoir.indexedDBDomainRepository.create(
+              window,
+              {
+                databaseName: databaseName,
+                indexFields: function () {
+                  return [];
+                }
+              }
+            );
+
+          repository =
+            window.Gregoir.vaultDomainRepository.create(provider);
+
+          service =
+            window.Gregoir.vaultDomainService.create(
+              repository,
+              window.Gregoir.vaultRecordModel
+            );
+
+          await service.open();
+
+          var originalAsset = makeAsset(
+            'asset-existing',
+            'collection-existing',
+            'original.json',
+            '{"original":true}'
+          );
+
+          var originalCollection = makeCollection(
+            'collection-existing',
+            [originalAsset],
+            'Original source files'
+          );
+
+          var saved = await service.saveAssetCollection(
+            originalCollection,
+            [originalAsset]
+          );
+
+          if (
+            !saved ||
+            saved.ok !== true ||
+            saved.assetCount !== 1
+          ) {
+            throw new Error('Initial asset collection was not saved');
+          }
+
+          var loaded = await service.getAssetCollection(
+            'collection-existing'
+          );
+
+          if (
+            !loaded.collection ||
+            loaded.assets.length !== 1 ||
+            loaded.assets[0].id !== 'asset-existing' ||
+            await loaded.assets[0].blob.text() !== '{"original":true}'
+          ) {
+            throw new Error('Stored original Blob could not be recovered');
+          }
+
+          var freshAsset = makeAsset(
+            'asset-new',
+            'collection-failed',
+            'new.json',
+            '{"new":true}'
+          );
+
+          var duplicateAsset = makeAsset(
+            'asset-existing',
+            'collection-failed',
+            'duplicate.json',
+            '{"must-not-overwrite":true}'
+          );
+
+          var failedCollection = makeCollection(
+            'collection-failed',
+            [freshAsset, duplicateAsset],
+            'This collection must roll back'
+          );
+
+          var collisionRejected = false;
+
+          try {
+            await service.saveAssetCollection(
+              failedCollection,
+              [freshAsset, duplicateAsset]
+            );
+          } catch (error) {
+            collisionRejected = true;
+          }
+
+          if (!collisionRejected) {
+            throw new Error('Duplicate asset ID was not rejected');
+          }
+
+          var afterFailure = await service.getAssetCollection(
+            'collection-failed'
+          );
+
+          var raw = await readRawAssets([
+            'asset-new',
+            'asset-existing',
+            'collection-failed'
+          ]);
+
+          if (
+            afterFailure.collection !== null ||
+            raw['asset-new'] !== null ||
+            raw['collection-failed'] !== null ||
+            !raw['asset-existing'] ||
+            raw['asset-existing'].collectionId !== 'collection-existing'
+          ) {
+            throw new Error(
+              'Failed asset transaction left partial writes or changed an existing asset'
+            );
+          }
+
+          return {
+            blobPersisted: true,
+            blobRecoveredByteForByte: true,
+            collectionMembershipPreserved: true,
+            duplicateRejected: true,
+            failedTransactionLeftNoPartialWrites: true,
+            existingAssetUnchanged: true
+          };
+        } finally {
+          if (service) {
+            await service.close();
+          } else if (repository) {
+            await repository.close();
+          }
+
+          await deleteDatabase();
+        }
+      });
+
+      assert.strictEqual(result.blobPersisted, true);
+      assert.strictEqual(result.blobRecoveredByteForByte, true);
+      assert.strictEqual(result.collectionMembershipPreserved, true);
+      assert.strictEqual(result.duplicateRejected, true);
+      assert.strictEqual(
+        result.failedTransactionLeftNoPartialWrites,
+        true
+      );
+      assert.strictEqual(result.existingAssetUnchanged, true);
+    }
+  );
+};

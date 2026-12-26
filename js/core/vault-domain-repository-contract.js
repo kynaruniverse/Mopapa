@@ -706,6 +706,97 @@ Gregoir.vaultDomainRepository = (function () {
         });
     }
 
+    function saveAssetCollection(collection, assets) {
+      var unavailable = requireOpen();
+      if (unavailable) return unavailable;
+
+      if (
+        typeof provider.saveAssetCollection !== 'function' ||
+        !isObject(collection) ||
+        !Array.isArray(assets)
+      ) {
+        return Promise.reject(
+          new TypeError('Asset collection storage is unavailable or invalid')
+        );
+      }
+
+      var submittedCollection = {
+        id: collection.id,
+        kind: collection.kind,
+        createdAt: collection.createdAt,
+        name: collection.name,
+        assetIds: collection.assetIds.slice(),
+        totalSize: collection.totalSize,
+        fileCount: collection.fileCount
+      };
+
+      if (collection.source !== undefined) {
+        submittedCollection.source = collection.source;
+      }
+
+      var submittedAssets = assets.map(function (asset) {
+        return {
+          id: asset.id,
+          kind: asset.kind,
+          collectionId: asset.collectionId,
+          name: asset.name,
+          mediaType: asset.mediaType,
+          size: asset.size,
+          lastModified: asset.lastModified,
+          hashAlgorithm: asset.hashAlgorithm,
+          hash: asset.hash,
+          blob: asset.blob
+        };
+      });
+
+      return providerCall(
+        'saveAssetCollection',
+        [submittedCollection, submittedAssets]
+      );
+    }
+
+    function getAssetCollection(collectionId) {
+      var unavailable = requireOpen();
+      if (unavailable) return unavailable;
+
+      if (
+        !validId(collectionId) ||
+        typeof provider.getAssetCollection !== 'function'
+      ) {
+        return Promise.reject(
+          new TypeError('Invalid or unavailable asset collection')
+        );
+      }
+
+      return providerCall(
+        'getAssetCollection',
+        [collectionId]
+      ).then(function (result) {
+        if (
+          !isObject(result) ||
+          result.ok !== true ||
+          !Array.isArray(result.assets) ||
+          !(
+            result.collection === null ||
+            (
+              isObject(result.collection) &&
+              result.collection.id === collectionId
+            )
+          ) ||
+          (
+            result.collection === null &&
+            result.assets.length !== 0
+          )
+        ) {
+          throw new TypeError(
+            'Provider returned an invalid asset collection'
+          );
+        }
+
+        return result;
+      });
+    }
+    
     function importCall(method, args) {
       var unavailable = requireOpen();
       if (unavailable) return unavailable;
@@ -836,6 +927,8 @@ Gregoir.vaultDomainRepository = (function () {
       get: get,
       query: query,
       commitBatch: commitBatch,
+      saveAssetCollection: saveAssetCollection,
+      getAssetCollection: getAssetCollection,
       startImport: startImport,
       appendImport: appendImport,
       finalizeImport: finalizeImport,
