@@ -1,0 +1,36 @@
+{
+  "format": "gregoir-portable-vault-archive",
+  "formatVersion": "1.0.0",
+  "archiveId": "fixture-archive-001",
+  "createdAt": "2026-12-27T00:00:00Z",
+  "dataset": {
+    "datasetId": "fixture-dataset-001"
+  },
+  "dataModelVersion": 2,
+  "sourceApplications": [
+    {
+      "name": "GREGOIR synthetic conformance fixture",
+      "schemaVersion": "1"
+    }
+  ],
+  "collections": [
+    "sources",
+    "knowledge",
+    "evidence",
+    "governance",
+    "system",
+    "conversations",
+    "messages"
+  ],
+  "assetCollectionPath": "data/assets/collections.json",
+  "recordIntegrityPath": "data/integrity/records-sha512.json",
+  "requiredFeatures": [
+    "bagit-1.0",
+    "sha512",
+    "rfc8785-jcs"
+  ],
+  "optionalFeatures": [
+    "source-export-preservation",
+    "multimodal-source-payloads"
+  ]
+}

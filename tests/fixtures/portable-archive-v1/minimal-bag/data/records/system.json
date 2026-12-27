@@ -1,0 +1,17 @@
+{
+  "collection": "system",
+  "records": [
+    {
+      "datasetId": "fixture-dataset-001",
+      "recordId": "dataset-manifest",
+      "record": {
+        "id": "dataset-manifest",
+        "kind": "dataset-manifest",
+        "format": "gregoir-domain-vault",
+        "datasetId": "fixture-dataset-001",
+        "dataModelVersion": 2,
+        "createdAt": "2026-12-27T00:00:00Z"
+      }
+    }
+  ]
+}

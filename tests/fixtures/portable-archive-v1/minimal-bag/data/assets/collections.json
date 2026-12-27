@@ -1,0 +1,56 @@
+{
+  "collections": [
+    {
+      "id": "fixture-asset-collection-001",
+      "name": "Synthetic source assets",
+      "assetIds": [
+        "fixture-asset-001"
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "id": "fixture-asset-001",
+      "collectionId": "fixture-asset-collection-001",
+      "originalName": "synthetic-image.png",
+      "mediaType": "image/png",
+      "size": 17,
+      "lastModified": null,
+      "sha512": "320de4914811c62b5551deed6a8f23e2dfba74a4f8c6d734b9c166c1b20c42d15d9394b6f3b137aaba92aade20ed55b42549482cb2893475ba8b9734975a2a9d",
+      "availability": "present",
+      "path": "data/assets/objects/fixture-asset-001.bin"
+    }
+  ],
+  "sourceObjects": [
+    {
+      "id": "source-conversations",
+      "originalPath": "conversations.json",
+      "originalName": "conversations.json",
+      "mediaType": "application/json",
+      "size": 1196,
+      "sha512": "ff6c7f1f015bdc2e109113685fe3df76a38b99f7447f3b8696ececd57af3befaec1731c8a72e7123477e7b7e69dbb4b6522429b6e6275adb9aa44f0f572008c9",
+      "availability": "present",
+      "path": "data/original/source-conversations.bin"
+    },
+    {
+      "id": "source-library-created",
+      "originalPath": "library_files.json#library-created-002",
+      "originalName": "not-yet-available.pdf",
+      "mediaType": "application/pdf",
+      "size": 0,
+      "sha512": null,
+      "availability": "metadata-only",
+      "path": null
+    },
+    {
+      "id": "source-library-failed",
+      "originalPath": "library_files.json#library-failed-003",
+      "originalName": "failed-upload.bin",
+      "mediaType": "application/octet-stream",
+      "size": 0,
+      "sha512": null,
+      "availability": "failed",
+      "path": null
+    }
+  ]
+}

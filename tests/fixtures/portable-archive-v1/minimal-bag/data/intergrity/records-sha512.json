@@ -1,0 +1,12 @@
+{
+  "algorithm": "SHA-512",
+  "canonicalisation": "RFC8785",
+  "records": [
+    {
+      "datasetId": "fixture-dataset-001",
+      "collection": "system",
+      "recordId": "dataset-manifest",
+      "sha512": "6c176b1349c7b237c49a1ab30d4f1e2be3c4d25a2cc9786942419eadecb5e12b310a994a27f6b9884ec2d55885da46067ae4d328a382c920f489e89310ec68d3"
+    }
+  ]
+}

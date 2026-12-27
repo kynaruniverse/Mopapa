@@ -1,0 +1,44 @@
+name: GREGOIR portable archive v1 validation
+
+on:
+  push:
+    paths:
+      - '.github/workflows/portable-archive-v1-validation.yml'
+      - 'docs/PORTABLE-ARCHIVE-FORMAT-1.0.md'
+      - 'schemas/portable-archive-v1/**'
+      - 'tests/portable-archive-v1/**'
+      - 'tests/fixtures/portable-archive-v1/**'
+  pull_request:
+    paths:
+      - '.github/workflows/portable-archive-v1-validation.yml'
+      - 'docs/PORTABLE-ARCHIVE-FORMAT-1.0.md'
+      - 'schemas/portable-archive-v1/**'
+      - 'tests/portable-archive-v1/**'
+      - 'tests/fixtures/portable-archive-v1/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Independent BagIt and schema validation
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Install pinned validators
+        run: |
+          python -m pip install --disable-pip-version-check \
+            bagit==1.9.0 \
+            jsonschema==4.26.0 \
+            rfc8785==0.1.4
+
+      - name: Validate portable archive v1 fixture
+        run: python tests/portable-archive-v1/validate.py

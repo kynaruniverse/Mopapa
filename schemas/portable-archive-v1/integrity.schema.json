@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gregoir.invalid/schemas/portable-archive-v1/integrity.schema.json",
+  "title": "GREGOIR Domain Record Integrity Index",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "algorithm",
+    "canonicalisation",
+    "records"
+  ],
+  "properties": {
+    "algorithm": {
+      "const": "SHA-512"
+    },
+    "canonicalisation": {
+      "const": "RFC8785"
+    },
+    "records": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "datasetId",
+          "collection",
+          "recordId",
+          "sha512"
+        ],
+        "properties": {
+          "datasetId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "collection": {
+            "enum": [
+              "sources",
+              "knowledge",
+              "evidence",
+              "governance",
+              "system",
+              "conversations",
+              "messages"
+            ]
+          },
+          "recordId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sha512": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{128}$"
+          }
+        }
+      }
+    }
+  }
+}

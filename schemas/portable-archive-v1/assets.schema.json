@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gregoir.invalid/schemas/portable-archive-v1/assets.schema.json",
+  "title": "GREGOIR Asset Collections",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "collections",
+    "assets",
+    "sourceObjects"
+  ],
+  "properties": {
+    "collections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "assetIds"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "assetIds": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "assets": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/payloadObject"
+      }
+    },
+    "sourceObjects": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/sourceObject"
+      }
+    }
+  },
+  "$defs": {
+    "payloadObject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "collectionId",
+        "originalName",
+        "mediaType",
+        "size",
+        "sha512",
+        "availability",
+        "path"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "collectionId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "originalName": {
+          "type": "string"
+        },
+        "mediaType": {
+          "type": "string"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "lastModified": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "sha512": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{128}$"
+        },
+        "availability": {
+          "enum": [
+            "present",
+            "metadata-only",
+            "failed",
+            "unsupported"
+          ]
+        },
+        "path": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^data/assets/objects/[A-Za-z0-9._-]+\\.bin$"
+        }
+      }
+    },
+    "sourceObject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "originalPath",
+        "originalName",
+        "mediaType",
+        "size",
+        "sha512",
+        "availability",
+        "path"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "originalPath": {
+          "type": "string"
+        },
+        "originalName": {
+          "type": "string"
+        },
+        "mediaType": {
+          "type": "string"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sha512": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{128}$"
+        },
+        "availability": {
+          "enum": [
+            "present",
+            "metadata-only",
+            "failed",
+            "unsupported"
+          ]
+        },
+        "path": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^data/original/[A-Za-z0-9._-]+\\.bin$"
+        }
+      }
+    }
+  }
+}

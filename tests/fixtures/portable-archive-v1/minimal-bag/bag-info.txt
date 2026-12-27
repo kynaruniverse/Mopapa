@@ -1,0 +1,2 @@
+Bag-Software-Agent: GREGOIR synthetic conformance fixture
+External-Identifier: fixture-archive-001

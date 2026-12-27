@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gregoir.invalid/schemas/portable-archive-v1/archive-descriptor.schema.json",
+  "title": "GREGOIR Portable Vault Archive Descriptor",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "formatVersion",
+    "archiveId",
+    "createdAt",
+    "dataset",
+    "dataModelVersion",
+    "sourceApplications",
+    "collections",
+    "assetCollectionPath",
+    "recordIntegrityPath",
+    "requiredFeatures",
+    "optionalFeatures"
+  ],
+  "properties": {
+    "format": {
+      "const": "gregoir-portable-vault-archive"
+    },
+    "formatVersion": {
+      "const": "1.0.0"
+    },
+    "archiveId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "dataset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "datasetId"
+      ],
+      "properties": {
+        "datasetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      }
+    },
+    "dataModelVersion": {
+      "const": 2
+    },
+    "sourceApplications": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "schemaVersion"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "schemaVersion": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "collections": {
+      "type": "array",
+      "minItems": 7,
+      "maxItems": 7,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "sources",
+          "knowledge",
+          "evidence",
+          "governance",
+          "system",
+          "conversations",
+          "messages"
+        ]
+      }
+    },
+    "assetCollectionPath": {
+      "const": "data/assets/collections.json"
+    },
+    "recordIntegrityPath": {
+      "const": "data/integrity/records-sha512.json"
+    },
+    "requiredFeatures": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    },
+    "optionalFeatures": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

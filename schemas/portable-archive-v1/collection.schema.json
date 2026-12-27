@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gregoir.invalid/schemas/portable-archive-v1/collection.schema.json",
+  "title": "GREGOIR Domain Collection File",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "collection",
+    "records"
+  ],
+  "properties": {
+    "collection": {
+      "enum": [
+        "sources",
+        "knowledge",
+        "evidence",
+        "governance",
+        "system",
+        "conversations",
+        "messages"
+      ]
+    },
+    "records": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "datasetId",
+          "recordId",
+          "record"
+        ],
+        "properties": {
+          "datasetId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "recordId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "record": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,18 @@
+[
+  {
+    "id": "library-ready-001",
+    "name": "synthetic-image.png",
+    "status": "ready",
+    "size": 12
+  },
+  {
+    "id": "library-created-002",
+    "name": "not-yet-available.pdf",
+    "status": "created"
+  },
+  {
+    "id": "library-failed-003",
+    "name": "failed-upload.bin",
+    "status": "failed"
+  }
+]
