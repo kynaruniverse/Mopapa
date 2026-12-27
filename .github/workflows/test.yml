@@ -25,6 +25,12 @@ jobs:
       - name: Tests
         run: node tests/run.js
 
+      - name: Vault backup tests
+        run: node tests/vault-backup.js
+
+      - name: Vault entries tests
+        run: node tests/vault-entries.js
+
       - name: Install browser test dependency
         run: npm install --no-save --no-package-lock playwright@1.66.0
 

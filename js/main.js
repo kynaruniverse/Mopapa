@@ -819,6 +819,13 @@
               dataset: result.dataset
             };
 
+            if (M.vaultBackupUI) {
+              M.vaultBackupUI.init(
+                M.vaultRuntimeInstance.service,
+                M.vaultRecordModel
+              );
+            }
+
             if (M.vaultSourcesUI) {
               M.vaultSourcesUI.init(
                 M.vaultRuntimeInstance.service

@@ -541,7 +541,7 @@ Deliverable: A verified starting point for implementation.
 
 Priority: Critical foundation
 
-Status: In progress. Stage 1 archive batches 1–31 are verified. The separate domain-repository hardening sequence has also completed its recent Batches 17–25, with latest commit `a73a83f617fa842f77a81e3c83a60c3235eda01a` verified by GitHub Actions run #887. These are distinct batch sequences. The new domain model, repository contract, service, dataset initialisation and IndexedDB provider are tested foundations, but the live application still uses the synchronous LocalStorage-backed store. The new vault runtime is not connected to live application startup or feature interfaces. No schema-v3 data migration is required; the user has authorised discarding that data.
+Status: In progress. Stage 1 archive batches 1–31 are verified. The separate domain-repository hardening sequence has also completed its recent Batches 17–25, with latest commit `a73a83f617fa842f77a81e3c83a60c3235eda01a` verified by GitHub Actions run #887. These are distinct batch sequences. The new domain model, repository contract, service, dataset initialisation and IndexedDB provider are tested foundations, but the live application still uses the synchronous LocalStorage-backed store. The vault runtime is connected to owner-mode startup and to Vault Sources only (see section 3.4). No schema-v3 data migration is required; the user has authorised discarding that data.
 
 ### 6.1 Complete the storage and store transition
 

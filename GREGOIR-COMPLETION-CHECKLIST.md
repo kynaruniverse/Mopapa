@@ -152,7 +152,7 @@ All items below are verified complete against the project history and the corres
 - [x] Archive service returns detached snapshots and preserves existing write/recovery protections.
 - [x] Live archive UI migration to the asynchronous service fully verified through the browser suite.
 - [ ] The live application does not yet use the canonical domain repository for production reads and writes.
-- [ ] The new vault runtime is not yet connected to application startup and feature interfaces.
+- [x] The vault runtime is connected to owner-mode startup (`js/main.js`) and to Vault Sources. Other features still use the LocalStorage-backed store.
 - [ ] The application startup, hydration and save lifecycle have not been converted to the new asynchronous domain services.
 - [ ] The existing LocalStorage-backed store remains the live persistence authority and has not been retired.
 - [ ] The live backup, export and restore workflows have not yet been rebuilt around the canonical domain model.
@@ -167,8 +167,8 @@ All items below are verified complete against the project history and the corres
 - [x] Connect the existing archive UI to its Promise-based service boundary; this is a transitional UI boundary only, not production IndexedDB integration.
 - [ ] Define and implement the application startup, asynchronous initialisation and hydration lifecycle around the new vault runtime.
 - [ ] Define application loading, initialisation failure, retry and read-only states.
-- [ ] Connect one real application feature to the canonical domain services as a complete vertical slice, including create, read, update and delete.
-- [ ] Verify that the vertical slice persists through the selected provider and survives application restart.
+- [x] Connect one real application feature to the canonical domain services as a complete vertical slice, including create, read, update and delete. (Vault Sources)
+- [x] Verify that the vertical slice persists through the selected provider and survives application restart. (Browser coverage recorded in `ROADMAP.md` section 3.4; IndexedDB used for this slice only.)
 - [ ] Define interruption, transaction failure, conflict and recovery behaviour at the live application boundary.
 - [ ] Rebuild backup, export and restore against the canonical domain model; prove that exports cannot silently omit supported records.
 - [ ] Test startup, normal editing, import, backup, restore, failure, concurrency and recovery through the live application.

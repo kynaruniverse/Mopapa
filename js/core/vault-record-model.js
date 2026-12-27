@@ -508,6 +508,9 @@ Gregoir.vaultRecordModel = (function () {
     collectionNames: collectionNames,
     definition: definition,
     indexFields: indexFields,
+    kinds: function (collection) {
+      return COLLECTIONS[collection].kinds.slice();
+    },
     validateRecord: validateRecord
   };
 })();
