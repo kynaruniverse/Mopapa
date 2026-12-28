@@ -29,6 +29,7 @@ jobs:
         run: node tests/portable-archive-integrity.mjs
 
       - name: Vault backup tests
+        run: node tests/vault-backup.js
 
       - name: Vault entries tests
         run: node tests/vault-entries.js
