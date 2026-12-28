@@ -28,6 +28,9 @@ jobs:
       - name: Portable archive incremental SHA-512 tests
         run: node tests/portable-archive-integrity.mjs
 
+      - name: Portable archive strict JSON and streaming canonicalisation tests
+        run: node tests/portable-archive-json.mjs
+
       - name: Vault backup tests
         run: node tests/vault-backup.js
 

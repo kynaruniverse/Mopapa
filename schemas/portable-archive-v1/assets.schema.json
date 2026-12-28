@@ -30,6 +30,18 @@
             "minLength": 1,
             "maxLength": 160
           },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "totalSize": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "fileCount": {
+            "type": "integer",
+            "minimum": 0
+          },
           "assetIds": {
             "type": "array",
             "uniqueItems": true,
@@ -113,7 +125,35 @@
           ],
           "pattern": "^data/assets/objects/[A-Za-z0-9._-]+\\.bin$"
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "availability": {
+                "const": "present"
+              }
+            },
+            "required": [
+              "availability"
+            ]
+          },
+          "then": {
+            "properties": {
+              "path": {
+                "type": "string"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "path": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
     },
     "sourceObject": {
       "type": "object",
@@ -168,7 +208,38 @@
           ],
           "pattern": "^data/original/[A-Za-z0-9._-]+\\.bin$"
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "availability": {
+                "const": "present"
+              }
+            },
+            "required": [
+              "availability"
+            ]
+          },
+          "then": {
+            "properties": {
+              "sha512": {
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "path": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
     }
   }
 }
