@@ -795,6 +795,51 @@ test('production archive canonicalisation follows RFC 8785 ordering and number s
   );
 });
 
+test('production archive canonicalisation handles RFC 8785 number and string edge cases', function () {
+  const w = boot({});
+  const integrity = w.Gregoir.archiveIntegrity;
+
+  const numberCases = {
+    numbers: [
+      333333333.33333329,
+      1E30,
+      4.50,
+      2e-3,
+      0.000000000000000000000000001
+    ]
+  };
+
+  assert.strictEqual(
+    integrity.canonicalize(numberCases),
+    '{"numbers":[333333333.3333333,1e+30,4.5,0.002,1e-27]}'
+  );
+
+  const stringCases = {
+    text: '\b\t\n\f\r"\\',
+    unicode: '€𝄞😀',
+    empty: ''
+  };
+
+  assert.strictEqual(
+    integrity.canonicalize(stringCases),
+    '{"empty":"","text":"\\b\\t\\n\\f\\r\\"\\\\","unicode":"€𝄞😀"}'
+  );
+
+  assert.strictEqual(
+    integrity.canonicalize({
+      nested: [
+        null,
+        true,
+        false,
+        {
+          z: 0,
+          a: 'value'
+        }
+      ]
+    }),
+    '{"nested":[null,true,false,{"a":"value","z":0}]}'
+  );
+});
 
 test('production archive canonicalisation rejects invalid JSON values', function () {
   const w = boot({});
