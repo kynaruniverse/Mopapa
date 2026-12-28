@@ -1,6 +1,6 @@
 # GREGOIR Portable Vault Archive Format 1.0.0
 
-**Status:** Draft normative contract for 33A-3A  
+**Status:** Normative contract for 33A-3C.1, including the clarification in PORTABLE-ARCHIVE-FORMAT-1.0-CLARIFICATION-33A-3C1.md  
 **Scope:** IndexedDB domain vault and its original assets only  
 **Supersedes:** The proposed production use of the historical Mopapa 0.2 review package  
 **Does not describe:** A full backup of the legacy LocalStorage application
