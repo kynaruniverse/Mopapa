@@ -134,6 +134,8 @@ Gregoir.talk = (function () {
     var text = input.value.trim();
     if (!text || busy) return;
 
+    if (Gregoir.vaultSearchUI) Gregoir.vaultSearchUI.clear();
+
     var taught = text.match(/^by\s+["“']?([a-z0-9]{2,30})["”']?\s+i\s+mean\s+["“']?([a-z0-9]{2,30})["”']?\s*\.?$/i);
 
     if (mode === 'ask' && taught) {
@@ -163,6 +165,8 @@ Gregoir.talk = (function () {
     }
 
     renderSources(result);
+
+    if (Gregoir.vaultSearchUI) Gregoir.vaultSearchUI.show(text);
 
     Gregoir.pet.react(result.sources.length ? 'helpful' : 'curious');
 

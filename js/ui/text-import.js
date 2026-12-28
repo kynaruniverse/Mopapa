@@ -27,7 +27,11 @@ Gregoir.textImportUI = (function () {
         var summary = plan.add.length + ' notes to add, ' + plan.same + ' already saved.' +
           (plan.skipped.length ? ' Left out: ' + plan.skipped.join(', ') + '.' : '');
         status.textContent = summary;
-        if (!plan.add.length || !window.confirm(summary + ' Import now?')) return;
+        if (!plan.add.length) {
+          window.alert(summary);
+          return;
+        }
+        if (!window.confirm(summary + ' Import now?')) return;
         return importer.commit(plan).then(function () { window.location.reload(); });
       }).catch(function (error) { status.textContent = error.message; });
     };

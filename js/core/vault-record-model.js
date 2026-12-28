@@ -333,12 +333,14 @@ Gregoir.vaultRecordModel = (function () {
       ) &&
       (
         record.leftCollection === 'sources' ||
-        record.leftCollection === 'knowledge'
+        record.leftCollection === 'knowledge' ||
+        record.leftCollection === 'messages'
       ) &&
       validId(record.leftId) &&
       (
         record.rightCollection === 'sources' ||
-        record.rightCollection === 'knowledge'
+        record.rightCollection === 'knowledge' ||
+        record.rightCollection === 'messages'
       ) &&
       validId(record.rightId) &&
       !(

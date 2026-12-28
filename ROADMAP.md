@@ -1714,4 +1714,6 @@ It must be the user's independent control layer between themselves and the AI sy
 - `localStorage` remains the primary copy. Entries, custom rooms, Ask learning and the conversation archive are mirrored to the vault.
 - When the app copy is empty or unreadable at startup, the app offers recovery from the vault.
 - Vault export and restore are available in Vault Sources. Exports can be encrypted with an optional passphrase (AES-GCM). Attachments are not covered; no screen creates them yet.
+- Ask also shows matching vault notes and imported conversation messages, separately from its answer (simple word matching, awaiting device test).
+- Stage 3 started: rule-based suggestions from notes and your own conversation messages, with approve, edit, reject and remove. Only approved memories appear in Ask's vault results. Approved memories have "derived from" evidence links, a source view and correction with history (links and correction awaiting device test).
 - Not done: the vault as primary store. This needs saves that wait for vault confirmation.

@@ -858,6 +858,14 @@
               });
             }
 
+            if (M.knowledgeReviewUI) {
+              M.knowledgeReviewUI.init(M.vaultRuntimeInstance.service);
+            }
+
+            if (M.vaultSearchUI) {
+              M.vaultSearchUI.init(M.vaultRuntimeInstance.service);
+            }
+
             if (M.textImportUI) {
               M.textImportUI.init(M.vaultRuntimeInstance.service);
             }

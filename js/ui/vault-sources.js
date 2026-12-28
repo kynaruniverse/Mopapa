@@ -117,6 +117,13 @@ Gregoir.vaultSourcesUI = (function () {
       list.appendChild(empty);
     }
 
+    /* Newest first; files imported together stay in name and part order. */
+    records.sort(function (a, b) {
+      return String(b.record.updatedAt).localeCompare(String(a.record.updatedAt)) ||
+        String(a.record.title || '').localeCompare(
+          String(b.record.title || ''), undefined, { numeric: true });
+    });
+
     records.forEach(function (item) {
       var record = item.record;
       var li = document.createElement('li');

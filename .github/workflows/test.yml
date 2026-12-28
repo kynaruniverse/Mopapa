@@ -31,6 +31,15 @@ jobs:
       - name: Vault entries tests
         run: node tests/vault-entries.js
 
+      - name: Text import tests
+        run: node tests/text-import.js
+
+      - name: Vault search tests
+        run: node tests/vault-search.js
+
+      - name: Knowledge review tests
+        run: node tests/knowledge-review.js
+
       - name: Install browser test dependency
         run: npm install --no-save --no-package-lock playwright@1.66.0
 

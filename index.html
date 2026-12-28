@@ -26,6 +26,7 @@
         <div class="den-speech">
           <div id="bubble" role="status">Hi, I’m Gregoir. Tell me anything and I’ll keep it safe.</div>
           <div id="answer-sources" aria-live="polite" hidden></div>
+          <div id="vault-answers" aria-live="polite" hidden></div>
         </div>
       </div>
     </div>
@@ -204,6 +205,12 @@
     <input id="text-import-file" type="file" accept=".txt,.md,.markdown,text/plain,text/markdown" multiple hidden>
   </div>
   <p id="text-import-status" role="status" aria-live="polite"></p>
+
+  <h3>Memory review</h3>
+  <button id="review-find" type="button" class="memory-button">Find suggestions</button>
+  <p id="review-status" role="status" aria-live="polite"></p>
+  <ul id="review-pending"></ul>
+  <details><summary>Approved memories</summary><ul id="review-approved"></ul></details>
 
   <form id="vault-source-form" class="vault-source-form">
     <label for="vault-source-title">Title</label>
@@ -463,6 +470,10 @@
 <script src="js/ui/archive-edit.js"></script>
 <script src="js/ui/archive.js"></script>
 <script src="js/app/application-lifecycle.js"></script>
+<script src="js/core/knowledge-review.js"></script>
+<script src="js/ui/knowledge-review.js"></script>
+<script src="js/core/vault-search.js"></script>
+<script src="js/ui/vault-search.js"></script>
 <script src="js/core/text-import.js"></script>
 <script src="js/ui/text-import.js"></script>
 <script src="js/core/vault-entries.js"></script>
