@@ -356,6 +356,34 @@ Gregoir.vaultDomainService = (function () {
       });
     }
 
+    function getVaultRevision() {
+      if (typeof repository.getVaultRevision !== 'function') {
+        return Promise.reject(
+          new Error('Vault revision tracking is unavailable')
+        );
+      }
+
+      return repository.getVaultRevision().then(function (result) {
+        if (
+          !isObject(result) ||
+          !validRevision(result.revision, false) ||
+          typeof result.sequence !== 'number' ||
+          !Number.isSafeInteger(result.sequence) ||
+          result.sequence < 0 ||
+          result.revision !== 'idb-commit-' + result.sequence
+        ) {
+          throw new TypeError(
+            'Repository returned invalid vault revision metadata'
+          );
+        }
+
+        return {
+          revision: result.revision,
+          sequence: result.sequence
+        };
+      });
+    }
+    
     function saveAssetCollection(collection, assets) {
       if (
         typeof repository.saveAssetCollection !== 'function' ||
@@ -389,6 +417,7 @@ Gregoir.vaultDomainService = (function () {
       get: get,
       query: query,
       commitBatch: commitBatch,
+      getVaultRevision: getVaultRevision,      
       saveAssetCollection: saveAssetCollection,
       getAssetCollection: getAssetCollection      
     };

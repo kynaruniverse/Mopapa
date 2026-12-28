@@ -1506,6 +1506,47 @@ Gregoir.indexedDBDomainRepository = (function () {
       }
     }
 
+    function getVaultRevision() {
+      return transaction(
+        ['metadata'],
+        'readonly',
+        function (tx, setResult, fail) {
+          var request = tx.objectStore('metadata').get(
+            'revision-sequence'
+          );
+
+          request.onerror = function () {
+            fail(request.error);
+          };
+
+          request.onsuccess = function () {
+            var sequence = request.result
+              ? request.result.value
+              : 0;
+
+            if (
+              typeof sequence !== 'number' ||
+              !Number.isSafeInteger(sequence) ||
+              sequence < 0
+            ) {
+              fail(
+                new Error(
+                  'The stored vault revision sequence is invalid'
+                )
+              );
+              return;
+            }
+
+            setResult({
+              ok: true,
+              sequence: sequence,
+              revision: 'idb-commit-' + sequence
+            });
+          };
+        }
+      );
+    }
+    
     function saveAssetCollection(collection, assets) {
       try {
         validateAssetCollection(collection, assets);
@@ -1514,35 +1555,76 @@ Gregoir.indexedDBDomainRepository = (function () {
       }
 
       return transaction(
-        ['assets'],
+        ['assets', 'metadata'],
         'readwrite',
         function (tx, setResult, fail) {
           var store = tx.objectStore('assets');
+          var metadata = tx.objectStore('metadata');
 
-          assets.forEach(function (asset) {
-            var request = store.add(asset);
+          var sequenceRequest = metadata.get(
+            'revision-sequence'
+          );
 
-            request.onerror = function () {
-              fail(request.error);
-            };
-          });
-
-          var collectionRequest = store.add(collection);
-
-          collectionRequest.onerror = function () {
-            fail(collectionRequest.error);
+          sequenceRequest.onerror = function () {
+            fail(sequenceRequest.error);
           };
 
-          setResult({
-            ok: true,
-            collectionId: collection.id,
-            assetCount: assets.length,
-            totalSize: collection.totalSize
-          });
+          sequenceRequest.onsuccess = function () {
+            var sequence = sequenceRequest.result
+              ? sequenceRequest.result.value
+              : 0;
+
+            if (
+              typeof sequence !== 'number' ||
+              !Number.isSafeInteger(sequence) ||
+              sequence < 0 ||
+              sequence >= Number.MAX_SAFE_INTEGER
+            ) {
+              fail(
+                new Error(
+                  'The stored vault revision sequence is invalid or exhausted'
+                )
+              );
+              return;
+            }
+
+            sequence++;
+
+            try {
+              assets.forEach(function (asset) {
+                var request = store.add(asset);
+
+                request.onerror = function () {
+                  fail(request.error);
+                };
+              });
+
+              var collectionRequest = store.add(collection);
+
+              collectionRequest.onerror = function () {
+                fail(collectionRequest.error);
+              };
+
+              metadata.put({
+                key: 'revision-sequence',
+                value: sequence
+              });
+
+              setResult({
+                ok: true,
+                collectionId: collection.id,
+                assetCount: assets.length,
+                totalSize: collection.totalSize,
+                commitRevision: 'idb-commit-' + sequence
+              });
+            } catch (error) {
+              fail(error);
+            }
+          };
         }
       );
     }
-
+    
     function getAssetCollection(collectionId) {
       if (!validAssetId(collectionId)) {
         return Promise.reject(
@@ -1662,6 +1744,7 @@ Gregoir.indexedDBDomainRepository = (function () {
 
       getRecord: getRecord,
       queryRecords: queryRecords,
+      getVaultRevision: getVaultRevision,      
       commitBatch: commitBatch,
       saveAssetCollection: saveAssetCollection,
       getAssetCollection: getAssetCollection

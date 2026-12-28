@@ -706,6 +706,47 @@ Gregoir.vaultDomainRepository = (function () {
         });
     }
 
+    function getVaultRevision() {
+      var unavailable = requireOpen();
+      if (unavailable) return unavailable;
+
+      if (typeof provider.getVaultRevision !== 'function') {
+        return Promise.reject(
+          new Error('Vault revision tracking is unavailable')
+        );
+      }
+
+      return providerCall('getVaultRevision', [])
+        .then(function (result) {
+          if (
+            !isObject(result) ||
+            result.ok !== true ||
+            !validRevision(result.revision, false) ||
+            typeof result.sequence !== 'number' ||
+            !Number.isSafeInteger(result.sequence) ||
+            result.sequence < 0
+          ) {
+            throw new TypeError(
+              'Provider returned an invalid vault revision'
+            );
+          }
+
+          if (
+            result.revision !==
+            'idb-commit-' + result.sequence
+          ) {
+            throw new TypeError(
+              'Provider returned inconsistent vault revision metadata'
+            );
+          }
+
+          return {
+            revision: result.revision,
+            sequence: result.sequence
+          };
+        });
+    }
+    
     function saveAssetCollection(collection, assets) {
       var unavailable = requireOpen();
       if (unavailable) return unavailable;
@@ -927,6 +968,7 @@ Gregoir.vaultDomainRepository = (function () {
       get: get,
       query: query,
       commitBatch: commitBatch,
+      getVaultRevision: getVaultRevision,
       saveAssetCollection: saveAssetCollection,
       getAssetCollection: getAssetCollection,
       startImport: startImport,

@@ -27,7 +27,8 @@ module.exports = function registerVaultDomainServiceTests(test, boot) {
     const calls = {
       get: 0,
       query: 0,
-      commitBatch: 0
+      commitBatch: 0,
+      getVaultRevision: 0      
     };
 
     const repository = {
@@ -47,7 +48,16 @@ module.exports = function registerVaultDomainServiceTests(test, boot) {
           revision: null
         });
       },
+      
+      getVaultRevision: function () {
+        calls.getVaultRevision++;
 
+        return Promise.resolve({
+          revision: 'idb-commit-7',
+          sequence: 7
+        });
+      },
+      
       query: function () {
         calls.query++;
 
@@ -82,6 +92,59 @@ module.exports = function registerVaultDomainServiceTests(test, boot) {
     };
   }
 
+  test(
+    'domain service exposes validated read-only vault revision metadata',
+    async function () {
+      const w = boot({});
+      const setup = createRepository();
+
+      const service = w.Gregoir.vaultDomainService.create(
+        setup.repository,
+        w.Gregoir.vaultRecordModel
+      );
+
+      const result = await service.getVaultRevision();
+
+      assertVaultDomainService.deepStrictEqual(
+        JSON.parse(JSON.stringify(result)),
+        {
+          revision: 'idb-commit-7',
+          sequence: 7
+        }
+      );
+
+      assertVaultDomainService.strictEqual(
+        setup.calls.getVaultRevision,
+        1
+      );
+    }
+  );
+
+  test(
+    'domain service rejects inconsistent vault revision metadata',
+    async function () {
+      const w = boot({});
+      const setup = createRepository();
+
+      setup.repository.getVaultRevision = function () {
+        return Promise.resolve({
+          revision: 'idb-commit-8',
+          sequence: 7
+        });
+      };
+
+      const service = w.Gregoir.vaultDomainService.create(
+        setup.repository,
+        w.Gregoir.vaultRecordModel
+      );
+
+      await assertVaultDomainService.rejects(
+        service.getVaultRevision(),
+        /invalid vault revision metadata/i
+      );
+    }
+  );
+  
   test('domain service rejects incomplete dependencies', function () {
     const w = boot({});
     const create = w.Gregoir.vaultDomainService.create;
