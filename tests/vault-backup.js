@@ -43,5 +43,12 @@ function memory(rows) {
   assert.deepStrictEqual((await empty.inspect(text)).conflicts, ['sources/s1']);
 
   await assert.rejects(empty.inspect(text.replace('"s2"', '"sX"')), /integrity/);
+  const secret = await make(rows).exportVault('correct horse');
+  assert(!secret.includes('source-record'), 'encrypted export must hide records');
+  const clean = make(new Map());
+  assert.strictEqual((await clean.inspect(secret, 'correct horse')).add.length, 650);
+  await assert.rejects(clean.inspect(secret, 'wrong horse'), /Wrong passphrase/);
+  await assert.rejects(clean.inspect(secret), /Enter the passphrase/);
+  await assert.rejects(make(rows).exportVault('short'), /8 characters/);
   console.log('vault backup tests passed');
 })().catch((e) => { console.error(e); process.exit(1); });

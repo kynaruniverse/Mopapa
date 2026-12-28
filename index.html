@@ -188,6 +188,23 @@
 
     <p id="vault-sources-status" class="vault-sources-status" role="status" aria-live="polite"></p>
 
+  <div class="vault-source-form-actions">
+    <button id="vault-backup-export" type="button" class="memory-button">Export vault</button>
+    <button id="vault-backup-restore" type="button" class="memory-button">Restore vault</button>
+    <button id="vault-entries-recover" type="button" class="memory-button">Recover from vault</button>
+    <input id="vault-backup-file" type="file" accept=".json,application/json" hidden>
+  </div>
+  <label>Backup passphrase (optional)
+    <input id="vault-backup-passphrase" type="password" autocomplete="off">
+  </label>
+  <p id="vault-backup-status" role="status" aria-live="polite"></p>
+
+  <div class="vault-source-form-actions">
+    <button id="text-import-button" type="button" class="memory-button">Import text or Markdown</button>
+    <input id="text-import-file" type="file" accept=".txt,.md,.markdown,text/plain,text/markdown" multiple hidden>
+  </div>
+  <p id="text-import-status" role="status" aria-live="polite"></p>
+
   <form id="vault-source-form" class="vault-source-form">
     <label for="vault-source-title">Title</label>
     <input id="vault-source-title" type="text" maxlength="160" required placeholder="Give this note a title">
@@ -446,6 +463,11 @@
 <script src="js/ui/archive-edit.js"></script>
 <script src="js/ui/archive.js"></script>
 <script src="js/app/application-lifecycle.js"></script>
+<script src="js/core/text-import.js"></script>
+<script src="js/ui/text-import.js"></script>
+<script src="js/core/vault-entries.js"></script>
+<script src="js/core/vault-backup.js"></script>
+<script src="js/ui/vault-backup.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

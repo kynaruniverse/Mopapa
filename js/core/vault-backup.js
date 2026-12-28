@@ -30,7 +30,63 @@ Gregoir.vaultBackup = (function () {
       });
     }
 
-    function exportVault() {
+    var ITERATIONS = 310000;
+
+    function toBase64(buffer) {
+      var bytes = new Uint8Array(buffer), out = '';
+      for (var i = 0; i < bytes.length; i += 32768) {
+        out += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
+      }
+      return host.btoa(out);
+    }
+
+    function fromBase64(text) {
+      return Uint8Array.from(host.atob(text), function (c) { return c.charCodeAt(0); });
+    }
+
+    function deriveKey(passphrase, salt, use) {
+      var subtle = host.crypto.subtle;
+      return subtle.importKey('raw', new host.TextEncoder().encode(passphrase),
+        'PBKDF2', false, ['deriveKey']).then(function (material) {
+        return subtle.deriveKey(
+          { name: 'PBKDF2', hash: 'SHA-256', salt: salt, iterations: ITERATIONS },
+          material, { name: 'AES-GCM', length: 256 }, false, [use]);
+      });
+    }
+
+    function encrypt(text, passphrase) {
+      var salt = host.crypto.getRandomValues(new Uint8Array(16));
+      var iv = host.crypto.getRandomValues(new Uint8Array(12));
+      return deriveKey(passphrase, salt, 'encrypt').then(function (key) {
+        return host.crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key,
+          new host.TextEncoder().encode(text));
+      }).then(function (data) {
+        return JSON.stringify({ format: FORMAT + '-encrypted', version: 1,
+          salt: toBase64(salt), iv: toBase64(iv), data: toBase64(data) });
+      });
+    }
+
+    /* Plain backups pass through unchanged. */
+    function open(text, passphrase) {
+      var file = JSON.parse(text);
+      if (!file || file.format !== FORMAT + '-encrypted') return Promise.resolve(file);
+      if (!passphrase) {
+        return Promise.reject(new Error('Enter the passphrase, then choose the file again.'));
+      }
+      return deriveKey(passphrase, fromBase64(file.salt), 'decrypt').then(function (key) {
+        return host.crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromBase64(file.iv) },
+          key, fromBase64(file.data));
+      }).then(function (data) {
+        return JSON.parse(new host.TextDecoder().decode(data));
+      }, function () {
+        throw new Error('Wrong passphrase, or the file is damaged.');
+      });
+    }
+
+    function exportVault(passphrase) {
+      if (passphrase && passphrase.length < 8) {
+        return Promise.reject(new Error('Use at least 8 characters for the passphrase.'));
+      }
       var records = [];
       var chain = Promise.resolve();
       model.collectionNames().forEach(function (collection) {
@@ -43,17 +99,19 @@ Gregoir.vaultBackup = (function () {
       return chain.then(function () {
         return digest(records);
       }).then(function (sha256) {
-        return JSON.stringify({
+        var text = JSON.stringify({
           format: FORMAT, version: 1, exportedAt: new Date().toISOString(),
           count: records.length, sha256: sha256, records: records
         });
+        return passphrase ? encrypt(text, passphrase) : text;
       });
     }
 
     /* Reads only. Reports what a restore would do. */
-    function inspect(text) {
+    function inspect(text, passphrase) {
       return Promise.resolve().then(function () {
-        var file = JSON.parse(text);
+        return open(text, passphrase);
+      }).then(function (file) {
         if (!file || file.format !== FORMAT || file.version !== 1 ||
             !Array.isArray(file.records) || file.count !== file.records.length) {
           throw new Error('This is not a complete GREGOIR vault backup.');

@@ -819,6 +819,49 @@
               dataset: result.dataset
             };
 
+            if (M.vaultEntries) {
+              var syncEntries = M.vaultEntries
+                .create(M.vaultRuntimeInstance.service)
+                .mirror(
+                  function () { return M.store.data().entries; },
+                  function (message) {
+                    var status = document.getElementById('vault-backup-status');
+                    if (status) status.textContent = message;
+                  },
+                  function () {
+                    var data = M.store.data();
+                    return {
+                      customRooms: data.customRooms,
+                      ask: data.ask,
+                      learned: data.learned,
+                      /* One record, so the two lists stay consistent. */
+                      archive: {
+                        conversations: data.conversations,
+                        messages: data.messages
+                      }
+                    };
+                  }
+                );
+              var saveStore = M.store.save;
+
+              M.store.save = function () {
+                var saved = saveStore.apply(this, arguments);
+                if (saved) syncEntries();
+                return saved;
+              };
+              syncEntries();
+
+              window.addEventListener('beforeunload', function (event) {
+                if (!syncEntries.unconfirmed()) return;
+                event.preventDefault();
+                event.returnValue = '';
+              });
+            }
+
+            if (M.textImportUI) {
+              M.textImportUI.init(M.vaultRuntimeInstance.service);
+            }
+
             if (M.vaultBackupUI) {
               M.vaultBackupUI.init(
                 M.vaultRuntimeInstance.service,

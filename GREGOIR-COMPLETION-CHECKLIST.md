@@ -219,7 +219,7 @@ All items below are verified complete against the project history and the corres
 
 - [ ] Define and implement a Claude export importer.
 - [ ] Define supported AI memory imports or pasted memory data.
-- [ ] Define plain-text and Markdown import.
+- [x] Define plain-text and Markdown import. (UTF-8 .txt/.md files up to 1 MB become notes titled from the file name, split over 10,000 characters; Markdown is kept as text, linked files and images are not imported, and an edited file imports as new notes. Awaiting device test.)
 - [ ] Document each importer's fidelity limits.
 - [ ] Test each importer with representative real-world fixtures.
 
@@ -533,3 +533,14 @@ Core product completion may be declared only when:
 - [ ] The product remains usable without mandatory paid services.
 
 **Governing principle:** GREGOIR must preserve personal information, show why knowledge is believed, control what AI can access, govern what AI can do and provide evidence of what happened.
+
+## Vault mirror progress (28 December 2026)
+
+- [x] Vault export and restore (user tested)
+- [x] Entry mirroring with startup comparison (user tested)
+- [x] Recover entries from the vault (user tested)
+- [x] Mirror custom rooms and Ask learning (user tested)
+- [x] Mirror the conversation archive and offer recovery at startup (user tested)
+- [ ] Passphrase-encrypted vault export (awaiting device test)
+- [ ] Attachment backup
+- [ ] Make the vault the primary store

@@ -1709,3 +1709,9 @@ GREGOIR must preserve what people know, show why it believes it, control what AI
 The finished product must be more than a memory system, more than an AI connector and more than an automation tool.
 
 It must be the user's independent control layer between themselves and the AI systems they choose to use.
+## Vault mirror status (28 December 2026)
+
+- `localStorage` remains the primary copy. Entries, custom rooms, Ask learning and the conversation archive are mirrored to the vault.
+- When the app copy is empty or unreadable at startup, the app offers recovery from the vault.
+- Vault export and restore are available in Vault Sources. Exports can be encrypted with an optional passphrase (AES-GCM). Attachments are not covered; no screen creates them yet.
+- Not done: the vault as primary store. This needs saves that wait for vault confirmation.
