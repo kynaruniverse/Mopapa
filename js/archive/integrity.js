@@ -24,8 +24,9 @@ Gregoir.archiveIntegrity = (function () {
     }
   }
 
-  function quoteTokens(value) {
+  function * quoteTokens(value) {
     validateString(value);
+
     var shortEscapes = {
       '"': '\\"',
       '\\': '\\\\',
@@ -35,23 +36,26 @@ Gregoir.archiveIntegrity = (function () {
       '\f': '\\f',
       '\r': '\\r'
     };
-    var tokens = ['"'];
+
+    yield '"';
+
     for (var i = 0; i < value.length; i++) {
       var ch = value.charAt(i);
       var code = value.charCodeAt(i);
+
       if (Object.prototype.hasOwnProperty.call(shortEscapes, ch)) {
-        tokens.push(shortEscapes[ch]);
+        yield shortEscapes[ch];
       } else if (code <= 0x1F) {
-        tokens.push('\\u' + ('0000' + code.toString(16)).slice(-4));
+        yield '\\u' + ('0000' + code.toString(16)).slice(-4);
       } else if (code >= 0xD800 && code <= 0xDBFF) {
-        tokens.push(value.slice(i, i + 2));
+        yield value.slice(i, i + 2);
         i++;
       } else {
-        tokens.push(ch);
+        yield ch;
       }
     }
-    tokens.push('"');
-    return tokens;
+
+    yield '"';
   }
 
   function ownSymbols(value) {
@@ -64,8 +68,7 @@ Gregoir.archiveIntegrity = (function () {
     if (depth > maxDepth) fail('Canonical JSON exceeds the maximum nesting depth.');
     if (value === null) { yield 'null'; return; }
     if (typeof value === 'string') {
-      var stringTokens = quoteTokens(value);
-      for (var s = 0; s < stringTokens.length; s++) yield stringTokens[s];
+      yield * quoteTokens(value);
       return;
     }
     if (typeof value === 'boolean') { yield value ? 'true' : 'false'; return; }
@@ -130,8 +133,7 @@ Gregoir.archiveIntegrity = (function () {
       for (var j = 0; j < keys.length; j++) {
         if (j) yield ',';
         var currentKey = keys[j];
-        var keyTokens = quoteTokens(currentKey);
-        for (var q = 0; q < keyTokens.length; q++) yield keyTokens[q];
+        yield * quoteTokens(currentKey);
         yield ':';
         yield * canonicalTokens(Object.getOwnPropertyDescriptor(value, currentKey).value,
           ancestors, depth + 1, maxDepth);
@@ -193,14 +195,38 @@ Gregoir.archiveIntegrity = (function () {
     return new ReadableStream({
       pull: function (controller) {
         if (finished) return;
+
         var text = '';
-        while (text.length < chunkSize) {
+        var byteLength = 0;
+
+        while (byteLength < chunkSize) {
           var next = iterator.next();
-          if (next.done) { finished = true; break; }
-          text += next.value;
+
+          if (next.done) {
+            finished = true;
+            break;
+          }
+
+          var token = next.value;
+          var tokenByteLength = encoder.encode(token).byteLength;
+
+          if (text && byteLength + tokenByteLength > chunkSize) {
+            controller.enqueue(encoder.encode(text));
+            text = '';
+            byteLength = 0;
+          }
+
+          text += token;
+          byteLength += tokenByteLength;
         }
-        if (text) controller.enqueue(encoder.encode(text));
-        if (finished) controller.close();
+
+        if (text) {
+          controller.enqueue(encoder.encode(text));
+        }
+
+        if (finished) {
+          controller.close();
+        }
       },
       cancel: function () { finished = true; }
     });

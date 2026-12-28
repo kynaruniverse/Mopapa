@@ -52,11 +52,21 @@ const stream = integrity.canonicalReadableStream(streamValue, { chunkSize: 4096 
 const reader = stream.getReader();
 const decoder = new TextDecoder();
 let streamed = '';
+const streamChunkSizes = [];
+
 while (true) {
   const result = await reader.read();
   if (result.done) break;
+
+  streamChunkSizes.push(result.value.byteLength);
   streamed += decoder.decode(result.value, { stream: true });
 }
+
+assert.ok(streamChunkSizes.length > 1);
+assert.ok(
+  streamChunkSizes.every(size => size <= 4096),
+  'Every canonical UTF-8 stream chunk must respect the configured byte limit.'
+);
 streamed += decoder.decode();
 assert.equal(streamed, integrity.canonicalize(streamValue));
 const streamedDigest = await hashReadableStream(
