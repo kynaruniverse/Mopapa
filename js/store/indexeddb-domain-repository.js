@@ -1250,7 +1250,25 @@ Gregoir.indexedDBDomainRepository = (function () {
               var sequence = sequenceRequest.result
                 ? sequenceRequest.result.value
                 : 0;
-    
+
+              if (
+                typeof sequence !== 'number' ||
+                !Number.isSafeInteger(sequence) ||
+                sequence < 0 ||
+                sequence > (
+                  Number.MAX_SAFE_INTEGER -
+                  operations.length -
+                  1
+                )
+              ) {
+                fail(
+                  new Error(
+                    'The stored vault revision sequence is invalid or exhausted'
+                  )
+                );
+                return;
+              }
+
               var prepared = operations.map(function (operation) {
                 sequence++;
     

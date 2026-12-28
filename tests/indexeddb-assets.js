@@ -256,10 +256,75 @@ module.exports = async function registerIndexedDBAssetTests(check) {
             );
           }
 
+          var sourceRecord = {
+            id: 'source-revision-test',
+            kind: 'source-record',
+            schemaVersion: 2,
+            createdAt: '2026-12-28T10:00:00.000Z',
+            updatedAt: '2026-12-28T10:00:00.000Z',
+            provenance: {
+              origin: 'user',
+              capturedAt: '2026-12-28T10:00:00.000Z'
+            },
+            sourceType: 'note',
+            title: 'Revision test source',
+            content: 'Disposable browser test record'
+          };
+
+          var recordSave = await service.commitBatch({
+            operations: [{
+              type: 'create',
+              collection: 'sources',
+              id: sourceRecord.id,
+              expectedRevision: null,
+              record: sourceRecord
+            }]
+          });
+
+          var recordRevision = await service.getVaultRevision();
+
+          if (
+            !recordSave ||
+            recordSave.ok !== true ||
+            recordRevision.sequence !== 3 ||
+            recordRevision.revision !== 'idb-commit-3'
+          ) {
+            throw new Error(
+              'Successful record batch did not advance the vault revision correctly'
+            );
+          }
+
+          var duplicateRecordSave = await service.commitBatch({
+            operations: [{
+              type: 'create',
+              collection: 'sources',
+              id: sourceRecord.id,
+              expectedRevision: null,
+              record: sourceRecord
+            }]
+          });
+
+          var rejectedRecordRevision =
+            await service.getVaultRevision();
+
+          if (
+            !duplicateRecordSave ||
+            duplicateRecordSave.ok !== false ||
+            duplicateRecordSave.reason !== 'record-exists' ||
+            rejectedRecordRevision.sequence !== recordRevision.sequence ||
+            rejectedRecordRevision.revision !== recordRevision.revision
+          ) {
+            throw new Error(
+              'Rejected record batch changed the vault revision'
+            );
+          }
+
           return {
             initialRevisionWasZero: true,
             successfulAssetSaveAdvancedRevisionOnce: true,
             failedAssetSaveDidNotAdvanceRevision: true,
+            successfulRecordBatchAdvancedRevision: true,
+            rejectedRecordBatchDidNotAdvanceRevision: true,
             blobPersisted: true,
             blobRecoveredByteForByte: true,
             collectionMembershipPreserved: true,
@@ -285,6 +350,14 @@ module.exports = async function registerIndexedDBAssetTests(check) {
       );
       assert.strictEqual(
         result.failedAssetSaveDidNotAdvanceRevision,
+        true
+      );
+      assert.strictEqual(
+        result.successfulRecordBatchAdvancedRevision,
+        true
+      );
+      assert.strictEqual(
+        result.rejectedRecordBatchDidNotAdvanceRevision,
         true
       );
       assert.strictEqual(result.blobPersisted, true);
