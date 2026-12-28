@@ -134,6 +134,17 @@ module.exports = async function registerIndexedDBAssetTests(check) {
 
           await service.open();
 
+          var initialRevision = await service.getVaultRevision();
+
+          if (
+            initialRevision.sequence !== 0 ||
+            initialRevision.revision !== 'idb-commit-0'
+          ) {
+            throw new Error(
+              'A new vault did not begin at revision zero'
+            );
+          }
+
           var originalAsset = makeAsset(
             'asset-existing',
             'collection-existing',
@@ -158,6 +169,17 @@ module.exports = async function registerIndexedDBAssetTests(check) {
             saved.assetCount !== 1
           ) {
             throw new Error('Initial asset collection was not saved');
+          }
+
+          var successfulRevision = await service.getVaultRevision();
+
+          if (
+            successfulRevision.sequence !== 1 ||
+            successfulRevision.revision !== 'idb-commit-1'
+          ) {
+            throw new Error(
+              'Successful asset save did not advance the vault revision exactly once'
+            );
           }
 
           var loaded = await service.getAssetCollection(
@@ -212,6 +234,8 @@ module.exports = async function registerIndexedDBAssetTests(check) {
             'collection-failed'
           );
 
+          var failedRevision = await service.getVaultRevision();
+
           var raw = await readRawAssets([
             'asset-new',
             'asset-existing',
@@ -223,7 +247,9 @@ module.exports = async function registerIndexedDBAssetTests(check) {
             raw['asset-new'] !== null ||
             raw['collection-failed'] !== null ||
             !raw['asset-existing'] ||
-            raw['asset-existing'].collectionId !== 'collection-existing'
+            raw['asset-existing'].collectionId !== 'collection-existing' ||
+            failedRevision.sequence !== successfulRevision.sequence ||
+            failedRevision.revision !== successfulRevision.revision
           ) {
             throw new Error(
               'Failed asset transaction left partial writes or changed an existing asset'
@@ -231,6 +257,9 @@ module.exports = async function registerIndexedDBAssetTests(check) {
           }
 
           return {
+            initialRevisionWasZero: true,
+            successfulAssetSaveAdvancedRevisionOnce: true,
+            failedAssetSaveDidNotAdvanceRevision: true,
             blobPersisted: true,
             blobRecoveredByteForByte: true,
             collectionMembershipPreserved: true,
@@ -249,6 +278,15 @@ module.exports = async function registerIndexedDBAssetTests(check) {
         }
       });
 
+      assert.strictEqual(result.initialRevisionWasZero, true);
+      assert.strictEqual(
+        result.successfulAssetSaveAdvancedRevisionOnce,
+        true
+      );
+      assert.strictEqual(
+        result.failedAssetSaveDidNotAdvanceRevision,
+        true
+      );
       assert.strictEqual(result.blobPersisted, true);
       assert.strictEqual(result.blobRecoveredByteForByte, true);
       assert.strictEqual(result.collectionMembershipPreserved, true);
