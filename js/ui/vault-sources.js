@@ -205,8 +205,17 @@ Gregoir.vaultSourcesUI = (function () {
         throw new Error('The vault returned an invalid source list.');
       }
 
-      records = records.concat(result.records);
+      var notes = result.records.filter(function (item) {
+        var content = item.record.content;
+        return !content || (content.type !== 'gregoir-entry' &&
+          content.type !== 'gregoir-section');
+      });
+
+      records = records.concat(notes);
       nextCursor = result.nextCursor || null;
+
+      /* A page can hold only app entries: read on. */
+      if (!notes.length && nextCursor) return refresh(false);
 
       render();
 
