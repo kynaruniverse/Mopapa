@@ -18,13 +18,14 @@ jobs:
 
       - name: Syntax check
         run: |
-          for f in $(find js tests -name '*.js'); do
+          for f in $(find js tests vendor/noble-hashes -name '*.js'); do
             node --check "$f"
           done
 
       - name: Tests
         run: node tests/run.js
-
+        - name: Portable archive incremental SHA-512 tests
+          run: node tests/portable-archive-integrity.mjs
       - name: Vault backup tests
         run: node tests/vault-backup.js
 

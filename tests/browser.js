@@ -24,6 +24,7 @@ var passed = 0;
 var mimeTypes = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml'
@@ -842,6 +843,80 @@ async function run() {
   await registerIndexedDBV5MigrationTests(check);
   await registerIndexedDBAssetTests(check);
   await registerVaultAssetServiceTests(check);
+  await check('portable archive incremental SHA-512 is available in the browser', async function (page) {
+    var result = await page.evaluate(async function () {
+      var api = window.Gregoir && window.Gregoir.archiveHashing;
+  
+      if (
+        !api ||
+        api.algorithm !== 'SHA-512' ||
+        typeof api.hashReadableStream !== 'function' ||
+        typeof api.hashBlob !== 'function'
+      ) {
+        return {
+          available: false
+        };
+      }
+  
+      var bytes = new TextEncoder().encode('abc');
+  
+      var streamResult = await api.hashReadableStream(
+        new ReadableStream({
+          start: function (controller) {
+            controller.enqueue(bytes.subarray(0, 1));
+            controller.enqueue(bytes.subarray(1));
+            controller.close();
+          }
+        }),
+        {
+          maxBytes: 3
+        }
+      );
+  
+      var blobResult = await api.hashBlob(
+        new Blob([bytes]),
+        {
+          maxBytes: 3
+        }
+      );
+  
+      var limitRejected = false;
+  
+      try {
+        await api.hashBlob(
+          new Blob([bytes]),
+          {
+            maxBytes: 2
+          }
+        );
+      } catch (error) {
+        limitRejected = error instanceof RangeError;
+      }
+  
+      return {
+        available: true,
+        streamResult: streamResult,
+        blobResult: blobResult,
+        limitRejected: limitRejected
+      };
+    });
+
+    assert.strictEqual(result.available, true);
+
+    var expected =
+      'ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a' +
+      '2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f';
+
+    assert.strictEqual(result.streamResult.algorithm, 'SHA-512');
+    assert.strictEqual(result.streamResult.digest, expected);
+    assert.strictEqual(result.streamResult.size, 3);
+
+    assert.strictEqual(result.blobResult.algorithm, 'SHA-512');
+    assert.strictEqual(result.blobResult.digest, expected);
+    assert.strictEqual(result.blobResult.size, 3);
+
+    assert.strictEqual(result.limitRejected, true);
+  });
   await check('production startup keeps LocalStorage active behind the archive persistence boundary', async function (page) {
     var result = await page.evaluate(function () {
       var boundary = window.Gregoir.archivePersistence;
