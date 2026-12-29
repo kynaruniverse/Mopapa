@@ -605,9 +605,15 @@ Gregoir.indexedDBDomainRepository = (function () {
       }
 
       var scope = 'records:' + collection;
-      var afterId = page.cursor === null
-        ? null
-        : decodePageCursor(page.cursor, scope);
+      var afterId;
+
+      try {
+        afterId = page.cursor === null
+          ? null
+          : decodePageCursor(page.cursor, scope);
+      } catch (error) {
+        return Promise.reject(error);
+      }
 
       return transaction(
         ['records'],
@@ -1947,9 +1953,15 @@ Gregoir.indexedDBDomainRepository = (function () {
       }
 
       var scope = 'asset-collections';
-      var afterId = page.cursor === null
-        ? null
-        : decodePageCursor(page.cursor, scope);
+      var afterId;
+
+      try {
+        afterId = page.cursor === null
+          ? null
+          : decodePageCursor(page.cursor, scope);
+      } catch (error) {
+        return Promise.reject(error);
+      }
 
       return transaction(
         ['assets'],

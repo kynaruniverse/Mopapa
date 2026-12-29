@@ -53,6 +53,38 @@ Gregoir.vaultDomainRepository = (function () {
       value.length <= 4096;
   }
 
+  function validatePageOptions(options) {
+    if (options === undefined || options === null) {
+      options = {};
+    }
+  
+    if (!isObject(options)) {
+      throw new TypeError('Invalid pagination options');
+    }
+  
+    var limit = options.limit === undefined ? 100 : options.limit;
+    var cursor = options.cursor === undefined ? null : options.cursor;
+  
+    if (
+      typeof limit !== 'number' ||
+      !isFinite(limit) ||
+      Math.floor(limit) !== limit ||
+      limit < 1 ||
+      limit > 100 ||
+      !(
+        cursor === null ||
+        validCursor(cursor)
+      )
+    ) {
+      throw new TypeError('Invalid pagination options');
+    }
+  
+    return {
+      limit: limit,
+      cursor: cursor
+    };
+  }
+
   function validRevision(value, allowNull) {
     return (
       allowNull &&
@@ -609,6 +641,219 @@ Gregoir.vaultDomainRepository = (function () {
       });
     }
 
+    function listRecords(collection, options) {
+      var unavailable = requireOpen();
+      if (unavailable) return unavailable;
+    
+      if (!validCollection(collection)) {
+        return Promise.reject(
+          new TypeError('A valid collection is required')
+        );
+      }
+    
+      var page;
+    
+      try {
+        page = validatePageOptions(options);
+      } catch (error) {
+        return Promise.reject(error);
+      }
+    
+      if (typeof provider.listRecords !== 'function') {
+        return Promise.reject(
+          new Error('Record enumeration is unavailable')
+        );
+      }
+    
+      return providerCall(
+        'listRecords',
+        [collection, page]
+      ).then(function (result) {
+        if (
+          !isObject(result) ||
+          result.ok !== true ||
+          !Array.isArray(result.records) ||
+          result.records.length > page.limit ||
+          !(
+            result.nextCursor === null ||
+            validCursor(result.nextCursor)
+          )
+        ) {
+          throw new TypeError(
+            'Provider returned an invalid record page'
+          );
+        }
+    
+        var seenIds = Object.create(null);
+    
+        var records = result.records.map(function (item) {
+          if (
+            !isObject(item) ||
+            !isObject(item.record) ||
+            !validId(item.record.id) ||
+            !validRevision(item.revision, false)
+          ) {
+            throw new TypeError(
+              'Provider returned an invalid enumerated record'
+            );
+          }
+    
+          if (seenIds[item.record.id]) {
+            throw new TypeError(
+              'Provider returned duplicate enumerated records'
+            );
+          }
+    
+          seenIds[item.record.id] = true;
+    
+          return {
+            record: clone(item.record),
+            revision: item.revision
+          };
+        });
+    
+        return {
+          records: records,
+          nextCursor: result.nextCursor
+        };
+      });
+    }
+
+    function listAssetCollections(options) {
+      var unavailable = requireOpen();
+      if (unavailable) return unavailable;
+    
+      var page;
+    
+      try {
+        page = validatePageOptions(options);
+      } catch (error) {
+        return Promise.reject(error);
+      }
+    
+      if (typeof provider.listAssetCollections !== 'function') {
+        return Promise.reject(
+          new Error('Asset collection enumeration is unavailable')
+        );
+      }
+    
+      return providerCall(
+        'listAssetCollections',
+        [page]
+      ).then(function (result) {
+        if (
+          !isObject(result) ||
+          result.ok !== true ||
+          !Array.isArray(result.collections) ||
+          result.collections.length > page.limit ||
+          !(
+            result.nextCursor === null ||
+            validCursor(result.nextCursor)
+          )
+        ) {
+          throw new TypeError(
+            'Provider returned an invalid asset collection page'
+          );
+        }
+    
+        var seenIds = Object.create(null);
+    
+        var collections = result.collections.map(function (item) {
+          if (
+            !isObject(item) ||
+            !validId(item.id) ||
+            item.kind !== 'asset-collection' ||
+            !Array.isArray(item.assetIds) ||
+            typeof item.fileCount !== 'number' ||
+            item.fileCount !== item.assetIds.length ||
+            typeof item.totalSize !== 'number' ||
+            !isFinite(item.totalSize) ||
+            item.totalSize < 0
+          ) {
+            throw new TypeError(
+              'Provider returned invalid asset collection metadata'
+            );
+          }
+    
+          if (seenIds[item.id]) {
+            throw new TypeError(
+              'Provider returned duplicate asset collections'
+            );
+          }
+    
+          seenIds[item.id] = true;
+    
+          return clone(item);
+        });
+    
+        return {
+          collections: collections,
+          nextCursor: result.nextCursor
+        };
+      });
+    }
+
+    function getAsset(assetId) {
+      var unavailable = requireOpen();
+      if (unavailable) return unavailable;
+    
+      if (
+        !validId(assetId) ||
+        typeof provider.getAsset !== 'function'
+      ) {
+        return Promise.reject(
+          new TypeError('Invalid or unavailable asset')
+        );
+      }
+    
+      return providerCall(
+        'getAsset',
+        [assetId]
+      ).then(function (result) {
+        if (
+          !isObject(result) ||
+          result.ok !== true ||
+          !Object.prototype.hasOwnProperty.call(result, 'asset')
+        ) {
+          throw new TypeError(
+            'Provider returned an invalid asset result'
+          );
+        }
+    
+        if (result.asset === null) {
+          return { asset: null };
+        }
+    
+        var asset = result.asset;
+    
+        if (
+          !isObject(asset) ||
+          asset.kind !== 'asset' ||
+          asset.id !== assetId ||
+          !validId(asset.collectionId) ||
+          typeof asset.name !== 'string' ||
+          typeof asset.mediaType !== 'string' ||
+          typeof asset.size !== 'number' ||
+          !isFinite(asset.size) ||
+          asset.size < 0 ||
+          typeof window.Blob !== 'function' ||
+          !(asset.blob instanceof window.Blob) ||
+          asset.blob.size !== asset.size ||
+          asset.hashAlgorithm !== 'SHA-512' ||
+          typeof asset.hash !== 'string' ||
+          !/^[0-9a-f]{128}$/.test(asset.hash)
+        ) {
+          throw new TypeError(
+            'Provider returned invalid asset data'
+          );
+        }
+    
+        return {
+          asset: asset
+        };
+      });
+    }
+
     function commitBatch(batch) {
       var unavailable = requireOpen();
       if (unavailable) return unavailable;
@@ -967,10 +1212,13 @@ Gregoir.vaultDomainRepository = (function () {
       close: close,
       get: get,
       query: query,
+      listRecords: listRecords,
       commitBatch: commitBatch,
       getVaultRevision: getVaultRevision,
       saveAssetCollection: saveAssetCollection,
       getAssetCollection: getAssetCollection,
+      listAssetCollections: listAssetCollections,
+      getAsset: getAsset,
       startImport: startImport,
       appendImport: appendImport,
       finalizeImport: finalizeImport,

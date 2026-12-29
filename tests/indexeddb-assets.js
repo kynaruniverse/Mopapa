@@ -294,6 +294,96 @@ module.exports = async function registerIndexedDBAssetTests(check) {
             );
           }
 
+          var pageRecords = await service.listRecords('sources', {
+            limit: 1
+          });
+
+          if (
+            !Array.isArray(pageRecords.records) ||
+            pageRecords.records.length !== 1 ||
+            pageRecords.records[0].record.id !== sourceRecord.id ||
+            pageRecords.nextCursor !== null
+          ) {
+            throw new Error(
+              'Domain service did not enumerate the stored record correctly'
+            );
+          }
+
+          var assetCollections = await service.listAssetCollections({
+            limit: 1
+          });
+
+          if (
+            !Array.isArray(assetCollections.collections) ||
+            assetCollections.collections.length !== 1 ||
+            assetCollections.collections[0].id !== 'collection-existing' ||
+            assetCollections.nextCursor !== null
+          ) {
+            throw new Error(
+              'Domain service did not enumerate asset collection metadata'
+            );
+          }
+
+          var individualAsset = await service.getAsset('asset-existing');
+
+          if (
+            !individualAsset.asset ||
+            individualAsset.asset.id !== 'asset-existing' ||
+            individualAsset.asset.collectionId !== 'collection-existing' ||
+            await individualAsset.asset.blob.text() !== '{"original":true}'
+          ) {
+            throw new Error(
+              'Individual asset retrieval did not preserve the original Blob'
+            );
+          }
+
+          var missingAsset = await service.getAsset('asset-does-not-exist');
+
+          if (missingAsset.asset !== null) {
+            throw new Error(
+              'Missing individual asset did not return null'
+            );
+          }
+
+          var invalidCursorRejected = false;
+
+          try {
+            await service.listRecords('sources', {
+              limit: 1,
+              cursor: 'not-a-valid-cursor'
+            });
+          } catch (error) {
+            invalidCursorRejected = true;
+          }
+
+          if (!invalidCursorRejected) {
+            throw new Error(
+              'Invalid record pagination cursor was accepted'
+            );
+          }
+
+          var wrongScopeCursorRejected = false;
+
+          try {
+            await service.listAssetCollections({
+              limit: 1,
+              cursor: pageRecords.nextCursor ||
+                encodeURIComponent(JSON.stringify({
+                  version: 1,
+                  scope: 'records:sources',
+                  id: sourceRecord.id
+                }))
+            });
+          } catch (error) {
+            wrongScopeCursorRejected = true;
+          }
+
+          if (!wrongScopeCursorRejected) {
+            throw new Error(
+              'Record pagination cursor was accepted for asset collections'
+            );
+          }
+
           var duplicateRecordSave = await service.commitBatch({
             operations: [{
               type: 'create',

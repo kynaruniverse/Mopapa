@@ -249,6 +249,90 @@ Gregoir.vaultDomainService = (function () {
       return result;
     }
 
+    function listRecords(collection, options) {
+      if (!knownCollection(collection)) {
+        return Promise.reject(
+          new TypeError('Unknown GREGOIR domain collection')
+        );
+      }
+    
+      if (typeof repository.listRecords !== 'function') {
+        return Promise.reject(
+          new Error('Domain record enumeration is unavailable')
+        );
+      }
+    
+      return repository.listRecords(collection, options)
+        .then(function (result) {
+          if (
+            !isObject(result) ||
+            !Array.isArray(result.records) ||
+            !(
+              result.nextCursor === null ||
+              (
+                typeof result.nextCursor === 'string' &&
+                result.nextCursor.length > 0 &&
+                result.nextCursor.length <= 4096
+              )
+            )
+          ) {
+            throw new TypeError(
+              'Repository returned an invalid domain record page'
+            );
+          }
+    
+          var seenIds = Object.create(null);
+    
+          result.records.forEach(function (item) {
+            if (
+              !isObject(item) ||
+              !isObject(item.record) ||
+              !validId(item.record.id) ||
+              !validRevision(item.revision, false)
+            ) {
+              throw new TypeError(
+                'Repository returned an invalid enumerated domain record'
+              );
+            }
+    
+            if (seenIds[item.record.id]) {
+              throw new TypeError(
+                'Repository returned duplicate domain records'
+              );
+            }
+    
+            seenIds[item.record.id] = true;
+    
+            validateStoredRecord(collection, item.record);
+          });
+    
+          return result;
+        });
+    }
+
+    function listAssetCollections(options) {
+      if (typeof repository.listAssetCollections !== 'function') {
+        return Promise.reject(
+          new Error('Asset collection enumeration is unavailable')
+        );
+      }
+    
+      return repository.listAssetCollections(options);
+    }
+
+    function getAsset(assetId) {
+      if (
+        !validId(assetId) ||
+        typeof repository.getAsset !== 'function'
+      ) {
+        return Promise.reject(
+          new TypeError('Invalid or unavailable asset')
+        );
+      }
+    
+      return repository.getAsset(assetId);
+    }
+
     function commitBatch(batch) {
       if (
         !isObject(batch) ||
@@ -416,10 +500,13 @@ Gregoir.vaultDomainService = (function () {
       close: close,
       get: get,
       query: query,
+      listRecords: listRecords,
       commitBatch: commitBatch,
-      getVaultRevision: getVaultRevision,      
+      getVaultRevision: getVaultRevision,
       saveAssetCollection: saveAssetCollection,
-      getAssetCollection: getAssetCollection      
+      getAssetCollection: getAssetCollection,
+      listAssetCollections: listAssetCollections,
+      getAsset: getAsset
     };
   }
 
