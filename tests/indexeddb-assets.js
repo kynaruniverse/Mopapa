@@ -339,8 +339,8 @@ module.exports = async function registerIndexedDBAssetTests(check) {
           if (
             !recordSave ||
             recordSave.ok !== true ||
-            recordRevision.sequence !== 3 ||
-            recordRevision.revision !== 'idb-commit-3'
+            recordRevision.sequence !== 5 ||
+            recordRevision.revision !== 'idb-commit-5'
           ) {
             throw new Error(
               'Successful record batch did not advance the vault revision correctly'
