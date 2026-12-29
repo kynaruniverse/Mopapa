@@ -256,6 +256,35 @@ module.exports = async function registerIndexedDBAssetTests(check) {
             );
           }
 
+          var secondAsset = makeAsset(
+            'asset-second',
+            'collection-second',
+            'second.json',
+            '{"second":true}'
+          );
+
+          var secondCollection = makeCollection(
+            'collection-second',
+            [secondAsset],
+            'Second source files'
+          );
+
+          var secondCollectionSave =
+            await service.saveAssetCollection(
+              secondCollection,
+              [secondAsset]
+            );
+
+          if (
+            !secondCollectionSave ||
+            secondCollectionSave.ok !== true ||
+            secondCollectionSave.assetCount !== 1
+          ) {
+            throw new Error(
+              'Second asset collection was not saved'
+            );
+          }
+
           var sourceRecord = {
             id: 'source-revision-test',
             kind: 'source-record',
@@ -271,14 +300,38 @@ module.exports = async function registerIndexedDBAssetTests(check) {
             content: 'Disposable browser test record'
           };
 
+          var secondSourceRecord = {
+            id: 'source-revision-test-2',
+            kind: 'source-record',
+            schemaVersion: 2,
+            createdAt: '2026-12-28T10:01:00.000Z',
+            updatedAt: '2026-12-28T10:01:00.000Z',
+            provenance: {
+              origin: 'user',
+              capturedAt: '2026-12-28T10:01:00.000Z'
+            },
+            sourceType: 'note',
+            title: 'Second pagination test source',
+            content: 'Second disposable browser test record'
+          };
+
           var recordSave = await service.commitBatch({
-            operations: [{
-              type: 'create',
-              collection: 'sources',
-              id: sourceRecord.id,
-              expectedRevision: null,
-              record: sourceRecord
-            }]
+            operations: [
+              {
+                type: 'create',
+                collection: 'sources',
+                id: sourceRecord.id,
+                expectedRevision: null,
+                record: sourceRecord
+              },
+              {
+                type: 'create',
+                collection: 'sources',
+                id: secondSourceRecord.id,
+                expectedRevision: null,
+                record: secondSourceRecord
+              }
+            ]
           });
 
           var recordRevision = await service.getVaultRevision();
@@ -302,10 +355,30 @@ module.exports = async function registerIndexedDBAssetTests(check) {
             !Array.isArray(pageRecords.records) ||
             pageRecords.records.length !== 1 ||
             pageRecords.records[0].record.id !== sourceRecord.id ||
-            pageRecords.nextCursor !== null
+            typeof pageRecords.nextCursor !== 'string' ||
+            !pageRecords.nextCursor.length
           ) {
             throw new Error(
-              'Domain service did not enumerate the stored record correctly'
+              'First record page did not return one record and a continuation cursor'
+            );
+          }
+
+          var secondRecordPage = await service.listRecords('sources', {
+            limit: 1,
+            cursor: pageRecords.nextCursor
+          });
+
+          if (
+            !Array.isArray(secondRecordPage.records) ||
+            secondRecordPage.records.length !== 1 ||
+            secondRecordPage.records[0].record.id !==
+              secondSourceRecord.id ||
+            secondRecordPage.nextCursor !== null ||
+            secondRecordPage.records[0].record.id ===
+              pageRecords.records[0].record.id
+          ) {
+            throw new Error(
+              'Second record page skipped, duplicated or failed to terminate correctly'
             );
           }
 
@@ -316,11 +389,33 @@ module.exports = async function registerIndexedDBAssetTests(check) {
           if (
             !Array.isArray(assetCollections.collections) ||
             assetCollections.collections.length !== 1 ||
-            assetCollections.collections[0].id !== 'collection-existing' ||
-            assetCollections.nextCursor !== null
+            assetCollections.collections[0].id !==
+              'collection-existing' ||
+            typeof assetCollections.nextCursor !== 'string' ||
+            !assetCollections.nextCursor.length
           ) {
             throw new Error(
-              'Domain service did not enumerate asset collection metadata'
+              'First asset collection page did not return one collection and a continuation cursor'
+            );
+          }
+
+          var secondAssetCollectionPage =
+            await service.listAssetCollections({
+              limit: 1,
+              cursor: assetCollections.nextCursor
+            });
+
+          if (
+            !Array.isArray(secondAssetCollectionPage.collections) ||
+            secondAssetCollectionPage.collections.length !== 1 ||
+            secondAssetCollectionPage.collections[0].id !==
+              'collection-second' ||
+            secondAssetCollectionPage.nextCursor !== null ||
+            secondAssetCollectionPage.collections[0].id ===
+              assetCollections.collections[0].id
+          ) {
+            throw new Error(
+              'Second asset collection page skipped, duplicated or failed to terminate correctly'
             );
           }
 
@@ -367,12 +462,7 @@ module.exports = async function registerIndexedDBAssetTests(check) {
           try {
             await service.listAssetCollections({
               limit: 1,
-              cursor: pageRecords.nextCursor ||
-                encodeURIComponent(JSON.stringify({
-                  version: 1,
-                  scope: 'records:sources',
-                  id: sourceRecord.id
-                }))
+              cursor: pageRecords.nextCursor
             });
           } catch (error) {
             wrongScopeCursorRejected = true;
@@ -381,6 +471,23 @@ module.exports = async function registerIndexedDBAssetTests(check) {
           if (!wrongScopeCursorRejected) {
             throw new Error(
               'Record pagination cursor was accepted for asset collections'
+            );
+          }
+
+          var wrongCollectionCursorRejected = false;
+
+          try {
+            await service.listRecords('knowledge', {
+              limit: 1,
+              cursor: pageRecords.nextCursor
+            });
+          } catch (error) {
+            wrongCollectionCursorRejected = true;
+          }
+
+          if (!wrongCollectionCursorRejected) {
+            throw new Error(
+              'Sources pagination cursor was accepted for another record collection'
             );
           }
 
