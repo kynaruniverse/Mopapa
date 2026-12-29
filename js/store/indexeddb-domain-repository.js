@@ -508,7 +508,212 @@ Gregoir.indexedDBDomainRepository = (function () {
 
       return decoded.id;
     }
+
+    function encodePageCursor(scope, id) {
+      var cursor = encodeURIComponent(JSON.stringify({
+        version: 1,
+        scope: scope,
+        id: id
+      }));
+
+      if (cursor.length > 4096) {
+        throw new TypeError('Pagination cursor exceeds the supported size');
+      }
+
+      return cursor;
+    }
+
+    function decodePageCursor(cursor, scope) {
+      var decoded;
     
+      if (
+        typeof cursor !== 'string' ||
+        !cursor.length ||
+        cursor.length > 4096
+      ) {
+        throw new TypeError('Invalid pagination cursor');
+      }
+    
+      try {
+        decoded = JSON.parse(decodeURIComponent(cursor));
+      } catch (error) {
+        throw new TypeError('Invalid pagination cursor');
+      }
+    
+      if (
+        !isObject(decoded) ||
+        decoded.version !== 1 ||
+        decoded.scope !== scope ||
+        typeof decoded.id !== 'string' ||
+        !decoded.id.length ||
+        decoded.id.length > 256 ||
+        decoded.id.trim() !== decoded.id
+      ) {
+        throw new TypeError('Pagination cursor does not match this operation');
+      }
+    
+      return decoded.id;
+    }
+
+    function normalisePageOptions(options) {
+      if (options === undefined || options === null) {
+        options = {};
+      }
+    
+      if (!isObject(options)) {
+        throw new TypeError('Invalid pagination options');
+      }
+    
+      var limit = options.limit === undefined ? 100 : options.limit;
+      var cursor = options.cursor === undefined ? null : options.cursor;
+    
+      if (
+        typeof limit !== 'number' ||
+        !isFinite(limit) ||
+        Math.floor(limit) !== limit ||
+        limit < 1 ||
+        limit > 100 ||
+        !(
+          cursor === null ||
+          (
+            typeof cursor === 'string' &&
+            cursor.length > 0 &&
+            cursor.length <= 4096
+          )
+        )
+      ) {
+        throw new TypeError('Invalid pagination options');
+      }
+    
+      return {
+        limit: limit,
+        cursor: cursor
+      };
+    }   
+    
+    function listRecords(collection, options) {
+      var page;
+
+      try {
+        if (!validName(collection) || collection.length > 64) {
+          throw new TypeError('Invalid record collection');
+        }
+    
+        page = normalisePageOptions(options);
+      } catch (error) {
+        return Promise.reject(error);
+      }
+
+      var scope = 'records:' + collection;
+      var afterId = page.cursor === null
+        ? null
+        : decodePageCursor(page.cursor, scope);
+
+      return transaction(
+        ['records'],
+        'readonly',
+        function (tx, setResult, fail) {
+          var store = tx.objectStore('records');
+    
+          function openPage() {
+            var range = afterId === null
+              ? host.IDBKeyRange.bound(
+                  [collection, ''],
+                  [collection, []]
+                )
+              : host.IDBKeyRange.bound(
+                  [collection, afterId],
+                  [collection, []],
+                  true,
+                  false
+                );
+    
+            var request = store.openCursor(range, 'next');
+            var records = [];
+            var lastId = null;
+    
+            request.onerror = function () {
+              fail(request.error);
+            };
+    
+            request.onsuccess = function () {
+              var cursor = request.result;
+    
+              if (!cursor) {
+                setResult({
+                  ok: true,
+                  records: records,
+                  nextCursor: null
+                });
+                return;
+              }
+    
+              if (records.length === page.limit) {
+                setResult({
+                  ok: true,
+                  records: records,
+                  nextCursor: encodePageCursor(scope, lastId)
+                });
+                return;
+              }
+    
+              var stored = cursor.value;
+    
+              if (
+                !stored ||
+                stored.collection !== collection ||
+                typeof stored.id !== 'string' ||
+                !stored.record ||
+                stored.record.id !== stored.id ||
+                typeof stored.revision !== 'string' ||
+                !stored.revision.length
+              ) {
+                fail(new Error('Stored domain record is invalid'));
+                return;
+              }
+    
+              records.push({
+                record: clone(stored.record),
+                revision: stored.revision
+              });
+    
+              lastId = stored.id;
+              cursor.continue();
+            };
+          }
+    
+          if (afterId === null) {
+            openPage();
+            return;
+          }
+    
+          var boundaryRequest = store.get([
+            collection,
+            afterId
+          ]);
+    
+          boundaryRequest.onerror = function () {
+            fail(boundaryRequest.error);
+          };
+    
+          boundaryRequest.onsuccess = function () {
+            var boundary = boundaryRequest.result;
+    
+            if (
+              !boundary ||
+              boundary.collection !== collection ||
+              boundary.id !== afterId
+            ) {
+              fail(new TypeError('Pagination cursor is stale or invalid'));
+              return;
+            }
+    
+            openPage();
+          };
+        }
+      );
+    }
+
     function queryRecords(collection, options) {
       var encodedValue;
 
@@ -1732,6 +1937,173 @@ Gregoir.indexedDBDomainRepository = (function () {
       );
     }
     
+    function listAssetCollections(options) {
+      var page;
+
+      try {
+        page = normalisePageOptions(options);
+      } catch (error) {
+        return Promise.reject(error);
+      }
+
+      var scope = 'asset-collections';
+      var afterId = page.cursor === null
+        ? null
+        : decodePageCursor(page.cursor, scope);
+
+      return transaction(
+        ['assets'],
+        'readonly',
+        function (tx, setResult, fail) {
+          var store = tx.objectStore('assets');
+    
+          function openPage() {
+            var range = afterId === null
+              ? null
+              : host.IDBKeyRange.lowerBound(afterId, true);
+    
+            var request = store.openCursor(range, 'next');
+            var collections = [];
+            var lastId = null;
+    
+            request.onerror = function () {
+              fail(request.error);
+            };
+    
+            request.onsuccess = function () {
+              var cursor = request.result;
+    
+              if (!cursor) {
+                setResult({
+                  ok: true,
+                  collections: collections,
+                  nextCursor: null
+                });
+                return;
+              }
+    
+              var stored = cursor.value;
+    
+              if (
+                stored &&
+                stored.kind === 'asset-collection'
+              ) {
+                if (
+                  typeof stored.id !== 'string' ||
+                  !stored.id.length ||
+                  !Array.isArray(stored.assetIds) ||
+                  typeof stored.fileCount !== 'number' ||
+                  stored.fileCount !== stored.assetIds.length ||
+                  typeof stored.totalSize !== 'number' ||
+                  !isFinite(stored.totalSize) ||
+                  stored.totalSize < 0
+                ) {
+                  fail(new Error('Stored asset collection metadata is invalid'));
+                  return;
+                }
+    
+                if (collections.length === page.limit) {
+                  setResult({
+                    ok: true,
+                    collections: collections,
+                    nextCursor: encodePageCursor(scope, lastId)
+                  });
+                  return;
+                }
+    
+                collections.push(clone(stored));
+                lastId = stored.id;
+              }
+    
+              cursor.continue();
+            };
+          }
+    
+          if (afterId === null) {
+            openPage();
+            return;
+          }
+    
+          var boundaryRequest = store.get(afterId);
+    
+          boundaryRequest.onerror = function () {
+            fail(boundaryRequest.error);
+          };
+    
+          boundaryRequest.onsuccess = function () {
+            var boundary = boundaryRequest.result;
+    
+            if (
+              !boundary ||
+              boundary.kind !== 'asset-collection' ||
+              boundary.id !== afterId
+            ) {
+              fail(new TypeError('Asset collection cursor is stale or invalid'));
+              return;
+            }
+    
+            openPage();
+          };
+        }
+      );
+    }
+
+    function getAsset(assetId) {
+      if (!validAssetId(assetId)) {
+        return Promise.reject(
+          new TypeError('Invalid asset ID')
+        );
+      }
+    
+      return transaction(
+        ['assets'],
+        'readonly',
+        function (tx, setResult, fail) {
+          var request = tx.objectStore('assets').get(assetId);
+    
+          request.onerror = function () {
+            fail(request.error);
+          };
+    
+          request.onsuccess = function () {
+            var asset = request.result;
+    
+            if (!asset) {
+              setResult({
+                ok: true,
+                asset: null
+              });
+              return;
+            }
+    
+            if (
+              asset.kind !== 'asset' ||
+              asset.id !== assetId ||
+              !validAssetId(asset.collectionId) ||
+              typeof host.Blob !== 'function' ||
+              !(asset.blob instanceof host.Blob) ||
+              asset.blob.size !== asset.size ||
+              typeof asset.size !== 'number' ||
+              !isFinite(asset.size) ||
+              asset.size < 0 ||
+              asset.size > MAX_ASSET_BYTES ||
+              asset.hashAlgorithm !== 'SHA-512' ||
+              typeof asset.hash !== 'string' ||
+              !/^[0-9a-f]{128}$/.test(asset.hash)
+            ) {
+              fail(new Error('Stored asset is invalid'));
+              return;
+            }
+    
+            setResult({
+              ok: true,
+              asset: asset
+            });
+          };
+        }
+      );
+    }
+    
     var provider = {
       id: 'indexeddb-domain-provider',
 
@@ -1762,10 +2134,13 @@ Gregoir.indexedDBDomainRepository = (function () {
 
       getRecord: getRecord,
       queryRecords: queryRecords,
+      listRecords: listRecords,
       getVaultRevision: getVaultRevision,      
       commitBatch: commitBatch,
       saveAssetCollection: saveAssetCollection,
-      getAssetCollection: getAssetCollection
+      getAssetCollection: getAssetCollection,
+      listAssetCollections: listAssetCollections,
+      getAsset: getAsset
     };
 
     return provider;
