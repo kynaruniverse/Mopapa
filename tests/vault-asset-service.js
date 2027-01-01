@@ -5,7 +5,7 @@ var assert = require('node:assert/strict');
 
 module.exports = async function registerVaultAssetServiceTests(check) {
   await check(
-    'Asset service hashes original files and persists them atomically',
+    '[UNWIRED APPLICATION PATH — NO CONFIRMED LIVE CALLER] Asset service hashes original files and persists them atomically',
     async function (page) {
       var result = await page.evaluate(async function () {
         var databaseName =
@@ -166,7 +166,7 @@ module.exports = async function registerVaultAssetServiceTests(check) {
   );
 
   await check(
-    'Asset service completes every hash before its single persistence call',
+    '[UNWIRED APPLICATION PATH — NO CONFIRMED LIVE CALLER] Asset service completes every hash before its single persistence call',
     async function (page) {
       var result = await page.evaluate(async function () {
         var completedHashes = 0;
@@ -257,7 +257,7 @@ module.exports = async function registerVaultAssetServiceTests(check) {
   );
 
   await check(
-    'Asset service rejects size limits and hash failures before persistence',
+    '[UNWIRED APPLICATION PATH — NO CONFIRMED LIVE CALLER] Asset service rejects size limits and hash failures before persistence',
     async function (page) {
       var result = await page.evaluate(async function () {
         var saveCalls = 0;

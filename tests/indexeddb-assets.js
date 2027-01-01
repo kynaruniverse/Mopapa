@@ -4,7 +4,7 @@ var assert = require('node:assert/strict');
 
 module.exports = async function registerIndexedDBAssetTests(check) {
   await check(
-    'IndexedDB stores asset Blobs and their collection atomically',
+    '[UNWIRED APPLICATION PATH — NO CONFIRMED LIVE CALLER] IndexedDB stores asset Blobs and their collection atomically',
     async function (page) {
       var result = await page.evaluate(async function () {
         var databaseName =

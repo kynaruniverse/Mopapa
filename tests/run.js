@@ -25890,7 +25890,7 @@ test('storage adapter preserves the native storage contract', function () {
   });
 });
 
-test('async storage adapter exposes the required Promise contract', async function () {
+test('[UNWIRED PATH — NO CONFIRMED LIVE CALLER] async storage adapter exposes the required Promise contract', async function () {
   const w = boot();
   const calls = [];
 
@@ -25958,7 +25958,7 @@ test('async storage adapter exposes the required Promise contract', async functi
   ]);
 });
 
-test('async storage adapter converts synchronous backend errors into rejections', async function () {
+test('[UNWIRED PATH — NO CONFIRMED LIVE CALLER] async storage adapter converts synchronous backend errors into rejections', async function () {
   const w = boot();
   const failure = new Error('backend failure');
 
@@ -25982,7 +25982,7 @@ test('async storage adapter converts synchronous backend errors into rejections'
   );
 });
 
-test('async storage adapter preserves asynchronous backend rejections', async function () {
+test('[UNWIRED PATH — NO CONFIRMED LIVE CALLER] async storage adapter preserves asynchronous backend rejections', async function () {
   const w = boot();
   const failure = new Error('asynchronous backend failure');
 
@@ -26006,7 +26006,7 @@ test('async storage adapter preserves asynchronous backend rejections', async fu
   );
 });
 
-test('async storage adapter rejects invalid backends and invalid key results', async function () {
+test('[UNWIRED PATH — NO CONFIRMED LIVE CALLER] async storage adapter rejects invalid backends and invalid key results', async function () {
   const w = boot();
 
   [
@@ -26044,7 +26044,7 @@ test('async storage adapter rejects invalid backends and invalid key results', a
   );
 });
 
-test('async storage adapter bridges the existing synchronous storage adapter', async function () {
+test('[UNWIRED PATH — NO CONFIRMED LIVE CALLER] async storage adapter bridges the existing synchronous storage adapter', async function () {
   const w = boot({
     primary: 'original'
   });
@@ -26083,7 +26083,7 @@ test('async storage adapter bridges the existing synchronous storage adapter', a
   );
 });
 
-test('async storage adapter rejects an incompatible legacy adapter', function () {
+test('[UNWIRED PATH — NO CONFIRMED LIVE CALLER] async storage adapter rejects an incompatible legacy adapter', function () {
   const w = boot();
 
   [
@@ -26287,7 +26287,7 @@ test('application lifecycle rejects incomplete configuration', function () {
   }, /requires prepare, hydrate and activate functions/);
 });
 
-test('IndexedDB storage adapter validates its host and configuration', function () {
+test('[UNWIRED PATH — NO CONFIRMED LIVE CALLER] IndexedDB storage adapter validates its host and configuration', function () {
   const w = boot();
 
   [
@@ -26326,7 +26326,7 @@ test('IndexedDB storage adapter validates its host and configuration', function 
   });
 });
 
-test('IndexedDB storage adapter exposes the asynchronous storage contract without opening the database', function () {
+test('[UNWIRED PATH — NO CONFIRMED LIVE CALLER] IndexedDB storage adapter exposes the asynchronous storage contract without opening the database', function () {
   const w = boot();
   let openCount = 0;
 
@@ -26363,7 +26363,7 @@ test('store accesses browser data through the storage adapter', function () {
   );
 });
 
-test('IndexedDB storage adapter retries after a synchronous database-open failure', async function () {
+test('[UNWIRED PATH — NO CONFIRMED LIVE CALLER] IndexedDB storage adapter retries after a synchronous database-open failure', async function () {
   const w = boot();
   let attempts = 0;
 

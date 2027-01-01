@@ -12,7 +12,9 @@ var registryBenchmark = require('./schema-v4-registry-benchmark');
 var registerIndexedDBV5MigrationTests =
   require('./indexeddb-v5-migration');
 var registerIndexedDBAssetTests =
-  require('./indexeddb-assets');  
+  require('./indexeddb-assets');
+var registerStage1PersistenceAssuranceTests =
+  require('./stage1-persistence-assurance');
   
 var ROOT = path.resolve(__dirname, '..');
 var server;
@@ -843,6 +845,7 @@ async function run() {
   await registerIndexedDBV5MigrationTests(check);
   await registerIndexedDBAssetTests(check);
   await registerVaultAssetServiceTests(check);
+  await registerStage1PersistenceAssuranceTests(check);
   await check('portable archive incremental SHA-512 is available in the browser', async function (page) {
     var result = await page.evaluate(async function () {
       var api = window.Gregoir && window.Gregoir.archiveHashing;
