@@ -42,7 +42,8 @@ Gregoir.vaultRuntime = (function () {
     }
 
     var providerOptions = {
-      indexFields: namespace.vaultRecordModel.indexFields
+      indexFields: namespace.vaultRecordModel.indexFields,
+      validateRecord: namespace.vaultRecordModel.validateRecord
     };
 
     if (options.databaseName !== undefined) {
