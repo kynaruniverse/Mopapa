@@ -229,6 +229,149 @@ module.exports = async function registerStage1PersistenceAssuranceTests(check) {
   );
 
   await check(
+    'Stage 1 IndexedDB provider does not advertise physical durability',
+    async function (page) {
+      var result = await page.evaluate(function () {
+        var model = window.Gregoir.vaultRecordModel;
+        var provider = window.Gregoir.indexedDBDomainRepository.create(
+          window,
+          {
+            databaseName: 'gregoir-stage1-capability-' + Date.now(),
+            indexFields: model.indexFields,
+            validateRecord: model.validateRecord
+          }
+        );
+        return {
+          providerCapabilityPresent: Object.prototype.hasOwnProperty.call(
+            provider.capabilities,
+            'durableCommits'
+          )
+        };
+      });
+
+      assert.equal(result.providerCapabilityPresent, false);
+    }
+  );
+
+  await check(
+    'Stage 1 IndexedDB provider validates domain records at the write boundary',
+    async function (page) {
+      var result = await page.evaluate(async function () {
+        var model = window.Gregoir.vaultRecordModel;
+        var databaseName = 'gregoir-stage1-schema-' + Date.now();
+        var provider = window.Gregoir.indexedDBDomainRepository.create(
+          window,
+          {
+            databaseName: databaseName,
+            indexFields: model.indexFields,
+            validateRecord: model.validateRecord
+          }
+        );
+        var timestamp = '2026-12-18T10:00:00.000Z';
+        var invalid = {
+          id: 'invalid-source',
+          kind: 'source-record',
+          sourceType: 'note',
+          title: 'Invalid source',
+          content: 'Missing schemaVersion'
+        };
+        var invalidRejected = false;
+        var invalidError = null;
+
+        try {
+          await provider.open();
+          var before = await provider.getVaultRevision();
+
+          try {
+            await provider.commitBatch({
+              operations: [{
+                type: 'create',
+                collection: 'sources',
+                id: invalid.id,
+                expectedRevision: null,
+                record: invalid
+              }]
+            });
+          } catch (error) {
+            invalidRejected = true;
+            invalidError = error.message;
+          }
+
+          var after = await provider.getVaultRevision();
+          var invalidStored = await provider.getRecord('sources', invalid.id);
+          var acceptedPayload = {
+            id: 'conversation-with-extension-fields',
+            status: 'active',
+            receivedAt: timestamp,
+            title: 'Imported conversation',
+            participants: [],
+            origin: { type: 'user_supplied' },
+            governance: {}
+          };
+          var validConversation = {
+            id: acceptedPayload.id,
+            kind: 'conversation-record',
+            schemaVersion: 2,
+            createdAt: timestamp,
+            updatedAt: timestamp,
+            provenance: {
+              origin: 'user',
+              capturedAt: timestamp
+            },
+            status: acceptedPayload.status,
+            receivedAt: acceptedPayload.receivedAt,
+            payload: acceptedPayload
+          };
+          var accepted = await provider.commitBatch({
+            operations: [{
+              type: 'create',
+              collection: 'conversations',
+              id: validConversation.id,
+              expectedRevision: null,
+              record: validConversation
+            }]
+          });
+          var roundTrip = await provider.getRecord(
+            'conversations',
+            validConversation.id
+          );
+
+          return {
+            invalidRejected: invalidRejected,
+            invalidError: invalidError,
+            invalidStored: invalidStored.record,
+            beforeSequence: before.sequence,
+            afterSequence: after.sequence,
+            accepted: accepted.ok,
+            extensionFieldsPreserved:
+              roundTrip.record.payload.title === 'Imported conversation' &&
+              Array.isArray(roundTrip.record.payload.participants) &&
+              roundTrip.record.payload.origin.type === 'user_supplied' &&
+              typeof roundTrip.record.payload.governance === 'object'
+          };
+        } finally {
+          await provider.close();
+          await new Promise(function (resolve, reject) {
+            var request = window.indexedDB.deleteDatabase(databaseName);
+            request.onsuccess = resolve;
+            request.onerror = function () { reject(request.error); };
+            request.onblocked = function () {
+              reject(new Error('Stage 1 schema test database deletion was blocked'));
+            };
+          });
+        }
+      });
+
+      assert.equal(result.invalidRejected, true);
+      assert.match(result.invalidError || '', /domain model|invalid/i);
+      assert.equal(result.invalidStored, null);
+      assert.equal(result.afterSequence, result.beforeSequence);
+      assert.equal(result.accepted, true);
+      assert.equal(result.extensionFieldsPreserved, true);
+    }
+  );
+
+  await check(
     'Stage 1 localStorage-to-vault mirror lag and failure leave the primary store correct and observable',
     async function (page) {
       var result = await page.evaluate(async function () {
