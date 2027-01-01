@@ -26,34 +26,45 @@ jobs:
         run: node tests/run.js
 
       - name: Portable archive incremental SHA-512 tests
+        if: ${{ !cancelled() }}
         run: node tests/portable-archive-integrity.mjs
 
       - name: Portable archive strict JSON and streaming canonicalisation tests
+        if: ${{ !cancelled() }}
         run: node tests/portable-archive-json.mjs
 
       - name: Vault backup tests
+        if: ${{ !cancelled() }}
         run: node tests/vault-backup.js
 
       - name: Vault entries tests
+        if: ${{ !cancelled() }}
         run: node tests/vault-entries.js
 
       - name: Text import tests
+        if: ${{ !cancelled() }}
         run: node tests/text-import.js
 
       - name: Vault search tests
+        if: ${{ !cancelled() }}
         run: node tests/vault-search.js
 
       - name: Knowledge review tests
+        if: ${{ !cancelled() }}
         run: node tests/knowledge-review.js
 
       - name: Install browser test dependency
+        if: ${{ !cancelled() }}
         run: npm install --no-save --no-package-lock playwright@1.66.0
 
       - name: Install Chromium and Firefox
+        if: ${{ !cancelled() }}
         run: npx playwright install --with-deps chromium firefox
 
       - name: Browser smoke tests
+        if: ${{ !cancelled() }}
         run: node tests/browser.js
 
       - name: Firefox disposable storage benchmark
+        if: ${{ !cancelled() }}
         run: node tests/manual/schema-v4-registry-firefox-benchmark.js
