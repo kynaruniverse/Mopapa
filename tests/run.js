@@ -26552,7 +26552,6 @@ function createDomainTestProvider(overrides) {
       recordRevisions: true,
       indexedQueries: true,
       cursorPagination: true,
-      durableCommits: false,
       crossContextCoordination: false,
       stagedImports: true
     },
@@ -27221,8 +27220,7 @@ test('domain repository contract rejects unbounded and malformed queries', async
           recordRevisions: true,
           indexedQueries: true,
           cursorPagination: false,
-          durableCommits: false,
-          crossContextCoordination: false,
+              crossContextCoordination: false,
           stagedImports: true
         }
       })
@@ -27556,7 +27554,6 @@ test('domain repository contract rejects staged imports when the provider does n
     recordRevisions: true,
     indexedQueries: true,
     cursorPagination: true,
-    durableCommits: false,
     crossContextCoordination: false,
     stagedImports: false
   };
