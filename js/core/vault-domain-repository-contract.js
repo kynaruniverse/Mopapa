@@ -8,7 +8,6 @@ Gregoir.vaultDomainRepository = (function () {
     'recordRevisions',
     'indexedQueries',
     'cursorPagination',
-    'durableCommits',
     'crossContextCoordination',
     'stagedImports'
   ];
