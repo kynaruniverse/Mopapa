@@ -25282,6 +25282,11 @@ test('portable archive create and parse round-trip populated conversations, mess
     }
   }];
 
+  const repositoryMetadata = vm.runInContext(
+    'JSON.parse(' + JSON.stringify(JSON.stringify(metadata)) + ')',
+    w
+  );
+
   const application = {
     schemaVersion: 3,
     datasetId: datasetId,
@@ -25315,7 +25320,7 @@ test('portable archive create and parse round-trip populated conversations, mess
         return Promise.resolve({
           conversations: conversations,
           messages: messages,
-          metadata: metadata
+          metadata: repositoryMetadata
         });
       }
     }
