@@ -764,4 +764,445 @@ module.exports = async function registerStage1PersistenceAssuranceTests(check) {
     }
   );
 
+
+  await check(
+    'Stage 1 IndexedDB write interruption and reopen preserve transaction boundaries',
+    async function (page) {
+      var result = await page.evaluate(async function () {
+        var databaseName = 'gregoir-stage1-p4-abort-' +
+          Date.now() + '-' + Math.floor(Math.random() * 1000000);
+        var provider = null;
+        var rejectId = null;
+
+        function createProvider() {
+          return window.Gregoir.indexedDBDomainRepository.create(
+            window,
+            {
+              databaseName: databaseName,
+              indexFields: function (collection) {
+                return collection === 'p4-records' ? ['category'] : [];
+              },
+              validateRecord: function (collection, record) {
+                return record && record.id === rejectId
+                  ? { ok: false, reason: 'p4-injected-validation-rejection' }
+                  : { ok: true };
+              }
+            }
+          );
+        }
+
+        function recordOperation(type, id, revision, record) {
+          return {
+            type: type,
+            collection: 'p4-records',
+            id: id,
+            expectedRevision: revision,
+            record: record
+          };
+        }
+
+        function makeRecord(id, category, value) {
+          return { id: id, category: category, value: value };
+        }
+
+        function readRawAssets(ids) {
+          return new Promise(function (resolve, reject) {
+            var request = window.indexedDB.open(databaseName);
+            request.onerror = function () { reject(request.error); };
+            request.onsuccess = function () {
+              var db = request.result;
+              var tx = db.transaction(['assets'], 'readonly');
+              var store = tx.objectStore('assets');
+              var output = {};
+              ids.forEach(function (id) {
+                var read = store.get(id);
+                read.onsuccess = function () {
+                  output[id] = read.result || null;
+                };
+                read.onerror = function () { reject(read.error); };
+              });
+              tx.oncomplete = function () {
+                db.close();
+                resolve(output);
+              };
+              tx.onabort = function () {
+                db.close();
+                reject(tx.error || new Error('Raw asset read aborted'));
+              };
+            };
+          });
+        }
+
+        async function reopen() {
+          await provider.close();
+          provider = createProvider();
+          await provider.open();
+        }
+
+        function installAbort(storeName, method) {
+          var prototype = method === 'cursor-delete'
+            ? window.IDBCursor.prototype
+            : window.IDBObjectStore.prototype;
+          var property = method === 'cursor-delete' ? 'delete' : method;
+          var original = prototype[property];
+          var fired = false;
+
+          prototype[property] = function () {
+            var result = original.apply(this, arguments);
+            var actualStore = method === 'cursor-delete'
+              ? (
+                  this.source && this.source.objectStore
+                    ? this.source.objectStore.name
+                    : null
+                )
+              : this.name;
+
+            if (!fired && actualStore === storeName) {
+              fired = true;
+              this.transaction.abort();
+            }
+            return result;
+          };
+
+          return function () {
+            prototype[property] = original;
+            return fired;
+          };
+        }
+
+        async function expectAbort(storeName, method, action) {
+          var restore = installAbort(storeName, method);
+          var rejected = false;
+          try {
+            await action();
+          } catch (error) {
+            rejected = true;
+          } finally {
+            var fired = restore();
+          }
+          if (!rejected || !fired) {
+            throw new Error(
+              'Deterministic abort was not observed at ' +
+              storeName + '.' + method
+            );
+          }
+          return true;
+        }
+
+        function makeAsset() {
+          var blob = new Blob(['{"p4":true}'], {
+            type: 'application/json'
+          });
+          return {
+            id: 'p4-asset',
+            kind: 'asset',
+            collectionId: 'p4-asset-collection',
+            name: 'p4.json',
+            mediaType: 'application/json',
+            size: blob.size,
+            lastModified: 1,
+            hashAlgorithm: 'SHA-512',
+            hash: new Array(129).join('0'),
+            blob: blob
+          };
+        }
+
+        try {
+          provider = createProvider();
+          await provider.open();
+
+          var baseline = await provider.commitBatch({
+            operations: [
+              recordOperation(
+                'create',
+                'p4-baseline',
+                null,
+                makeRecord('p4-baseline', 'baseline', 'before')
+              )
+            ]
+          });
+          if (!baseline || baseline.ok !== true) {
+            throw new Error('P4 baseline record was not committed');
+          }
+
+          var before = await provider.getVaultRevision();
+          var validationRejected = false;
+          rejectId = 'p4-validation-candidate';
+          try {
+            await provider.commitBatch({
+              operations: [
+                recordOperation(
+                  'create',
+                  rejectId,
+                  null,
+                  makeRecord(rejectId, 'validation', 'must-not-write')
+                )
+              ]
+            });
+          } catch (error) {
+            validationRejected = /violates the GREGOIR domain model/i
+              .test(error.message);
+          }
+          rejectId = null;
+          if (!validationRejected) {
+            throw new Error('Pre-transaction validation rejection was not observed');
+          }
+          await reopen();
+
+          var indexAbort = await expectAbort(
+            'indexEntries',
+            'put',
+            function () {
+              return provider.commitBatch({
+                operations: [
+                  recordOperation(
+                    'create',
+                    'p4-index-abort',
+                    null,
+                    makeRecord('p4-index-abort', 'index-candidate', 'abort-index')
+                  )
+                ]
+              });
+            }
+          );
+          await reopen();
+
+          var recordAbort = await expectAbort(
+            'records',
+            'put',
+            function () {
+              return provider.commitBatch({
+                operations: [
+                  recordOperation(
+                    'create',
+                    'p4-record-abort',
+                    null,
+                    makeRecord('p4-record-abort', 'record-candidate', 'abort-record')
+                  )
+                ]
+              });
+            }
+          );
+          await reopen();
+
+          var metadataAbort = await expectAbort(
+            'metadata',
+            'put',
+            function () {
+              return provider.commitBatch({
+                operations: [
+                  recordOperation(
+                    'create',
+                    'p4-metadata-abort',
+                    null,
+                    makeRecord('p4-metadata-abort', 'metadata-candidate', 'abort-metadata')
+                  )
+                ]
+              });
+            }
+          );
+          await reopen();
+
+          var baselineBeforeUpdate = await provider.getRecord(
+            'p4-records',
+            'p4-baseline'
+          );
+          var indexDeleteAbort = await expectAbort(
+            'indexEntries',
+            'cursor-delete',
+            function () {
+              return provider.commitBatch({
+                operations: [
+                  recordOperation(
+                    'update',
+                    'p4-baseline',
+                    baselineBeforeUpdate.revision,
+                    makeRecord('p4-baseline', 'changed', 'must-roll-back')
+                  )
+                ]
+              });
+            }
+          );
+          await reopen();
+
+          var asset = makeAsset();
+          var assetCollection = {
+            id: 'p4-asset-collection',
+            kind: 'asset-collection',
+            createdAt: new Date().toISOString(),
+            name: 'P4 abort probe',
+            assetIds: [asset.id],
+            totalSize: asset.size,
+            fileCount: 1
+          };
+          var assetAbort = await expectAbort(
+            'assets',
+            'add',
+            function () {
+              return provider.saveAssetCollection(assetCollection, [asset]);
+            }
+          );
+          await reopen();
+
+          var baselineAfterAborts = await provider.getRecord(
+            'p4-records',
+            'p4-baseline'
+          );
+          var candidateIds = [
+            'p4-validation-candidate',
+            'p4-index-abort',
+            'p4-record-abort',
+            'p4-metadata-abort'
+          ];
+          var candidateAbsence = [];
+          for (var i = 0; i < candidateIds.length; i++) {
+            var missing = await provider.getRecord('p4-records', candidateIds[i]);
+            candidateAbsence.push(missing.record === null);
+          }
+          var baselineIndex = await provider.queryRecords('p4-records', {
+            index: 'category',
+            equals: 'baseline',
+            direction: 'next',
+            limit: 10,
+            cursor: null
+          });
+          var changedIndex = await provider.queryRecords('p4-records', {
+            index: 'category',
+            equals: 'changed',
+            direction: 'next',
+            limit: 10,
+            cursor: null
+          });
+          var afterAborts = await provider.getVaultRevision();
+          var rawAssets = await readRawAssets([
+            'p4-asset',
+            'p4-asset-collection'
+          ]);
+
+          if (
+            baselineAfterAborts.record.value !== 'before' ||
+            baselineIndex.records.length !== 1 ||
+            baselineIndex.records[0].record.id !== 'p4-baseline' ||
+            changedIndex.records.length !== 0 ||
+            candidateAbsence.some(function (missing) { return !missing; }) ||
+            rawAssets['p4-asset'] !== null ||
+            rawAssets['p4-asset-collection'] !== null ||
+            afterAborts.sequence !== before.sequence
+          ) {
+            throw new Error(
+              'An interrupted record/index/metadata/asset write left mixed state'
+            );
+          }
+
+          var committedRecord = makeRecord(
+            'p4-committed',
+            'committed',
+            'fully-committed'
+          );
+          var committed = await provider.commitBatch({
+            operations: [
+              recordOperation(
+                'create',
+                committedRecord.id,
+                null,
+                committedRecord
+              )
+            ]
+          });
+          if (!committed || committed.ok !== true) {
+            throw new Error('Successful control record did not commit');
+          }
+          var committedAsset = makeAsset();
+          committedAsset.id = 'p4-committed-asset';
+          committedAsset.collectionId = 'p4-committed-asset-collection';
+          var committedCollection = {
+            id: 'p4-committed-asset-collection',
+            kind: 'asset-collection',
+            createdAt: new Date().toISOString(),
+            name: 'P4 successful control',
+            assetIds: [committedAsset.id],
+            totalSize: committedAsset.size,
+            fileCount: 1
+          };
+          var committedAssetResult = await provider.saveAssetCollection(
+            committedCollection,
+            [committedAsset]
+          );
+          if (!committedAssetResult || committedAssetResult.ok !== true) {
+            throw new Error('Successful control asset collection did not commit');
+          }
+          await reopen();
+
+          var finalRecord = await provider.getRecord(
+            'p4-records',
+            'p4-committed'
+          );
+          var finalIndex = await provider.queryRecords('p4-records', {
+            index: 'category',
+            equals: 'committed',
+            direction: 'next',
+            limit: 10,
+            cursor: null
+          });
+          var finalAssets = await provider.getAssetCollection(
+            'p4-committed-asset-collection'
+          );
+          var finalRevision = await provider.getVaultRevision();
+
+          return {
+            validationRejected: validationRejected,
+            indexAbort: indexAbort,
+            recordAbort: recordAbort,
+            metadataAbort: metadataAbort,
+            indexDeleteAbort: indexDeleteAbort,
+            assetAbort: assetAbort,
+            candidateAbsence: candidateAbsence,
+            baselinePreserved: baselineAfterAborts.record.value === 'before',
+            baselineIndexPreserved: baselineIndex.records.length === 1,
+            changedIndexAbsent: changedIndex.records.length === 0,
+            assetRowsAbsent: rawAssets['p4-asset'] === null &&
+              rawAssets['p4-asset-collection'] === null,
+            sequenceUnchanged: afterAborts.sequence === before.sequence,
+            fullyCommittedRecord: finalRecord.record &&
+              finalRecord.record.value === 'fully-committed',
+            fullyCommittedIndex: finalIndex.records.some(function (item) {
+              return item.record.id === 'p4-committed';
+            }),
+            fullyCommittedAssets: finalAssets.collection &&
+              finalAssets.assets.length === 1 &&
+              finalAssets.assets[0].id === 'p4-committed-asset',
+            finalSequenceAdvanced: finalRevision.sequence > afterAborts.sequence
+          };
+        } finally {
+          if (provider) await provider.close();
+          await new Promise(function (resolve, reject) {
+            var request = window.indexedDB.deleteDatabase(databaseName);
+            request.onsuccess = resolve;
+            request.onerror = function () { reject(request.error); };
+            request.onblocked = function () {
+              reject(new Error('P4 test database deletion was blocked'));
+            };
+          });
+        }
+      });
+
+      assert.equal(result.validationRejected, true);
+      assert.equal(result.indexAbort, true);
+      assert.equal(result.recordAbort, true);
+      assert.equal(result.metadataAbort, true);
+      assert.equal(result.indexDeleteAbort, true);
+      assert.equal(result.assetAbort, true);
+      assert.ok(result.candidateAbsence.every(Boolean));
+      assert.equal(result.baselinePreserved, true);
+      assert.equal(result.baselineIndexPreserved, true);
+      assert.equal(result.changedIndexAbsent, true);
+      assert.equal(result.assetRowsAbsent, true);
+      assert.equal(result.sequenceUnchanged, true);
+      assert.equal(result.fullyCommittedRecord, true);
+      assert.equal(result.fullyCommittedIndex, true);
+      assert.equal(result.fullyCommittedAssets, true);
+      assert.equal(result.finalSequenceAdvanced, true);
+    }
+  );
+
 };
