@@ -10677,12 +10677,23 @@ test('backup interface supports export and restore without claiming a backup tim
 
   assert.ok(main.includes('M.store.exportJSON()'));
   assert.ok(main.includes('M.store.importJSON(file'));
-  assert.ok(main.includes('Restoring this backup will replace all Gregoir data'));
-  assert.ok(main.includes('The existing saved data has been kept.'));
-  assert.ok(main.includes('Backup restored successfully.'));
+  assert.ok(main.includes('This will replace the saved application data currently stored in this browser.'));
+  assert.ok(main.includes('If Gregoir cannot create a recovery copy of your current application data, the restore will be cancelled.'));
+  assert.ok(main.includes('Saved application data restored successfully.'));
   assert.ok(main.includes('file.size > 5 * 1024 * 1024'));
   assert.ok(!main.includes('gregoir.lastBackup'));
   assert.ok(main.includes("Download started. I can't confirm the file was saved."));
+
+  assert.ok(html.includes('Download portable export (not restorable in Gregoir)'));
+  assert.ok(html.includes('This export contains your saved application data and a verified copy of your conversation archive. Gregoir cannot currently restore this file. It does not include separate domain-vault records or stored assets.'));
+  assert.ok(main.includes('Portable export prepared. It contains '));
+  assert.ok(main.includes("' conversations and ' +"));
+  assert.ok(main.includes("' messages alongside your saved application data. Gregoir cannot currently restore this file. Check Downloads and verify the file.'"));
+  assert.ok(main.includes('Check Downloads and verify the file.'));
+  const vaultUi = fs.readFileSync(__dirname + '/../js/ui/vault-backup.js', 'utf8');
+  const vaultCore = fs.readFileSync(__dirname + '/../js/core/vault-backup.js', 'utf8');
+  assert.ok(vaultUi.includes('Domain-vault record backup created. Stored assets are not included. Check your Downloads folder.'));
+  assert.ok(vaultCore.includes('This file is not a valid version 1 GREGOIR domain-vault record backup.'));
 });
 
 test('restore imports entries, room-learning data and Ask learning data', function () {
