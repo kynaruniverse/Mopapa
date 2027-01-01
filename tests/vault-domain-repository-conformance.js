@@ -43,7 +43,6 @@ function createReferenceProvider(backend) {
       recordRevisions: true,
       indexedQueries: true,
       cursorPagination: true,
-      durableCommits: false,
       crossContextCoordination: false,
       stagedImports: false
     },
