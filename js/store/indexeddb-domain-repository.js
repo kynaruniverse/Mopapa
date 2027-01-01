@@ -912,43 +912,71 @@ Gregoir.indexedDBDomainRepository = (function () {
         );
       }
 
+      var validatedOperations = [];
+
       for (var validationIndex = 0;
         validationIndex < batch.operations.length;
         validationIndex++) {
         var validationOperation = batch.operations[validationIndex];
 
-        if (!isObject(validationOperation)) {
+        if (
+          !isObject(validationOperation) ||
+          (
+            validationOperation.type !== 'create' &&
+            validationOperation.type !== 'update' &&
+            validationOperation.type !== 'delete'
+          )
+        ) {
           return Promise.reject(
             new TypeError('IndexedDB domain batch contains an invalid operation')
           );
         }
 
-        if (validationOperation.type === 'delete') continue;
+        var operationSnapshot = {
+          type: validationOperation.type,
+          collection: validationOperation.collection,
+          id: validationOperation.id,
+          expectedRevision: validationOperation.expectedRevision
+        };
 
-        var validation;
+        if (validationOperation.type !== 'delete') {
+          try {
+            operationSnapshot.record = clone(validationOperation.record);
+          } catch (error) {
+            return Promise.reject(error);
+          }
 
-        try {
-          validation = validateRecord(
-            validationOperation.collection,
-            validationOperation.record
-          );
-        } catch (error) {
-          return Promise.reject(error);
-        }
+          var validation;
 
-        if (!validation || validation.ok !== true) {
-          return Promise.reject(
-            new TypeError(
-              'IndexedDB provider rejected a record that violates the GREGOIR domain model: ' +
-              (
-                validation && validation.reason
-                  ? validation.reason
-                  : 'invalid-record'
+          try {
+            validation = validateRecord(
+              operationSnapshot.collection,
+              operationSnapshot.record
+            );
+          } catch (error) {
+            return Promise.reject(error);
+          }
+
+          if (!validation || validation.ok !== true) {
+            return Promise.reject(
+              new TypeError(
+                'IndexedDB provider rejected a record that violates the GREGOIR domain model: ' +
+                (
+                  validation && validation.reason
+                    ? validation.reason
+                    : 'invalid-record'
+                )
               )
-            )
-          );
+            );
+          }
         }
+
+        validatedOperations.push(operationSnapshot);
       }
+
+      batch = {
+        operations: validatedOperations
+      };
 
       return transaction(
         ['records', 'indexEntries', 'metadata'],
