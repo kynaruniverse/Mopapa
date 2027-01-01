@@ -104,7 +104,7 @@ module.exports = async function registerStage1PersistenceAssuranceTests(check) {
               ]
             });
           } catch (error) {
-            validationRejected = /index values/i.test(error.message);
+            validationRejected = /approved index fields must contain scalar values/i.test(error.message);
           }
           var invalidRecord = await provider.getRecord(
             'stage1-records', 'invalid-record'
