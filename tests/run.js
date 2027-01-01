@@ -25322,15 +25322,27 @@ test('portable archive create and parse round-trip populated conversations, mess
   });
 
   const created = await service.create();
-  assert.strictEqual(created.ok, true);
+  assert.strictEqual(
+    created.ok,
+    true,
+    'archive create result: ' + JSON.stringify(created)
+  );
 
   const serialized = await w.Gregoir.archiveBackup.serialize(
     created.backup
   );
-  assert.strictEqual(serialized.ok, true);
+  assert.strictEqual(
+    serialized.ok,
+    true,
+    'archive serialize result: ' + JSON.stringify(serialized)
+  );
 
   const parsed = await w.Gregoir.archiveBackup.parse(serialized.text);
-  assert.strictEqual(parsed.ok, true);
+  assert.strictEqual(
+    parsed.ok,
+    true,
+    'archive parse result: ' + JSON.stringify(parsed)
+  );
 
   assert.strictEqual(
     w.Gregoir.archiveIntegrity.canonicalize(
