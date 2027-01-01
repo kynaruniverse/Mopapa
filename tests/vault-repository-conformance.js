@@ -34,7 +34,6 @@ function createInMemoryProvider(backend) {
       atomicCommit: true,
       consistentSnapshots: true,
       revisionPreconditions: true,
-      durableCommits: false,
       crossContextCoordination: false
     },
 
