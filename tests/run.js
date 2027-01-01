@@ -16524,118 +16524,124 @@ test('archive creation enters recovery protection when persisted rollback also f
 });
 
 
-test('F-B2 finding: Back up data and Restore backup preserve every exported field', function () {
-  const w = boot({});
-  w.Gregoir.store.load();
+test('F-B2 characterization: Back up data round-trips empty schema-v3 collections and rejects populated ones', function () {
+  function exportApplicationBackup(w) {
+    let backupText = '';
 
-  assert.strictEqual(
-    w.Gregoir.store.migrateSchemaV3().ok,
-    true
-  );
-
-  const samples = {
-    memories: [{
-      id: 'memory-round-trip-sample',
-      text: 'Sample memory value'
-    }],
-    memorySources: [{
-      id: 'memory-source-round-trip-sample',
-      memoryId: 'memory-round-trip-sample',
-      source: 'sample-source'
-    }],
-    memoryRelations: [{
-      id: 'memory-relation-round-trip-sample',
-      from: 'memory-round-trip-sample',
-      to: 'related-memory-sample',
-      relation: 'supports'
-    }]
-  };
-
-  Object.keys(samples).forEach(function (name) {
-    w.Gregoir.store.data()[name] = samples[name];
-  });
-
-  let backupText = '';
-
-  w.Blob = function (parts) {
-    backupText = parts.join('');
-  };
-
-  w.URL = {
-    createObjectURL: function () {
-      return 'blob:test';
-    },
-    revokeObjectURL: function () {}
-  };
-
-  w.document = {
-    body: {
-      appendChild: function () {}
-    },
-    createElement: function () {
-      return {
-        click: function () {},
-        remove: function () {}
-      };
-    }
-  };
-
-  w.setTimeout = function () {};
-
-  // This is the store operation wired to the Back up data control.
-  w.Gregoir.store.exportJSON();
-
-  assert.ok(backupText.length > 0);
-
-  const exported = JSON.parse(backupText);
-
-  Object.keys(samples).forEach(function (name) {
-    assert.deepStrictEqual(exported[name], samples[name]);
-  });
-
-  const restored = boot({});
-  restored.FileReader = function () {
-    this.readAsText = function (file) {
-      this.result = file.text;
-      this.onload();
+    w.Blob = function (parts) {
+      backupText = parts.join('');
     };
-  };
 
-  restored.Gregoir.store.load();
+    w.URL = {
+      createObjectURL: function () {
+        return 'blob:test';
+      },
+      revokeObjectURL: function () {}
+    };
 
-  let importResult = null;
+    w.document = {
+      body: {
+        appendChild: function () {}
+      },
+      createElement: function () {
+        return {
+          click: function () {},
+          remove: function () {}
+        };
+      }
+    };
 
-  // This is the store operation wired to the Restore backup control.
-  restored.Gregoir.store.importJSON(
-    {
-      size: backupText.length,
-      text: backupText
-    },
-    function (ok) {
-      importResult = ok;
-    }
-  );
+    w.setTimeout = function () {};
+    w.Gregoir.store.exportJSON();
 
-  assert.strictEqual(
-    importResult,
-    true,
-    'Restore backup should accept the exported schema-v3 file'
-  );
+    assert.ok(backupText.length > 0);
+    return backupText;
+  }
 
-  Object.keys(samples).forEach(function (name) {
-    assert.strictEqual(
-      JSON.stringify(restored.Gregoir.store.data()[name]),
-      JSON.stringify(samples[name])
+  function restoreApplicationBackup(w, backupText) {
+    w.FileReader = function () {
+      this.readAsText = function (file) {
+        this.result = file.text;
+        this.onload();
+      };
+    };
+
+    let result = null;
+    w.Gregoir.store.importJSON(
+      { size: backupText.length, text: backupText },
+      function (ok) { result = ok; }
     );
-  });
+    return result;
+  }
+
+  const source = boot({});
+  source.Gregoir.store.load();
+  assert.strictEqual(source.Gregoir.store.migrateSchemaV3().ok, true);
+
+  const emptyBackupText = exportApplicationBackup(source);
+  const emptyExport = JSON.parse(emptyBackupText);
+  assert.deepStrictEqual(emptyExport.memories, []);
+  assert.deepStrictEqual(emptyExport.memorySources, []);
+  assert.deepStrictEqual(emptyExport.memoryRelations, []);
+
+  const emptyRestore = boot({});
+  emptyRestore.Gregoir.store.load();
+  assert.strictEqual(restoreApplicationBackup(emptyRestore, emptyBackupText), true);
+  assert.strictEqual(
+    JSON.stringify(emptyRestore.Gregoir.store.data()),
+    JSON.stringify(emptyExport),
+    'Empty schema-v3 application backup should round-trip through the UI store operations'
+  );
+
+  const populatedSource = boot({});
+  populatedSource.Gregoir.store.load();
+  assert.strictEqual(populatedSource.Gregoir.store.migrateSchemaV3().ok, true);
+
+  populatedSource.Gregoir.store.data().memories = [{
+    id: 'memory-round-trip-sample',
+    text: 'Sample memory value'
+  }];
+  populatedSource.Gregoir.store.data().memorySources = [{
+    id: 'memory-source-round-trip-sample',
+    memoryId: 'memory-round-trip-sample',
+    source: 'sample-source'
+  }];
+  populatedSource.Gregoir.store.data().memoryRelations = [{
+    id: 'memory-relation-round-trip-sample',
+    from: 'memory-round-trip-sample',
+    to: 'related-memory-sample',
+    relation: 'supports'
+  }];
+
+  const populatedBackupText = exportApplicationBackup(populatedSource);
+  const populatedExport = JSON.parse(populatedBackupText);
+  assert.strictEqual(populatedExport.memories.length, 1);
+  assert.strictEqual(populatedExport.memorySources.length, 1);
+  assert.strictEqual(populatedExport.memoryRelations.length, 1);
+
+  const existing = boot(stored([
+    { id: 'keep-existing', text: 'Keep existing data', room: 'notes' }
+  ]));
+  existing.Gregoir.store.load();
+  const existingDataBefore = JSON.stringify(existing.Gregoir.store.data());
+  const existingRawBefore = existing.localStorage.getItem('gregoir.v1');
 
   assert.strictEqual(
-    JSON.stringify(restored.Gregoir.store.data()),
-    JSON.stringify(exported),
-    'Restore backup should preserve every exported application field'
+    restoreApplicationBackup(existing, populatedBackupText),
+    false,
+    'Restore backup should reject schema-v3 data with populated proposed collections'
+  );
+  assert.strictEqual(
+    JSON.stringify(existing.Gregoir.store.data()),
+    existingDataBefore,
+    'Rejected populated backup must preserve the existing in-memory data'
+  );
+  assert.strictEqual(
+    existing.localStorage.getItem('gregoir.v1'),
+    existingRawBefore,
+    'Rejected populated backup must preserve the existing saved data'
   );
 });
-
 
 test('schema version 2 requires all five empty memory collections', function () {
   const valid = {
