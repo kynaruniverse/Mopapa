@@ -16628,6 +16628,12 @@ test('F-B2 finding: Back up data and Restore backup preserve every exported fiel
       samples[name]
     );
   });
+
+  assert.strictEqual(
+    JSON.stringify(restored.Gregoir.store.data()),
+    JSON.stringify(exported),
+    'Restore backup should preserve every exported application field'
+  );
 });
 
 
