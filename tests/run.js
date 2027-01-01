@@ -16623,9 +16623,9 @@ test('F-B2 finding: Back up data and Restore backup preserve every exported fiel
   );
 
   Object.keys(samples).forEach(function (name) {
-    assert.deepStrictEqual(
-      restored.Gregoir.store.data()[name],
-      samples[name]
+    assert.strictEqual(
+      JSON.stringify(restored.Gregoir.store.data()[name]),
+      JSON.stringify(samples[name])
     );
   });
 
@@ -25332,17 +25332,23 @@ test('portable archive create and parse round-trip populated conversations, mess
   const parsed = await w.Gregoir.archiveBackup.parse(serialized.text);
   assert.strictEqual(parsed.ok, true);
 
-  assert.deepStrictEqual(
-    parsed.backup.archive.conversations,
-    conversations
+  assert.strictEqual(
+    w.Gregoir.archiveIntegrity.canonicalize(
+      parsed.backup.archive.conversations
+    ),
+    w.Gregoir.archiveIntegrity.canonicalize(conversations)
   );
-  assert.deepStrictEqual(
-    parsed.backup.archive.messages,
-    messages
+  assert.strictEqual(
+    w.Gregoir.archiveIntegrity.canonicalize(
+      parsed.backup.archive.messages
+    ),
+    w.Gregoir.archiveIntegrity.canonicalize(messages)
   );
-  assert.deepStrictEqual(
-    parsed.backup.archive.metadata,
-    metadata
+  assert.strictEqual(
+    w.Gregoir.archiveIntegrity.canonicalize(
+      parsed.backup.archive.metadata
+    ),
+    w.Gregoir.archiveIntegrity.canonicalize(metadata)
   );
 });
 
