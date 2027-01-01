@@ -23,6 +23,7 @@ The principal gaps are not that all these mechanisms are absent. They are:
 1. The domain schema validator is above the provider boundary. Direct provider writes can bypass collection-model validation; the provider itself validates only indexable fields and storage mechanics.
 2. Asset persistence is not a complete lifecycle: no deletion/garbage-collection or record-to-asset reference contract is established, and normal vault backup/restore excludes assets.
 3. The repository advertises `durableCommits: true`, although the implementation uses ordinary IndexedDB transactions and does not establish physical durability against browser/OS/device failure. This conflicts with TD-C's explicit no-overclaim rule.
+   Correction: §6 supersedes this earlier statement; the provider declared `durableCommits: false` at the inspected source revision.
 4. Failure/interruption behaviour is implemented at the transaction level, but crash/reopen recovery, interrupted asset lifecycle and restore-failure recovery are not comprehensively tested.
 5. Version-upgrade coverage is focused on v4-to-v5 preservation and blocked-upgrade handling; it does not establish a complete migration/validation policy for future schema changes or malformed historical records.
 
@@ -202,7 +203,7 @@ This document proposes a minimal implementation plan only. No proposed code chan
 - The Stage 1 tests establish selected transaction outcomes, not physical-media durability.
 
 **Gap.**
-- The `durableCommits: true` capability is inconsistent with TD-C's no-overclaim rule. IndexedDB transaction completion is evidence of transaction completion under browser semantics, not proof of physical stable-media persistence.
+- Correction: §6 supersedes the earlier `durableCommits: true` statement; the provider declared `durableCommits: false` at the inspected source revision. IndexedDB transaction completion is evidence of transaction completion under browser semantics, not proof of physical stable-media persistence.
 - The capability should be removed, renamed/redefined to a precise browser-level guarantee, or set false until the contract has an agreed non-misleading meaning. Do not substitute a stronger claim such as “durable” for “atomic”.
 
 ### TD-C — version upgrades
@@ -233,7 +234,7 @@ Priority is based on integrity risk and decision compliance, not implementation 
 
 ### P0 — Remove or precisely redefine the physical-durability overclaim
 
-**Gap.** Provider capability `durableCommits: true` exceeds what the code demonstrates and conflicts with TD-C.
+**Gap.** The earlier `durableCommits: true` claim is superseded by §6: the provider declared `durableCommits: false` at the inspected source revision. The unnecessary capability was removed from the public contracts and providers.
 
 **Minimal plan.**
 - Files: `js/store/indexeddb-domain-repository.js`; `js/core/vault-domain-repository-contract.js`; relevant capability/conformance tests in `tests/vault-repository-conformance.js` and `tests/vault-domain-repository-conformance.js`.
@@ -342,3 +343,30 @@ No production code branch was found that selected a storage or transaction behav
 ### Slice A boundaries
 
 No IndexedDB database version was bumped. No stored data format, migration, deletion, localStorage behaviour, dependency, or workflow file was changed. No P2/P3/P4/P5 work was undertaken by this addendum. The P2 asset lifecycle/restore gap and P5 migration-policy gap remain unapproved and unchanged.
+
+
+## 7. Owner acceptance of Slice A results
+
+The owner reviewed the Slice A branch diff against `main` and accepted the Slice A implementation results; this acceptance is distinct from the earlier approval authorising Slice A work.
+
+## 8. Slice B P3 / P4 test findings and evidence limits
+
+### P3-F1 — JSON snapshotting normalises non-finite numbers before model validation
+
+**Finding.** The provider's `clone(value)` helper at `js/store/indexeddb-domain-repository.js:16-26` snapshots values by applying `JSON.stringify(value)` followed by `JSON.parse(text)`. In the P1 write path, `commitBatch()` calls this helper at approximately line 944 before it invokes the shared `validateRecord()` function. JavaScript JSON serialisation converts object-property values of `NaN` and positive or negative `Infinity` to JSON `null`; parsing therefore produces a stored snapshot in which the submitted non-finite number has become `null`. The validator sees that `null` value, and the index-generation path omits null/undefined fields rather than creating an index entry.
+
+This is a stored-record transformation, not merely an index omission. The approved TD-B description establishes explicit collection schemas, validation and index allowlists, but does not clearly specify that non-finite numeric values must be silently normalised to `null` before validation and persistence. Treat this as a finding requiring an explicit owner decision; do not infer that this conversion is an approved TD-B normalisation policy from the scalar-index rule alone.
+
+### P3-F2 — numeric and boolean scalar indexing is not covered by the Slice B test
+
+The provider's `isIndexValue()` implementation accepts non-empty strings, finite numbers and booleans. However, `Stage 1 index allowlists enforce every collection field scalar policy` supplies only a string for its `valid-scalar` case. It does not exercise a finite number or a boolean on any approved index field. Therefore, the report's finite-number and boolean indexability statement is supported by code inspection, not by the Slice B test suite; this part of the policy remains untested. No additional test has been added.
+
+### P4 — exact interruption-test scope
+
+The P4 test injects explicit transaction aborts after the first `put`, `add` or `delete` request on the targeted object store. It covers validation rejection before transaction creation, index-entry insertion, record insertion, metadata update, index-entry deletion during an update, and asset insertion. The write scenarios use single-record batches (and a single-asset collection operation), not multi-record batches.
+
+The tests verify the pre-transaction state after abort and reopen, and verify a separate fully committed control write after reopen. They do **not** cover a multi-record mid-batch abort, abrupt process/browser crash, tab-close interruption, or quota behaviour. No quota-failure test was added because deterministic simulation was not available in the tested browser environment. These tests establish only the explicitly injected transaction-abort cases; they do not support or imply any physical-durability claim.
+
+### Slice B boundary
+
+Slice B was tests-only. No application code, dependency, workflow, IndexedDB version, localStorage behaviour or stored-format change was made. P2 and P5 remain unapproved and untouched.
