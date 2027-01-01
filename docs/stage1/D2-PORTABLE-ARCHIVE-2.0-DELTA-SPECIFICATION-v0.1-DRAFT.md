@@ -20,9 +20,9 @@ The proposed major version is:
 
 - `2.0.0`
 
-The 2.0 delta adds complete application-state coverage and an explicit mapping to the canonical dataset contract in D1. It preserves the v1 domain-record, asset, original-source, integrity and BagIt concepts unless the owner approves a specific incompatibility.
+The 2.0 delta adds complete application-state coverage and an explicit mapping to the D1 working assumptions: dataset-scoped keys in one database, with conversations and messages canonical in domain `records` collections. These are working assumptions, not approvals. It preserves the v1 domain-record, asset, original-source, integrity and BagIt concepts unless the owner approves a specific incompatibility.
 
-**Encryption is outside D2.** D2 does not select a cipher, authenticated-encryption construction, KDF, parameter set, passphrase policy or recovery mechanism. It only reserves candidate descriptor/envelope fields and lists the work required for D3 (§11). No encrypted Portable Archive 2.0 is implemented or authorised by this draft.
+**Encryption is outside D2.** D2 does not select a cipher, authenticated-encryption construction, KDF, parameter set, passphrase policy or recovery mechanism. It reserves one opaque protection-envelope location only and lists the work required for D3 (§11). No encrypted Portable Archive 2.0 is implemented or authorised by this draft.
 
 ## 2. Observed current code and format facts
 
@@ -36,7 +36,7 @@ The ChatGPT ZIP reader checks paths, duplicate names, encrypted entries, symlink
 
 The repository does already contain an incremental SHA-512 module. It hashes a `ReadableStream` chunk-by-chunk and exposes Blob hashing without materialising a Blob as one ArrayBuffer. This is a useful building block, not a ZIP or BagIt implementation. [`js/archive/streaming-sha512.mjs`](https://github.com/kynaruniverse/Mopapa/blob/stage1/persistence-assurance/js/archive/streaming-sha512.mjs#L1-L180)
 
-**Observed conclusion:** the current codebase has a ZIP.js-backed reader for ChatGPT JSON exports and an incremental SHA-512 utility. The reviewed runtime code does not provide a complete Portable Archive 1.0 ZIP/BagIt writer or a general Portable Archive restore reader. The 1.0 document specifies the format; production packaging, full payload streaming and restore remain separate implementation work.
+**Observed conclusion:** this repository has no production Portable Archive 1.0 ZIP/BagIt writer and no production Portable Archive 1.0 reader. It has a ZIP.js-backed reader for ChatGPT JSON exports and an incremental SHA-512 utility, neither of which implements Portable Archive 1.0. Therefore Portable Archive 2.0 requires a **from-scratch streaming ZIP/BagIt writer and reader**, while reusing only suitable lower-level utilities after review. The v1 document is a format specification, not an implementation.
 
 ### 2.2 Existing backup formats
 
@@ -68,7 +68,7 @@ The 2.0 archive MUST retain the v1 concepts unless an owner-approved 2.0 change 
 - explicit resource ceilings, path validation, duplicate-path rejection, symlink/encrypted-entry policy, CRC and actual-size verification;
 - inspection without writes and restore into an isolated staging dataset.
 
-The v1 specification currently defines the seven collections `sources`, `knowledge`, `evidence`, `governance`, `system`, `conversations` and `messages`. 2.0 must map them to the D1 canonical dataset contract without silently dropping unknown record properties or source payloads. [`docs/PORTABLE-ARCHIVE-FORMAT-1.0.md`](https://github.com/kynaruniverse/Mopapa/blob/stage1/persistence-assurance/docs/PORTABLE-ARCHIVE-FORMAT-1.0.md#L35-L90)
+The v1 specification currently defines the seven collections `sources`, `knowledge`, `evidence`, `governance`, `system`, `conversations` and `messages`. Under the Q4 working assumption, the last two are canonical domain `records` collections. 2.0 must map them to D1 without silently dropping unknown record properties or source payloads. [`docs/PORTABLE-ARCHIVE-FORMAT-1.0.md`](https://github.com/kynaruniverse/Mopapa/blob/stage1/persistence-assurance/docs/PORTABLE-ARCHIVE-FORMAT-1.0.md#L35-L90)
 
 ### 3.2 Add an application-state section
 
@@ -109,7 +109,7 @@ data/
 
 The application manifest must identify each application collection, its schema/data-model version, whether it is required or optional, and how it maps to the canonical dataset. The candidate application list includes `entries`, `learned`, `customRooms`, `ask`, `memories`, `memorySources` and `memoryRelations`, with conversations/messages handled by the canonical-ownership decision below. The exact field schema and restore semantics remain owner decisions.\n\nThe current schema-v3 validator requires `memories`, `memorySources` and `memoryRelations` to be arrays and requires each to be empty; the current application JSON importer initializes them as empty arrays. [validator](https://github.com/kynaruniverse/Mopapa/blob/stage1/persistence-assurance/js/store/archive-validation.js#L1-L25); [schema-v3 validation](https://github.com/kynaruniverse/Mopapa/blob/stage1/persistence-assurance/js/store/archive-validation.js#L222-L245); [application import initialization](https://github.com/kynaruniverse/Mopapa/blob/stage1/persistence-assurance/js/store.js#L2570-L2605). The recorded F-B2 finding is therefore latent/low: no live writer populates these arrays, and populated values are rejected rather than silently accepted or overwritten. 2.0 must include these fields in its application manifest and must not silently discard any encountered value; acceptance and restore of non-empty arrays require a separate owner decision and model contract.
 
-**No duplicate canonical conversation/message payloads:** the archive descriptor must state where conversation and message content is canonical (D1 §5). If they are represented in domain `records`, the application section must not independently repeat the same full payload. If dedicated archive stores are selected, the descriptor must identify those as the canonical archive collections. Any compatibility projection must be labelled as such and must be verifiably equivalent to the canonical source.
+**No duplicate canonical conversation/message payloads:** the archive descriptor must state where conversation and message content is canonical (D1 §5). Conversations and messages are represented in domain `records` collections under Q4. The application section must not independently repeat the same full payload. Any compatibility projection must be labelled as such and verifiably equivalent to the canonical source.
 
 ### 3.3 Descriptor delta
 
@@ -137,19 +137,51 @@ The existing incremental SHA-512 module can hash a Blob or ReadableStream in bou
 
 The existing portable JSON backup creator builds a full object graph before canonical serialisation. The existing vault backup accumulates all records and builds one JSON string. Neither is a bounded-memory large-archive writer. [`js/store/archive-backup.js`](https://github.com/kynaruniverse/Mopapa/blob/stage1/persistence-assurance/js/store/archive-backup.js#L460-L530); [`js/core/vault-backup.js`](https://github.com/kynaruniverse/Mopapa/blob/stage1/persistence-assurance/js/core/vault-backup.js#L20-L110)
 
-### 4.2 Proposed bounded-memory archive construction
+### 4.2 Proposed from-scratch bounded-memory archive construction
 
-A future 2.0 writer should process one logical member at a time and apply backpressure:
+Because no production Portable Archive 1.0 writer or reader exists in this repository, Portable Archive 2.0 is a from-scratch streaming ZIP/BagIt build. The existing ChatGPT ZIP.js reader is not the foundation for a claim of v2 support. The current incremental SHA-512 helper is a candidate utility, subject to API, cancellation, integrity and memory-bound review.
 
-1. Capture a consistent dataset snapshot using §5.
-2. Stream canonical JSON records in bounded pages/chunks; do not build one complete application object or all record arrays in memory.
-3. For each asset/original Blob, obtain a stream (or bounded `slice()` chunks), feed each chunk to the incremental SHA-512 hasher and ZIP compressor/writer, and release the chunk before reading the next.
-4. Retain only bounded metadata needed for BagIt manifests and the descriptor. The existing v1 entry ceilings are finite, but any revised 2.0 limits must be explicit.
-5. Write the ZIP output to a streaming sink with backpressure. A large archive must not be assembled as one giant `ArrayBuffer` or one in-memory `Blob`.
-6. Finalise the ZIP central directory, BagIt payload manifest and tag manifest in a defined order; verify the final archive before presenting it as complete.
-7. On cancellation, quota, sink or hashing failure, close the writer, delete temporary output where possible and report failure. Never expose a truncated archive as a successful backup.
+The writer must process one logical member at a time and apply backpressure:
 
-A bounded-memory implementation needs a real output sink. Candidate approaches are a user-selected File System Access writable stream, OPFS temporary storage followed by a user download, or a strictly size-limited in-memory fallback for small archives. The owner must choose the supported browser matrix and sink strategy; D2 does not add a dependency or implement any option.
+1. Capture a consistent dataset revision using §5.
+2. Read canonical records in bounded pages. Each page is fetched in a readonly transaction, checked against the captured revision, then serialised/canonicalised and released before the next page.
+3. For each asset/original Blob, obtain a stream (or bounded `slice()` chunks), feed chunks to the incremental SHA-512 hasher and ZIP compressor/writer, and release each chunk before reading the next.
+4. Retain at most one bounded record page, one binary chunk plus compressor/hasher buffers, and bounded metadata. BagIt manifest entries must be streamed/spooled rather than accumulated in a dataset-sized in-memory array.
+5. Write ZIP output to a streaming sink with backpressure. A large archive must not be assembled as one giant `ArrayBuffer` or `Blob`.
+6. Finalise the ZIP central directory, BagIt payload manifest and tag manifest in a defined order; verify the completed archive before presenting it as complete.
+7. On cancellation, quota, sink or hashing failure, close the writer, remove temporary output where possible and report failure. Never expose a truncated archive as a successful backup.
+
+**Working-memory target:** (O(P + C + M_b)), where (P) is one bounded record/descriptor page, (C) is one bounded binary chunk plus compressor/hasher buffers, and (M_b) is bounded descriptor/manifest state. If manifest state grows with the number of payload files, it must be spooled to a temporary sink; it cannot be retained unboundedly in RAM. Exact page/chunk sizes and archive limits remain open design parameters.
+
+### 4.2.1 Output sink options and browser support
+
+The working direction (Q8) is a **hybrid**: prefer a streaming file sink where supported, and permit only a strictly size-limited in-memory fallback. No sink library or dependency is selected.
+
+| Sink | Browser support and constraints | Design position |
+|---|---|---|
+| User-selected file via File System Access API (`showSaveFilePicker()` and `FileSystemFileHandle.createWritable()`) | MDN marks `showSaveFilePicker()` as Limited availability / not Baseline. MDN browser-compat data lists Chromium desktop (Chrome 86+, Edge via Chromium) and Chrome Android 132+, with Firefox and Safari unsupported. Requires a secure context and user activation. [MDN showSaveFilePicker](https://developer.mozilla.org/en-US/docs/Web/API/Window/showSaveFilePicker); [MDN browser compatibility data](https://github.com/mdn/browser-compat-data/blob/main/api/Window.json) | Preferred direct streaming sink where feature detection succeeds; never assume universal support. |
+| OPFS temporary file via `navigator.storage.getDirectory()`, then export | MDN marks `StorageManager.getDirectory()` and OPFS as Baseline / widely available since March 2023, with secure-context requirements. OPFS is origin-private, not directly visible to the user, and consumes the origin's quota. [MDN getDirectory](https://developer.mozilla.org/en-US/docs/Web/API/StorageManager/getDirectory); [MDN OPFS guide](https://developer.mozilla.org/en-US/docs/Web/API/File_System_API/Origin_private_file_system) | Broadly available staging sink, but it is not by itself a user-download mechanism. Exporting the staged file to a user-visible location still depends on a supported picker or a bounded fallback. |
+| In-memory Blob + object URL/download | Broadly supported browser primitives, but the complete archive must be materialised in memory and may fail or cause severe memory pressure on large archives. No large archive may use this route. | Small-archive fallback only, with an explicit byte ceiling selected from device testing. |
+| OPFS plus File System Access API | OPFS is broadly available, while the user-visible save picker is not. The combined path inherits the narrower picker support. | Use only when both required APIs are available; otherwise choose bounded fallback or explain that export is unavailable for that archive size. |
+
+The browser support statements above describe API availability, not tested GREGOIR compatibility. Runtime feature detection and device/browser tests would be required before any support claim. OPFS quota is shared with other origin storage and does not create a separate quota pool.
+
+### 4.2.2 Rough implementation effort and principal risks
+
+**Planning estimate only:** approximately **4–8 engineer-weeks** for a production-quality, unencrypted v2 ZIP/BagIt writer and reader, conformance and failure handling, and browser sink integration. This excludes D3, independent cryptographic review, broad product UI redesign and any work newly discovered in implementation. The estimate assumes reuse of the existing incremental SHA-512 helper if it passes review and a maintained streaming ZIP library can be selected without major adaptation.
+
+Principal risks:
+- ZIP libraries that advertise streaming but buffer central-directory metadata, entry contents or complete output internally;
+- ZIP64, data descriptors, unknown-size streaming entries, compression backpressure and final central-directory generation;
+- bounded BagIt manifest generation and deterministic canonical JSON without dataset-sized memory use;
+- IndexedDB paging correctness and revision-fence violations by an un-inventoried writer;
+- browser-specific file picker permissions, OPFS quota, private browsing and mobile memory limits;
+- interrupted writes, cancellation, partial output cleanup and safe finalisation;
+- hostile archive paths, duplicate entries, decompression bombs, malformed manifests and oversized metadata;
+- compatibility with all four legacy import-only formats and v1 archive fixtures;
+- restore atomicity, quota headroom and reliable activation/rollback.
+
+This estimate is deliberately a range, not a commitment. A proof-of-concept with the selected ZIP library and target browser matrix should refine it before implementation is authorised.
 
 ### 4.3 Proposed bounded-memory inspection and restore
 
@@ -159,17 +191,19 @@ The existing ChatGPT ZIP reader's text-chunk accumulation and 64 MiB extraction 
 
 ## 5. Revision-checked snapshot protocol
 
-2.0 must bind the archive to one canonical dataset revision.
+2.0 must bind the archive to one canonical dataset revision while keeping the writer's working set bounded. D1 §7 defines the same protocol and invariant.
 
-1. Open one readonly transaction spanning every included object store.
-2. Read the dataset revision, all canonical records, metadata and asset Blob references/descriptors in that transaction.
-3. Let the transaction complete. Close it before hashing or serialising Blob contents.
-4. Hash Blob streams outside the transaction using the incremental SHA-512 implementation or another bounded method.
-5. Open a second readonly transaction and read the dataset revision again.
-6. If the revision is unchanged, accept the captured snapshot. If changed, discard it and retry.
-7. Recommended bound: three attempts with short backoff and cancellation. If the dataset continues changing, fail with `dataset-changing`; do not create a partial archive.
+1. Acquire the exclusive application-owner Web Lock.
+2. Open a short readonly transaction and read the dataset revision (R).
+3. Read canonical records and asset descriptors in deterministic bounded pages. Each page uses its own readonly transaction and reads the dataset revision in that transaction. Accept a page only when its revision equals (R).
+4. Complete each page transaction before hashing, canonical serialisation, compression or sink I/O. Process and release the page before requesting the next.
+5. Stream each Blob outside IndexedDB transactions, retaining at most the current page's Blob reference. Do not accumulate every Blob reference or record in memory.
+6. After all pages and assets have been processed, open a final readonly transaction and read the revision again. Accept the archive only if it still equals (R).
+7. If any page or the final check sees another revision, discard the incomplete candidate and restart. Recommended bound: three attempts with short backoff and cancellation. On exhaustion, fail with `dataset-changing` and emit no partial archive.
 
-This is only valid if every writer increments the dataset revision in the same transaction as its changes, as proposed in D1. The archive descriptor records the captured revision. This protocol establishes a consistent logical snapshot; it does not claim physical durability.
+**Cross-transaction validity condition:** IndexedDB does not give multiple readonly transactions one native shared snapshot. The page protocol is logically consistent only because every writer must atomically increment a monotonically increasing dataset revision with its data changes. A page that sees a revision other than (R), or a final check that sees a different revision, invalidates the entire attempt. The Web Lock is coordination; the monotonic revision fence is the consistency check. A writer that bypasses the revision invariant invalidates this guarantee.
+
+**Memory bound:** one bounded record/descriptor page (P), one binary chunk and compressor/hasher buffers (C), and bounded descriptor/manifest state (M_b): (O(P + C + M_b)). BagIt manifest data must be streamed/spooled; an in-memory manifest that grows with every payload is not bounded. This is a logical snapshot guarantee, not a physical durability guarantee.
 
 ## 6. Staged restore and quota model
 
@@ -193,9 +227,9 @@ For a replacement close to the current dataset size, peak demand can approach tw
 The following is the recommended compatibility posture, not a final retention decision:
 
 - **Application JSON:** import-only legacy compatibility while old data remains; it is not a complete dataset archive.
-- **`gregoir-portable-backup` v1:** retain a parser/compatibility import path for v1 JSON; do not extend its v1 schema in place.
-- **`gregoir-vault-backup` v1:** retain a record-only compatibility importer if needed; preserve its add-missing semantics as a distinct legacy operation. Do not imply it restores assets or application state.
-- **Portable Archive 1.0:** retain a v1 reader/conformance path for archives that meet the v1 specification; 2.0 is a major version with explicit application-state coverage.
+- **`gregoir-portable-backup` v1:** retain as an import-only legacy reader until a later owner-approved retirement; do not extend its v1 schema in place.
+- **`gregoir-vault-backup` v1:** retain as an import-only legacy reader until a later owner-approved retirement; preserve its add-missing semantics as a distinct legacy operation. Do not imply it restores assets or application state.
+- **Portable Archive 1.0:** retain as an import-only legacy format until a later owner-approved retirement. This repository currently has no production v1 reader or writer; 2.0 is a major version with explicit application-state coverage.
 - **Portable Archive 2.0:** the future complete backup/restore format, only after writer, reader, staged restore and conformance work are separately approved and verified.
 
 Compatibility readers must not silently normalise away unknown fields or unsupported source payloads. If a reader cannot preserve required content, inspection must block restore and explain the loss boundary.
@@ -225,18 +259,11 @@ The current application uses an exclusive Web Lock for the owner tab; tabs that 
 
 The proposed 2.0 export/restore path must require the exclusive owner lock for snapshot coordination, staging activation and dataset deletion. A snapshot may be taken while reads continue, but the revision-check protocol must detect intervening writes. Restore activation must not race another writer. BroadcastChannel may notify other tabs that a revision or active dataset changed, but messages are advisory; tabs must re-read the canonical revision and pointer.
 
-## 10. Reserved encryption envelope/descriptor fields — no encryption design in D2
+## 10. Reserved protection envelope — no encryption design in D2
 
-D2 reserves a descriptor location for future D3 work. The following are **candidate field names only**, not an approved schema or cryptographic design:
+D2 reserves exactly one opaque descriptor member named `protectionEnvelope` for a future D3-defined protection envelope. Its internal structure, fields, versioning, algorithms, KDF, nonce scheme, authentication layout and key handling are all deferred to D3. D2 does not define candidate subfields or a cryptographic schema.
 
-- `protection.mode` (`none` or a future encrypted mode);
-- `protection.envelopeVersion`;
-- `protection.kdf.algorithm`, `protection.kdf.parameters`, `protection.kdf.salt`;
-- `protection.contentEncryption.algorithm` and `protection.contentEncryption.parameters`;
-- `protection.stream.chunkSize`, `protection.stream.nonceScheme`, `protection.stream.chunkCount`, `protection.stream.finalAuthentication`;
-- `protection.authenticatedMetadata.version` and the authenticated descriptor fields.
-
-No algorithm identifiers, parameter values, nonce layout, chunk construction, tag format, key hierarchy or passphrase handling are selected here. Until D3 is approved, only an unencrypted archive mode is in scope; an archive claiming an encrypted mode must be rejected as unsupported by a D2-only implementation.
+Q6 is the working direction that a separate D3 will design encryption before any encrypted archive support. This is not approval of D3, encryption, or any cryptographic choice. A D2-only implementation supports unencrypted archives only; it must reject any archive declaring a non-empty or unsupported protection envelope rather than attempting to interpret it.
 
 ## 11. D3 requirements — explicitly deferred
 
@@ -253,69 +280,32 @@ D3 must also define format-version negotiation, algorithm/KDF parameter agility,
 
 ## 12. Owner decisions required
 
-No option below is selected by this draft.
+The following are recorded as **working assumptions only**, not approvals, ratified decisions or implementation authority:
 
-1. **2.0 scope**
-   - A. Application state plus the v1 domain records/assets/original-source payloads in one complete dataset archive.
-   - B. Application state and domain vault remain separate archive sections with explicit independent restore controls.
-   - **Recommendation:** A, because the target is one canonical dataset and one verified restore boundary.
+- **Q3 (D1):** dataset-scoped keys in one database; core stores `records`, `indexEntries`, `assets`, `metadata`; active-dataset pointer in global metadata.
+- **Q4 (D1/D2):** conversations and messages are canonical in domain `records` collections. No duplicated canonical copy in application state.
+- **Q5 (D1):** complete TD-A verified migration and controlled cutover first; only afterwards separately decide whether a read-only legacy importer remains.
+- **Q6:** a separate D3 will design encryption before any encrypted archive support. D3 is not authorised and no encryption design or cryptographic option is decided.
+- **Q7:** select a maintained ZIP library with streaming reader and writer support other than current ZIP.js, unless ZIP.js is demonstrated to meet every v2 requirement. No dependency is approved.
+- **Q8:** hybrid output sink; prefer a streaming file sink and allow only a bounded small-archive in-memory fallback.
+- **Q9:** retain all four legacy formats (application JSON, `gregoir-portable-backup`, `gregoir-vault-backup`, Portable Archive 1.0) as import-only readers until a later owner-approved retirement.
+- **Q10:** retain application JSON restore, clearly labelled application-only, until a verified 2.0 restore exists.
 
-2. **Conversation/message canonical location (must agree with D1)**
-   - A. Domain `records` collections.
-   - B. Dedicated `conversations`/`messages` stores.
-   - C. Source/evidence records only.
-   - **Recommendation:** match D1 Option 1 (domain records), without duplicating the full payload in the application section.
+All other recommendations in this document remain working assumptions only.
 
-3. **Legacy format compatibility**
-   - A. Keep all four legacy formats as import-only readers until a later owner-approved retirement.
-   - B. Keep only Portable Archive 1.0 and application JSON; retire the two JSON backup envelopes after migration.
-   - C. Another owner-defined compatibility period.
-   - **Recommendation:** A initially, with a later review based on verified v2 restore coverage.
+**Open choices still requiring owner decisions**
 
-4. **2.0 archive output sink**
-   - A. File System Access writable stream where available.
-   - B. OPFS temporary file followed by a browser download.
-   - C. In-memory Blob only, with a strict small-archive ceiling.
-   - D. A hybrid policy with explicit size limits and no large in-memory fallback.
-   - **Recommendation:** D, preferring a streaming file sink and allowing only bounded fallback.
-
-5. **2.0 archive reader**
-   - A. Extend ZIP.js integration if its writer/reader API and streaming guarantees pass independent review.
-   - B. Select another maintained ZIP implementation with streaming reader and writer support.
-   - **Recommendation:** B unless the existing ZIP.js bundle is demonstrated to meet the complete v2 requirements; no library choice is made here.
-
-6. **Archive limits**
-   - A. Retain v1 ceilings for the first 2.0 implementation.
-   - B. Recalculate per-device ceilings and allow configurable limits.
-   - **Recommendation:** A initially, then revise only with measured device tests and explicit compatibility policy.
-
-7. **Snapshot retry policy**
-   - A. Three bounded retries, then fail with `dataset-changing`.
-   - B. Owner-configurable retry/time budget.
-   - **Recommendation:** A as a deterministic first contract.
-
-8. **Staged restore storage policy**
-   - A. Require enough quota for old + new + staging/index overhead; preserve old active dataset.
-   - B. Offer an explicitly destructive in-place restore when space is insufficient.
-   - **Recommendation:** A. Do not weaken recoverability to work around quota.
-
-9. **Reserved protection descriptor**
-   - A. Keep the candidate field names in §10 as non-operative reserved metadata.
-   - B. Reserve only a single opaque `protection` envelope and defer internal field names to D3.
-   - **Recommendation:** B if avoiding premature schema commitments is the priority; A if early descriptor compatibility is more valuable. Owner decision required.
-
-10. **D3 sequencing**
-    - A. Approve D3 threat model and crypto design before any encrypted archive support.
-    - B. Keep Portable Archive 2.0 permanently unencrypted.
-    - **Recommendation:** A as a separate, gated decision; this does not authorise D3 now.
-
-11. **Legacy restore UX**
-    - A. Keep application JSON restore clearly labelled as application-only until a complete v2 restore path exists.
-    - B. Hide legacy restore after v2 is available, while retaining a documented importer.
-    - **Recommendation:** A until v2 has verified end-to-end restore coverage.
+1. **Complete v2 scope and application collections:** confirm the required application-state collections, optionality, versioning and unknown-field preservation. Recommendation: one explicit application manifest and loss-intolerant inspection.
+2. **Exact ZIP library:** select only after a documented comparison of maintained candidates, streaming reader/writer semantics, ZIP64, cancellation, backpressure, security history, licence, bundle footprint and test vectors. Recommendation: a maintained library other than current ZIP.js unless ZIP.js is proven against every v2 requirement. No dependency selection is made.
+3. **Archive limits and supported browser matrix:** choose member/count/size ceilings and supported browsers/devices. Recommendation: conservative explicit ceilings first, validated on representative low-memory devices.
+4. **Snapshot page size, chunk size and manifest spool:** select through bounded-memory profiling. Recommendation: fixed upper bounds and streaming/spooled manifests.
+5. **Retry budget:** three complete attempts, then `dataset-changing`. This remains a recommendation, not an approved value.
+6. **Restore staging cleanup and retention:** define cleanup of abandoned stages and retention of old active data. Recommendation: retain old active dataset until a separate owner-authorised deletion.
+7. **Legacy reader retirement:** after Q5 cutover and verified 2.0 restore, decide when each import-only legacy reader may be retired. Recommendation: retain until the owner has evidence of successful compatibility coverage and explicitly approves retirement.
+8. **Protection envelope encoding:** decide only in D3. No cryptographic fields or semantics are selected in D2.
 
 ## 13. Non-authorisation and change boundary
 
-This is a design draft only. It authorises no ZIP/BagIt writer or reader, archive parser, encryption code, tests, workflow, dependency, schema, database-version, localStorage, migration, restore UI or data changes. D3 is explicitly deferred. Any implementation requires separate explicit owner approval with exact scope.
+This is a design draft only, based on working assumptions that are not approvals. It authorises no ZIP/BagIt writer or reader, archive parser, encryption code, tests, workflow, dependency, schema, database-version, localStorage, migration, restore UI or data changes. D3 is explicitly deferred. Any implementation requires separate explicit owner approval with exact scope.
 
 All examples and test fixtures for this public repository must be synthetic. No personal data, real conversation exports, real backups, credentials or secrets may be committed.
