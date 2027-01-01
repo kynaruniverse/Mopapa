@@ -7,7 +7,6 @@ Gregoir.vaultRepositoryContract = (function () {
     'atomicCommit',
     'consistentSnapshots',
     'revisionPreconditions',
-    'durableCommits',
     'crossContextCoordination'
   ];
 
