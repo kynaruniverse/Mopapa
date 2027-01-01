@@ -40,7 +40,8 @@ module.exports = async function registerStage1PersistenceAssuranceTests(check) {
               databaseName: databaseName,
               indexFields: function (collection) {
                 return collection === 'stage1-records' ? ['category'] : [];
-              }
+              },
+              validateRecord: function () { return { ok: true }; }
             }
           );
         }
