@@ -300,3 +300,45 @@ Priority is based on integrity risk and decision compliance, not implementation 
 ## 5. Change boundary
 
 This document is the only intended change for Step 3a. No application code, test code, workflow, database schema, migration, runtime data or user data is changed. The implementation plan is a proposal only and requires owner approval before any implementation work.
+
+
+## 6. Slice A implementation follow-up (owner-approved P0 / P1)
+
+This addendum records the implemented result on `stage1/persistence-assurance`. It supersedes the earlier P0 statement that the IndexedDB provider declared `durableCommits: true`: that statement was incorrect for the inspected source revision. At `bc21f0de`, the provider declared `durableCommits: false`; the problem was an unnecessary capability whose name invited an unsupported durability interpretation and which was still required and exposed by repository contracts.
+
+### P0 — durability capability removed
+
+**Reader inventory before change.**
+
+- `js/core/vault-domain-repository-contract.js`: capability allowlist, boolean normalisation, open-result exposure and `capabilities()` exposure.
+- `js/store/indexeddb-domain-repository.js`: provider declaration was `false`.
+- `js/core/vault-repository-contract.js`: legacy repository capability allowlist, normalisation and public exposure.
+- `js/core/legacy-vault-readonly-provider.js`: legacy localStorage read-only provider declaration was `false`.
+- `tests/vault-domain-repository-conformance.js`, `tests/vault-repository-conformance.js`, and `tests/legacy-vault-snapshot-tests.js`: test-provider fixtures and assertions.
+
+No production code branch was found that selected a storage or transaction behaviour based on the value. The operational transaction guarantee is represented separately by `atomicBatches` in the domain repository contract (and `atomicCommit` in the legacy contract). The capability was removed from both contracts and both provider declarations; corresponding fixtures and assertions were updated. No replacement capability or new durability wording was added.
+
+**Behaviour change.** The public capability objects returned by both repository contracts no longer contain a `durableCommits` property. Transaction execution, commit completion and the existing atomic-batch capability are unchanged. This is an API-shape change only; no in-repository production behaviour depended on the removed property.
+
+### P1 — shared record-model validation at the IndexedDB provider boundary
+
+**Implementation.**
+
+- `js/core/vault-runtime.js:44-47` passes both `vaultRecordModel.indexFields` and `vaultRecordModel.validateRecord` into the IndexedDB provider.
+- `js/store/indexeddb-domain-repository.js:66-80` requires the shared validator at provider construction and retains that exact function; no second collection schema is defined in the provider.
+- `js/store/indexeddb-domain-repository.js:904-978` snapshots each batch operation and record, then validates every non-delete record using the shared validator before opening the write transaction. Validation errors reject before any record, index or sequence write can occur. Snapshotting ensures the object persisted is the same object that was validated, even if the caller mutates its original object after the call.
+- Delete operations have no replacement record to validate. Asset collection writes remain governed by their existing asset-specific validation; this change does not redefine the asset model.
+- Reads of existing records are not newly rejected by the provider. The new validation applies to incoming create/update records only.
+
+**Unknown-field decision.** Unknown fields continue to be tolerated. Existing valid test records carry nested conversation/message payload fields beyond the fields currently checked by the model (for example conversation title/participants/origin/governance and message text/governance). The model does not define an exhaustive nested-property allowlist. No new unknown-field rejection was introduced, and existing record reads are unaffected.
+
+**Test evidence.**
+
+- New test: `Stage 1 IndexedDB provider does not advertise physical durability`.
+- New test: `Stage 1 IndexedDB provider validates domain records at the write boundary`. It checks rejection of a model-invalid direct provider write, absence of the invalid record, unchanged revision sequence, and acceptance/preservation of existing valid payload extension fields.
+- Both tests were committed before the P1 provider implementation in commit `6fe083d810a1ea4559f637b63963be57093afab6`. Actions run #937 demonstrated both tests failing against the pre-implementation provider: the durability property was still present, and the invalid direct write was accepted. The same run also retained the two pre-existing Ask/date failures; those were not changed.
+- Existing synthetic-provider tests pass an explicit test-only permissive validator where their deliberately non-domain collections are used. Production runtime wiring passes the actual shared record model validator.
+
+### Slice A boundaries
+
+No IndexedDB database version was bumped. No stored data format, migration, deletion, localStorage behaviour, dependency, or workflow file was changed. No P2/P3/P4/P5 work was undertaken by this addendum. The P2 asset lifecycle/restore gap and P5 migration-policy gap remain unapproved and unchanged.
