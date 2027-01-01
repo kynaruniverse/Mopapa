@@ -473,4 +473,295 @@ module.exports = async function registerStage1PersistenceAssuranceTests(check) {
       );
     }
   );
+
+  await check(
+    'Stage 1 index allowlists enforce every collection field scalar policy',
+    async function (page) {
+      var result = await page.evaluate(async function () {
+        var model = window.Gregoir.vaultRecordModel;
+        var databaseName = 'gregoir-stage1-p3-index-' +
+          Date.now() + '-' + Math.floor(Math.random() * 1000000);
+        var provider = null;
+
+        function testCollection(name) {
+          return 'p3-' + name;
+        }
+
+        function operation(type, collection, id, record) {
+          return {
+            type: type,
+            collection: collection,
+            id: id,
+            expectedRevision: null,
+            record: record
+          };
+        }
+
+        function readIndexes() {
+          return new Promise(function (resolve, reject) {
+            var request = window.indexedDB.open(databaseName);
+            request.onerror = function () { reject(request.error); };
+            request.onsuccess = function () {
+              var db = request.result;
+              var tx = db.transaction(['indexEntries'], 'readonly');
+              var read = tx.objectStore('indexEntries').getAll();
+              read.onsuccess = function () { resolve(read.result); };
+              read.onerror = function () { reject(read.error); };
+              tx.oncomplete = function () { db.close(); };
+              tx.onabort = function () {
+                db.close();
+                reject(tx.error || new Error('Index inspection aborted'));
+              };
+            };
+          });
+        }
+
+        try {
+          provider = window.Gregoir.indexedDBDomainRepository.create(
+            window,
+            {
+              databaseName: databaseName,
+              indexFields: function (collection) {
+                return model.indexFields(collection.slice(3));
+              },
+              validateRecord: function () { return { ok: true }; }
+            }
+          );
+          await provider.open();
+
+          var successfulCases = [];
+          var invalidCases = [];
+          var fieldsByCollection = {};
+
+          model.collectionNames().forEach(function (modelCollection) {
+            var collection = testCollection(modelCollection);
+            var fields = model.indexFields(modelCollection);
+            fieldsByCollection[collection] = fields.slice();
+
+            fields.forEach(function (field, fieldIndex) {
+              [
+                { label: 'null', value: null, indexed: false },
+                { label: 'undefined', value: undefined, indexed: false },
+                { label: 'valid-scalar', value: 'p3-valid-scalar', indexed: true },
+                { label: 'NaN', value: NaN, indexed: false },
+                { label: 'Infinity', value: Infinity, indexed: false }
+              ].forEach(function (item) {
+                var id = 'p3-' + modelCollection + '-' + fieldIndex +
+                  '-' + field + '-' + item.label;
+                var record = { id: id };
+                record[field] = item.value;
+                successfulCases.push({
+                  collection: collection,
+                  field: field,
+                  id: id,
+                  label: item.label,
+                  indexed: item.indexed,
+                  operation: operation('create', collection, id, record)
+                });
+              });
+
+              [
+                { label: 'empty-string', value: '' },
+                { label: 'object', value: { nested: true } },
+                { label: 'array', value: ['nested'] }
+              ].forEach(function (item) {
+                var id = 'p3-invalid-' + modelCollection + '-' +
+                  fieldIndex + '-' + field + '-' + item.label;
+                var record = { id: id };
+                record[field] = item.value;
+                invalidCases.push({
+                  collection: collection,
+                  field: field,
+                  id: id,
+                  label: item.label,
+                  record: record
+                });
+              });
+            });
+          });
+
+          var batch = await provider.commitBatch({
+            operations: successfulCases.map(function (item) {
+              return item.operation;
+            })
+          });
+          if (!batch || batch.ok !== true) {
+            throw new Error('Scalar-policy success batch was rejected');
+          }
+
+          var indexes = await readIndexes();
+          var successfulIndexAssertions = 0;
+          var omittedIndexAssertions = 0;
+          var queryAssertions = 0;
+
+          successfulCases.forEach(function (item) {
+            var matching = indexes.filter(function (entry) {
+              return entry.collection === item.collection &&
+                entry.index === item.field &&
+                entry.id === item.id;
+            });
+            if (item.indexed) {
+              if (
+                matching.length !== 1 ||
+                matching[0].valueKey !== JSON.stringify('p3-valid-scalar')
+              ) {
+                throw new Error(
+                  'Valid scalar was not indexed for ' +
+                  item.collection + '.' + item.field
+                );
+              }
+              successfulIndexAssertions++;
+            } else {
+              if (matching.length !== 0) {
+                throw new Error(
+                  item.label + ' unexpectedly produced an index entry for ' +
+                  item.collection + '.' + item.field
+                );
+              }
+              omittedIndexAssertions++;
+            }
+          });
+
+          for (var queryIndex = 0;
+            queryIndex < model.collectionNames().length;
+            queryIndex++) {
+            var modelCollection = model.collectionNames()[queryIndex];
+            var collection = testCollection(modelCollection);
+            var fields = fieldsByCollection[collection];
+            for (var fieldIndex = 0; fieldIndex < fields.length; fieldIndex++) {
+              var field = fields[fieldIndex];
+              var matchingCase = successfulCases.find(function (item) {
+                return item.collection === collection &&
+                  item.field === field &&
+                  item.label === 'valid-scalar';
+              });
+              var queried = await provider.queryRecords(collection, {
+                index: field,
+                equals: 'p3-valid-scalar',
+                direction: 'next',
+                limit: 100,
+                cursor: null
+              });
+              if (!queried.records.some(function (item) {
+                return item.record.id === matchingCase.id;
+              })) {
+                throw new Error(
+                  'Approved scalar index query missed ' +
+                  collection + '.' + field
+                );
+              }
+              queryAssertions++;
+            }
+          }
+
+          var invalidRejectionAssertions = 0;
+          for (var invalidIndex = 0;
+            invalidIndex < invalidCases.length;
+            invalidIndex++) {
+            var invalid = invalidCases[invalidIndex];
+            var before = await provider.getVaultRevision();
+            var rejected = false;
+            try {
+              await provider.commitBatch({
+                operations: [
+                  operation('create', invalid.collection, invalid.id, invalid.record)
+                ]
+              });
+            } catch (error) {
+              rejected = /approved index fields must contain scalar values/i
+                .test(error.message);
+            }
+            var after = await provider.getVaultRevision();
+            var stored = await provider.getRecord(invalid.collection, invalid.id);
+            if (
+              !rejected ||
+              stored.record !== null ||
+              after.sequence !== before.sequence
+            ) {
+              throw new Error(
+                'Invalid index value policy failed for ' +
+                invalid.collection + '.' + invalid.field + ' (' +
+                invalid.label + ')'
+              );
+            }
+            invalidRejectionAssertions++;
+          }
+
+          var unapprovedAssertions = 0;
+          for (var collectionIndex = 0;
+            collectionIndex < model.collectionNames().length;
+            collectionIndex++) {
+            var modelName = model.collectionNames()[collectionIndex];
+            var testName = testCollection(modelName);
+            var unapprovedField = '__p3_unapproved_index_probe';
+            var unapprovedId = 'p3-unapproved-' + modelName;
+            var unapprovedRecord = { id: unapprovedId };
+            unapprovedRecord[unapprovedField] = 'must-not-be-indexed';
+            await provider.commitBatch({
+              operations: [
+                operation('create', testName, unapprovedId, unapprovedRecord)
+              ]
+            });
+            var currentIndexes = await readIndexes();
+            if (currentIndexes.some(function (entry) {
+              return entry.collection === testName &&
+                entry.index === unapprovedField &&
+                entry.id === unapprovedId;
+            })) {
+              throw new Error(
+                'Unapproved field was indexed for collection ' + modelName
+              );
+            }
+            var queryRejected = false;
+            try {
+              await provider.queryRecords(testName, {
+                index: unapprovedField,
+                equals: 'must-not-be-indexed',
+                direction: 'next',
+                limit: 10,
+                cursor: null
+              });
+            } catch (error) {
+              queryRejected = /not permitted by the collection index policy/i
+                .test(error.message);
+            }
+            if (!queryRejected) {
+              throw new Error(
+                'Querying an unapproved field was not rejected for ' + modelName
+              );
+            }
+            unapprovedAssertions += 2;
+          }
+
+          return {
+            collectionCount: model.collectionNames().length,
+            approvedFieldCount: successfulCases.length / 5,
+            successfulIndexAssertions: successfulIndexAssertions,
+            omittedIndexAssertions: omittedIndexAssertions,
+            invalidRejectionAssertions: invalidRejectionAssertions,
+            queryAssertions: queryAssertions,
+            unapprovedAssertions: unapprovedAssertions
+          };
+        } finally {
+          if (provider) await provider.close();
+          await new Promise(function (resolve, reject) {
+            var request = window.indexedDB.deleteDatabase(databaseName);
+            request.onsuccess = resolve;
+            request.onerror = function () { reject(request.error); };
+            request.onblocked = function () {
+              reject(new Error('P3 test database deletion was blocked'));
+            };
+          });
+        }
+      });
+
+      assert.equal(result.collectionCount, 7);
+      assert.equal(result.successfulIndexAssertions, result.approvedFieldCount);
+      assert.equal(result.omittedIndexAssertions, result.approvedFieldCount * 4);
+      assert.equal(result.invalidRejectionAssertions, result.approvedFieldCount * 3);
+      assert.equal(result.queryAssertions, result.approvedFieldCount);
+      assert.equal(result.unapprovedAssertions, 14);
+    }
+  );
+
 };
