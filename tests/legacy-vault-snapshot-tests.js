@@ -29,7 +29,6 @@ module.exports = function registerLegacyVaultSnapshotTests(
         atomicCommit: true,
         consistentSnapshots: true,
         revisionPreconditions: true,
-        durableCommits: true,
         crossContextCoordination: true
       }
     };
@@ -76,7 +75,6 @@ module.exports = function registerLegacyVaultSnapshotTests(
         atomicCommit: true,
         consistentSnapshots: true,
         revisionPreconditions: true,
-        durableCommits: true,
         crossContextCoordination: true
       },
       open: function () {
@@ -133,7 +131,6 @@ module.exports = function registerLegacyVaultSnapshotTests(
       atomicCommit: true,
       consistentSnapshots: true,
       revisionPreconditions: true,
-      durableCommits: true,
       crossContextCoordination: true
     };
 
@@ -197,7 +194,6 @@ module.exports = function registerLegacyVaultSnapshotTests(
         atomicCommit: true,
         consistentSnapshots: true,
         revisionPreconditions: true,
-        durableCommits: true,
         crossContextCoordination: true
       },
       open: function () {
@@ -245,7 +241,6 @@ module.exports = function registerLegacyVaultSnapshotTests(
         atomicCommit: true,
         consistentSnapshots: true,
         revisionPreconditions: true,
-        durableCommits: true,
         crossContextCoordination: true
       },
       open: function () {
@@ -314,7 +309,6 @@ module.exports = function registerLegacyVaultSnapshotTests(
         atomicCommit: true,
         consistentSnapshots: true,
         revisionPreconditions: true,
-        durableCommits: true,
         crossContextCoordination: true
       },
       open: function () {
@@ -390,7 +384,6 @@ module.exports = function registerLegacyVaultSnapshotTests(
         atomicCommit: true,
         consistentSnapshots: true,
         revisionPreconditions: true,
-        durableCommits: true,
         crossContextCoordination: true
       },
       open: function () {
@@ -452,9 +445,8 @@ module.exports = function registerLegacyVaultSnapshotTests(
     assert.strictEqual(capabilities.atomicCommit, false);
     assert.strictEqual(capabilities.consistentSnapshots, false);
     assert.strictEqual(capabilities.revisionPreconditions, false);
-    assert.strictEqual(capabilities.durableCommits, false);
     assert.strictEqual(capabilities.crossContextCoordination, false);
-    assert.strictEqual(Object.keys(capabilities).length, 5);
+    assert.strictEqual(Object.keys(capabilities).length, 4);
   });
 
   test('legacy vault provider requires the store to load before reading', async function () {
