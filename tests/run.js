@@ -16524,6 +16524,113 @@ test('archive creation enters recovery protection when persisted rollback also f
 });
 
 
+test('F-B2 finding: Back up data and Restore backup preserve every exported field', function () {
+  const w = boot({});
+  w.Gregoir.store.load();
+
+  assert.strictEqual(
+    w.Gregoir.store.migrateSchemaV3().ok,
+    true
+  );
+
+  const samples = {
+    memories: [{
+      id: 'memory-round-trip-sample',
+      text: 'Sample memory value'
+    }],
+    memorySources: [{
+      id: 'memory-source-round-trip-sample',
+      memoryId: 'memory-round-trip-sample',
+      source: 'sample-source'
+    }],
+    memoryRelations: [{
+      id: 'memory-relation-round-trip-sample',
+      from: 'memory-round-trip-sample',
+      to: 'related-memory-sample',
+      relation: 'supports'
+    }]
+  };
+
+  Object.keys(samples).forEach(function (name) {
+    w.Gregoir.store.data()[name] = samples[name];
+  });
+
+  let backupText = '';
+
+  w.Blob = function (parts) {
+    backupText = parts.join('');
+  };
+
+  w.URL = {
+    createObjectURL: function () {
+      return 'blob:test';
+    },
+    revokeObjectURL: function () {}
+  };
+
+  w.document = {
+    body: {
+      appendChild: function () {}
+    },
+    createElement: function () {
+      return {
+        click: function () {},
+        remove: function () {}
+      };
+    }
+  };
+
+  w.setTimeout = function () {};
+
+  // This is the store operation wired to the Back up data control.
+  w.Gregoir.store.exportJSON();
+
+  assert.ok(backupText.length > 0);
+
+  const exported = JSON.parse(backupText);
+
+  Object.keys(samples).forEach(function (name) {
+    assert.deepStrictEqual(exported[name], samples[name]);
+  });
+
+  const restored = boot({});
+  restored.FileReader = function () {
+    this.readAsText = function (file) {
+      this.result = file.text;
+      this.onload();
+    };
+  };
+
+  restored.Gregoir.store.load();
+
+  let importResult = null;
+
+  // This is the store operation wired to the Restore backup control.
+  restored.Gregoir.store.importJSON(
+    {
+      size: backupText.length,
+      text: backupText
+    },
+    function (ok) {
+      importResult = ok;
+    }
+  );
+
+  assert.strictEqual(
+    importResult,
+    true,
+    'Restore backup should accept the exported schema-v3 file'
+  );
+
+  Object.keys(samples).forEach(function (name) {
+    assert.deepStrictEqual(
+      restored.Gregoir.store.data()[name],
+      samples[name]
+    );
+  });
+});
+
+
 test('schema version 2 requires all five empty memory collections', function () {
   const valid = {
     schemaVersion: 2,
@@ -25111,6 +25218,125 @@ test('portable archive backup serializes and parses a verified backup', async fu
   assert.strictEqual(
     w.Gregoir.archiveIntegrity.canonicalize(parsed.backup),
     w.Gregoir.archiveIntegrity.canonicalize(created.backup)
+  );
+});
+
+
+test('portable archive create and parse round-trip populated conversations, messages and metadata', async function () {
+  const w = boot();
+  const datasetId = '123e4567-e89b-42d3-a456-426614174000';
+
+  const conversations = [{
+    id: 'con_populated_portable_round_trip',
+    title: 'Populated portable round trip',
+    origin: {
+      type: 'gregoir_native',
+      sourceId: null,
+      label: 'Created in Gregoir'
+    },
+    status: 'active',
+    participants: [],
+    createdAt: null,
+    updatedAt: null,
+    receivedAt: '2026-11-28T12:00:00.000Z',
+    governance: {}
+  }];
+
+  const messages = [{
+    id: 'msg_populated_portable_round_trip',
+    conversationId: 'con_populated_portable_round_trip',
+    sequence: 0,
+    role: null,
+    author: {
+      kind: 'unknown',
+      participantId: null,
+      attribution: 'unknown'
+    },
+    text: 'Portable archive round-trip message',
+    originalTimestamp: null,
+    timestamp: null,
+    timestampPrecision: 'unknown',
+    sourceTimezone: null,
+    timestampStatus: 'unknown',
+    receivedAt: '2026-11-28T12:00:00.000Z',
+    origin: {
+      type: 'gregoir_native',
+      sourceConversationId: null,
+      sourceMessageId: null
+    },
+    quotedSpeakers: [],
+    governance: {}
+  }];
+
+  const metadata = [{
+    key: 'round-trip-fixture',
+    value: {
+      retained: true,
+      revision: 7
+    }
+  }];
+
+  const application = {
+    schemaVersion: 3,
+    datasetId: datasetId,
+    entries: [],
+    learned: {},
+    customRooms: [],
+    ask: {
+      aliases: [],
+      boosts: {},
+      unanswered: []
+    },
+    conversations: conversations,
+    messages: messages,
+    memories: [],
+    memorySources: [],
+    memoryRelations: []
+  };
+
+  const service = w.Gregoir.archiveBackup.create({
+    legacyStore: {
+      getPortableBackupSnapshot: function () {
+        return {
+          ok: true,
+          datasetId: datasetId,
+          application: application
+        };
+      }
+    },
+    indexedDBRepository: {
+      loadState: function () {
+        return Promise.resolve({
+          conversations: conversations,
+          messages: messages,
+          metadata: metadata
+        });
+      }
+    }
+  });
+
+  const created = await service.create();
+  assert.strictEqual(created.ok, true);
+
+  const serialized = await w.Gregoir.archiveBackup.serialize(
+    created.backup
+  );
+  assert.strictEqual(serialized.ok, true);
+
+  const parsed = await w.Gregoir.archiveBackup.parse(serialized.text);
+  assert.strictEqual(parsed.ok, true);
+
+  assert.deepStrictEqual(
+    parsed.backup.archive.conversations,
+    conversations
+  );
+  assert.deepStrictEqual(
+    parsed.backup.archive.messages,
+    messages
+  );
+  assert.deepStrictEqual(
+    parsed.backup.archive.metadata,
+    metadata
   );
 });
 
