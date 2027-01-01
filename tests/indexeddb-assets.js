@@ -119,7 +119,8 @@ module.exports = async function registerIndexedDBAssetTests(check) {
                 databaseName: databaseName,
                 indexFields: function () {
                   return [];
-                }
+                },
+                validateRecord: function () { return { ok: true }; }
               }
             );
 
