@@ -136,7 +136,8 @@ module.exports = async function registerIndexedDBV5MigrationTests(check) {
                 version: 4,
                 indexFields: function () {
                   return [];
-                }
+                },
+                validateRecord: function () { return { ok: true }; }
               }
             );
           } catch (error) {
@@ -158,7 +159,8 @@ module.exports = async function registerIndexedDBV5MigrationTests(check) {
                 databaseName: databaseName,
                 indexFields: function () {
                   return [];
-                }
+                },
+                validateRecord: function () { return { ok: true }; }
               }
             );
 
@@ -403,7 +405,8 @@ module.exports = async function registerIndexedDBV5MigrationTests(check) {
                 databaseName: databaseName,
                 indexFields: function () {
                   return [];
-                }
+                },
+                validateRecord: function () { return { ok: true }; }
               }
             );
 
@@ -491,7 +494,8 @@ module.exports = async function registerIndexedDBV5MigrationTests(check) {
                 databaseName: databaseName,
                 indexFields: function () {
                   return [];
-                }
+                },
+                validateRecord: function () { return { ok: true }; }
               }
             );
 
