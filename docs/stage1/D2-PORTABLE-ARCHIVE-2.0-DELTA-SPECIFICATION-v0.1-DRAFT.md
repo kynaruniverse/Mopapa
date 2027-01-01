@@ -87,6 +87,9 @@ data/
     learned.json
     custom-rooms.json
     ask.json
+    memories.json
+    memory-sources.json
+    memory-relations.json
   records/
     sources.json
     knowledge.json
@@ -104,7 +107,7 @@ data/
     records-sha512.json
 ```
 
-The application manifest must identify each application collection, its schema/data-model version, whether it is required or optional, and how it maps to the canonical dataset. The exact application collection list and field schema remain owner decisions.
+The application manifest must identify each application collection, its schema/data-model version, whether it is required or optional, and how it maps to the canonical dataset. The candidate application list includes `entries`, `learned`, `customRooms`, `ask`, `memories`, `memorySources` and `memoryRelations`, with conversations/messages handled by the canonical-ownership decision below. The exact field schema and restore semantics remain owner decisions.\n\nThe current schema-v3 validator requires `memories`, `memorySources` and `memoryRelations` to be arrays and requires each to be empty; the current application JSON importer initializes them as empty arrays. [validator](https://github.com/kynaruniverse/Mopapa/blob/stage1/persistence-assurance/js/store/archive-validation.js#L1-L25); [schema-v3 validation](https://github.com/kynaruniverse/Mopapa/blob/stage1/persistence-assurance/js/store/archive-validation.js#L222-L245); [application import initialization](https://github.com/kynaruniverse/Mopapa/blob/stage1/persistence-assurance/js/store.js#L2570-L2605). The recorded F-B2 finding is therefore latent/low: no live writer populates these arrays, and populated values are rejected rather than silently accepted or overwritten. 2.0 must include these fields in its application manifest and must not silently discard any encountered value; acceptance and restore of non-empty arrays require a separate owner decision and model contract.
 
 **No duplicate canonical conversation/message payloads:** the archive descriptor must state where conversation and message content is canonical (D1 §5). If they are represented in domain `records`, the application section must not independently repeat the same full payload. If dedicated archive stores are selected, the descriptor must identify those as the canonical archive collections. Any compatibility projection must be labelled as such and must be verifiably equivalent to the canonical source.
 
