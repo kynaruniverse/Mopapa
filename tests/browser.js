@@ -9368,7 +9368,8 @@ async function run() {
             window,
             {
               databaseName: databaseName,
-              indexFields: testIndexFields
+              indexFields: testIndexFields,
+              validateRecord: function () { return { ok: true }; }
             }
           );
 
@@ -9703,7 +9704,8 @@ async function run() {
               window,
               {
                 databaseName: databaseName,
-                indexFields: testIndexFields
+                indexFields: testIndexFields,
+              validateRecord: function () { return { ok: true }; }
               }
             )
           );
@@ -10086,7 +10088,8 @@ async function run() {
             window,
             {
               databaseName: databaseName,
-              indexFields: model.indexFields
+              indexFields: model.indexFields,
+              validateRecord: model.validateRecord
             }
           );
 
@@ -10667,7 +10670,8 @@ async function run() {
             databaseName: databaseName,
             indexFields: function () {
               return [];
-            }
+            },
+            validateRecord: function () { return { ok: true }; }
           }
         );
 
@@ -10830,7 +10834,8 @@ async function run() {
             databaseName: databaseName,
             indexFields: function () {
               return [];
-            }
+            },
+            validateRecord: function () { return { ok: true }; }
           }
         );
 
@@ -10841,7 +10846,8 @@ async function run() {
             databaseName: databaseName,
             indexFields: function () {
               return [];
-            }
+            },
+            validateRecord: function () { return { ok: true }; }
           }
         );
 
@@ -11088,7 +11094,8 @@ async function run() {
                 databaseName: name,
                 indexFields: function () {
                   return ['kind'];
-                }
+                },
+                validateRecord: function () { return { ok: true }; }
               }
             );
 
@@ -14852,7 +14859,8 @@ async function run() {
             window,
             {
               databaseName: databaseName,
-              indexFields: window.Gregoir.vaultRecordModel.indexFields
+              indexFields: window.Gregoir.vaultRecordModel.indexFields,
+              validateRecord: window.Gregoir.vaultRecordModel.validateRecord
             }
           )
         );
@@ -15281,7 +15289,8 @@ async function run() {
             window,
             {
               databaseName: databaseName,
-              indexFields: window.Gregoir.vaultRecordModel.indexFields
+              indexFields: window.Gregoir.vaultRecordModel.indexFields,
+              validateRecord: window.Gregoir.vaultRecordModel.validateRecord
             }
           )
         );
@@ -15364,7 +15373,8 @@ async function run() {
             window,
             {
               databaseName: databaseName,
-              indexFields: window.Gregoir.vaultRecordModel.indexFields
+              indexFields: window.Gregoir.vaultRecordModel.indexFields,
+              validateRecord: window.Gregoir.vaultRecordModel.validateRecord
             }
           )
         );
@@ -15749,7 +15759,8 @@ async function run() {
               window,
               {
                 databaseName: databaseName,
-                indexFields: window.Gregoir.vaultRecordModel.indexFields
+                indexFields: window.Gregoir.vaultRecordModel.indexFields,
+              validateRecord: window.Gregoir.vaultRecordModel.validateRecord
               }
             )
           );
@@ -16936,7 +16947,8 @@ async function run() {
                 }
 
                 return [];
-              }
+              },
+              validateRecord: function () { return { ok: true }; }
             }
           );
 
