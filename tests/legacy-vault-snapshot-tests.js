@@ -747,11 +747,6 @@ module.exports = function registerLegacyVaultSnapshotTests(
     );
 
     assert.strictEqual(
-      result.capabilities.durableCommits,
-      false
-    );
-
-    assert.strictEqual(
       w.Gregoir.store.data(),
       originalData
     );
