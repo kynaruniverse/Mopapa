@@ -21,7 +21,6 @@ Gregoir.legacyVaultRepositoryProvider = (function () {
         atomicCommit: false,
         consistentSnapshots: false,
         revisionPreconditions: false,
-        durableCommits: false,
         crossContextCoordination: false
       },
 
