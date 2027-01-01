@@ -318,24 +318,24 @@
   if (!portableBackupService) {
     portableExportButton.disabled = true;
     portableExportStatus.textContent =
-      'Full portable backup is unavailable because this browser could not initialise the IndexedDB archive.';
+      'Portable export is unavailable because this browser could not initialise the IndexedDB conversation archive.';
   } else {
     portableExportButton.addEventListener('click', function () {
       portableExportButton.disabled = true;
       portableExportStatus.textContent =
-        'Verifying the conversation archive and preparing the portable backup…';
+        'Verifying the conversation archive and preparing a portable export. Gregoir cannot currently restore the resulting file…';
 
       portableBackupService.create().then(function (result) {
         if (!result || result.ok !== true) {
           portableExportStatus.textContent =
-            'The full portable backup could not be created. No existing data was deliberately replaced. (' +
+            'The portable export could not be created. No export file was produced. No existing data was deliberately replaced. (' +
             (result && result.reason
               ? result.reason
               : 'unknown error') +
             ')';
 
           M.pet.say(
-            'The full portable backup was not created. Your original saved data remains in its existing storage. Check the backup status before trying again.'
+            'The portable export was not created. No export file is available. Your original saved data remains in its existing storage. Check the export status before trying again.'
           );
           return;
         }
@@ -364,11 +364,11 @@
           }, 1000);
 
           portableExportStatus.textContent =
-            'Portable backup prepared. Included ' +
+            'Portable export prepared. It contains ' +
             result.conversationCount +
             ' conversations and ' +
             result.messageCount +
-            ' messages. Check your Downloads folder and verify the file.' +
+            ' messages alongside your saved application data. Gregoir cannot currently restore this file. Check Downloads and verify the file.' +
             (
               result.cleanupWarning
                 ? ' Warning: temporary browser storage could not be removed automatically.'
@@ -376,22 +376,22 @@
             );
             
           M.pet.say(
-            'The full portable backup download has started. I cannot confirm that the file was saved. Open it and keep a verified copy outside this browser.'
+            'The portable export download has started. Gregoir cannot currently restore this file. I cannot confirm that it was saved; open it and keep a verified copy outside this browser.'
           );
         } catch (downloadError) {
           portableExportStatus.textContent =
-            'The backup was prepared, but the browser could not start its download. Your saved data remains unchanged.';
+            'The portable export was prepared, but the browser could not start its download. No downloaded file is available. Your saved data remains unchanged.';
 
           M.pet.say(
-            'The portable backup was prepared, but I could not start the download. Check browser download permissions and try again.'
+            'The portable export was prepared, but I could not start the download. No file was downloaded. Check browser download permissions and try again.'
           );
         }
       }).catch(function () {
         portableExportStatus.textContent =
-          'The portable backup operation failed. Your original saved data remains in its existing storage.';
+          'The portable export operation failed. No export file was produced. Your original saved data remains in its existing storage.';
 
         M.pet.say(
-          'The portable backup operation failed. No existing data was deliberately replaced.'
+          'The portable export operation failed. No export file was produced. No existing data was deliberately replaced.'
         );
       }).then(function () {
         portableExportButton.disabled = false;
@@ -608,7 +608,7 @@
     }
 
     M.dialog.confirm(
-      'Restoring this backup will replace all Gregoir data currently saved in this browser. Back up your current data first if you want to keep it.',
+      'This will replace the saved application data currently stored in this browser. It does not restore the separate IndexedDB conversation archive or domain-vault records and assets. Back up your current data first. If Gregoir cannot create a recovery copy of your current application data, the restore will be cancelled.',
       'Restore backup',
       function () {
         M.store.importJSON(file, function (ok) {
@@ -649,10 +649,10 @@
           
           if (M.store.data().roomRepairSaveFailed) {
             M.pet.say(
-              "The backup was restored, but I couldn't save a room repair. Back up your data and check available browser storage."
+              "Saved application data was restored, but I couldn't save a room repair. The separate IndexedDB conversation archive and domain-vault data were not changed. Check browser storage before making further changes."
             );
           } else {
-            M.pet.say('Backup restored successfully. Your saved data has been replaced with the backup.');
+            M.pet.say('Saved application data restored successfully. The separate IndexedDB conversation archive and domain-vault data were not changed by this restore.');
           }
         });
       },

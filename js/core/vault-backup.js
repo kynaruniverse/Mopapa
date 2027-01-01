@@ -114,7 +114,7 @@ Gregoir.vaultBackup = (function () {
       }).then(function (file) {
         if (!file || file.format !== FORMAT || file.version !== 1 ||
             !Array.isArray(file.records) || file.count !== file.records.length) {
-          throw new Error('This is not a complete GREGOIR vault backup.');
+          throw new Error('This file is not a valid version 1 GREGOIR domain-vault record backup.');
         }
         return digest(file.records).then(function (sha256) {
           if (sha256 !== file.sha256) {

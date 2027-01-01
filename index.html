@@ -231,9 +231,9 @@
 
     <div id="tools" class="den-tools">
       <button type="button" id="btn-export" class="link">Back up data</button>
-      <button type="button" id="btn-portable-export" class="link">Download full portable backup</button>
+      <button type="button" id="btn-portable-export" class="link">Download portable export (not restorable in Gregoir)</button>
       <p id="portable-backup-status" role="status" aria-live="polite">
-        A full portable backup includes your saved application data and a verified copy of your conversation archive.
+        This export contains your saved application data and a verified copy of your conversation archive. Gregoir cannot currently restore this file. It does not include separate domain-vault records or stored assets.
       </p>
       <button type="button" id="btn-original-recovery-export" class="link" hidden>Download original data</button>
       <button type="button" id="btn-recovery-export" class="link" hidden>Download newest recovery copy</button>
@@ -244,7 +244,7 @@
     <section id="recovery-panel" class="recovery-panel" hidden aria-labelledby="recovery-heading">
       <h2 id="recovery-heading">Preserved recovery copies</h2>
       <p class="recovery-description">
-        These copies are kept separately from your current memories. Download any copy you want to keep outside this browser.
+        These are recovery copies of your saved application data, kept separately from the active copy in this browser. Download a copy to keep it outside this browser.
       </p>
       <p id="recovery-inventory-status" class="recovery-inventory-status" role="status" aria-live="polite" hidden></p>
       <p id="recovery-protection-summary" class="recovery-protection-summary" role="status" aria-live="polite" hidden></p>
@@ -275,8 +275,7 @@
 
       <div id="archive-upgrade" hidden>
         <p>
-          Enabling the archive requires a protected upgrade of the existing
-          saved data. Gregoir will preserve a recovery copy before changing it.
+          Enabling the archive requires a protected upgrade of the existing saved application data. Gregoir will preserve a separate recovery copy of that application data before changing it.
         </p>
         <button type="button" id="archive-enable" class="memory-button primary">
           Enable conversation archive

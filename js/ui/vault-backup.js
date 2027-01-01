@@ -24,7 +24,7 @@ Gregoir.vaultBackupUI = (function () {
         link.download = 'gregoir-vault-' + new Date().toISOString().slice(0, 10) + '.json';
         link.click();
         setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
-        status.textContent = 'Vault backup created. Check your downloads.';
+        status.textContent = 'Domain-vault record backup created. Stored assets are not included. Check your Downloads folder.';
       }).catch(fail);
     };
 
