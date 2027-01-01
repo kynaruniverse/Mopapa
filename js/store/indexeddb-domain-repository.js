@@ -69,7 +69,14 @@ Gregoir.indexedDBDomainRepository = (function () {
       );
     }
 
+    if (typeof options.validateRecord !== 'function') {
+      throw new TypeError(
+        'The shared GREGOIR domain record validator is required'
+      );
+    }
+
     var indexFields = options.indexFields;
+    var validateRecord = options.validateRecord;
 
     var databaseName = options.databaseName === undefined
       ? DEFAULT_DATABASE
@@ -895,6 +902,54 @@ Gregoir.indexedDBDomainRepository = (function () {
     }
 
     function commitBatch(batch) {
+      if (
+        !isObject(batch) ||
+        !Array.isArray(batch.operations) ||
+        !batch.operations.length
+      ) {
+        return Promise.reject(
+          new TypeError('A non-empty IndexedDB domain batch is required')
+        );
+      }
+
+      for (var validationIndex = 0;
+        validationIndex < batch.operations.length;
+        validationIndex++) {
+        var validationOperation = batch.operations[validationIndex];
+
+        if (!isObject(validationOperation)) {
+          return Promise.reject(
+            new TypeError('IndexedDB domain batch contains an invalid operation')
+          );
+        }
+
+        if (validationOperation.type === 'delete') continue;
+
+        var validation;
+
+        try {
+          validation = validateRecord(
+            validationOperation.collection,
+            validationOperation.record
+          );
+        } catch (error) {
+          return Promise.reject(error);
+        }
+
+        if (!validation || validation.ok !== true) {
+          return Promise.reject(
+            new TypeError(
+              'IndexedDB provider rejected a record that violates the GREGOIR domain model: ' +
+              (
+                validation && validation.reason
+                  ? validation.reason
+                  : 'invalid-record'
+              )
+            )
+          );
+        }
+      }
+
       return transaction(
         ['records', 'indexEntries', 'metadata'],
         'readwrite',
