@@ -54,7 +54,8 @@ module.exports = async function registerVaultAssetServiceTests(check) {
                 databaseName: databaseName,
                 indexFields: function () {
                   return [];
-                }
+                },
+                validateRecord: function () { return { ok: true }; }
               }
             );
 
