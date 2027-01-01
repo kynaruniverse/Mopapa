@@ -12,7 +12,7 @@
 
 This document proposes the contract for one canonical GREGOIR dataset: its ownership, object-store responsibilities, keys, revisions, query/index rules, snapshots, staged replacement and multi-tab write authority.
 
-The owner has selected **Option C — one canonical IndexedDB database — as the target direction**. That is a direction for architecture, **not authorisation to implement**, migrate, cut over, retire localStorage, change a database version, or change any stored schema. This document leaves the unresolved sub-decisions to the owner.
+The owner has recorded **Option C — one canonical IndexedDB database — as the target working direction**. This is a working assumption for design, **not an approval and not authorisation to implement**, migrate, cut over, retire localStorage, change a database version, or change any stored schema. The detailed Q3–Q5 working assumptions are consolidated in §10. This document leaves the unresolved sub-decisions to the owner.
 
 The contract distinguishes:
 
@@ -75,7 +75,7 @@ The following is a proposed logical contract for the target single database. Exa
 
 ## 4. Dataset key layout alternatives
 
-The owner selected one canonical database as the target, but the internal dataset-isolation layout remains open.
+The owner has recorded dataset-scoped keys in one canonical database as the working assumption (Q3). This is not an approval or implementation authority.
 
 ### Option A — dataset-scoped keys in one database
 
@@ -106,17 +106,17 @@ A small registry database stores the active dataset ID, database name and a data
 - **Quota:** databases still share the same browser-origin quota. Separate databases do not provide separate quota pools or extra storage.
 - **Activation:** a replacement dataset is built and verified first, then the registry pointer is changed. The pointer update and the dataset contents cannot be committed in one cross-database IndexedDB transaction; recovery must handle an orphaned staged database or a pointer that refers to a missing database.
 
-**Recommendation (not a decision): Option A.** Dataset-scoped keys in one database make cross-collection transactions, one revision boundary, global queries and one schema-upgrade path easier to reason about. Option B has a simpler whole-database deletion boundary but introduces registry coordination, multi-database upgrade fan-out and a cross-database activation boundary. The owner must choose.
+**Working assumption (Q3; not approval): Option A — dataset-scoped keys in one database.** Dataset-scoped keys make cross-collection transactions, one revision boundary, global queries and one schema-upgrade path easier to reason about. Option B has a simpler whole-database deletion boundary but introduces registry coordination, multi-database upgrade fan-out and a cross-database activation boundary. Effects on queries, indexes, deletion, quota and upgrades are compared above.
 
 ## 5. Conversation/message canonical ownership alternatives
 
-The current source has multiple representations (§2.3). The target must designate one authoritative representation and make every other copy either a migration source, a verified export projection, or a rebuildable cache.
+The current source has multiple representations (§2.3). The target must designate one authoritative representation and make every other copy either a migration source, a verified export projection, or a rebuildable cache. The owner has recorded domain `records` collections as the working canonical location for conversations and messages (Q4), not as an approved implementation decision.
 
 - **Option 1 — domain `records` are canonical (recommended).** Store conversation and message records in the existing domain-model collections; retire the separate archive stores as independent writers after a separately approved migration/cutover. The legacy `gregoir.v1` arrays and mirrored `archive` section become migration/recovery inputs only. This aligns with the existing seven-collection model and the current domain conversation importer. It requires a defined mapping between existing archive objects and domain record envelopes.
 - **Option 2 — dedicated `conversations` and `messages` stores are canonical.** Keep these as dedicated stores inside the one canonical database; define all other domain records as references/projections rather than duplicate full conversation/message records. The domain record model and Portable Archive collection mapping would need an explicit decision about how they refer to these stores.
 - **Option 3 — source records are canonical.** Represent imported conversations and messages only as source/evidence records, with typed relationships and provenance. Dedicated archive stores and parallel conversation/message collections become non-canonical. This has the largest effect on archive-specific ordering, message lookup and import semantics.
 
-**Recommendation (not a decision): Option 1.** It uses the existing domain collection contract and avoids retaining a second full archive repository. It must not be adopted without owner approval of the mapping, source fidelity, ordering, retention and restore semantics. No option is selected here.
+**Working assumption (Q4; not approval): Option 1 — domain `records` collections are canonical.** This uses the existing domain collection contract and avoids retaining a second full archive repository. The mapping, source fidelity, ordering, retention and restore semantics still require design and subsequent explicit approval.
 
 ## 6. Revision and transaction contract
 
@@ -145,19 +145,25 @@ Repository write Promises resolve only after the IndexedDB transaction's `comple
 
 ## 7. Snapshot and export consistency
 
-A portable snapshot must describe one committed dataset revision even while the application is active.
+A portable snapshot must describe one committed dataset revision even while the application is active. The implementation must also keep working memory bounded; it must not collect the complete dataset or every Blob reference into one JavaScript object graph.
 
-**Proposed revision-checked snapshot protocol**
+**Proposed revision-fenced, paged snapshot protocol**
 
-1. Open one readonly IndexedDB transaction spanning every object store included in the snapshot.
-2. Read the dataset revision and all canonical records, metadata and asset descriptors/Blob references in that same transaction.
-3. Allow that transaction to complete and close it. Do not keep an IndexedDB transaction open while hashing or serialising large Blob contents.
-4. Hash immutable Blob references outside the transaction using incremental SHA-512 or bounded chunking.
-5. Open a second readonly transaction and read the dataset revision again.
-6. If the revision is unchanged, accept the snapshot as consistent at the captured revision. If it changed, discard the candidate and retry.
-7. Use a bounded retry policy (recommended: three attempts with short backoff and cancellation). If the dataset keeps changing, fail with a specific `dataset-changing` result. Never emit a partial or falsely consistent archive.
+1. Acquire the exclusive application-owner Web Lock. Under the current single-writer model, this prevents a second cooperating application tab from writing during export; it is coordination, not the integrity proof.
+2. Open a short readonly transaction and read the dataset revision (R) from global/dataset metadata.
+3. Read records and asset descriptors in deterministic key order, in bounded pages. Each page is fetched in its own readonly transaction, and that transaction reads the revision as well as the page. The page is accepted only if its revision equals (R).
+4. Complete the page transaction before hashing, canonical serialisation or ZIP compression. Process the page, write its output to the streaming sink, then release page objects before fetching the next page.
+5. For each asset Blob, retain only the current page's Blob reference; hash and stream it outside the IndexedDB transaction. Do not retain a dataset-wide Blob-reference array.
+6. After the final page and asset, open a final readonly transaction and read the revision again. Accept the snapshot only if it still equals (R).
+7. If any page or the final check observes a different revision, discard the candidate archive and retry from the beginning. Recommended bound: three attempts with short backoff and cancellation. If the dataset keeps changing, fail with `dataset-changing`; never emit a partial or falsely consistent archive.
 
-This protocol depends on every writer obeying §6.1. A write path that bypasses the revision increment invalidates the consistency proof.
+**When paging across transactions is valid.** IndexedDB does not provide a native snapshot transaction spanning multiple independent readonly transactions. Separate page transactions are logically consistent only if every possible writer increments one monotonically increasing dataset revision in the same readwrite transaction as its changes, the revision cannot be reset/reused, and every page plus the final check observes the same revision (R). A write between pages changes the revision and forces a complete retry. The exclusive Web Lock reduces expected contention but does not replace this revision fence; every writer must obey §6.1, including any maintenance or migration writer.
+
+**Alternative: one long readonly transaction.** A single readonly transaction spanning every included object store provides a transactionally consistent view. It can still be processed with cursor/page-sized working sets if cursor requests are advanced sequentially while the transaction remains active. However, it is unsafe to await unrelated asynchronous hashing, compression or sink I/O while relying on that transaction to remain active. It also does not justify collecting all rows or Blob references in memory. The proposed paged-transaction/revision-fence approach is preferred for a long-running streaming export.
+
+**Memory bound.** The intended working-set bound is (O(P + C + M_b)): (P) is one bounded record/descriptor page, (C) is one bounded binary chunk plus compressor/hasher buffers, and (M_b) is bounded manifest/descriptor state. Manifest entries must themselves be streamed/spooled to a temporary sink or otherwise bounded; an in-memory list growing linearly with every archive member would violate the bound. Exact page size, chunk size and manifest-spooling strategy remain design parameters. A revision fence cannot protect against a writer that changes data without incrementing the revision.
+
+This protocol establishes a consistent logical snapshot under the stated writer invariant. It does not claim physical durability or a browser-level stable-media flush.
 
 ## 8. Staged restore, storage headroom and quota failure
 
@@ -210,64 +216,34 @@ Retain the single-owner Web Locks model. Add BroadcastChannel messages for revis
 
 ## 10. Owner decisions required
 
-No option below is selected by this draft.
+The following are the owner's recorded **working assumptions**, not approvals, ratified decisions or implementation authority:
 
-1. **Dataset layout**
-   - A. Dataset-scoped keys in one database.
-   - B. One database per dataset plus a small registry database.
-   - **Recommendation:** A, for shared transaction, revision, query and upgrade semantics.
+- **Q3 — dataset layout and active pointer:** dataset-scoped keys in one canonical IndexedDB database; core stores are `records`, `indexEntries`, `assets` and `metadata`; the active-dataset pointer is a global metadata record. The effects of this choice are set out in §4. The separate-database-plus-registry alternative remains documented for comparison, not as the working direction.
+- **Q4 — conversation/message ownership:** conversations and messages are canonical in the domain `records` collections. The existing localStorage arrays, separate archive database and mirrors are migration/recovery inputs or compatibility projections, not parallel writable authorities after a future approved cutover.
+- **Q5 — legacy localStorage:** first complete TD-A verified migration and controlled cutover. Only after that, separately decide whether a read-only legacy importer remains. This is not permission to retire localStorage or begin migration now.
 
-2. **Canonical conversation/message representation**
-   - 1. Domain `records` collections.
-   - 2. Dedicated `conversations` and `messages` stores inside the canonical database.
-   - 3. Source/evidence records only.
-   - **Recommendation:** 1, subject to explicit mapping and preservation rules.
+Other D1 recommendations remain working assumptions only:
 
-3. **Object-store layout**
-   - A. `records`, `indexEntries`, `assets`, `metadata`, with conversation/message collections in `records`.
-   - B. Same core stores plus dedicated `conversations`/`messages` stores.
-   - C. A different owner-specified split.
-   - **Recommendation:** A if decision 2 selects option 1.
+- one dataset revision incremented exactly once in the same transaction as each committed dataset write;
+- repository-owned writes and derived index entries; index allowlists remain explicit;
+- dataset-owned assets with reference-checked lifecycle;
+- exclusive Web Lock owner tab with BroadcastChannel notifications and authoritative revision re-reads;
+- derived in-memory cache updated only after commit, with no unload flush;
+- staged restore preserves the old active dataset until a separately authorised deletion.
 
-4. **Dataset revision scope**
-   - A. One revision per dataset, incremented once per committed transaction.
-   - B. Per-store/per-collection revisions plus a separate dataset revision.
-   - **Recommendation:** A as the minimum coherent snapshot boundary.
+**Open design choices still requiring owner decisions**
 
-5. **Active-dataset pointer**
-   - A. A global metadata record in the single database.
-   - B. A separate registry database.
-   - **Recommendation:** A with dataset-scoped keys; B only if decision 1 selects separate databases.
-
-6. **Asset lifecycle**
-   - A. Assets are dataset-owned and deletions are reference-checked and transactional.
-   - B. Assets are immutable and retained until explicit whole-dataset deletion.
-   - C. Another owner-defined reference/garbage-collection policy.
-   - **Recommendation:** A, with no automatic deletion until references and recovery semantics are defined.
-
-7. **Write ownership and tab coordination**
-   - A. Retain exclusive Web Lock owner tab, add BroadcastChannel notifications and authoritative revision re-reads.
-   - B. Permit multi-writer tabs using only optimistic revision checks.
-   - **Recommendation:** A, preserving current single-owner posture.
-
-8. **Cache semantics**
-   - A. Derived cache updated only after committed writes; no unload flush.
-   - B. No shared in-memory cache.
-   - **Recommendation:** A if performance requires it; otherwise B is simpler.
-
-9. **Legacy localStorage cutover**
-   - A. Keep legacy reads/import available through a verified migration and controlled cutover; retire only after caller inventory, conformance, backup/restore and owner approval.
-   - B. Keep a permanent read-only legacy importer after cutover.
-   - C. Another owner-defined retention period.
-   - **Recommendation:** A for cutover, then separately decide B versus retirement. This draft does not authorise any localStorage change.
-
-10. **Staged restore cleanup**
-    - A. Preserve the old active dataset after activation until the owner explicitly authorises deletion.
-    - B. Delete the old dataset automatically after a verified activation.
-    - **Recommendation:** A.
+1. **Exact physical record envelope and key paths:** choose the precise compound key representation and whether application-state records share the general `records` store or use named collections within it. Recommendation: one schema-validated record envelope keyed by `[datasetId, collection, id]`.
+2. **Application/domain collection mapping:** define the exact collection inventory, required/optional status, schema versions and migration mapping. Recommendation: one explicit manifest and no duplicated canonical conversation/message payload.
+3. **Revision treatment for global metadata:** determine whether active-pointer changes advance a dataset revision, a separate registry/global revision, or both. Recommendation: global pointer revision separate from content revision; update both atomically in the same database transaction.
+4. **Asset deletion and garbage collection:** specify reference discovery, orphan retention and recovery semantics. Recommendation: reference-checked deletion, with no automatic destructive collection until recovery semantics are proven.
+5. **Snapshot page size, binary chunk size and manifest spooling:** select measured bounds for supported devices and sink. Recommendation: bounded pages/chunks plus streamed or temporary-file-backed manifests, never a dataset-sized in-memory manifest.
+6. **Staged-restore cleanup timing:** specify when abandoned stages may be removed and how interrupted activation is recovered. Recommendation: preserve the previous active dataset and make cleanup a separately observable, retryable operation.
+7. **Post-cutover legacy importer:** after Q5's verified migration and controlled cutover, decide whether to retain a read-only importer or retire it. No choice is made now.
 
 ## 11. Non-authorisation and change boundary
+## 11. Non-authorisation and change boundary
 
-This is a design draft only. It authorises no code, tests, workflow, dependency, schema, IndexedDB database-version, localStorage, migration, restore, data deletion, branch-history or runtime change. Any implementation requires a separate explicit owner approval with exact scope.
+This is a design draft based on working assumptions only; it remains **DRAFT — NOT OWNER-APPROVED**. It authorises no code, tests, workflow, dependency, schema, IndexedDB database-version, localStorage, migration, restore, data deletion, branch-history or runtime change. Any implementation requires a separate explicit owner approval with exact scope.
 
 All examples and test fixtures for this public repository must be synthetic. No personal data, real conversation exports, real backups, credentials or secrets may be committed.
