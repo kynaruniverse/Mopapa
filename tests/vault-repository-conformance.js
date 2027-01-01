@@ -159,7 +159,7 @@ async function run(
   var capabilities = first.capabilities();
 
   if (
-    capabilities.durableCommits ||
+    Object.prototype.hasOwnProperty.call(capabilities, 'durableCommits') ||
     capabilities.crossContextCoordination
   ) {
     throw new Error(
